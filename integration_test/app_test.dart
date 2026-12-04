@@ -185,7 +185,15 @@ void main() {
 
     // Settings screen opens and shows the analysis section.
     await tester.tap(find.byIcon(Icons.settings));
-    await waitFor(tester, findText('Chế độ phân tích'));
+    await waitFor(tester, findText('Cài đặt'));
+    // The analysis section sits below the recording section: scroll to it.
+    await tester.scrollUntilVisible(
+      findText('Bán hàng / khách hàng'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(findText('Chế độ phân tích'), findsOneWidget);
     expect(findText('Chuyên sâu'), findsOneWidget);
     expect(findText('Bán hàng / khách hàng'), findsOneWidget);
     await tester.pageBack();

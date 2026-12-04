@@ -1,6 +1,4 @@
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    show GlobalWidgetsLocalizations;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -42,10 +40,8 @@ class MeetNoteApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         locale: Locale(Settings.instance.uiLang),
         supportedLocales: const [Locale('vi'), Locale('ja')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-        ],
+        // Material, Cupertino and Widgets strings for vi and ja.
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: ThemeData(
           colorSchemeSeed: const Color(0xFF2F5D8A),
           useMaterial3: true,

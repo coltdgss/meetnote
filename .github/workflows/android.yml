@@ -129,8 +129,4 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
-          script: |
-            adb install -r -g build/app/outputs/flutter-apk/app-debug.apk
-            adb shell pm grant com.meetnote.app android.permission.RECORD_AUDIO
-            adb shell pm grant com.meetnote.app android.permission.POST_NOTIFICATIONS
-            flutter test integration_test/app_test.dart -d emulator-5554 --reporter expanded
+          script: bash tool/e2e.sh
