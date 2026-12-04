@@ -17,7 +17,12 @@ String displayTitle(Meeting m) =>
 /// Translates known error keys, otherwise shows the raw message.
 String friendlyError(String? e) {
   if (e == null) return '';
-  for (final k in ['missing_stt_key', 'missing_llm_key', 'no_speech']) {
+  for (final k in [
+    'missing_stt_key',
+    'missing_llm_key',
+    'no_speech',
+    'interrupted',
+  ]) {
     if (e.contains(k)) return t(k);
   }
   return e;
@@ -33,7 +38,10 @@ class StatusChip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     if (running != null) {
       return const SizedBox(
-          width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2));
+        width: 20,
+        height: 20,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      );
     }
     final (color, icon) = switch (meeting.status) {
       MeetingStatus.done => (scheme.primary, Icons.check_circle),
@@ -57,13 +65,15 @@ class SectionTitle extends StatelessWidget {
     final style = Theme.of(context).textTheme.titleMedium;
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, 20, 0, 8),
-      child: Row(children: [
-        if (icon != null) ...[
-          Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(width: 8),
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(width: 8),
+          ],
+          Expanded(child: Text(text, style: style)),
         ],
-        Expanded(child: Text(text, style: style)),
-      ]),
+      ),
     );
   }
 }
@@ -74,12 +84,15 @@ class Bullet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('•  '),
-          Expanded(child: SelectableText(text)),
-        ]),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('•  '),
+        Expanded(child: SelectableText(text)),
+      ],
+    ),
+  );
 }
 
 /// A timestamp chip that seeks the player when tapped.

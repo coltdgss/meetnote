@@ -26,7 +26,7 @@ const _analysis = {
   'key_points': ['Doanh thu quý trước tăng 20%'],
   'decisions': ['Tăng ngân sách marketing 10%'],
   'action_items': [
-    {'task': 'Gửi báo giá cho khách hàng', 'owner': 'Lan', 'due': 'thứ Sáu'}
+    {'task': 'Gửi báo giá cho khách hàng', 'owner': 'Lan', 'due': 'thứ Sáu'},
   ],
   'logic': {
     'score': 7,
@@ -38,8 +38,8 @@ const _analysis = {
         'claim': 'Nên tăng ngân sách',
         'evidence': 'Doanh thu tăng 20%',
         'verdict': 'strong',
-        'comment': 'Có số liệu cụ thể.'
-      }
+        'comment': 'Có số liệu cụ thể.',
+      },
     ],
     'contradictions': [],
     'fallacies': [
@@ -48,16 +48,26 @@ const _analysis = {
         'speaker': 'B',
         'type': 'Khái quát vội vàng',
         'quote': 'ai cũng thích',
-        'explanation': 'Không có khảo sát.'
-      }
+        'explanation': 'Không có khảo sát.',
+      },
     ],
     'gaps': ['Chưa có số liệu chi phí'],
     'open_questions': ['Ai duyệt ngân sách?'],
   },
   'recommendations': ['Thu thập số liệu chi phí trước buổi sau'],
   'timeline': [
-    {'start': '0:00', 'end': '0:02', 'topic': 'Mở đầu', 'summary': 'Giới thiệu.'},
-    {'start': '0:02', 'end': '0:04', 'topic': 'Ngân sách', 'summary': 'Thảo luận.'}
+    {
+      'start': '0:00',
+      'end': '0:02',
+      'topic': 'Mở đầu',
+      'summary': 'Giới thiệu.',
+    },
+    {
+      'start': '0:02',
+      'end': '0:04',
+      'topic': 'Ngân sách',
+      'summary': 'Thảo luận.',
+    },
   ],
 };
 
@@ -68,37 +78,50 @@ class FakeApis {
   Map<String, dynamic>? claudeRequest;
 
   http.Client client() => MockClient((req) async {
-        final host = req.url.host, path = req.url.path;
-        http.Response json(Object body) => http.Response(jsonEncode(body), 200,
-            headers: {'content-type': 'application/json; charset=utf-8'});
-        if (host == 'api.assemblyai.com' && path == '/v2/upload') {
-          uploadedBytes = req.bodyBytes.length;
-          return json({'upload_url': 'https://cdn.example/audio'});
-        }
-        if (host == 'api.assemblyai.com' && path == '/v2/transcript') {
-          transcriptRequest = jsonDecode(req.body);
-          return json({'id': 't1', 'status': 'queued'});
-        }
-        if (host == 'api.assemblyai.com') {
-          return json({
-            'status': 'completed',
-            'utterances': [
-              {'speaker': 'A', 'text': 'Doanh thu tăng 20%, nên tăng ngân sách.', 'start': 500, 'end': 1800},
-              {'speaker': 'B', 'text': '賛成です。ai cũng thích sản phẩm này.', 'start': 2000, 'end': 3500},
-            ]
-          });
-        }
-        if (host == 'api.anthropic.com') {
-          claudeRequest = jsonDecode(req.body);
-          return json({
-            'stop_reason': 'end_turn',
-            'content': [
-              {'type': 'text', 'text': jsonEncode(_analysis)}
-            ]
-          });
-        }
-        return http.Response('unexpected ${req.url}', 404);
+    final host = req.url.host, path = req.url.path;
+    http.Response json(Object body) => http.Response(
+      jsonEncode(body),
+      200,
+      headers: {'content-type': 'application/json; charset=utf-8'},
+    );
+    if (host == 'api.assemblyai.com' && path == '/v2/upload') {
+      uploadedBytes = req.bodyBytes.length;
+      return json({'upload_url': 'https://cdn.example/audio'});
+    }
+    if (host == 'api.assemblyai.com' && path == '/v2/transcript') {
+      transcriptRequest = jsonDecode(req.body);
+      return json({'id': 't1', 'status': 'queued'});
+    }
+    if (host == 'api.assemblyai.com') {
+      return json({
+        'status': 'completed',
+        'utterances': [
+          {
+            'speaker': 'A',
+            'text': 'Doanh thu tăng 20%, nên tăng ngân sách.',
+            'start': 500,
+            'end': 1800,
+          },
+          {
+            'speaker': 'B',
+            'text': '賛成です。ai cũng thích sản phẩm này.',
+            'start': 2000,
+            'end': 3500,
+          },
+        ],
       });
+    }
+    if (host == 'api.anthropic.com') {
+      claudeRequest = jsonDecode(req.body);
+      return json({
+        'stop_reason': 'end_turn',
+        'content': [
+          {'type': 'text', 'text': jsonEncode(_analysis)},
+        ],
+      });
+    }
+    return http.Response('unexpected ${req.url}', 404);
+  });
 }
 
 /// Matches Text, SelectableText and RichText by exact or partial text.
@@ -111,8 +134,11 @@ Finder findText(String text, {bool partial = false}) =>
       return partial ? data.contains(text) : data == text;
     });
 
-Future<void> waitFor(WidgetTester tester, Finder f,
-    {Duration timeout = const Duration(seconds: 60)}) async {
+Future<void> waitFor(
+  WidgetTester tester,
+  Finder f, {
+  Duration timeout = const Duration(seconds: 60),
+}) async {
   final end = DateTime.now().add(timeout);
   while (DateTime.now().isBefore(end)) {
     await tester.pump(const Duration(milliseconds: 300));
@@ -131,8 +157,7 @@ Future<void> pumpFor(WidgetTester tester, Duration d) async {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('record → transcribe → analyse → read every tab',
-      (tester) async {
+  testWidgets('record → transcribe → analyse → read every tab', (tester) async {
     final apis = FakeApis();
     httpClient = apis.client();
 
@@ -148,6 +173,9 @@ void main() {
     await s.set('analysisMode', 'expert');
     await s.set('meetingType', 'sales');
     await s.setAutoProcess(true);
+    // The battery dialog is a system screen the test cannot tap.
+    await s.setBool('batteryGuideShown', true);
+    await s.set('micMode', 'room');
     await s.setKey(ApiKey.assemblyai, 'test-aai-key');
     await s.setKey(ApiKey.anthropic, 'test-claude-key');
 
@@ -178,20 +206,28 @@ void main() {
 
     // Stop: the pipeline runs and the meeting screen opens.
     await tester.tap(find.byIcon(Icons.stop));
-    await waitFor(tester, findText('Họp kế hoạch Q1'),
-        timeout: const Duration(seconds: 90));
+    await waitFor(
+      tester,
+      findText('Họp kế hoạch Q1'),
+      timeout: const Duration(seconds: 90),
+    );
 
     // The recorded file reached the upload, and requests match the settings.
-    expect(apis.uploadedBytes, greaterThan(1000),
-        reason: 'recorded audio should be uploaded');
+    expect(
+      apis.uploadedBytes,
+      greaterThan(1000),
+      reason: 'recorded audio should be uploaded',
+    );
     expect(apis.transcriptRequest!['speaker_labels'], true);
     expect(apis.claudeRequest!['output_config']['effort'], 'high');
     expect(apis.claudeRequest!['system'], contains('EXPERT'));
-    expect(apis.claudeRequest!['messages'][0]['content'],
-        contains('賛成です'));
+    expect(apis.claudeRequest!['messages'][0]['content'], contains('賛成です'));
 
     // Summary tab.
-    await waitFor(tester, findText('Nhóm thống nhất tăng ngân sách marketing.'));
+    await waitFor(
+      tester,
+      findText('Nhóm thống nhất tăng ngân sách marketing.'),
+    );
     expect(findText('Chuyên sâu', partial: true), findsWidgets);
 
     // Logic tab.

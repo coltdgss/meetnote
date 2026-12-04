@@ -20,7 +20,11 @@ class Pipeline extends ChangeNotifier {
 
   bool isRunning(String id) => running.containsKey(id);
 
-  Future<void> process(String id, {bool transcribe = true, String? mode}) async {
+  Future<void> process(
+    String id, {
+    bool transcribe = true,
+    String? mode,
+  }) async {
     if (isRunning(id)) return;
     final store = MeetingStore.instance;
     final m = await store.load(id);
@@ -34,8 +38,11 @@ class Pipeline extends ChangeNotifier {
         await store.save(m);
         final stt = SpeechToText.fromSettings(s);
         final audio = File(await store.audioPath(m));
-        m.segments = await stt.transcribe(audio,
-            language: s.meetingLang, onProgress: (p) => _step(id, p));
+        m.segments = await stt.transcribe(
+          audio,
+          language: s.meetingLang,
+          onProgress: (p) => _step(id, p),
+        );
         m.sttProvider = s.sttProvider;
         if (m.durationSec == 0 && m.segments.isNotEmpty) {
           m.durationSec = m.segments.last.end.round();
@@ -51,8 +58,11 @@ class Pipeline extends ChangeNotifier {
       final analyzer = Analyzer.fromSettings(s);
       final useMode = mode ?? s.analysisMode;
       final result = await analyzer.analyze(
-        system: analysisSystemPrompt(s.outputLang,
-            mode: useMode, meetingType: s.meetingType),
+        system: analysisSystemPrompt(
+          s.outputLang,
+          mode: useMode,
+          meetingType: s.meetingType,
+        ),
         transcript: transcriptForPrompt(m, glossary: s.glossary),
         mode: useMode,
       );

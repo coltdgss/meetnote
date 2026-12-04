@@ -39,6 +39,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _reload() async {
     final list = await MeetingStore.instance.list();
+    // A meeting still marked "recording" that is not being recorded now was
+    // cut off (app killed or phone restarted): keep what was saved.
+    for (final m in list) {
+      if (m.status == MeetingStatus.recording &&
+          m.id != RecordScreen.activeId) {
+        m.status = MeetingStatus.recorded;
+        m.error = 'interrupted';
+        await MeetingStore.instance.save(m);
+      }
+    }
     if (!mounted) return;
     setState(() {
       _meetings = list;
@@ -47,8 +57,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _open(Meeting m) async {
-    await Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => MeetingScreen(meetingId: m.id)));
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => MeetingScreen(meetingId: m.id)));
     _reload();
   }
 
@@ -99,36 +110,47 @@ class _HomeScreenState extends State<HomeScreen> {
             tooltip: t('settings'),
             icon: const Icon(Icons.settings),
             onPressed: () async {
-              await Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const SettingsScreen()));
+              await Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
               setState(() {});
             },
           ),
         ],
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _meetings.isEmpty
-              ? Center(
-                  child: Text(t('no_meetings'), textAlign: TextAlign.center))
-              : RefreshIndicator(
-                  onRefresh: _reload,
-                  child: ListView.separated(
-                    itemCount: _meetings.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (_, i) {
-                      final m = _meetings[i];
-                      return ListTile(
-                        title: Text(displayTitle(m),
-                            maxLines: 2, overflow: TextOverflow.ellipsis),
-                        subtitle: Text(
-                            '${fmtDate(m.createdAt)} · ${fmtTime(m.durationSec)}'),
-                        trailing: StatusChip(meeting: m),
-                        onTap: () => _open(m),
-                      );
-                    },
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _meetings.isEmpty
+            ? Center(child: Text(t('no_meetings'), textAlign: TextAlign.center))
+            : RefreshIndicator(
+                onRefresh: _reload,
+                child: ListView.separated(
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.paddingOf(context).bottom + 96,
                   ),
+                  itemCount: _meetings.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (_, i) {
+                    final m = _meetings[i];
+                    return ListTile(
+                      title: Text(
+                        displayTitle(m),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        '${fmtDate(m.createdAt)} · ${fmtTime(m.durationSec)}',
+                      ),
+                      trailing: StatusChip(meeting: m),
+                      onTap: () => _open(m),
+                    );
+                  },
                 ),
+              ),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _record,
         icon: const Icon(Icons.mic),

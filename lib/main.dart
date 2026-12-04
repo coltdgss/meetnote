@@ -1,6 +1,7 @@
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n.dart';
@@ -10,6 +11,14 @@ import 'settings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Draw behind the status and gesture bars (Android 15+ default on S25).
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      systemNavigationBarColor: Color(0x00000000),
+      statusBarColor: Color(0x00000000),
+    ),
+  );
   await bootstrap();
   runApp(const MeetNoteApp());
 }

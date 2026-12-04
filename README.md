@@ -21,6 +21,12 @@ App Android ghi âm cuộc họp. App nhận diện giọng nói tiếng Việt,
   - **Chuyên sâu:** kiểm tra căn cứ, lập luận và phản biện, giả định ẩn, rủi ro, kèm đề xuất. Chậm và tốn hơn.
 - **Loại cuộc họp** để AI chú ý đúng chỗ: Chung, Dự án, Bán hàng, Brainstorm, Phỏng vấn, Đào tạo, Đàm phán.
 - **Tự xử lý sau khi ghi âm** (bật hoặc tắt).
+- **Tối ưu cho Samsung (S25 Ultra, Android 15/16):**
+  - Hướng dẫn bỏ tối ưu pin và chế độ "ngủ sâu" của Samsung.
+  - Ghi âm bằng Opus/Ogg nên nếu app bị tắt giữa chừng vẫn giữ được phần đã ghi. Mở lại app sẽ thấy bản ghi được đánh dấu "bị gián đoạn".
+  - Chế độ micro **Phòng họp** (thu xa, cả bàn) hoặc **Nói gần** (lọc ồn).
+  - Chọn chất lượng Tiêu chuẩn hoặc Cao. Có tuỳ chọn dùng micro tai nghe Bluetooth.
+  - Giao diện tràn viền đúng chuẩn Android 15.
 - **Nghe lại theo mốc giờ:** bấm vào mốc giờ trong Logic, Timeline hoặc Bản ghi để nhảy đến đúng đoạn ghi âm.
 - **Đặt tên người nói** rồi phân tích lại để báo cáo dùng tên thật.
 - **Báo cáo** viết bằng tiếng Việt, tiếng Nhật hoặc song ngữ. Chia sẻ được dưới dạng Markdown qua Zalo, LINE, email…

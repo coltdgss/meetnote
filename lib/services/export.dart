@@ -11,7 +11,9 @@ String meetingMarkdown(Meeting m) {
   final b = StringBuffer()
     ..writeln('# ${m.title}')
     ..writeln()
-    ..writeln('${m.createdAt.toLocal().toString().substring(0, 16)} · ${fmtTime(m.durationSec)}')
+    ..writeln(
+      '${m.createdAt.toLocal().toString().substring(0, 16)} · ${fmtTime(m.durationSec)}',
+    )
     ..writeln();
 
   void section(String title, Iterable<String> lines) {
@@ -33,14 +35,15 @@ String meetingMarkdown(Meeting m) {
   section(t('key_points'), _list(a['key_points']).map(_s));
   section(t('decisions'), _list(a['decisions']).map(_s));
   section(
-      t('action_items'),
-      _list(a['action_items']).map((e) {
-        final x = e as Map;
-        final owner = _s(x['owner']), due = _s(x['due']);
-        return '${_s(x['task'])}'
-            '${owner.isNotEmpty ? ' — ${t('owner')}: $owner' : ''}'
-            '${due.isNotEmpty ? ' — ${t('due')}: $due' : ''}';
-      }));
+    t('action_items'),
+    _list(a['action_items']).map((e) {
+      final x = e as Map;
+      final owner = _s(x['owner']), due = _s(x['due']);
+      return '${_s(x['task'])}'
+          '${owner.isNotEmpty ? ' — ${t('owner')}: $owner' : ''}'
+          '${due.isNotEmpty ? ' — ${t('due')}: $due' : ''}';
+    }),
+  );
 
   if (logic.isNotEmpty) {
     b
@@ -48,38 +51,44 @@ String meetingMarkdown(Meeting m) {
       ..writeln(_s(logic['overall']))
       ..writeln();
     section(
-        t('arguments'),
-        _list(logic['arguments']).map((e) {
-          final x = e as Map;
-          return '[${_s(x['time'])}] ${_s(x['speaker'])}: ${_s(x['claim'])} '
-              '(${t('verdict_${_s(x['verdict'])}')}) — ${t('evidence')}: ${_s(x['evidence'])}. ${_s(x['comment'])}';
-        }));
+      t('arguments'),
+      _list(logic['arguments']).map((e) {
+        final x = e as Map;
+        return '[${_s(x['time'])}] ${_s(x['speaker'])}: ${_s(x['claim'])} '
+            '(${t('verdict_${_s(x['verdict'])}')}) — ${t('evidence')}: ${_s(x['evidence'])}. ${_s(x['comment'])}';
+      }),
+    );
     section(
-        t('contradictions'),
-        _list(logic['contradictions']).map((e) =>
-            '[${_s((e as Map)['time'])}] ${_s(e['description'])}'));
+      t('contradictions'),
+      _list(logic['contradictions'])
+          .map((e) => '[${_s((e as Map)['time'])}] ${_s(e['description'])}'),
+    );
     section(
-        t('fallacies'),
-        _list(logic['fallacies']).map((e) {
-          final x = e as Map;
-          return '[${_s(x['time'])}] ${_s(x['type'])} — ${_s(x['speaker'])}: "${_s(x['quote'])}" — ${_s(x['explanation'])}';
-        }));
+      t('fallacies'),
+      _list(logic['fallacies']).map((e) {
+        final x = e as Map;
+        return '[${_s(x['time'])}] ${_s(x['type'])} — ${_s(x['speaker'])}: "${_s(x['quote'])}" — ${_s(x['explanation'])}';
+      }),
+    );
     section(t('gaps'), _list(logic['gaps']).map(_s));
     section(t('open_questions'), _list(logic['open_questions']).map(_s));
   }
 
   section(t('recommendations'), _list(a['recommendations']).map(_s));
   section(
-      t('tab_timeline'),
-      _list(a['timeline']).map((e) {
-        final x = e as Map;
-        return '${_s(x['start'])}–${_s(x['end'])} **${_s(x['topic'])}**: ${_s(x['summary'])}';
-      }));
+    t('tab_timeline'),
+    _list(a['timeline']).map((e) {
+      final x = e as Map;
+      return '${_s(x['start'])}–${_s(x['end'])} **${_s(x['topic'])}**: ${_s(x['summary'])}';
+    }),
+  );
 
   if (m.segments.isNotEmpty) {
     b.writeln('## ${t('tab_transcript')}');
     for (final s in m.segments) {
-      b.writeln('[${fmtTime(s.start)}] **${m.speakerName(s.speaker)}**: ${s.text}');
+      b.writeln(
+        '[${fmtTime(s.start)}] **${m.speakerName(s.speaker)}**: ${s.text}',
+      );
       b.writeln();
     }
   }

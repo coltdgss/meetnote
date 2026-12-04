@@ -45,6 +45,18 @@ class Settings extends ChangeNotifier {
   /// Start transcription and analysis as soon as a recording stops.
   bool autoProcess = true;
 
+  /// Microphone mode: room (far-field, whole table) or near (one speaker close by).
+  String micMode = 'room';
+
+  /// Audio quality: standard (16 kHz, small files) or high (48 kHz).
+  String audioQuality = 'standard';
+
+  /// Record from a connected Bluetooth headset instead of the phone microphones.
+  bool useBluetoothMic = false;
+
+  /// Whether the battery optimisation guide was already shown once.
+  bool batteryGuideShown = false;
+
   /// Extra context sent with every analysis, e.g. company or project names.
   String glossary = '';
 
@@ -62,6 +74,11 @@ class Settings extends ChangeNotifier {
     analysisMode = _prefs.getString('analysisMode') ?? analysisMode;
     meetingType = _prefs.getString('meetingType') ?? meetingType;
     autoProcess = _prefs.getBool('autoProcess') ?? autoProcess;
+    micMode = _prefs.getString('micMode') ?? micMode;
+    audioQuality = _prefs.getString('audioQuality') ?? audioQuality;
+    useBluetoothMic = _prefs.getBool('useBluetoothMic') ?? useBluetoothMic;
+    batteryGuideShown =
+        _prefs.getBool('batteryGuideShown') ?? batteryGuideShown;
     for (final k in ApiKey.values) {
       final v = await _secure.read(key: 'key_${k.name}');
       if (v != null && v.isNotEmpty) _keys[k] = v;
@@ -108,6 +125,10 @@ class Settings extends ChangeNotifier {
         analysisMode = value;
       case 'meetingType':
         meetingType = value;
+      case 'micMode':
+        micMode = value;
+      case 'audioQuality':
+        audioQuality = value;
       default:
         throw ArgumentError('Unknown setting $name');
     }
@@ -115,9 +136,20 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setAutoProcess(bool v) async {
-    autoProcess = v;
-    await _prefs.setBool('autoProcess', v);
+  Future<void> setAutoProcess(bool v) => setBool('autoProcess', v);
+
+  Future<void> setBool(String name, bool v) async {
+    switch (name) {
+      case 'autoProcess':
+        autoProcess = v;
+      case 'useBluetoothMic':
+        useBluetoothMic = v;
+      case 'batteryGuideShown':
+        batteryGuideShown = v;
+      default:
+        throw ArgumentError('Unknown setting $name');
+    }
+    await _prefs.setBool(name, v);
     notifyListeners();
   }
 
@@ -127,8 +159,8 @@ class Settings extends ChangeNotifier {
 
   /// The key the chosen language-model provider needs.
   ApiKey get llmKey => switch (llmProvider) {
-        'gemini' => ApiKey.gemini,
-        'openai' => ApiKey.openai,
-        _ => ApiKey.anthropic,
-      };
+    'gemini' => ApiKey.gemini,
+    'openai' => ApiKey.openai,
+    _ => ApiKey.anthropic,
+  };
 }

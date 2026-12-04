@@ -8,7 +8,9 @@ import 'package:meetnote/models.dart';
 import 'package:meetnote/services/http_util.dart';
 import 'package:meetnote/services/llm.dart';
 import 'package:meetnote/services/prompts.dart';
+import 'package:meetnote/services/recorder.dart';
 import 'package:meetnote/services/stt.dart';
+import 'package:record/record.dart';
 
 const sampleAnalysis = {
   'title': 'Họp kế hoạch Q1',
@@ -16,7 +18,7 @@ const sampleAnalysis = {
   'key_points': ['Điểm 1'],
   'decisions': ['Quyết định 1'],
   'action_items': [
-    {'task': 'Gửi báo giá', 'owner': 'B', 'due': 'thứ Sáu'}
+    {'task': 'Gửi báo giá', 'owner': 'B', 'due': 'thứ Sáu'},
   ],
   'logic': {
     'score': 7,
@@ -28,8 +30,8 @@ const sampleAnalysis = {
         'claim': 'Nên tăng ngân sách',
         'evidence': 'Doanh thu tăng 20%',
         'verdict': 'strong',
-        'comment': ''
-      }
+        'comment': '',
+      },
     ],
     'contradictions': [],
     'fallacies': [],
@@ -38,7 +40,7 @@ const sampleAnalysis = {
   },
   'recommendations': ['Thu thập số liệu chi phí'],
   'timeline': [
-    {'start': '0:00', 'end': '1:30', 'topic': 'Mở đầu', 'summary': '...'}
+    {'start': '0:00', 'end': '1:30', 'topic': 'Mở đầu', 'summary': '...'},
   ],
 };
 
@@ -73,15 +75,20 @@ void main() {
   test('extractJsonObject handles fences and prose', () {
     expect(extractJsonObject('x', '```json\n{"a":1}\n```')['a'], 1);
     expect(extractJsonObject('x', 'Here: {"a":{"b":2}} done')['a']['b'], 2);
-    expect(() => extractJsonObject('x', 'no json'), throwsA(isA<ApiException>()));
+    expect(
+      () => extractJsonObject('x', 'no json'),
+      throwsA(isA<ApiException>()),
+    );
   });
 
   test('analysis schema is strict on every object', () {
     void check(Map<String, dynamic> s) {
       if (s['type'] == 'object') {
         expect(s['additionalProperties'], false);
-        expect((s['required'] as List).toSet(),
-            (s['properties'] as Map).keys.toSet());
+        expect(
+          (s['required'] as List).toSet(),
+          (s['properties'] as Map).keys.toSet(),
+        );
         for (final v in (s['properties'] as Map).values) {
           check(Map<String, dynamic>.from(v as Map));
         }
@@ -100,9 +107,7 @@ void main() {
       createdAt: DateTime.utc(2026, 12, 4),
       audioFile: 'a.m4a',
       durationSec: 90,
-      segments: [
-        Segment(speaker: 'A', text: 'おはよう', start: 65, end: 70),
-      ],
+      segments: [Segment(speaker: 'A', text: 'おはよう', start: 65, end: 70)],
       speakerNames: {'A': 'Tanaka'},
     );
     final p = transcriptForPrompt(m, glossary: 'PLX = sản phẩm');
@@ -110,66 +115,85 @@ void main() {
     expect(p, contains('PLX = sản phẩm'));
   });
 
-  test('Claude analyzer sends structured output request and parses it', () async {
+  test(
+    'Claude analyzer sends structured output request and parses it',
+    () async {
+      late Map<String, dynamic> sent;
+      late Map<String, String> headers;
+      httpClient = MockClient((req) async {
+        sent = jsonDecode(req.body);
+        headers = req.headers;
+        return http.Response(
+          jsonEncode({
+            'stop_reason': 'end_turn',
+            'content': [
+              {'type': 'thinking', 'thinking': ''},
+              {'type': 'text', 'text': jsonEncode(sampleAnalysis)},
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      });
+      final res = await ClaudeAnalyzer(
+        'k',
+        'claude-opus-5-5',
+      ).analyze(system: 'sys', transcript: 'tr');
+      expect(res['title'], 'Họp kế hoạch Q1');
+      expect(sent['output_config']['format']['type'], 'json_schema');
+      expect(sent['fallbacks'], 'default');
+      expect(headers['anthropic-beta'], 'server-side-fallback-2026-07-01');
+      expect(headers['x-api-key'], 'k');
+    },
+  );
+
+  test('analysis modes change prompt and Claude effort', () async {
+    expect(analysisSystemPrompt('vi', mode: 'quick'), contains('QUICK'));
+    expect(
+      analysisSystemPrompt('ja', mode: 'expert', meetingType: 'sales'),
+      allOf(contains('EXPERT'), contains('sales'), contains('Japanese')),
+    );
     late Map<String, dynamic> sent;
-    late Map<String, String> headers;
     httpClient = MockClient((req) async {
       sent = jsonDecode(req.body);
-      headers = req.headers;
       return http.Response(
         jsonEncode({
           'stop_reason': 'end_turn',
           'content': [
-            {'type': 'thinking', 'thinking': ''},
-            {'type': 'text', 'text': jsonEncode(sampleAnalysis)}
-          ]
+            {'type': 'text', 'text': jsonEncode(sampleAnalysis)},
+          ],
         }),
         200,
         headers: {'content-type': 'application/json; charset=utf-8'},
       );
     });
-    final res = await ClaudeAnalyzer('k', 'claude-opus-5-5')
-        .analyze(system: 'sys', transcript: 'tr');
-    expect(res['title'], 'Họp kế hoạch Q1');
-    expect(sent['output_config']['format']['type'], 'json_schema');
-    expect(sent['fallbacks'], 'default');
-    expect(headers['anthropic-beta'], 'server-side-fallback-2026-07-01');
-    expect(headers['x-api-key'], 'k');
-  });
-
-  test('analysis modes change prompt and Claude effort', () async {
-    expect(analysisSystemPrompt('vi', mode: 'quick'), contains('QUICK'));
-    expect(analysisSystemPrompt('ja', mode: 'expert', meetingType: 'sales'),
-        allOf(contains('EXPERT'), contains('sales'), contains('Japanese')));
-    late Map<String, dynamic> sent;
-    httpClient = MockClient((req) async {
-      sent = jsonDecode(req.body);
-      return http.Response(
-          jsonEncode({
-            'stop_reason': 'end_turn',
-            'content': [
-              {'type': 'text', 'text': jsonEncode(sampleAnalysis)}
-            ]
-          }),
-          200,
-          headers: {'content-type': 'application/json; charset=utf-8'});
-    });
-    await ClaudeAnalyzer('k', 'claude-opus-5-5')
-        .analyze(system: 's', transcript: 't', mode: 'expert');
+    await ClaudeAnalyzer(
+      'k',
+      'claude-opus-5-5',
+    ).analyze(system: 's', transcript: 't', mode: 'expert');
     expect(sent['output_config']['effort'], 'high');
     expect(sent['max_tokens'], 32000);
-    await ClaudeAnalyzer('k', 'claude-opus-5-5')
-        .analyze(system: 's', transcript: 't', mode: 'quick');
+    await ClaudeAnalyzer(
+      'k',
+      'claude-opus-5-5',
+    ).analyze(system: 's', transcript: 't', mode: 'quick');
     expect(sent['output_config']['effort'], 'low');
   });
 
   test('Claude refusal becomes an error', () async {
-    httpClient = MockClient((_) async => http.Response(
-        jsonEncode({'stop_reason': 'refusal', 'content': []}), 200));
+    httpClient = MockClient(
+      (_) async => http.Response(
+        jsonEncode({'stop_reason': 'refusal', 'content': []}),
+        200,
+      ),
+    );
     expect(
-        ClaudeAnalyzer('k', 'claude-haiku-5-5')
-            .analyze(system: 's', transcript: 't'),
-        throwsA(isA<ApiException>()));
+      ClaudeAnalyzer(
+        'k',
+        'claude-haiku-5-5',
+      ).analyze(system: 's', transcript: 't'),
+      throwsA(isA<ApiException>()),
+    );
   });
 
   test('AssemblyAI upload, submit, poll', () async {
@@ -190,9 +214,14 @@ void main() {
         jsonEncode({
           'status': 'completed',
           'utterances': [
-            {'speaker': 'A', 'text': 'Chào mọi người', 'start': 250, 'end': 2000},
+            {
+              'speaker': 'A',
+              'text': 'Chào mọi người',
+              'start': 250,
+              'end': 2000,
+            },
             {'speaker': 'B', 'text': 'よろしく', 'start': 2100, 'end': 3000},
-          ]
+          ],
         }),
         200,
         headers: {'content-type': 'application/json; charset=utf-8'},
@@ -204,5 +233,31 @@ void main() {
     expect(segs.length, 2);
     expect(segs[0].start, 0.25);
     expect(segs[1].text, 'よろしく');
+  });
+
+  test('microphone modes map to recorder settings', () {
+    final room = MeetingRecorder.configFor(
+      extension: 'ogg',
+      micMode: 'room',
+      quality: 'standard',
+      bluetooth: false,
+    );
+    expect(room.encoder, AudioEncoder.opus);
+    expect(room.sampleRate, 16000);
+    expect(room.noiseSuppress, false);
+    expect(room.androidConfig.audioSource, AndroidAudioSource.voiceRecognition);
+    expect(room.androidConfig.manageBluetooth, false);
+    final near = MeetingRecorder.configFor(
+      extension: 'm4a',
+      micMode: 'near',
+      quality: 'high',
+      bluetooth: true,
+    );
+    expect(near.encoder, AudioEncoder.aacLc);
+    expect(near.sampleRate, 48000);
+    expect(near.noiseSuppress, true);
+    expect(near.androidConfig.audioSource, AndroidAudioSource.mic);
+    expect(near.androidConfig.manageBluetooth, true);
+    expect(mimeForPath('/x/audio.ogg'), 'audio/ogg');
   });
 }

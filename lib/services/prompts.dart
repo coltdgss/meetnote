@@ -3,14 +3,16 @@ import '../models.dart';
 /// JSON schema of the meeting analysis. Every object lists all of its keys as
 /// required and forbids extra keys, which Claude structured outputs needs.
 Map<String, dynamic> _obj(Map<String, dynamic> props) => {
-      'type': 'object',
-      'properties': props,
-      'required': props.keys.toList(),
-      'additionalProperties': false,
-    };
+  'type': 'object',
+  'properties': props,
+  'required': props.keys.toList(),
+  'additionalProperties': false,
+};
 const _str = {'type': 'string'};
-Map<String, dynamic> _arr(Map<String, dynamic> items) =>
-    {'type': 'array', 'items': items};
+Map<String, dynamic> _arr(Map<String, dynamic> items) => {
+  'type': 'array',
+  'items': items,
+};
 
 final Map<String, dynamic> analysisSchema = _obj({
   'title': _str,
@@ -21,35 +23,36 @@ final Map<String, dynamic> analysisSchema = _obj({
   'logic': _obj({
     'score': {'type': 'integer'},
     'overall': _str,
-    'arguments': _arr(_obj({
-      'time': _str,
-      'speaker': _str,
-      'claim': _str,
-      'evidence': _str,
-      'verdict': {
-        'type': 'string',
-        'enum': ['strong', 'weak', 'unsupported']
-      },
-      'comment': _str,
-    })),
+    'arguments': _arr(
+      _obj({
+        'time': _str,
+        'speaker': _str,
+        'claim': _str,
+        'evidence': _str,
+        'verdict': {
+          'type': 'string',
+          'enum': ['strong', 'weak', 'unsupported'],
+        },
+        'comment': _str,
+      }),
+    ),
     'contradictions': _arr(_obj({'time': _str, 'description': _str})),
-    'fallacies': _arr(_obj({
-      'time': _str,
-      'speaker': _str,
-      'type': _str,
-      'quote': _str,
-      'explanation': _str,
-    })),
+    'fallacies': _arr(
+      _obj({
+        'time': _str,
+        'speaker': _str,
+        'type': _str,
+        'quote': _str,
+        'explanation': _str,
+      }),
+    ),
     'gaps': _arr(_str),
     'open_questions': _arr(_str),
   }),
   'recommendations': _arr(_str),
-  'timeline': _arr(_obj({
-    'start': _str,
-    'end': _str,
-    'topic': _str,
-    'summary': _str,
-  })),
+  'timeline': _arr(
+    _obj({'start': _str, 'end': _str, 'topic': _str, 'summary': _str}),
+  ),
 });
 
 /// How much the model writes and checks in each analysis mode.
@@ -80,12 +83,14 @@ const _typeRules = {
   'negotiation': 'MEETING TYPE: negotiation. Focus on each side\'s positions and interests, concessions, leverage, and agreed or open terms.',
 };
 
-String analysisSystemPrompt(String outputLang,
-    {String mode = 'deep', String meetingType = 'general'}) {
+String analysisSystemPrompt(
+  String outputLang, {
+  String mode = 'deep',
+  String meetingType = 'general',
+}) {
   final lang = switch (outputLang) {
     'ja' => 'Write every text value in Japanese.',
-    'both' =>
-      'Write every text value in Vietnamese, then a line break, then the same text in Japanese.',
+    'both' => 'Write every text value in Vietnamese, then a line break, then the same text in Japanese.',
     _ => 'Write every text value in Vietnamese.',
   };
   return '''
@@ -114,18 +119,22 @@ ${_typeRules[meetingType] ?? ''}''';
 
 /// Claude effort level and output budget for each mode.
 ({String effort, int maxTokens}) modeBudget(String mode) => switch (mode) {
-      'quick' => (effort: 'low', maxTokens: 8000),
-      'expert' => (effort: 'high', maxTokens: 32000),
-      _ => (effort: 'medium', maxTokens: 16000),
-    };
+  'quick' => (effort: 'low', maxTokens: 8000),
+  'expert' => (effort: 'high', maxTokens: 32000),
+  _ => (effort: 'medium', maxTokens: 16000),
+};
 
 String transcriptForPrompt(Meeting m, {String glossary = ''}) {
   final b = StringBuffer();
   if (glossary.trim().isNotEmpty) {
-    b.writeln('Context and glossary provided by the user:\n${glossary.trim()}\n');
+    b.writeln(
+      'Context and glossary provided by the user:\n${glossary.trim()}\n',
+    );
   }
-  b.writeln('Meeting recorded ${m.createdAt.toIso8601String()}, '
-      'duration ${fmtTime(m.durationSec)}.');
+  b.writeln(
+    'Meeting recorded ${m.createdAt.toIso8601String()}, '
+    'duration ${fmtTime(m.durationSec)}.',
+  );
   final names = m.speakerNames.entries
       .where((e) => e.value.trim().isNotEmpty)
       .map((e) => '${e.key} = ${e.value}')

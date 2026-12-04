@@ -5,8 +5,11 @@ import 'prompts.dart';
 
 /// Produces the structured meeting analysis from a transcript.
 abstract class Analyzer {
-  Future<Map<String, dynamic>> analyze(
-      {required String system, required String transcript, String mode = 'deep'});
+  Future<Map<String, dynamic>> analyze({
+    required String system,
+    required String transcript,
+    String mode = 'deep',
+  });
 
   static Analyzer fromSettings(Settings s) {
     final key = s.key(s.llmKey);
@@ -37,10 +40,11 @@ class ClaudeAnalyzer implements Analyzer {
   };
 
   @override
-  Future<Map<String, dynamic>> analyze(
-      {required String system,
-      required String transcript,
-      String mode = 'deep'}) async {
+  Future<Map<String, dynamic>> analyze({
+    required String system,
+    required String transcript,
+    String mode = 'deep',
+  }) async {
     final budget = modeBudget(mode);
     final useFallback = _fallbackModels.contains(model);
     final res = await postJson(
@@ -61,13 +65,16 @@ class ClaudeAnalyzer implements Analyzer {
         },
         if (useFallback) 'fallbacks': 'default',
         'messages': [
-          {'role': 'user', 'content': transcript}
+          {'role': 'user', 'content': transcript},
         ],
       },
     );
     final stop = res['stop_reason'];
     if (stop == 'refusal') {
-      throw ApiException(provider, 'The model declined to analyse this transcript');
+      throw ApiException(
+        provider,
+        'The model declined to analyse this transcript',
+      );
     }
     if (stop == 'max_tokens') {
       throw ApiException(provider, 'The answer was cut off (max_tokens)');
@@ -86,17 +93,17 @@ class GeminiAnalyzer implements Analyzer {
   final String model;
 
   @override
-  Future<Map<String, dynamic>> analyze(
-          {required String system,
-          required String transcript,
-          String mode = 'deep'}) =>
-      GeminiClient(apiKey).generateJson(
-        model: model,
-        system: '$system\n\n${schemaHint()}',
-        parts: [
-          {'text': transcript}
-        ],
-      );
+  Future<Map<String, dynamic>> analyze({
+    required String system,
+    required String transcript,
+    String mode = 'deep',
+  }) => GeminiClient(apiKey).generateJson(
+    model: model,
+    system: '$system\n\n${schemaHint()}',
+    parts: [
+      {'text': transcript},
+    ],
+  );
 }
 
 class OpenAiAnalyzer implements Analyzer {
@@ -106,10 +113,11 @@ class OpenAiAnalyzer implements Analyzer {
   static const provider = 'OpenAI';
 
   @override
-  Future<Map<String, dynamic>> analyze(
-      {required String system,
-      required String transcript,
-      String mode = 'deep'}) async {
+  Future<Map<String, dynamic>> analyze({
+    required String system,
+    required String transcript,
+    String mode = 'deep',
+  }) async {
     final res = await postJson(
       provider,
       Uri.parse('https://api.openai.com/v1/chat/completions'),

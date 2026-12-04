@@ -47,8 +47,11 @@ class MeetingStore {
       final f = File('${e.path}/meeting.json');
       if (!await f.exists()) continue;
       try {
-        out.add(Meeting.fromJson(
-            jsonDecode(await f.readAsString()) as Map<String, dynamic>));
+        out.add(
+          Meeting.fromJson(
+            jsonDecode(await f.readAsString()) as Map<String, dynamic>,
+          ),
+        );
       } catch (_) {
         // Skip a damaged file rather than hiding every meeting.
       }
@@ -61,7 +64,8 @@ class MeetingStore {
     final f = File('${(await dirFor(id)).path}/meeting.json');
     if (!await f.exists()) return null;
     return Meeting.fromJson(
-        jsonDecode(await f.readAsString()) as Map<String, dynamic>);
+      jsonDecode(await f.readAsString()) as Map<String, dynamic>,
+    );
   }
 
   Future<void> delete(String id) async {

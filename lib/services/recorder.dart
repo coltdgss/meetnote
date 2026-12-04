@@ -52,8 +52,46 @@ class MeetingRecorder {
     return mic;
   }
 
-  Future<void> start(String path,
-      {required String title, required String text}) async {
+  /// Ogg Opus keeps everything written so far playable if the phone kills the
+  /// app mid-meeting; an unfinished .m4a cannot be opened. Falls back to AAC.
+  Future<String> fileExtension() async =>
+      await _rec.isEncoderSupported(AudioEncoder.opus) ? 'ogg' : 'm4a';
+
+  /// Builds the recorder settings from the user's microphone choices.
+  static RecordConfig configFor({
+    required String extension,
+    required String micMode,
+    required String quality,
+    required bool bluetooth,
+  }) {
+    final high = quality == 'high';
+    final opus = extension == 'ogg';
+    final room = micMode == 'room';
+    return RecordConfig(
+      encoder: opus ? AudioEncoder.opus : AudioEncoder.aacLc,
+      sampleRate: high ? 48000 : 16000,
+      bitRate: opus ? (high ? 64000 : 32000) : (high ? 128000 : 48000),
+      numChannels: 1,
+      // Room: far-field voice-recognition input with gain control, so people
+      // across the table are not filtered out. Near: phone-call style cleanup.
+      autoGain: true,
+      echoCancel: !room,
+      noiseSuppress: !room,
+      androidConfig: AndroidRecordConfig(
+        audioSource: room
+            ? AndroidAudioSource.voiceRecognition
+            : AndroidAudioSource.mic,
+        manageBluetooth: bluetooth,
+      ),
+    );
+  }
+
+  Future<void> start(
+    String path, {
+    required RecordConfig config,
+    required String title,
+    required String text,
+  }) async {
     await FlutterForegroundTask.startService(
       serviceId: 701,
       serviceTypes: const [ForegroundServiceTypes.microphone],
@@ -61,18 +99,7 @@ class MeetingRecorder {
       notificationText: text,
       callback: startRecordingService,
     );
-    // AAC mono 16 kHz at 48 kbps: about 21 MB per hour, good for speech.
-    await _rec.start(
-      const RecordConfig(
-        encoder: AudioEncoder.aacLc,
-        sampleRate: 16000,
-        bitRate: 48000,
-        numChannels: 1,
-        echoCancel: true,
-        noiseSuppress: true,
-      ),
-      path: path,
-    );
+    await _rec.start(config, path: path);
   }
 
   Future<void> pause() => _rec.pause();
@@ -93,4 +120,17 @@ class MeetingRecorder {
   }
 
   Future<void> dispose() => _rec.dispose();
+}
+
+/// Battery optimisation: Android and Samsung's "sleeping apps" can stop a
+/// long recording when the screen is off.
+class BatteryHelper {
+  static Future<bool> isUnrestricted() =>
+      FlutterForegroundTask.isIgnoringBatteryOptimizations;
+
+  static Future<bool> requestUnrestricted() =>
+      FlutterForegroundTask.requestIgnoreBatteryOptimization();
+
+  static Future<bool> openSettings() =>
+      FlutterForegroundTask.openIgnoreBatteryOptimizationSettings();
 }

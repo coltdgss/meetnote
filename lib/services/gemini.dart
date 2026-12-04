@@ -43,13 +43,20 @@ class GeminiClient {
     final name = info['name'] as String;
     for (var i = 0; state == 'PROCESSING' && i < 120; i++) {
       await Future.delayed(const Duration(seconds: 3));
-      final f = await getJson(provider, Uri.parse('$_base/v1beta/$name'), _auth);
+      final f = await getJson(
+        provider,
+        Uri.parse('$_base/v1beta/$name'),
+        _auth,
+      );
       state = f['state'];
     }
     if (state != 'ACTIVE') {
       throw ApiException(provider, 'Uploaded file is not ready (state $state)');
     }
-    return (uri: info['uri'] as String, mimeType: (info['mimeType'] as String?) ?? mime);
+    return (
+      uri: info['uri'] as String,
+      mimeType: (info['mimeType'] as String?) ?? mime,
+    );
   }
 
   /// Calls generateContent asking for JSON, and returns the parsed object.
@@ -67,11 +74,11 @@ class GeminiClient {
         if (system != null)
           'systemInstruction': {
             'parts': [
-              {'text': system}
-            ]
+              {'text': system},
+            ],
           },
         'contents': [
-          {'role': 'user', 'parts': parts}
+          {'role': 'user', 'parts': parts},
         ],
         'generationConfig': {
           'responseMimeType': 'application/json',
@@ -82,15 +89,20 @@ class GeminiClient {
     final candidates = (res['candidates'] as List?) ?? [];
     if (candidates.isEmpty) {
       final block = res['promptFeedback']?['blockReason'];
-      throw ApiException(provider, 'No answer${block != null ? ' ($block)' : ''}');
+      throw ApiException(
+        provider,
+        'No answer${block != null ? ' ($block)' : ''}',
+      );
     }
     final c = candidates.first as Map<String, dynamic>;
     final text = ((c['content']?['parts'] as List?) ?? [])
         .map((p) => (p as Map)['text'] ?? '')
         .join();
     if (c['finishReason'] == 'MAX_TOKENS') {
-      throw ApiException(provider,
-          'The answer was cut off because the meeting is too long for one request');
+      throw ApiException(
+        provider,
+        'The answer was cut off because the meeting is too long for one request',
+      );
     }
     return extractJsonObject(provider, text);
   }
