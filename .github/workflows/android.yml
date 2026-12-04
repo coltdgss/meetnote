@@ -60,6 +60,20 @@ jobs:
           name: meetnote-apk
           path: meetnote.apk
 
+      # A fixed "latest-build" release gives a direct .apk link that opens on a phone.
+      - name: Publish latest build
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-build
+          target_commitish: ${{ github.sha }}
+          name: MeetNote – bản build mới nhất
+          body: |
+            Bản build tự động từ commit ${{ github.sha }}.
+            Tải file meetnote.apk bên dưới rồi mở trên điện thoại Android để cài.
+          prerelease: true
+          files: meetnote.apk
+
       - name: Publish release for version tags
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
