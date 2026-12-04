@@ -10,6 +10,7 @@ abstract class SpeechToText {
   Future<List<Segment>> transcribe(
     File audio, {
     required String language,
+    List<String> keyterms = const [],
     void Function(String)? onProgress,
   });
 
@@ -33,6 +34,7 @@ class AssemblyAiStt implements SpeechToText {
   Future<List<Segment>> transcribe(
     File audio, {
     required String language,
+    List<String> keyterms = const [],
     void Function(String)? onProgress,
   }) async {
     final auth = {'authorization': apiKey};
@@ -47,21 +49,36 @@ class AssemblyAiStt implements SpeechToText {
     final audioUrl = up['upload_url'] as String;
 
     onProgress?.call('transcribe');
-    final job = await postJson(
-      provider,
-      Uri.parse('$_base/v2/transcript'),
-      auth,
-      {
-        'audio_url': audioUrl,
-        // STT-3.7 handles Vietnamese/Japanese code switching; Universal-2 is the fallback.
-        'speech_models': ['assemblyai-stt-3-7', 'universal-2'],
-        'speaker_labels': true,
-        'punctuate': true,
-        'format_text': true,
-        if (language == 'auto') 'language_detection': true,
-        if (language != 'auto') 'language_code': language,
-      },
-    );
+    Map<String, dynamic> request(List<String> terms) => {
+      'audio_url': audioUrl,
+      // STT-3.7 handles Vietnamese/Japanese code switching; Universal-2 is the fallback.
+      'speech_models': ['assemblyai-stt-3-7', 'universal-2'],
+      'speaker_labels': true,
+      'punctuate': true,
+      'format_text': true,
+      if (language == 'auto') 'language_detection': true,
+      if (language != 'auto') 'language_code': language,
+      // Names and terms the recognizer should prefer (Universal-2 takes 200).
+      if (terms.isNotEmpty) 'keyterms_prompt': terms.take(200).toList(),
+    };
+    Map<String, dynamic> job;
+    try {
+      job = await postJson(
+        provider,
+        Uri.parse('$_base/v2/transcript'),
+        auth,
+        request(keyterms),
+      );
+    } on ApiException {
+      // If the terms are refused (e.g. for a language), transcribe without them.
+      if (keyterms.isEmpty) rethrow;
+      job = await postJson(
+        provider,
+        Uri.parse('$_base/v2/transcript'),
+        auth,
+        request(const []),
+      );
+    }
     final id = job['id'] as String;
 
     while (true) {
@@ -110,6 +127,7 @@ class GeminiStt implements SpeechToText {
   Future<List<Segment>> transcribe(
     File audio, {
     required String language,
+    List<String> keyterms = const [],
     void Function(String)? onProgress,
   }) async {
     final g = GeminiClient(apiKey);
@@ -121,6 +139,9 @@ class GeminiStt implements SpeechToText {
       'ja' => 'The meeting is in Japanese.',
       _ => 'The meeting may mix Vietnamese, Japanese and English, even inside one sentence.',
     };
+    final vocab = keyterms.isEmpty
+        ? ''
+        : '\nThese names and terms may occur; when you hear them, write them exactly like this: ${keyterms.join(', ')}. Do not add them if they are not spoken.';
     final res = await g.generateJson(
       model: model,
       parts: [
@@ -130,7 +151,7 @@ class GeminiStt implements SpeechToText {
         {
           'text':
               '''
-Transcribe this meeting recording verbatim, in the language actually spoken (do not translate). $lang
+Transcribe this meeting recording verbatim, in the language actually spoken (do not translate). $lang$vocab
 Separate speakers. Label them A, B, C... in order of first appearance and keep each label consistent for the same voice.
 Start a new segment whenever the speaker changes or after about 30 seconds.
 Return only JSON: {"segments":[{"speaker":"A","start":"MM:SS","end":"MM:SS","text":"..."}]}

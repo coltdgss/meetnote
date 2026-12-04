@@ -10,6 +10,7 @@ import 'package:meetnote/services/llm.dart';
 import 'package:meetnote/services/prompts.dart';
 import 'package:meetnote/services/recorder.dart';
 import 'package:meetnote/services/stt.dart';
+import 'package:meetnote/services/verify.dart';
 import 'package:record/record.dart';
 
 const sampleAnalysis = {
@@ -98,6 +99,7 @@ void main() {
     }
 
     check(analysisSchema);
+    check(termsSchema);
   });
 
   test('transcript prompt uses speaker names and times', () {
@@ -111,7 +113,7 @@ void main() {
       speakerNames: {'A': 'Tanaka'},
     );
     final p = transcriptForPrompt(m, glossary: 'PLX = sản phẩm');
-    expect(p, contains('[1:05] Tanaka: おはよう'));
+    expect(p, contains('[#1 1:05] Tanaka: おはよう'));
     expect(p, contains('PLX = sản phẩm'));
   });
 
@@ -259,5 +261,175 @@ void main() {
     expect(near.androidConfig.audioSource, AndroidAudioSource.mic);
     expect(near.androidConfig.manageBluetooth, true);
     expect(mimeForPath('/x/audio.ogg'), 'audio/ogg');
+  });
+
+  group('verification', () {
+    final segs = [
+      Segment(speaker: 'A', text: 'Chào mọi người.', start: 0, end: 2),
+      Segment(
+        speaker: 'A',
+        text: 'Doanh thu tăng 20%, nên tăng ngân sách marketing.',
+        start: 2,
+        end: 8,
+      ),
+      Segment(speaker: 'B', text: '賛成です。来月から始めましょう。', start: 8, end: 12),
+      Segment(speaker: 'B', text: 'Ai cũng thích sản phẩm', start: 12, end: 14),
+      Segment(
+        speaker: 'B',
+        text: 'này, chắc chắn bán được.',
+        start: 14,
+        end: 18,
+      ),
+    ];
+
+    test('finds exact quotes and fixes an off-by-one segment', () {
+      expect(locateQuote(segs, 2, 'nên tăng ngân sách marketing'), (
+        index: 1,
+        verified: true,
+      ));
+      // Cited one line too late, different punctuation and case.
+      expect(locateQuote(segs, 3, 'doanh thu tăng 20% nên tăng'), (
+        index: 1,
+        verified: true,
+      ));
+      // Japanese without spaces.
+      expect(locateQuote(segs, 3, '来月から始めましょう'), (index: 2, verified: true));
+      // A sentence split over two segments.
+      expect(locateQuote(segs, 4, 'ai cũng thích sản phẩm này'), (
+        index: 3,
+        verified: true,
+      ));
+      // Wrong segment number, but the quote exists elsewhere.
+      expect(locateQuote(segs, 99, 'Chào mọi người'), (
+        index: 0,
+        verified: true,
+      ));
+    });
+
+    test('flags quotes that are not in the transcript', () {
+      expect(locateQuote(segs, 2, 'chúng ta phải cắt giảm chi phí'), (
+        index: 1,
+        verified: false,
+      ));
+      expect(locateQuote(segs, 2, ''), (index: 1, verified: false));
+      expect(locateQuote(segs, 0, 'không có'), (index: null, verified: false));
+    });
+
+    test('verifyAnalysis sets real times, flags and timeline', () {
+      final out = verifyAnalysis({
+        'title': 'x',
+        'logic': {
+          'arguments': [
+            {'seg': 2, 'quote': 'nên tăng ngân sách', 'claim': 'c'},
+            {'seg': 3, 'quote': 'giá sẽ giảm một nửa', 'claim': 'bịa'},
+          ],
+          'contradictions': [],
+          'fallacies': [
+            {'seg': 5, 'quote': 'Ai cũng thích sản phẩm'},
+          ],
+        },
+        'timeline': [
+          {'start_seg': 1, 'end_seg': 2, 'topic': 'Mở đầu'},
+          {'start_seg': 3, 'end_seg': 99, 'topic': 'Ngân sách'},
+        ],
+      }, segs);
+      final args = out['logic']['arguments'] as List;
+      expect(args[0]['verified'], true);
+      expect(args[0]['time'], '0:02');
+      expect(args[1]['verified'], false);
+      expect(args[1]['time'], '0:08');
+      final fal = (out['logic']['fallacies'] as List).single;
+      expect(fal['verified'], true);
+      expect(fal['seg'], 4);
+      expect(fal['time'], '0:12');
+      expect(out['timeline'][0]['start'], '0:00');
+      expect(out['timeline'][0]['end'], '0:08');
+      expect(out['timeline'][1]['end'], '0:18');
+      expect(out['verification'], {'checked': 3, 'verified': 2});
+    });
+
+    test('corrections only apply where the wrong text really is', () {
+      final r = applyCorrections(segs, [
+        {'seg': 2, 'wrong': 'marketing', 'right': 'Marketing PLX'},
+        {'seg': 1, 'wrong': 'không có ở đây', 'right': 'x'},
+        {'seg': 3, 'wrong': '来月', 'right': '来月'},
+      ]);
+      expect(r.applied, 1);
+      expect(r.segments[1].text, contains('Marketing PLX'));
+      expect(r.segments[1].original, segs[1].text);
+      expect(r.segments[0].original, isNull);
+      // Editing back to the recognised text clears the original.
+      expect(r.segments[1].withText(segs[1].text).original, isNull);
+      final json = Segment.fromJson(r.segments[1].toJson());
+      expect(json.original, segs[1].text);
+    });
+
+    test('keyterms come from glossary and learned terms', () {
+      final k = sttKeyterms(
+        'PLX = sản phẩm mới\nCông ty Sakura; Tanaka、Lan\nmột mô tả rất dài có quá nhiều từ để làm thuật ngữ',
+        ['plx', 'Hà Nội'],
+      );
+      expect(k, ['PLX', 'Công ty Sakura', 'Tanaka', 'Lan', 'Hà Nội']);
+    });
+  });
+
+  test('AssemblyAI sends keyterms and retries without them', () async {
+    final dir = await Directory.systemTemp.createTemp();
+    final f = File('${dir.path}/a.ogg')..writeAsBytesSync([1]);
+    final bodies = <Map<String, dynamic>>[];
+    httpClient = MockClient((req) async {
+      if (req.url.path == '/v2/upload') {
+        return http.Response(jsonEncode({'upload_url': 'u'}), 200);
+      }
+      if (req.url.path == '/v2/transcript') {
+        final b = jsonDecode(req.body) as Map<String, dynamic>;
+        bodies.add(b);
+        if (b.containsKey('keyterms_prompt')) {
+          return http.Response(jsonEncode({'error': 'not supported'}), 400);
+        }
+        return http.Response(jsonEncode({'id': 't'}), 200);
+      }
+      return http.Response(
+        jsonEncode({
+          'status': 'completed',
+          'utterances': [
+            {'speaker': 'A', 'text': 'PLX', 'start': 0, 'end': 500},
+          ],
+        }),
+        200,
+      );
+    });
+    final segs = await AssemblyAiStt('k')
+        .transcribe(f, language: 'vi', keyterms: ['PLX', 'Tanaka']);
+    expect(bodies.first['keyterms_prompt'], ['PLX', 'Tanaka']);
+    expect(bodies.last.containsKey('keyterms_prompt'), false);
+    expect(segs.single.text, 'PLX');
+  });
+
+  test('term pass uses its own schema', () async {
+    late Map<String, dynamic> sent;
+    httpClient = MockClient((req) async {
+      sent = jsonDecode(req.body);
+      return http.Response(
+        jsonEncode({
+          'stop_reason': 'end_turn',
+          'content': [
+            {
+              'type': 'text',
+              'text': jsonEncode({
+                'terms': ['PLX'],
+                'corrections': [],
+              }),
+            },
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+    final r = await ClaudeAnalyzer('k', 'claude-opus-5-5').extractTerms('tr');
+    expect(r['terms'], ['PLX']);
+    expect(sent['output_config']['format']['schema'], termsSchema);
+    expect(sent['output_config']['effort'], 'low');
   });
 }

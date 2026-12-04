@@ -33,18 +33,26 @@ const _analysis = {
     'overall': 'Lập luận khá chặt chẽ nhưng thiếu số liệu chi phí.',
     'arguments': [
       {
-        'time': '0:01',
+        'seg': 1,
         'speaker': 'A',
         'claim': 'Nên tăng ngân sách',
+        'quote': 'Doanh thu tăng 20%, nên tăng ngân sách',
         'evidence': 'Doanh thu tăng 20%',
         'verdict': 'strong',
         'comment': 'Có số liệu cụ thể.',
       },
     ],
-    'contradictions': [],
+    // Not said in the meeting: the app must flag it.
+    'contradictions': [
+      {
+        'seg': 2,
+        'quote': 'chúng ta sẽ cắt giảm ngân sách',
+        'description': 'Mâu thuẫn bịa ra để kiểm tra.',
+      },
+    ],
     'fallacies': [
       {
-        'time': '0:02',
+        'seg': 1,
         'speaker': 'B',
         'type': 'Khái quát vội vàng',
         'quote': 'ai cũng thích',
@@ -56,15 +64,10 @@ const _analysis = {
   },
   'recommendations': ['Thu thập số liệu chi phí trước buổi sau'],
   'timeline': [
+    {'start_seg': 1, 'end_seg': 1, 'topic': 'Mở đầu', 'summary': 'Giới thiệu.'},
     {
-      'start': '0:00',
-      'end': '0:02',
-      'topic': 'Mở đầu',
-      'summary': 'Giới thiệu.',
-    },
-    {
-      'start': '0:02',
-      'end': '0:04',
+      'start_seg': 2,
+      'end_seg': 2,
       'topic': 'Ngân sách',
       'summary': 'Thảo luận.',
     },
@@ -76,6 +79,7 @@ class FakeApis {
   int uploadedBytes = 0;
   Map<String, dynamic>? transcriptRequest;
   Map<String, dynamic>? claudeRequest;
+  Map<String, dynamic>? termsRequest;
 
   http.Client client() => MockClient((req) async {
     final host = req.url.host, path = req.url.path;
@@ -112,7 +116,25 @@ class FakeApis {
       });
     }
     if (host == 'api.anthropic.com') {
-      claudeRequest = jsonDecode(req.body);
+      final body = jsonDecode(req.body) as Map<String, dynamic>;
+      if ('${body['system']}'.contains('terms:')) {
+        termsRequest = body;
+        return json({
+          'stop_reason': 'end_turn',
+          'content': [
+            {
+              'type': 'text',
+              'text': jsonEncode({
+                'terms': ['PLX', 'Lan'],
+                'corrections': [
+                  {'seg': 2, 'wrong': 'sản phẩm này', 'right': 'sản phẩm PLX'},
+                ],
+              }),
+            },
+          ],
+        });
+      }
+      claudeRequest = body;
       return json({
         'stop_reason': 'end_turn',
         'content': [
@@ -178,6 +200,8 @@ void main() {
     await s.set('micMode', 'room');
     await s.setKey(ApiKey.assemblyai, 'test-aai-key');
     await s.setKey(ApiKey.anthropic, 'test-claude-key');
+    await s.setBool('autoGlossary', true);
+    await s.setLearnedTerms(['Sakura']);
 
     await tester.pumpWidget(const MeetNoteApp());
     await waitFor(tester, findText('Cuộc họp'));
@@ -230,6 +254,15 @@ void main() {
     expect(apis.claudeRequest!['output_config']['effort'], 'high');
     expect(apis.claudeRequest!['system'], contains('EXPERT'));
     expect(apis.claudeRequest!['messages'][0]['content'], contains('賛成です'));
+    // Learned terms go to speech recognition; the term pass found new ones
+    // and its correction reached the transcript sent for analysis.
+    expect(apis.transcriptRequest!['keyterms_prompt'], contains('Sakura'));
+    expect(apis.termsRequest, isNotNull);
+    expect(
+      apis.claudeRequest!['messages'][0]['content'],
+      allOf(contains('[#2 '), contains('sản phẩm PLX'), contains('PLX, Lan')),
+    );
+    expect(s.learnedTerms, containsAll(['PLX', 'Lan', 'Sakura']));
 
     // Summary tab.
     await waitFor(
@@ -243,6 +276,16 @@ void main() {
     await waitFor(tester, findText('7/10'));
     expect(findText('Nên tăng ngân sách'), findsOneWidget);
     expect(findText('Vững'), findsOneWidget);
+    // Two real quotes, one made up.
+    expect(findText('Trích dẫn khớp với bản ghi: 2/3'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      findText('chưa xác minh'),
+      300,
+      scrollable: find
+          .ancestor(of: findText('7/10'), matching: find.byType(Scrollable))
+          .first,
+    );
+    expect(findText('chưa xác minh'), findsOneWidget);
 
     // Timeline tab.
     await tester.tap(findText('Timeline'));
@@ -250,8 +293,27 @@ void main() {
 
     // Transcript tab with both languages and speakers.
     await tester.tap(findText('Bản ghi'));
-    await waitFor(tester, findText('賛成です。ai cũng thích sản phẩm này.'));
+    await waitFor(tester, findText('賛成です。ai cũng thích sản phẩm PLX.'));
     expect(findText('Người nói A', partial: true), findsOneWidget);
+    expect(
+      findText('Bản gốc: 賛成です。ai cũng thích sản phẩm này.'),
+      findsOneWidget,
+    );
+
+    // The user fixes a line by hand.
+    await tester.tap(find.byIcon(Icons.edit_outlined).first);
+    await waitFor(tester, findText('Sửa câu', partial: true));
+    await tester.enterText(
+      find.byType(TextField).last,
+      'Doanh thu tăng 25%, nên tăng ngân sách.',
+    );
+    await tester.tap(findText('Lưu'));
+    await waitFor(tester, findText('Doanh thu tăng 25%, nên tăng ngân sách.'));
+    final saved = await MeetingStore.instance.load(
+      (await MeetingStore.instance.list()).single.id,
+    );
+    expect(saved!.segments.first.text, contains('25%'));
+    expect(saved.segments.first.original, contains('20%'));
 
     // Back home: the meeting is listed as done.
     await tester.pageBack();

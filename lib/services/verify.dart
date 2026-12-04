@@ -1,0 +1,158 @@
+/// Checks the model's output against the transcript in code, so the app does
+/// not have to trust the model about what was said or when.
+library;
+
+import '../models.dart';
+
+/// Lower case, without spaces, punctuation or symbols. Works for Japanese,
+/// which has no spaces, as well as for Vietnamese.
+String normalizeForMatch(String s) =>
+    s.toLowerCase().replaceAll(RegExp(r'[\s\p{P}\p{S}]', unicode: true), '');
+
+Set<String> _bigrams(String s) => {
+  for (var i = 0; i + 1 < s.length; i++) s.substring(i, i + 2),
+};
+
+/// Share of the quote's character pairs that appear in [text].
+double _coverage(String quote, String text) {
+  final q = _bigrams(quote);
+  if (q.isEmpty) return 0;
+  final t = _bigrams(text);
+  return q.where(t.contains).length / q.length;
+}
+
+/// Where a quote is in the transcript. [index] is a 0-based segment index.
+typedef Located = ({int? index, bool verified});
+
+/// Finds [quote] near the cited 1-based segment [seg]: in that segment, in a
+/// neighbour (the model is often off by one, and a sentence can span two
+/// segments), or anywhere else in the meeting. A quote that matches almost
+/// exactly (small recognition or punctuation differences) counts as found.
+Located locateQuote(List<Segment> segments, Object? seg, String quote) {
+  final n = segments.length;
+  final cited = seg is num ? seg.toInt() - 1 : int.tryParse('$seg') ?? 0;
+  final idx = cited >= 0 && cited < n ? cited : null;
+  final q = normalizeForMatch(quote);
+  if (q.isEmpty || n == 0) return (index: idx, verified: false);
+
+  String norm(int i) => normalizeForMatch(segments[i].text);
+  String pair(int i) => i + 1 < n ? norm(i) + norm(i + 1) : norm(i);
+
+  final near = idx == null
+      ? <int>[]
+      : [idx, idx - 1, idx + 1, idx - 2, idx + 2].where((i) => i >= 0 && i < n);
+  for (final i in near) {
+    if (norm(i).contains(q)) return (index: i, verified: true);
+  }
+  for (final i in near) {
+    if (pair(i).contains(q)) return (index: i, verified: true);
+  }
+  for (var i = 0; i < n; i++) {
+    if (pair(i).contains(q)) return (index: i, verified: true);
+  }
+  for (final i in near) {
+    if (_coverage(q, pair(i)) >= 0.85) return (index: i, verified: true);
+  }
+  return (index: idx, verified: false);
+}
+
+/// Returns a copy of [analysis] in which every cited item carries
+/// `time` (from the real segment start), the corrected 1-based `seg`, and
+/// `verified` (whether its quote is really in the transcript). Timeline items
+/// get `start` and `end` from their segment numbers. `verification` counts
+/// the checked and found quotes.
+Map<String, dynamic> verifyAnalysis(
+  Map<String, dynamic> analysis,
+  List<Segment> segments,
+) {
+  final out = Map<String, dynamic>.from(analysis);
+  var checked = 0, found = 0;
+
+  List<dynamic> checkList(Object? list) => [
+    for (final raw in (list as List?) ?? const [])
+      if (raw is Map)
+        () {
+          final e = Map<String, dynamic>.from(raw);
+          if (!e.containsKey('seg')) return e;
+          final r = locateQuote(segments, e['seg'], '${e['quote'] ?? ''}');
+          checked++;
+          if (r.verified) found++;
+          e['verified'] = r.verified;
+          if (r.index != null) {
+            e['seg'] = r.index! + 1;
+            e['time'] = fmtTime(segments[r.index!].start);
+          } else {
+            e['time'] = '';
+          }
+          return e;
+        }()
+      else
+        raw,
+  ];
+
+  final logic = analysis['logic'];
+  if (logic is Map) {
+    final l = Map<String, dynamic>.from(logic);
+    for (final k in const ['arguments', 'contradictions', 'fallacies']) {
+      l[k] = checkList(l[k]);
+    }
+    out['logic'] = l;
+  }
+
+  int? segIndex(Object? v) {
+    final i = (v is num ? v.toInt() : int.tryParse('$v') ?? 0) - 1;
+    if (segments.isEmpty) return null;
+    return i.clamp(0, segments.length - 1);
+  }
+
+  out['timeline'] = [
+    for (final raw in (analysis['timeline'] as List?) ?? const [])
+      if (raw is Map && raw.containsKey('start_seg'))
+        () {
+          final e = Map<String, dynamic>.from(raw);
+          final a = segIndex(e['start_seg']);
+          final b = segIndex(e['end_seg']) ?? a;
+          if (a != null && b != null) {
+            e['start'] = fmtTime(segments[a].start);
+            e['end'] = fmtTime(segments[b < a ? a : b].end);
+          }
+          return e;
+        }()
+      else
+        raw,
+  ];
+
+  out['verification'] = {'checked': checked, 'verified': found};
+  return out;
+}
+
+/// Applies the term pass's corrections, but only where the wrong text really
+/// occurs in the cited segment (or a direct neighbour). Returns the new
+/// segments and how many corrections were applied.
+({List<Segment> segments, int applied}) applyCorrections(
+  List<Segment> segments,
+  Object? corrections,
+) {
+  final out = [...segments];
+  var applied = 0;
+  for (final c in (corrections as List?) ?? const []) {
+    if (c is! Map) continue;
+    final wrong = '${c['wrong'] ?? ''}';
+    final right = '${c['right'] ?? ''}';
+    if (wrong.trim().isEmpty || right.trim().isEmpty || wrong == right) {
+      continue;
+    }
+    // Do not let a "correction" rewrite whole sentences.
+    if (wrong.length > 40 || right.length > 60) continue;
+    final seg = c['seg'];
+    final cited = (seg is num ? seg.toInt() : int.tryParse('$seg') ?? 0) - 1;
+    for (final i in [cited, cited - 1, cited + 1]) {
+      if (i < 0 || i >= out.length) continue;
+      if (!out[i].text.contains(wrong)) continue;
+      out[i] = out[i].withText(out[i].text.replaceAll(wrong, right));
+      applied++;
+      break;
+    }
+  }
+  return (segments: out, applied: applied);
+}

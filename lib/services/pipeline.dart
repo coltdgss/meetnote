@@ -8,6 +8,7 @@ import '../storage.dart';
 import 'llm.dart';
 import 'prompts.dart';
 import 'stt.dart';
+import 'verify.dart';
 
 /// Runs transcription then analysis for a meeting and saves each step,
 /// so a failure in the second step keeps the transcript.
@@ -41,8 +42,13 @@ class Pipeline extends ChangeNotifier {
         m.segments = await stt.transcribe(
           audio,
           language: s.meetingLang,
+          keyterms: sttKeyterms(
+            s.glossary,
+            s.autoGlossary ? s.learnedTerms : const [],
+          ),
           onProgress: (p) => _step(id, p),
         );
+        m.terms = [];
         m.sttProvider = s.sttProvider;
         if (m.durationSec == 0 && m.segments.isNotEmpty) {
           m.durationSec = m.segments.last.end.round();
@@ -52,10 +58,15 @@ class Pipeline extends ChangeNotifier {
       if (m.segments.isEmpty) {
         throw Exception('no_speech');
       }
+      final analyzer = Analyzer.fromSettings(s);
+      if (transcribe && s.autoGlossary) {
+        _step(id, 'terms');
+        await _learnTerms(m, analyzer, s);
+        await store.save(m);
+      }
       _step(id, 'analyze');
       m.status = MeetingStatus.analyzing;
       await store.save(m);
-      final analyzer = Analyzer.fromSettings(s);
       final useMode = mode ?? s.analysisMode;
       final result = await analyzer.analyze(
         system: analysisSystemPrompt(
@@ -66,7 +77,8 @@ class Pipeline extends ChangeNotifier {
         transcript: transcriptForPrompt(m, glossary: s.glossary),
         mode: useMode,
       );
-      m.analysis = result;
+      // Check every quote and time against the transcript in code.
+      m.analysis = verifyAnalysis(result, m.segments);
       m.analysisMode = useMode;
       m.llmProvider = s.llmProvider;
       final title = '${result['title'] ?? ''}'.trim();
@@ -81,6 +93,28 @@ class Pipeline extends ChangeNotifier {
     } finally {
       running.remove(id);
       notifyListeners();
+    }
+  }
+
+  /// Finds the meeting's names and terms, fixes clear mishearings of them in
+  /// the transcript and remembers them for later recordings. Optional: a
+  /// failure here never stops the analysis.
+  Future<void> _learnTerms(Meeting m, Analyzer analyzer, Settings s) async {
+    try {
+      final known = sttKeyterms(s.glossary, s.learnedTerms);
+      final res = await analyzer.extractTerms(
+        '${known.isEmpty ? '' : 'Known terms: ${known.join(', ')}\n\n'}'
+        '${transcriptForPrompt(m)}',
+      );
+      final fixed = applyCorrections(m.segments, res['corrections']);
+      m.segments = fixed.segments;
+      m.terms = [
+        for (final t in (res['terms'] as List?) ?? const [])
+          if ('$t'.trim().isNotEmpty) '$t'.trim(),
+      ].take(60).toList();
+      await s.learnTerms(m.terms);
+    } catch (e) {
+      debugPrint('term pass skipped: $e');
     }
   }
 

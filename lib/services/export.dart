@@ -50,24 +50,30 @@ String meetingMarkdown(Meeting m) {
       ..writeln('## ${t('logic_score')}: ${_s(logic['score'])}/10')
       ..writeln(_s(logic['overall']))
       ..writeln();
+    // Quote and a warning when the app could not find it in the transcript.
+    String cite(Map x) => [
+      if (_s(x['quote']).isNotEmpty) ' “${_s(x['quote'])}”',
+      if (x['verified'] == false) ' ⚠ ${t('unverified')}',
+    ].join();
     section(
       t('arguments'),
       _list(logic['arguments']).map((e) {
         final x = e as Map;
         return '[${_s(x['time'])}] ${_s(x['speaker'])}: ${_s(x['claim'])} '
-            '(${t('verdict_${_s(x['verdict'])}')}) — ${t('evidence')}: ${_s(x['evidence'])}. ${_s(x['comment'])}';
+            '(${t('verdict_${_s(x['verdict'])}')})${cite(x)} — ${t('evidence')}: ${_s(x['evidence'])}. ${_s(x['comment'])}';
       }),
     );
     section(
       t('contradictions'),
-      _list(logic['contradictions'])
-          .map((e) => '[${_s((e as Map)['time'])}] ${_s(e['description'])}'),
+      _list(logic['contradictions']).map(
+        (e) => '[${_s((e as Map)['time'])}] ${_s(e['description'])}${cite(e)}',
+      ),
     );
     section(
       t('fallacies'),
       _list(logic['fallacies']).map((e) {
         final x = e as Map;
-        return '[${_s(x['time'])}] ${_s(x['type'])} — ${_s(x['speaker'])}: "${_s(x['quote'])}" — ${_s(x['explanation'])}';
+        return '[${_s(x['time'])}] ${_s(x['type'])} — ${_s(x['speaker'])}:${cite(x)} — ${_s(x['explanation'])}';
       }),
     );
     section(t('gaps'), _list(logic['gaps']).map(_s));

@@ -9,6 +9,7 @@ class Segment {
     required this.text,
     required this.start,
     required this.end,
+    this.original,
   });
 
   /// Raw speaker label from the speech-to-text provider (A, B, C...).
@@ -19,11 +20,25 @@ class Segment {
   final double start;
   final double end;
 
+  /// The text as speech recognition wrote it, when it was later changed by
+  /// the user or by the term pass. Null if the text is unchanged.
+  final String? original;
+
+  /// A copy with new text that remembers the first recognised text.
+  Segment withText(String newText) => Segment(
+    speaker: speaker,
+    text: newText,
+    start: start,
+    end: end,
+    original: newText == (original ?? text) ? null : (original ?? text),
+  );
+
   Map<String, dynamic> toJson() => {
     'speaker': speaker,
     'text': text,
     'start': start,
     'end': end,
+    if (original != null) 'original': original,
   };
 
   factory Segment.fromJson(Map<String, dynamic> j) => Segment(
@@ -31,6 +46,7 @@ class Segment {
     text: '${j['text'] ?? ''}',
     start: (j['start'] as num?)?.toDouble() ?? 0,
     end: (j['end'] as num?)?.toDouble() ?? 0,
+    original: j['original'] as String?,
   );
 }
 
@@ -45,12 +61,14 @@ class Meeting {
     this.error,
     List<Segment>? segments,
     Map<String, String>? speakerNames,
+    List<String>? terms,
     this.analysis,
     this.sttProvider,
     this.llmProvider,
     this.analysisMode,
   }) : segments = segments ?? [],
-       speakerNames = speakerNames ?? {};
+       speakerNames = speakerNames ?? {},
+       terms = terms ?? [];
 
   final String id;
   String title;
@@ -65,6 +83,9 @@ class Meeting {
 
   /// Maps raw speaker labels to names the user typed.
   Map<String, String> speakerNames;
+
+  /// Names and terms the term pass found in this meeting.
+  List<String> terms;
 
   /// Structured analysis returned by the language model (see prompts.dart).
   Map<String, dynamic>? analysis;
@@ -86,6 +107,7 @@ class Meeting {
     'error': error,
     'segments': segments.map((s) => s.toJson()).toList(),
     'speakerNames': speakerNames,
+    'terms': terms,
     'analysis': analysis,
     'sttProvider': sttProvider,
     'llmProvider': llmProvider,
@@ -109,6 +131,7 @@ class Meeting {
     speakerNames: Map<String, String>.from(
       (j['speakerNames'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ?? {},
     ),
+    terms: ((j['terms'] as List?) ?? []).map((e) => '$e').toList(),
     analysis: j['analysis'] == null
         ? null
         : Map<String, dynamic>.from(j['analysis'] as Map),

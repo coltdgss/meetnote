@@ -73,6 +73,55 @@ class _MeetingScreenState extends State<MeetingScreen> {
     _load();
   }
 
+  /// Lets the user fix a recognition error in one segment. The analysis is
+  /// not rerun automatically, so several fixes can be made first.
+  Future<void> _editSegment(int i) async {
+    final m = _m!;
+    final seg = m.segments[i];
+    final c = TextEditingController(text: seg.text);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${t('edit_segment')} #${i + 1} · ${fmtTime(seg.start)}'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(controller: c, autofocus: true, maxLines: null),
+              if (seg.original != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '${t('original_text')}: ${seg.original}',
+                  style: Theme.of(ctx).textTheme.bodySmall,
+                ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(t('save')),
+          ),
+        ],
+      ),
+    );
+    final text = c.text.trim();
+    c.dispose();
+    if (ok != true || text.isEmpty || text == seg.text) return;
+    m.segments[i] = seg.withText(text);
+    await MeetingStore.instance.save(m);
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(t('edited_reanalyze'))));
+  }
+
   Future<void> _renameSpeakers() async {
     final m = _m!;
     final labels = m.segments.map((s) => s.speaker).toSet().toList()..sort();
@@ -312,7 +361,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
                     _SummaryTab(m: m, seek: _seek),
                     _LogicTab(m: m, seek: _seek),
                     _TimelineTab(m: m, seek: _seek),
-                    _TranscriptTab(m: m, seek: _seek),
+                    _TranscriptTab(m: m, seek: _seek, edit: _editSegment),
                   ],
                 ),
               ),
@@ -472,6 +521,17 @@ class _SummaryTab extends StatelessWidget {
           ),
         SectionTitle(t('recommendations'), icon: Icons.lightbulb_outline),
         _bullets(_list(a['recommendations']).map(_s)),
+        if (m.terms.isNotEmpty) ...[
+          SectionTitle(t('terms_in_meeting'), icon: Icons.menu_book),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final term in m.terms)
+                Chip(visualDensity: VisualDensity.compact, label: Text(term)),
+            ],
+          ),
+        ],
         const SizedBox(height: 24),
       ],
     );
@@ -520,6 +580,10 @@ class _LogicTab extends StatelessWidget {
                 LinearProgressIndicator(value: score / 10, minHeight: 8),
                 const SizedBox(height: 12),
                 SelectableText(_s(logic['overall'])),
+                if (m.analysis?['verification'] is Map) ...[
+                  const SizedBox(height: 8),
+                  _VerificationLine(m.analysis!['verification'] as Map),
+                ],
               ],
             ),
           ),
@@ -557,6 +621,7 @@ class _LogicTab extends StatelessWidget {
                     _s(e['claim']),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
+                  _Quote(e),
                   if (_s(e['evidence']).isNotEmpty) ...[
                     const SizedBox(height: 4),
                     SelectableText('${t('evidence')}: ${_s(e['evidence'])}'),
@@ -582,6 +647,7 @@ class _LogicTab extends StatelessWidget {
               onTap: () => seek(e['time']),
             ),
             title: SelectableText(_s(e['description'])),
+            subtitle: _Quote(e),
           ),
         SectionTitle(t('fallacies'), icon: Icons.report_gmailerrorred),
         if (_list(logic['fallacies']).isEmpty) Text(t('none')),
@@ -593,8 +659,9 @@ class _LogicTab extends StatelessWidget {
                 onTap: () => seek(e['time']),
               ),
               title: Text('${_s(e['type'])} · ${_s(e['speaker'])}'),
-              subtitle: SelectableText(
-                '"${_s(e['quote'])}"\n${_s(e['explanation'])}',
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [_Quote(e), SelectableText(_s(e['explanation']))],
               ),
             ),
           ),
@@ -603,6 +670,74 @@ class _LogicTab extends StatelessWidget {
         SectionTitle(t('open_questions'), icon: Icons.help_outline),
         _bullets(_list(logic['open_questions']).map(_s)),
         const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+/// The verbatim quote of a cited item, flagged when the app could not find
+/// it in the transcript.
+class _Quote extends StatelessWidget {
+  const _Quote(this.e);
+  final Map e;
+
+  @override
+  Widget build(BuildContext context) {
+    final quote = _s(e['quote']);
+    final unverified = e['verified'] == false;
+    if (quote.isEmpty && !unverified) return const SizedBox.shrink();
+    final error = Theme.of(context).colorScheme.error;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (quote.isNotEmpty)
+            SelectableText(
+              '“$quote”${e['seg'] != null ? '  #${e['seg']}' : ''}',
+              style: const TextStyle(fontStyle: FontStyle.italic),
+            ),
+          if (unverified)
+            Tooltip(
+              message: t('unverified_hint'),
+              triggerMode: TooltipTriggerMode.tap,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.warning_amber, size: 16, color: error),
+                  const SizedBox(width: 4),
+                  Text(
+                    t('unverified'),
+                    style: TextStyle(color: error, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VerificationLine extends StatelessWidget {
+  const _VerificationLine(this.v);
+  final Map v;
+
+  @override
+  Widget build(BuildContext context) {
+    final checked = (v['checked'] as num?)?.toInt() ?? 0;
+    final ok = (v['verified'] as num?)?.toInt() ?? 0;
+    if (checked == 0) return const SizedBox.shrink();
+    final all = ok == checked;
+    return Row(
+      children: [
+        Icon(
+          all ? Icons.verified : Icons.fact_check_outlined,
+          size: 18,
+          color: all ? Colors.green : Colors.orange,
+        ),
+        const SizedBox(width: 6),
+        Expanded(child: Text('${t('verified_count')}: $ok/$checked')),
       ],
     );
   }
@@ -685,9 +820,14 @@ class _TimelineTab extends StatelessWidget {
 }
 
 class _TranscriptTab extends StatelessWidget {
-  const _TranscriptTab({required this.m, required this.seek});
+  const _TranscriptTab({
+    required this.m,
+    required this.seek,
+    required this.edit,
+  });
   final Meeting m;
   final void Function(Object?) seek;
+  final void Function(int) edit;
 
   static const _palette = [
     Colors.blue,
@@ -712,17 +852,42 @@ class _TranscriptTab extends StatelessWidget {
         final color = _palette[labels.indexOf(s.speaker) % _palette.length];
         return InkWell(
           onTap: () => seek(s.start),
+          onLongPress: () => edit(i),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Column(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${m.speakerNames[s.speaker] ?? '${t('speaker')} ${s.speaker}'} · ${fmtTime(s.start)}',
-                  style: TextStyle(color: color, fontWeight: FontWeight.w600),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '#${i + 1} · ${m.speakerNames[s.speaker] ?? '${t('speaker')} ${s.speaker}'} · ${fmtTime(s.start)}',
+                        style: TextStyle(
+                          color: color,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(s.text),
+                      if (s.original != null)
+                        Text(
+                          '${t('original_text')}: ${s.original}',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                decoration: TextDecoration.lineThrough,
+                              ),
+                        ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 2),
-                Text(s.text),
+                IconButton(
+                  tooltip: t('edit_segment'),
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  onPressed: () => edit(i),
+                ),
               ],
             ),
           ),

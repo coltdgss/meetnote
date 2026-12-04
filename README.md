@@ -32,6 +32,9 @@ App Android ghi âm cuộc họp. App nhận diện giọng nói tiếng Việt,
 - **Báo cáo** viết bằng tiếng Việt, tiếng Nhật hoặc song ngữ. Chia sẻ được dưới dạng Markdown qua Zalo, LINE, email…
 - **Giao diện** có tiếng Việt và tiếng Nhật.
 - **Ô Ngữ cảnh / thuật ngữ**: điền tên công ty, dự án, người tham gia để AI hiểu đúng.
+- **Tự học thuật ngữ** (bật sẵn): sau mỗi buổi họp, AI tìm tên người, công ty, sản phẩm, từ viết tắt và ghi nhớ chúng. Danh sách này được gửi cho bước nhận diện giọng nói ở các buổi sau (AssemblyAI `keyterms_prompt`, hoặc đưa vào lời dặn khi dùng Gemini). Nếu AI chỉ ra chỗ nghe nhầm rõ ràng, app chỉ sửa khi đúng chữ đó có trong câu được chỉ, và vẫn giữ bản gốc. Bạn có thể xem và sửa danh sách trong Cài đặt.
+- **Trích dẫn có kiểm chứng:** mỗi câu trong bản ghi được đánh số. AI phải chỉ ra số câu và trích nguyên văn cho từng luận điểm, mâu thuẫn và lỗi lập luận. App tự đối chiếu câu trích với bản ghi, lấy mốc giờ từ chính câu đó, và gắn nhãn **"chưa xác minh"** cho câu trích không tìm thấy. Tab Logic hiển thị số trích dẫn khớp với bản ghi.
+- **Sửa bản ghi:** bấm biểu tượng bút ở một câu để sửa chỗ nhận diện sai, rồi chọn *Phân tích lại*.
 
 ## Lấy API key
 
