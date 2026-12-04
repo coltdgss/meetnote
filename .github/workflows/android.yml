@@ -61,8 +61,11 @@ jobs:
           path: meetnote.apk
 
       # A fixed "latest-build" release gives a direct .apk link that opens on a phone.
+      # Needs Settings → Actions → General → Workflow permissions: "Read and write".
+      # Kept non-fatal so a missing permission never hides a good build.
       - name: Publish latest build
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-build
