@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/pipeline.dart';
+import '../settings.dart';
 import '../storage.dart';
 import 'meeting_screen.dart';
 import 'record_screen.dart';
@@ -76,7 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     await src.copy('${(await store.dirFor(id)).path}/${m.audioFile}');
     await store.save(m);
-    Pipeline.instance.process(id);
+    if (Settings.instance.autoProcess) Pipeline.instance.process(id);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(t('imported'))));

@@ -68,6 +68,7 @@ String meetingMarkdown(Meeting m) {
     section(t('open_questions'), _list(logic['open_questions']).map(_s));
   }
 
+  section(t('recommendations'), _list(a['recommendations']).map(_s));
   section(
       t('tab_timeline'),
       _list(a['timeline']).map((e) {

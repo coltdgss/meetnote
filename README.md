@@ -15,6 +15,12 @@ App Android ghi âm cuộc họp. App nhận diện giọng nói tiếng Việt,
   - Tóm tắt, ý chính, quyết định, việc cần làm (người phụ trách, hạn).
   - **Đánh giá logic**: điểm 0 đến 10, từng luận điểm được chấm Vững / Yếu / Thiếu căn cứ kèm căn cứ, các mâu thuẫn, lỗi lập luận, thiếu sót và rủi ro, câu hỏi còn bỏ ngỏ.
   - **Timeline**: các chủ đề theo thứ tự thời gian.
+- **3 chế độ phân tích** chọn trong Cài đặt hoặc khi bấm *Phân tích lại*:
+  - **Nhanh:** tóm tắt ngắn, vài luận điểm chính. Nhanh và rẻ nhất.
+  - **Sâu** (mặc định): đầy đủ mọi luận điểm, mâu thuẫn, lỗi lập luận, timeline chi tiết.
+  - **Chuyên sâu:** kiểm tra căn cứ, lập luận và phản biện, giả định ẩn, rủi ro, kèm đề xuất. Chậm và tốn hơn.
+- **Loại cuộc họp** để AI chú ý đúng chỗ: Chung, Dự án, Bán hàng, Brainstorm, Phỏng vấn, Đào tạo, Đàm phán.
+- **Tự xử lý sau khi ghi âm** (bật hoặc tắt).
 - **Nghe lại theo mốc giờ:** bấm vào mốc giờ trong Logic, Timeline hoặc Bản ghi để nhảy đến đúng đoạn ghi âm.
 - **Đặt tên người nói** rồi phân tích lại để báo cáo dùng tên thật.
 - **Báo cáo** viết bằng tiếng Việt, tiếng Nhật hoặc song ngữ. Chia sẻ được dưới dạng Markdown qua Zalo, LINE, email…

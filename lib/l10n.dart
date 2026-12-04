@@ -123,6 +123,38 @@ const Map<String, List<String>> _strings = {
     'Gemini：1つのキーで文字起こしと要約の両方。'
   ],
   'imported': ['Đã nhập file', '読み込みました'],
+  'analysis_section': ['Phân tích', '分析'],
+  'analysis_mode': ['Chế độ phân tích', '分析モード'],
+  'mode_quick': ['Nhanh', 'クイック'],
+  'mode_deep': ['Sâu', '詳細'],
+  'mode_expert': ['Chuyên sâu', 'エキスパート'],
+  'mode_quick_desc': [
+    'Tóm tắt ngắn, vài luận điểm chính. Nhanh và rẻ nhất.',
+    '短い要約と主要な主張のみ。最速・最安。'
+  ],
+  'mode_deep_desc': [
+    'Đầy đủ: mọi luận điểm, mâu thuẫn, lỗi lập luận, timeline chi tiết.',
+    '標準：すべての主張・矛盾・誤謬と詳細なタイムライン。'
+  ],
+  'mode_expert_desc': [
+    'Như chuyên gia: kiểm tra căn cứ–lập luận–phản biện, giả định ẩn, rủi ro, đề xuất. Chậm và tốn hơn.',
+    '専門家レベル：根拠・論拠・反論、隠れた前提、リスク、提言。時間と費用が増えます。'
+  ],
+  'meeting_type': ['Loại cuộc họp', '会議の種類'],
+  'type_general': ['Chung', '一般'],
+  'type_project': ['Dự án / tiến độ', 'プロジェクト・進捗'],
+  'type_sales': ['Bán hàng / khách hàng', '営業・顧客'],
+  'type_brainstorm': ['Brainstorm ý tưởng', 'ブレインストーミング'],
+  'type_interview': ['Phỏng vấn', '面接'],
+  'type_training': ['Đào tạo / bài giảng', '研修・講義'],
+  'type_negotiation': ['Đàm phán', '交渉'],
+  'auto_process': ['Tự xử lý sau khi ghi âm', '録音後に自動で処理'],
+  'auto_process_desc': [
+    'Tắt nếu muốn tự chọn chế độ trước khi phân tích.',
+    '分析前にモードを選びたい場合はオフ。'
+  ],
+  'recommendations': ['Đề xuất', '提言'],
+  'choose_mode': ['Chọn chế độ phân tích', '分析モードを選択'],
   'speaker_names_hint': [
     'Đặt tên thật cho từng người nói. Sau đó bấm Phân tích lại để AI dùng tên này.',
     '各話者に名前を付けます。その後「再分析」でAIに反映されます。'

@@ -36,6 +36,15 @@ class Settings extends ChangeNotifier {
   String geminiModel = defaultGeminiModel;
   String openaiModel = defaultOpenaiModel;
 
+  /// Analysis depth: quick, deep or expert.
+  String analysisMode = 'deep';
+
+  /// Kind of meeting, which tunes what the analysis looks for.
+  String meetingType = 'general';
+
+  /// Start transcription and analysis as soon as a recording stops.
+  bool autoProcess = true;
+
   /// Extra context sent with every analysis, e.g. company or project names.
   String glossary = '';
 
@@ -50,6 +59,9 @@ class Settings extends ChangeNotifier {
     geminiModel = _prefs.getString('geminiModel') ?? geminiModel;
     openaiModel = _prefs.getString('openaiModel') ?? openaiModel;
     glossary = _prefs.getString('glossary') ?? glossary;
+    analysisMode = _prefs.getString('analysisMode') ?? analysisMode;
+    meetingType = _prefs.getString('meetingType') ?? meetingType;
+    autoProcess = _prefs.getBool('autoProcess') ?? autoProcess;
     for (final k in ApiKey.values) {
       final v = await _secure.read(key: 'key_${k.name}');
       if (v != null && v.isNotEmpty) _keys[k] = v;
@@ -92,10 +104,20 @@ class Settings extends ChangeNotifier {
         openaiModel = value.trim().isEmpty ? defaultOpenaiModel : value.trim();
       case 'glossary':
         glossary = value;
+      case 'analysisMode':
+        analysisMode = value;
+      case 'meetingType':
+        meetingType = value;
       default:
         throw ArgumentError('Unknown setting $name');
     }
     await _prefs.setString(name, value);
+    notifyListeners();
+  }
+
+  Future<void> setAutoProcess(bool v) async {
+    autoProcess = v;
+    await _prefs.setBool('autoProcess', v);
     notifyListeners();
   }
 

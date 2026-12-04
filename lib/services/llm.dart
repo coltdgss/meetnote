@@ -6,7 +6,7 @@ import 'prompts.dart';
 /// Produces the structured meeting analysis from a transcript.
 abstract class Analyzer {
   Future<Map<String, dynamic>> analyze(
-      {required String system, required String transcript});
+      {required String system, required String transcript, String mode = 'deep'});
 
   static Analyzer fromSettings(Settings s) {
     final key = s.key(s.llmKey);
@@ -38,7 +38,10 @@ class ClaudeAnalyzer implements Analyzer {
 
   @override
   Future<Map<String, dynamic>> analyze(
-      {required String system, required String transcript}) async {
+      {required String system,
+      required String transcript,
+      String mode = 'deep'}) async {
+    final budget = modeBudget(mode);
     final useFallback = _fallbackModels.contains(model);
     final res = await postJson(
       provider,
@@ -50,10 +53,10 @@ class ClaudeAnalyzer implements Analyzer {
       },
       {
         'model': model,
-        'max_tokens': 16000,
+        'max_tokens': budget.maxTokens,
         'system': system,
         'output_config': {
-          'effort': 'medium',
+          'effort': budget.effort,
           'format': {'type': 'json_schema', 'schema': analysisSchema},
         },
         if (useFallback) 'fallbacks': 'default',
@@ -84,7 +87,9 @@ class GeminiAnalyzer implements Analyzer {
 
   @override
   Future<Map<String, dynamic>> analyze(
-          {required String system, required String transcript}) =>
+          {required String system,
+          required String transcript,
+          String mode = 'deep'}) =>
       GeminiClient(apiKey).generateJson(
         model: model,
         system: '$system\n\n${schemaHint()}',
@@ -102,7 +107,9 @@ class OpenAiAnalyzer implements Analyzer {
 
   @override
   Future<Map<String, dynamic>> analyze(
-      {required String system, required String transcript}) async {
+      {required String system,
+      required String transcript,
+      String mode = 'deep'}) async {
     final res = await postJson(
       provider,
       Uri.parse('https://api.openai.com/v1/chat/completions'),
@@ -135,4 +142,5 @@ Reply with one JSON object only, with exactly these keys:
    "contradictions":[{"time":"","description":""}],
    "fallacies":[{"time":"","speaker":"","type":"","quote":"","explanation":""}],
    "gaps":[""],"open_questions":[""]},
+ "recommendations":[""],
  "timeline":[{"start":"","end":"","topic":"","summary":""}]}''';

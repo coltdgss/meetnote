@@ -43,6 +43,7 @@ final Map<String, dynamic> analysisSchema = _obj({
     'gaps': _arr(_str),
     'open_questions': _arr(_str),
   }),
+  'recommendations': _arr(_str),
   'timeline': _arr(_obj({
     'start': _str,
     'end': _str,
@@ -51,7 +52,36 @@ final Map<String, dynamic> analysisSchema = _obj({
   })),
 });
 
-String analysisSystemPrompt(String outputLang) {
+/// How much the model writes and checks in each analysis mode.
+const _modeRules = {
+  'quick': '''
+ANALYSIS MODE: QUICK. Be brief: summary in 2-4 sentences, at most 5 key points, only the 3 most important arguments, only clear contradictions or fallacies, at most 3 gaps, at most 3 recommendations, and 3-6 timeline items.''',
+  'deep': '''
+ANALYSIS MODE: DEEP. Cover every important point and argument. Timeline items should follow each topic change.''',
+  'expert': '''
+ANALYSIS MODE: EXPERT. Work like a professional analyst and be exhaustive:
+- For each argument, check claim, data, warrant (why the data supports the claim) and possible rebuttals; put this reasoning in comment.
+- Trace each decision back to the arguments behind it and say in gaps if a decision lacks support.
+- Check numbers and dates for consistency across the whole meeting.
+- Note who dominated the discussion and whose points were ignored, if relevant.
+- Look for hidden assumptions, missing stakeholders, risks, dependencies and second-order effects.
+- recommendations: concrete next steps that would improve the decision or the next meeting.
+- Timeline items should follow each topic change, with precise times.''',
+};
+
+/// What to look for in each kind of meeting.
+const _typeRules = {
+  'general': '',
+  'project': 'MEETING TYPE: project/progress meeting. Focus on status, blockers, owners, deadlines and schedule risk.',
+  'sales': 'MEETING TYPE: sales/client meeting. Focus on customer needs, objections, pricing, commitments made to the client and next steps to close.',
+  'brainstorm': 'MEETING TYPE: brainstorming. List every idea in key_points, judge feasibility in logic.arguments, and do not penalise early ideas for lacking evidence.',
+  'interview': 'MEETING TYPE: interview. Focus on the candidate\'s answers, evidence for skills claimed, consistency, and strengths/concerns.',
+  'training': 'MEETING TYPE: training/lecture. Focus on concepts taught, examples, and points that need review; logic evaluates the clarity and correctness of explanations.',
+  'negotiation': 'MEETING TYPE: negotiation. Focus on each side\'s positions and interests, concessions, leverage, and agreed or open terms.',
+};
+
+String analysisSystemPrompt(String outputLang,
+    {String mode = 'deep', String meetingType = 'general'}) {
   final lang = switch (outputLang) {
     'ja' => 'Write every text value in Japanese.',
     'both' =>
@@ -75,8 +105,19 @@ Fill the JSON fields as follows:
   - gaps: missing information, unverified assumptions or risks nobody addressed.
   - open_questions: questions raised but not answered.
   - score: 0-10 for how logical and well-founded the discussion was overall; overall explains the score in 2-4 sentences.
-- timeline: the meeting in chronological order, one item per topic or phase, with start and end times (MM:SS or H:MM:SS) taken from the transcript, a short topic and a 1-2 sentence summary.''';
+- recommendations: suggested next steps or improvements based on the analysis.
+- timeline: the meeting in chronological order, one item per topic or phase, with start and end times (MM:SS or H:MM:SS) taken from the transcript, a short topic and a 1-2 sentence summary.
+
+${_modeRules[mode] ?? _modeRules['deep']}
+${_typeRules[meetingType] ?? ''}''';
 }
+
+/// Claude effort level and output budget for each mode.
+({String effort, int maxTokens}) modeBudget(String mode) => switch (mode) {
+      'quick' => (effort: 'low', maxTokens: 8000),
+      'expert' => (effort: 'high', maxTokens: 32000),
+      _ => (effort: 'medium', maxTokens: 16000),
+    };
 
 String transcriptForPrompt(Meeting m, {String glossary = ''}) {
   final b = StringBuffer();

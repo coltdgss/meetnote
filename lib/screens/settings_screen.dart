@@ -60,6 +60,42 @@ class SettingsScreen extends StatelessWidget {
             },
             onChanged: (v) => s.set('llmProvider', v),
           ),
+          SectionTitle(t('analysis_section'), icon: Icons.psychology),
+          _Choice(
+            label: t('analysis_mode'),
+            value: s.analysisMode,
+            options: {
+              'quick': t('mode_quick'),
+              'deep': t('mode_deep'),
+              'expert': t('mode_expert'),
+            },
+            onChanged: (v) => s.set('analysisMode', v),
+            help: t('mode_${s.analysisMode}_desc'),
+          ),
+          _Choice(
+            label: t('meeting_type'),
+            value: s.meetingType,
+            options: {
+              for (final k in const [
+                'general',
+                'project',
+                'sales',
+                'brainstorm',
+                'interview',
+                'training',
+                'negotiation'
+              ])
+                k: t('type_$k'),
+            },
+            onChanged: (v) => s.set('meetingType', v),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(t('auto_process')),
+            subtitle: Text(t('auto_process_desc')),
+            value: s.autoProcess,
+            onChanged: s.setAutoProcess,
+          ),
           SectionTitle(t('api_keys'), icon: Icons.key),
           _KeyField(label: 'AssemblyAI', k: ApiKey.assemblyai),
           _KeyField(label: 'Google Gemini', k: ApiKey.gemini),

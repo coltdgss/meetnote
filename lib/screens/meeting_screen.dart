@@ -8,6 +8,7 @@ import '../l10n.dart';
 import '../models.dart';
 import '../services/export.dart';
 import '../services/pipeline.dart';
+import '../settings.dart';
 import '../storage.dart';
 import 'widgets.dart';
 
@@ -139,6 +140,32 @@ class _MeetingScreenState extends State<MeetingScreen> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  /// Lets the user pick quick / deep / expert for this run.
+  Future<void> _chooseModeAndRun({required bool transcribe}) async {
+    final mode = await showDialog<String>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: Text(t('choose_mode')),
+        children: [
+          for (final k in const ['quick', 'deep', 'expert'])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, k),
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(k == Settings.instance.analysisMode
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked),
+                title: Text(t('mode_$k')),
+                subtitle: Text(t('mode_${k}_desc')),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (mode == null) return;
+    Pipeline.instance.process(widget.meetingId, transcribe: transcribe, mode: mode);
+  }
+
   void _share() {
     final m = _m!;
     SharePlus.instance.share(ShareParams(
@@ -171,7 +198,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
                   case 'speakers':
                     _renameSpeakers();
                   case 'reanalyze':
-                    Pipeline.instance.process(m.id, transcribe: false);
+                    _chooseModeAndRun(transcribe: false);
                   case 'retranscribe':
                     Pipeline.instance.process(m.id);
                   case 'rename':
@@ -223,7 +250,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
             ListTile(
               title: Text(t('status_recorded')),
               trailing: FilledButton(
-                onPressed: () => Pipeline.instance.process(m.id),
+                onPressed: () => _chooseModeAndRun(transcribe: true),
                 child: Text(t('process_now')),
               ),
             ),
@@ -339,6 +366,14 @@ class _SummaryTab extends StatelessWidget {
     if (a == null) return _empty();
     final actions = _list(a['action_items']);
     return ListView(padding: const EdgeInsets.all(16), children: [
+      if (m.analysisMode != null)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Chip(
+            avatar: const Icon(Icons.psychology, size: 18),
+            label: Text('${t('analysis_mode')}: ${t('mode_${m.analysisMode}')}'),
+          ),
+        ),
       SectionTitle(t('summary'), icon: Icons.notes),
       SelectableText(_s(a['summary'])),
       SectionTitle(t('key_points'), icon: Icons.star_outline),
@@ -358,6 +393,9 @@ class _SummaryTab extends StatelessWidget {
             ].join(' · ')),
           ),
         ),
+      SectionTitle(t('recommendations'), icon: Icons.lightbulb_outline),
+      _bullets(_list(a['recommendations']).map(_s)),
+      const SizedBox(height: 24),
     ]);
   }
 }

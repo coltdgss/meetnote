@@ -36,6 +36,7 @@ const sampleAnalysis = {
     'gaps': ['Chưa có số liệu chi phí'],
     'open_questions': [],
   },
+  'recommendations': ['Thu thập số liệu chi phí'],
   'timeline': [
     {'start': '0:00', 'end': '1:30', 'topic': 'Mở đầu', 'summary': '...'}
   ],
@@ -134,6 +135,32 @@ void main() {
     expect(sent['fallbacks'], 'default');
     expect(headers['anthropic-beta'], 'server-side-fallback-2026-07-01');
     expect(headers['x-api-key'], 'k');
+  });
+
+  test('analysis modes change prompt and Claude effort', () async {
+    expect(analysisSystemPrompt('vi', mode: 'quick'), contains('QUICK'));
+    expect(analysisSystemPrompt('ja', mode: 'expert', meetingType: 'sales'),
+        allOf(contains('EXPERT'), contains('sales'), contains('Japanese')));
+    late Map<String, dynamic> sent;
+    httpClient = MockClient((req) async {
+      sent = jsonDecode(req.body);
+      return http.Response(
+          jsonEncode({
+            'stop_reason': 'end_turn',
+            'content': [
+              {'type': 'text', 'text': jsonEncode(sampleAnalysis)}
+            ]
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'});
+    });
+    await ClaudeAnalyzer('k', 'claude-opus-5-5')
+        .analyze(system: 's', transcript: 't', mode: 'expert');
+    expect(sent['output_config']['effort'], 'high');
+    expect(sent['max_tokens'], 32000);
+    await ClaudeAnalyzer('k', 'claude-opus-5-5')
+        .analyze(system: 's', transcript: 't', mode: 'quick');
+    expect(sent['output_config']['effort'], 'low');
   });
 
   test('Claude refusal becomes an error', () async {

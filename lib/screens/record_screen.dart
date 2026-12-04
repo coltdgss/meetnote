@@ -7,6 +7,7 @@ import '../l10n.dart';
 import '../models.dart';
 import '../services/pipeline.dart';
 import '../services/recorder.dart';
+import '../settings.dart';
 import '../storage.dart';
 import 'widgets.dart';
 
@@ -84,7 +85,7 @@ class _RecordScreenState extends State<RecordScreen> {
     await _rec.stop();
     m.durationSec = _watch.elapsed.inSeconds;
     await MeetingStore.instance.save(m);
-    Pipeline.instance.process(m.id);
+    if (Settings.instance.autoProcess) Pipeline.instance.process(m.id);
     if (mounted) Navigator.of(context).pop(m.id);
   }
 

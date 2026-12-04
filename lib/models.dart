@@ -44,6 +44,7 @@ class Meeting {
     this.analysis,
     this.sttProvider,
     this.llmProvider,
+    this.analysisMode,
   })  : segments = segments ?? [],
         speakerNames = speakerNames ?? {};
 
@@ -66,6 +67,9 @@ class Meeting {
   String? sttProvider;
   String? llmProvider;
 
+  /// quick, deep or expert: the mode of the latest analysis.
+  String? analysisMode;
+
   String speakerName(String raw) => speakerNames[raw] ?? raw;
 
   Map<String, dynamic> toJson() => {
@@ -81,6 +85,7 @@ class Meeting {
         'analysis': analysis,
         'sttProvider': sttProvider,
         'llmProvider': llmProvider,
+        'analysisMode': analysisMode,
       };
 
   factory Meeting.fromJson(Map<String, dynamic> j) => Meeting(
@@ -105,6 +110,7 @@ class Meeting {
             : Map<String, dynamic>.from(j['analysis'] as Map),
         sttProvider: j['sttProvider'] as String?,
         llmProvider: j['llmProvider'] as String?,
+        analysisMode: j['analysisMode'] as String?,
       );
 }
 
