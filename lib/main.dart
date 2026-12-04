@@ -10,10 +10,15 @@ import 'settings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await bootstrap();
+  runApp(const MeetNoteApp());
+}
+
+/// Shared start-up, also used by the integration test.
+Future<void> bootstrap() async {
   FlutterForegroundTask.initCommunicationPort();
   initForegroundService();
   await Settings.instance.load();
-  runApp(const MeetNoteApp());
 }
 
 class MeetNoteApp extends StatelessWidget {

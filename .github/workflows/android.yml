@@ -79,3 +79,46 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: meetnote.apk
+
+  # Runs the whole app on an Android emulator: record with the microphone,
+  # transcribe and analyse (network answered by a mock), then read every tab.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - run: flutter pub get
+
+      # Build first so the emulator step only installs and runs.
+      - run: flutter build apk --debug
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
+          script: |
+            adb install -r -g build/app/outputs/flutter-apk/app-debug.apk
+            adb shell pm grant com.meetnote.app android.permission.RECORD_AUDIO
+            adb shell pm grant com.meetnote.app android.permission.POST_NOTIFICATIONS
+            flutter test integration_test/app_test.dart -d emulator-5554 --reporter expanded
