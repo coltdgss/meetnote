@@ -1,0 +1,138 @@
+import '../settings.dart';
+import 'gemini.dart';
+import 'http_util.dart';
+import 'prompts.dart';
+
+/// Produces the structured meeting analysis from a transcript.
+abstract class Analyzer {
+  Future<Map<String, dynamic>> analyze(
+      {required String system, required String transcript});
+
+  static Analyzer fromSettings(Settings s) {
+    final key = s.key(s.llmKey);
+    if (key == null) throw ApiException('Settings', 'missing_llm_key');
+    return switch (s.llmProvider) {
+      'gemini' => GeminiAnalyzer(key, s.geminiModel),
+      'openai' => OpenAiAnalyzer(key, s.openaiModel),
+      _ => ClaudeAnalyzer(key, s.claudeModel),
+    };
+  }
+}
+
+/// Claude Messages API (raw HTTP: there is no official Dart SDK) with
+/// structured outputs, so the reply always matches [analysisSchema].
+class ClaudeAnalyzer implements Analyzer {
+  ClaudeAnalyzer(this.apiKey, this.model);
+  final String apiKey;
+  final String model;
+  static const provider = 'Claude';
+
+  /// Models that accept the server-side refusal fallback.
+  static const _fallbackModels = {
+    'claude-opus-5-5',
+    'claude-opus-5',
+    'claude-sonnet-5-5',
+    'claude-fable-5-2',
+    'claude-fable-5-1',
+  };
+
+  @override
+  Future<Map<String, dynamic>> analyze(
+      {required String system, required String transcript}) async {
+    final useFallback = _fallbackModels.contains(model);
+    final res = await postJson(
+      provider,
+      Uri.parse('https://api.anthropic.com/v1/messages'),
+      {
+        'x-api-key': apiKey,
+        'anthropic-version': '2026-10-21',
+        if (useFallback) 'anthropic-beta': 'server-side-fallback-2026-07-01',
+      },
+      {
+        'model': model,
+        'max_tokens': 16000,
+        'system': system,
+        'output_config': {
+          'effort': 'medium',
+          'format': {'type': 'json_schema', 'schema': analysisSchema},
+        },
+        if (useFallback) 'fallbacks': 'default',
+        'messages': [
+          {'role': 'user', 'content': transcript}
+        ],
+      },
+    );
+    final stop = res['stop_reason'];
+    if (stop == 'refusal') {
+      throw ApiException(provider, 'The model declined to analyse this transcript');
+    }
+    if (stop == 'max_tokens') {
+      throw ApiException(provider, 'The answer was cut off (max_tokens)');
+    }
+    final text = ((res['content'] as List?) ?? [])
+        .where((b) => (b as Map)['type'] == 'text')
+        .map((b) => (b as Map)['text'] as String)
+        .join();
+    return extractJsonObject(provider, text);
+  }
+}
+
+class GeminiAnalyzer implements Analyzer {
+  GeminiAnalyzer(this.apiKey, this.model);
+  final String apiKey;
+  final String model;
+
+  @override
+  Future<Map<String, dynamic>> analyze(
+          {required String system, required String transcript}) =>
+      GeminiClient(apiKey).generateJson(
+        model: model,
+        system: '$system\n\n${schemaHint()}',
+        parts: [
+          {'text': transcript}
+        ],
+      );
+}
+
+class OpenAiAnalyzer implements Analyzer {
+  OpenAiAnalyzer(this.apiKey, this.model);
+  final String apiKey;
+  final String model;
+  static const provider = 'OpenAI';
+
+  @override
+  Future<Map<String, dynamic>> analyze(
+      {required String system, required String transcript}) async {
+    final res = await postJson(
+      provider,
+      Uri.parse('https://api.openai.com/v1/chat/completions'),
+      {'authorization': 'Bearer $apiKey'},
+      {
+        'model': model,
+        'response_format': {'type': 'json_object'},
+        'messages': [
+          {'role': 'system', 'content': '$system\n\n${schemaHint()}'},
+          {'role': 'user', 'content': transcript},
+        ],
+      },
+    );
+    final choice = ((res['choices'] as List?) ?? []).firstOrNull as Map?;
+    final text = choice?['message']?['content'] as String? ?? '';
+    if (choice?['finish_reason'] == 'length') {
+      throw ApiException(provider, 'The answer was cut off (length)');
+    }
+    return extractJsonObject(provider, text);
+  }
+}
+
+/// For providers without schema enforcement here, describe the shape in words.
+String schemaHint() => '''
+Reply with one JSON object only, with exactly these keys:
+{"title":"","summary":"","key_points":[""],"decisions":[""],
+ "action_items":[{"task":"","owner":"","due":""}],
+ "logic":{"score":0,"overall":"",
+   "arguments":[{"time":"","speaker":"","claim":"","evidence":"","verdict":"strong|weak|unsupported","comment":""}],
+   "contradictions":[{"time":"","description":""}],
+   "fallacies":[{"time":"","speaker":"","type":"","quote":"","explanation":""}],
+   "gaps":[""],"open_questions":[""]},
+ "timeline":[{"start":"","end":"","topic":"","summary":""}]}''';

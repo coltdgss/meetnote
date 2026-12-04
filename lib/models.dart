@@ -1,0 +1,134 @@
+/// Data model for one recorded meeting.
+library;
+
+enum MeetingStatus { recorded, transcribing, analyzing, done, error }
+
+class Segment {
+  Segment({
+    required this.speaker,
+    required this.text,
+    required this.start,
+    required this.end,
+  });
+
+  /// Raw speaker label from the speech-to-text provider (A, B, C...).
+  final String speaker;
+  final String text;
+
+  /// Seconds from the start of the recording.
+  final double start;
+  final double end;
+
+  Map<String, dynamic> toJson() =>
+      {'speaker': speaker, 'text': text, 'start': start, 'end': end};
+
+  factory Segment.fromJson(Map<String, dynamic> j) => Segment(
+        speaker: '${j['speaker'] ?? '?'}',
+        text: '${j['text'] ?? ''}',
+        start: (j['start'] as num?)?.toDouble() ?? 0,
+        end: (j['end'] as num?)?.toDouble() ?? 0,
+      );
+}
+
+class Meeting {
+  Meeting({
+    required this.id,
+    required this.title,
+    required this.createdAt,
+    required this.audioFile,
+    this.durationSec = 0,
+    this.status = MeetingStatus.recorded,
+    this.error,
+    List<Segment>? segments,
+    Map<String, String>? speakerNames,
+    this.analysis,
+    this.sttProvider,
+    this.llmProvider,
+  })  : segments = segments ?? [],
+        speakerNames = speakerNames ?? {};
+
+  final String id;
+  String title;
+  final DateTime createdAt;
+
+  /// File name of the audio inside the meeting folder.
+  final String audioFile;
+  int durationSec;
+  MeetingStatus status;
+  String? error;
+  List<Segment> segments;
+
+  /// Maps raw speaker labels to names the user typed.
+  Map<String, String> speakerNames;
+
+  /// Structured analysis returned by the language model (see prompts.dart).
+  Map<String, dynamic>? analysis;
+  String? sttProvider;
+  String? llmProvider;
+
+  String speakerName(String raw) => speakerNames[raw] ?? raw;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'createdAt': createdAt.toIso8601String(),
+        'audioFile': audioFile,
+        'durationSec': durationSec,
+        'status': status.name,
+        'error': error,
+        'segments': segments.map((s) => s.toJson()).toList(),
+        'speakerNames': speakerNames,
+        'analysis': analysis,
+        'sttProvider': sttProvider,
+        'llmProvider': llmProvider,
+      };
+
+  factory Meeting.fromJson(Map<String, dynamic> j) => Meeting(
+        id: j['id'] as String,
+        title: j['title'] as String? ?? '',
+        createdAt: DateTime.parse(j['createdAt'] as String),
+        audioFile: j['audioFile'] as String? ?? 'audio.m4a',
+        durationSec: (j['durationSec'] as num?)?.toInt() ?? 0,
+        status: MeetingStatus.values.firstWhere(
+          (s) => s.name == j['status'],
+          orElse: () => MeetingStatus.recorded,
+        ),
+        error: j['error'] as String?,
+        segments: ((j['segments'] as List?) ?? [])
+            .map((e) => Segment.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+        speakerNames: Map<String, String>.from(
+            (j['speakerNames'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ??
+                {}),
+        analysis: j['analysis'] == null
+            ? null
+            : Map<String, dynamic>.from(j['analysis'] as Map),
+        sttProvider: j['sttProvider'] as String?,
+        llmProvider: j['llmProvider'] as String?,
+      );
+}
+
+/// Formats seconds as M:SS or H:MM:SS.
+String fmtTime(num seconds) {
+  final s = seconds.round();
+  final h = s ~/ 3600, m = (s % 3600) ~/ 60, sec = s % 60;
+  String two(int v) => v.toString().padLeft(2, '0');
+  return h > 0 ? '$h:${two(m)}:${two(sec)}' : '$m:${two(sec)}';
+}
+
+/// Parses "H:MM:SS", "MM:SS", "SS" or a number into seconds.
+double? parseTime(Object? v) {
+  if (v == null) return null;
+  if (v is num) return v.toDouble();
+  final str = '$v'.trim();
+  if (str.isEmpty) return null;
+  final asNum = double.tryParse(str);
+  if (asNum != null) return asNum;
+  final parts = str.split(':').map((p) => double.tryParse(p.trim())).toList();
+  if (parts.any((p) => p == null)) return null;
+  double total = 0;
+  for (final p in parts) {
+    total = total * 60 + p!;
+  }
+  return total;
+}

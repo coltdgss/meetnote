@@ -1,0 +1,222 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n.dart';
+import '../settings.dart';
+import 'widgets.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Settings.instance;
+    return ListenableBuilder(
+      listenable: s,
+      builder: (context, _) => Scaffold(
+        appBar: AppBar(title: Text(t('settings'))),
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          _Choice(
+            label: t('ui_lang'),
+            value: s.uiLang,
+            options: const {'vi': 'Tiếng Việt', 'ja': '日本語'},
+            onChanged: (v) => s.set('uiLang', v),
+          ),
+          _Choice(
+            label: t('meeting_lang'),
+            value: s.meetingLang,
+            options: {
+              'auto': t('lang_auto'),
+              'vi': t('lang_vi'),
+              'ja': t('lang_ja'),
+            },
+            onChanged: (v) => s.set('meetingLang', v),
+          ),
+          _Choice(
+            label: t('output_lang'),
+            value: s.outputLang,
+            options: {
+              'vi': t('lang_vi'),
+              'ja': t('lang_ja'),
+              'both': t('lang_both'),
+            },
+            onChanged: (v) => s.set('outputLang', v),
+          ),
+          _Choice(
+            label: t('stt_provider'),
+            value: s.sttProvider,
+            options: const {'assemblyai': 'AssemblyAI', 'gemini': 'Google Gemini'},
+            onChanged: (v) => s.set('sttProvider', v),
+            help: s.sttProvider == 'gemini'
+                ? t('stt_gemini_note')
+                : t('stt_assemblyai_note'),
+          ),
+          _Choice(
+            label: t('llm_provider'),
+            value: s.llmProvider,
+            options: const {
+              'claude': 'Anthropic Claude',
+              'gemini': 'Google Gemini',
+              'openai': 'OpenAI',
+            },
+            onChanged: (v) => s.set('llmProvider', v),
+          ),
+          SectionTitle(t('api_keys'), icon: Icons.key),
+          _KeyField(label: 'AssemblyAI', k: ApiKey.assemblyai),
+          _KeyField(label: 'Google Gemini', k: ApiKey.gemini),
+          _KeyField(label: 'Anthropic Claude', k: ApiKey.anthropic),
+          _KeyField(label: 'OpenAI', k: ApiKey.openai),
+          SectionTitle(t('models'), icon: Icons.memory),
+          _TextSetting(
+              label: 'Claude', name: 'claudeModel', value: s.claudeModel),
+          _TextSetting(
+              label: 'Gemini', name: 'geminiModel', value: s.geminiModel),
+          _TextSetting(
+              label: 'OpenAI', name: 'openaiModel', value: s.openaiModel),
+          SectionTitle(t('glossary'), icon: Icons.menu_book),
+          _TextSetting(
+            label: t('glossary_hint'),
+            name: 'glossary',
+            value: s.glossary,
+            maxLines: 4,
+          ),
+          const SizedBox(height: 32),
+        ]),
+      ),
+    );
+  }
+}
+
+class _Choice extends StatelessWidget {
+  const _Choice({
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+    this.help,
+  });
+  final String label;
+  final String value;
+  final Map<String, String> options;
+  final ValueChanged<String> onChanged;
+  final String? help;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: DropdownButtonFormField<String>(
+          initialValue: options.containsKey(value) ? value : options.keys.first,
+          decoration: InputDecoration(
+            labelText: label,
+            helperText: help,
+            helperMaxLines: 2,
+            border: const OutlineInputBorder(),
+          ),
+          items: [
+            for (final e in options.entries)
+              DropdownMenuItem(value: e.key, child: Text(e.value)),
+          ],
+          onChanged: (v) {
+            if (v != null) onChanged(v);
+          },
+        ),
+      );
+}
+
+class _KeyField extends StatefulWidget {
+  const _KeyField({required this.label, required this.k});
+  final String label;
+  final ApiKey k;
+
+  @override
+  State<_KeyField> createState() => _KeyFieldState();
+}
+
+class _KeyFieldState extends State<_KeyField> {
+  late final _c = TextEditingController(text: Settings.instance.key(widget.k) ?? '');
+  bool _hidden = true;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    await Settings.instance.setKey(widget.k, _c.text);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('${widget.label}: ${t('key_saved')}')));
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TextField(
+          controller: _c,
+          obscureText: _hidden,
+          autocorrect: false,
+          enableSuggestions: false,
+          onSubmitted: (_) => _save(),
+          onTapOutside: (_) {
+            if (_c.text.trim() != (Settings.instance.key(widget.k) ?? '')) _save();
+          },
+          decoration: InputDecoration(
+            labelText: widget.label,
+            border: const OutlineInputBorder(),
+            prefixIcon: Icon(Settings.instance.hasKey(widget.k)
+                ? Icons.check_circle
+                : Icons.radio_button_unchecked),
+            suffixIcon: IconButton(
+              icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
+              onPressed: () => setState(() => _hidden = !_hidden),
+            ),
+          ),
+        ),
+      );
+}
+
+class _TextSetting extends StatefulWidget {
+  const _TextSetting({
+    required this.label,
+    required this.name,
+    required this.value,
+    this.maxLines = 1,
+  });
+  final String label;
+  final String name;
+  final String value;
+  final int maxLines;
+
+  @override
+  State<_TextSetting> createState() => _TextSettingState();
+}
+
+class _TextSettingState extends State<_TextSetting> {
+  late final _c = TextEditingController(text: widget.value);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (_c.text != widget.value) Settings.instance.set(widget.name, _c.text);
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TextField(
+          controller: _c,
+          maxLines: widget.maxLines,
+          autocorrect: false,
+          onSubmitted: (_) => _save(),
+          onTapOutside: (_) => _save(),
+          decoration: InputDecoration(
+            labelText: widget.label,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+      );
+}

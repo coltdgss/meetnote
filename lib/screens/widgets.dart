@@ -1,0 +1,104 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n.dart';
+import '../models.dart';
+import '../services/pipeline.dart';
+
+String fmtDate(DateTime d) {
+  final l = d.toLocal();
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${l.year}-${two(l.month)}-${two(l.day)} ${two(l.hour)}:${two(l.minute)}';
+}
+
+/// Titles starting with "#" are placeholders until the AI suggests one.
+String displayTitle(Meeting m) =>
+    m.title.startsWith('#') ? m.title.substring(1).trim() : m.title;
+
+/// Translates known error keys, otherwise shows the raw message.
+String friendlyError(String? e) {
+  if (e == null) return '';
+  for (final k in ['missing_stt_key', 'missing_llm_key', 'no_speech']) {
+    if (e.contains(k)) return t(k);
+  }
+  return e;
+}
+
+class StatusChip extends StatelessWidget {
+  const StatusChip({super.key, required this.meeting});
+  final Meeting meeting;
+
+  @override
+  Widget build(BuildContext context) {
+    final running = Pipeline.instance.running[meeting.id];
+    final scheme = Theme.of(context).colorScheme;
+    if (running != null) {
+      return const SizedBox(
+          width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2));
+    }
+    final (color, icon) = switch (meeting.status) {
+      MeetingStatus.done => (scheme.primary, Icons.check_circle),
+      MeetingStatus.error => (scheme.error, Icons.error),
+      _ => (scheme.outline, Icons.hourglass_empty),
+    };
+    return Tooltip(
+      message: t('status_${meeting.status.name}'),
+      child: Icon(icon, color: color),
+    );
+  }
+}
+
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.text, {super.key, this.icon});
+  final String text;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.titleMedium;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 20, 0, 8),
+      child: Row(children: [
+        if (icon != null) ...[
+          Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(width: 8),
+        ],
+        Expanded(child: Text(text, style: style)),
+      ]),
+    );
+  }
+}
+
+class Bullet extends StatelessWidget {
+  const Bullet(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('•  '),
+          Expanded(child: SelectableText(text)),
+        ]),
+      );
+}
+
+/// A timestamp chip that seeks the player when tapped.
+class TimeChip extends StatelessWidget {
+  const TimeChip(this.label, {super.key, this.onTap});
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (label.trim().isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ActionChip(
+        visualDensity: VisualDensity.compact,
+        avatar: const Icon(Icons.play_arrow, size: 16),
+        label: Text(label),
+        onPressed: onTap,
+      ),
+    );
+  }
+}

@@ -1,0 +1,112 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// API key slots. Keys stay in Android's encrypted storage, never in plain files.
+enum ApiKey { assemblyai, gemini, anthropic, openai }
+
+class Settings extends ChangeNotifier {
+  Settings._();
+  static final Settings instance = Settings._();
+
+  static const defaultClaudeModel = 'claude-opus-5-5';
+  static const defaultGeminiModel = 'gemini-3.8-flash';
+  static const defaultOpenaiModel = 'gpt-6.2-astra';
+
+  final _secure = const FlutterSecureStorage();
+  late SharedPreferences _prefs;
+  final Map<ApiKey, String> _keys = {};
+
+  /// Interface language: vi or ja.
+  String uiLang = 'vi';
+
+  /// Spoken language of meetings: auto (also mixed Vietnamese/Japanese), vi or ja.
+  String meetingLang = 'auto';
+
+  /// Language of the report: vi, ja or both.
+  String outputLang = 'vi';
+
+  /// Speech to text: assemblyai or gemini.
+  String sttProvider = 'assemblyai';
+
+  /// Summary and logic analysis: claude, gemini or openai.
+  String llmProvider = 'claude';
+
+  String claudeModel = defaultClaudeModel;
+  String geminiModel = defaultGeminiModel;
+  String openaiModel = defaultOpenaiModel;
+
+  /// Extra context sent with every analysis, e.g. company or project names.
+  String glossary = '';
+
+  Future<void> load() async {
+    _prefs = await SharedPreferences.getInstance();
+    uiLang = _prefs.getString('uiLang') ?? uiLang;
+    meetingLang = _prefs.getString('meetingLang') ?? meetingLang;
+    outputLang = _prefs.getString('outputLang') ?? outputLang;
+    sttProvider = _prefs.getString('sttProvider') ?? sttProvider;
+    llmProvider = _prefs.getString('llmProvider') ?? llmProvider;
+    claudeModel = _prefs.getString('claudeModel') ?? claudeModel;
+    geminiModel = _prefs.getString('geminiModel') ?? geminiModel;
+    openaiModel = _prefs.getString('openaiModel') ?? openaiModel;
+    glossary = _prefs.getString('glossary') ?? glossary;
+    for (final k in ApiKey.values) {
+      final v = await _secure.read(key: 'key_${k.name}');
+      if (v != null && v.isNotEmpty) _keys[k] = v;
+    }
+    notifyListeners();
+  }
+
+  String? key(ApiKey k) => _keys[k];
+  bool hasKey(ApiKey k) => (_keys[k] ?? '').isNotEmpty;
+
+  Future<void> setKey(ApiKey k, String value) async {
+    final v = value.trim();
+    if (v.isEmpty) {
+      _keys.remove(k);
+      await _secure.delete(key: 'key_${k.name}');
+    } else {
+      _keys[k] = v;
+      await _secure.write(key: 'key_${k.name}', value: v);
+    }
+    notifyListeners();
+  }
+
+  Future<void> set(String name, String value) async {
+    switch (name) {
+      case 'uiLang':
+        uiLang = value;
+      case 'meetingLang':
+        meetingLang = value;
+      case 'outputLang':
+        outputLang = value;
+      case 'sttProvider':
+        sttProvider = value;
+      case 'llmProvider':
+        llmProvider = value;
+      case 'claudeModel':
+        claudeModel = value.trim().isEmpty ? defaultClaudeModel : value.trim();
+      case 'geminiModel':
+        geminiModel = value.trim().isEmpty ? defaultGeminiModel : value.trim();
+      case 'openaiModel':
+        openaiModel = value.trim().isEmpty ? defaultOpenaiModel : value.trim();
+      case 'glossary':
+        glossary = value;
+      default:
+        throw ArgumentError('Unknown setting $name');
+    }
+    await _prefs.setString(name, value);
+    notifyListeners();
+  }
+
+  /// The key the chosen speech-to-text provider needs.
+  ApiKey get sttKey =>
+      sttProvider == 'gemini' ? ApiKey.gemini : ApiKey.assemblyai;
+
+  /// The key the chosen language-model provider needs.
+  ApiKey get llmKey => switch (llmProvider) {
+        'gemini' => ApiKey.gemini,
+        'openai' => ApiKey.openai,
+        _ => ApiKey.anthropic,
+      };
+}

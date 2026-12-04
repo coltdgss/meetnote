@@ -1,0 +1,81 @@
+# MeetNote
+
+App Android ghi âm cuộc họp. App nhận diện giọng nói tiếng Việt, tiếng Nhật và cả hai thứ tiếng trộn lẫn, và tách người nói. Sau đó app tổng hợp nội dung, đánh giá logic và dựng timeline. Người dùng nhập **API key của chính mình**. App không cần máy chủ riêng, và dữ liệu được lưu trên điện thoại.
+
+会議を録音し、ベトナム語・日本語（混在も可）を話者分離付きで文字起こしし、要約・論理評価・タイムラインを作成する Android アプリです。各自の API キーを使います。
+
+## Tính năng
+
+- **Ghi âm chạy nền:** app vẫn ghi khi tắt màn hình nhờ thông báo thường trực. Có tạm dừng, tiếp tục và huỷ.
+- **Nhập file ghi âm có sẵn:** hỗ trợ m4a, mp3, wav, ogg…
+- **Nhận diện giọng nói và tách người nói**, chọn một trong hai dịch vụ:
+  - **AssemblyAI** (mặc định): dùng model `assemblyai-stt-3-7`, tự dự phòng sang `universal-2`. Hỗ trợ tiếng Việt, tiếng Nhật và trộn lẫn.
+  - **Google Gemini**: một key dùng được cho cả nhận diện lẫn tổng hợp.
+- **Tổng hợp**, chọn một trong ba dịch vụ: **Claude**, **Gemini** hoặc **OpenAI**. Kết quả gồm:
+  - Tóm tắt, ý chính, quyết định, việc cần làm (người phụ trách, hạn).
+  - **Đánh giá logic**: điểm 0 đến 10, từng luận điểm được chấm Vững / Yếu / Thiếu căn cứ kèm căn cứ, các mâu thuẫn, lỗi lập luận, thiếu sót và rủi ro, câu hỏi còn bỏ ngỏ.
+  - **Timeline**: các chủ đề theo thứ tự thời gian.
+- **Nghe lại theo mốc giờ:** bấm vào mốc giờ trong Logic, Timeline hoặc Bản ghi để nhảy đến đúng đoạn ghi âm.
+- **Đặt tên người nói** rồi phân tích lại để báo cáo dùng tên thật.
+- **Báo cáo** viết bằng tiếng Việt, tiếng Nhật hoặc song ngữ. Chia sẻ được dưới dạng Markdown qua Zalo, LINE, email…
+- **Giao diện** có tiếng Việt và tiếng Nhật.
+- **Ô Ngữ cảnh / thuật ngữ**: điền tên công ty, dự án, người tham gia để AI hiểu đúng.
+
+## Lấy API key
+
+| Dịch vụ | Dùng cho | Lấy key tại |
+|---|---|---|
+| AssemblyAI | Nhận diện giọng nói + tách người nói | https://www.assemblyai.com/dashboard |
+| Anthropic Claude | Tổng hợp + đánh giá logic | https://platform.claude.com |
+| Google Gemini | Nhận diện và/hoặc tổng hợp | https://aistudio.google.com/apikey |
+| OpenAI | Tổng hợp | https://platform.openai.com/api-keys |
+
+Các cách kết hợp gợi ý:
+- **AssemblyAI + Claude:** tách người nói tốt nhất và đánh giá logic kỹ.
+- **Chỉ một key Gemini:** dễ cài đặt nhất và rẻ.
+
+Key được lưu mã hoá trong Android Keystore (`flutter_secure_storage`). App chỉ gửi key tới đúng nhà cung cấp tương ứng.
+
+Model mặc định là `claude-opus-5-5`, `gemini-3.8-flash` và `gpt-6.2-astra`. Có thể đổi trong Cài đặt.
+
+## Cài file APK
+
+Mỗi lần đẩy code lên nhánh `main`, GitHub Actions sẽ build file APK. Tải file **meetnote-apk** trong tab *Actions*, hoặc tại *Releases* khi tạo tag dạng `v0.1.0`. Mở file trên điện thoại và cho phép cài từ nguồn ngoài.
+
+### Ký APK cố định (nên làm)
+
+Nếu không cài khoá riêng, mỗi bản build được ký bằng một khoá debug ngẫu nhiên. Khi đó muốn cài bản mới phải gỡ bản cũ, và **dữ liệu sẽ mất**. Để cài đè được, hãy tạo một khoá ký một lần:
+
+```bash
+keytool -genkey -v -keystore release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias meetnote
+base64 -w0 release.jks   # copy kết quả
+```
+
+Sau đó vào *Settings → Secrets and variables → Actions* của repo và thêm 4 secret: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`meetnote`) và `ANDROID_KEY_PASSWORD`.
+
+## Phát triển
+
+```bash
+flutter pub get
+flutter test
+flutter run            # cần Android SDK
+flutter build apk --release
+```
+
+Cấu trúc code:
+
+- `lib/services/stt.dart`: nhận diện giọng nói qua AssemblyAI hoặc Gemini.
+- `lib/services/llm.dart`: phân tích bằng Claude (structured outputs), Gemini hoặc OpenAI.
+- `lib/services/prompts.dart`: prompt và JSON schema của phần đánh giá logic và timeline.
+- `lib/services/pipeline.dart`: chuỗi xử lý nhận diện rồi phân tích, lưu sau từng bước.
+- `lib/services/recorder.dart`: ghi âm AAC 16 kHz mono, chạy foreground service.
+- `lib/screens/`: các màn hình danh sách, ghi âm, chi tiết và cài đặt.
+- `lib/l10n.dart`: chuỗi giao diện tiếng Việt và tiếng Nhật.
+
+Code Flutter này có thể build cho Windows và macOS về sau.
+
+## Giới hạn hiện tại
+
+- Xử lý chạy khi app đang mở. Nếu thoát app giữa chừng, mở lại và bấm *Thử lại*.
+- Khi dùng Gemini để nhận diện, cuộc họp rất dài (khoảng trên 2 giờ) có thể vượt giới hạn độ dài câu trả lời. Nên dùng AssemblyAI cho các cuộc họp dài.
+- Chưa có đồng bộ giữa các thiết bị. Phần này dự kiến làm cùng bản cho máy tính.
