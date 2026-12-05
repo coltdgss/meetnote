@@ -219,4 +219,8 @@ const Map<String, List<String>> _strings = {
     '保存しました。「再分析」でレポートを更新できます。',
   ],
   'terms_in_meeting': ['Thuật ngữ trong buổi họp', 'この会議の用語'],
+  'record_failed': [
+    'Không bắt đầu ghi âm được. Hãy kiểm tra quyền micro rồi thử lại.',
+    '録音を開始できませんでした。マイクの権限を確認して再試行してください。',
+  ],
 };
