@@ -9,7 +9,9 @@ String meetingMarkdown(Meeting m) {
   final a = m.analysis ?? const {};
   final logic = (a['logic'] as Map?) ?? const {};
   final b = StringBuffer()
-    ..writeln('# ${m.title}')
+    ..writeln(
+      '# ${m.title.startsWith('#') ? m.title.substring(1).trim() : m.title}',
+    )
     ..writeln()
     ..writeln(
       '${m.createdAt.toLocal().toString().substring(0, 16)} · ${fmtTime(m.durationSec)}',

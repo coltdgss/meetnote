@@ -11,6 +11,7 @@ import '../services/learning.dart';
 import '../services/pipeline.dart';
 import '../settings.dart';
 import '../storage.dart';
+import 'dictionary_screen.dart';
 import 'widgets.dart';
 
 List _list(Object? v) => v is List ? v : const [];
@@ -74,6 +75,21 @@ class _MeetingScreenState extends State<MeetingScreen> {
     _load();
   }
 
+  /// Replacements the dictionary checks suggest for line [i].
+  List<(String, String)> _suggestions(int i) => [
+    for (final d in _m!.doubts)
+      if (d.line == i && (d.kind == 'sound' || d.kind == 'latin'))
+        (d.text, d.hint.split(' ').first),
+  ];
+
+  /// Marks a doubt as checked without changing the line.
+  Future<void> _dismissDoubt(Doubt d) async {
+    final m = _m!;
+    m.doubts.remove(d);
+    await MeetingStore.instance.save(m);
+    if (mounted) setState(() {});
+  }
+
   /// Lets the user fix a recognition error in one segment. The analysis is
   /// not rerun automatically, so several fixes can be made first.
   Future<void> _editSegment(int i) async {
@@ -90,6 +106,23 @@ class _MeetingScreenState extends State<MeetingScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               TextField(controller: c, autofocus: true, maxLines: null),
+              // One-tap fixes suggested by the dictionary checks.
+              if (_suggestions(i).isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final (wrong, right) in _suggestions(i))
+                      ActionChip(
+                        avatar: const Icon(Icons.auto_fix_high, size: 16),
+                        label: Text('$wrong → $right'),
+                        onPressed: () =>
+                            c.text = c.text.replaceAll(wrong, right),
+                      ),
+                  ],
+                ),
+              ],
               if (seg.original != null) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -116,6 +149,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
     disposeAfterDialog(c);
     if (ok != true || text.isEmpty || text == seg.text) return;
     m.segments[i] = seg.withText(text);
+    // The user checked this line.
+    m.doubts.removeWhere((d) => d.line == i);
     // Learn the change so later meetings get it right by themselves, and fix
     // the same mistake elsewhere in this meeting.
     final s = Settings.instance;
@@ -487,7 +522,12 @@ class _MeetingScreenState extends State<MeetingScreen> {
                     _SummaryTab(m: m, seek: _seek),
                     _LogicTab(m: m, seek: _seek, feedback: _feedback),
                     _TimelineTab(m: m, seek: _seek),
-                    _TranscriptTab(m: m, seek: _seek, edit: _editSegment),
+                    _TranscriptTab(
+                      m: m,
+                      seek: _seek,
+                      edit: _editSegment,
+                      dismiss: _dismissDoubt,
+                    ),
                   ],
                 ),
               ),
@@ -654,7 +694,12 @@ class _SummaryTab extends StatelessWidget {
             runSpacing: 6,
             children: [
               for (final term in m.terms)
-                Chip(visualDensity: VisualDensity.compact, label: Text(term)),
+                ActionChip(
+                  visualDensity: VisualDensity.compact,
+                  label: Text(term),
+                  tooltip: t('dict_lookup'),
+                  onPressed: () => showTermLookup(context, term),
+                ),
             ],
           ),
         ],
@@ -972,15 +1017,25 @@ class _TimelineTab extends StatelessWidget {
   }
 }
 
-class _TranscriptTab extends StatelessWidget {
+class _TranscriptTab extends StatefulWidget {
   const _TranscriptTab({
     required this.m,
     required this.seek,
     required this.edit,
+    required this.dismiss,
   });
   final Meeting m;
   final void Function(Object?) seek;
   final void Function(int) edit;
+  final void Function(Doubt) dismiss;
+
+  @override
+  State<_TranscriptTab> createState() => _TranscriptTabState();
+}
+
+class _TranscriptTabState extends State<_TranscriptTab> {
+  /// Show only the lines worth a second listen.
+  bool _onlyDoubts = false;
 
   static const _palette = [
     Colors.blue,
@@ -993,59 +1048,157 @@ class _TranscriptTab extends StatelessWidget {
     Colors.green,
   ];
 
+  static String _doubtLabel(Doubt d) => switch (d.kind) {
+    'sound' => '${t('doubt_sound')}: ${d.text} → ${d.hint}?',
+    'latin' => '${d.text} = ${d.hint}?',
+    'unknown' => '${t('doubt_unknown')}: ${d.text}',
+    _ => [
+      t('doubt_unsure'),
+      if (d.text.isNotEmpty) ': ${d.text}',
+      if (d.hint.isNotEmpty) ' (${d.hint})',
+    ].join(),
+  };
+
   @override
   Widget build(BuildContext context) {
+    final m = widget.m;
     if (m.segments.isEmpty) return _empty();
     final labels = m.segments.map((s) => s.speaker).toSet().toList()..sort();
-    return ListView.builder(
-      padding: const EdgeInsets.all(12),
-      itemCount: m.segments.length,
-      itemBuilder: (_, i) {
-        final s = m.segments[i];
-        final color = _palette[labels.indexOf(s.speaker) % _palette.length];
-        return InkWell(
-          onTap: () => seek(s.start),
-          onLongPress: () => edit(i),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
+    final byLine = <int, List<Doubt>>{};
+    for (final d in m.doubts) {
+      byLine.putIfAbsent(d.line, () => []).add(d);
+    }
+    final lines = [
+      for (var i = 0; i < m.segments.length; i++)
+        if (!_onlyDoubts || byLine.containsKey(i)) i,
+    ];
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        if (byLine.isNotEmpty)
+          Material(
+            color: scheme.tertiaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+              child: Row(
+                children: [
+                  Icon(Icons.hearing, color: scheme.onTertiaryContainer),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      t('doubt_count').replaceAll('{n}', '${byLine.length}'),
+                      style: TextStyle(color: scheme.onTertiaryContainer),
+                    ),
+                  ),
+                  FilterChip(
+                    label: Text(t('doubt_only')),
+                    selected: _onlyDoubts,
+                    onSelected: (v) => setState(() => _onlyDoubts = v),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.all(12),
+            itemCount: lines.length,
+            itemBuilder: (_, k) {
+              final i = lines[k];
+              final s = m.segments[i];
+              final color =
+                  _palette[labels.indexOf(s.speaker) % _palette.length];
+              final doubts = byLine[i] ?? const <Doubt>[];
+              return InkWell(
+                onTap: () => widget.seek(s.start),
+                onLongPress: () => widget.edit(i),
+                child: Container(
+                  decoration: doubts.isEmpty
+                      ? null
+                      : BoxDecoration(
+                          border: Border(
+                            left: BorderSide(color: scheme.tertiary, width: 3),
+                          ),
+                        ),
+                  padding: EdgeInsets.fromLTRB(doubts.isEmpty ? 0 : 8, 6, 0, 6),
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '#${i + 1} · ${m.speakerNames[s.speaker] ?? '${t('speaker')} ${s.speaker}'} · ${fmtTime(s.start)}',
-                        style: TextStyle(
-                          color: color,
-                          fontWeight: FontWeight.w600,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '#${i + 1} · ${m.speakerNames[s.speaker] ?? '${t('speaker')} ${s.speaker}'} · ${fmtTime(s.start)}',
+                              style: TextStyle(
+                                color: color,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(s.text),
+                            if (s.original != null)
+                              Text(
+                                '${t('original_text')}: ${s.original}',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      decoration: TextDecoration.lineThrough,
+                                    ),
+                              ),
+                            if (doubts.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Wrap(
+                                  spacing: 4,
+                                  runSpacing: 4,
+                                  children: [
+                                    for (final d in doubts)
+                                      InputChip(
+                                        visualDensity: VisualDensity.compact,
+                                        avatar: Icon(
+                                          d.kind == 'unsure'
+                                              ? Icons.hearing
+                                              : Icons.help_outline,
+                                          size: 16,
+                                        ),
+                                        label: Text(
+                                          _doubtLabel(d),
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall,
+                                        ),
+                                        onPressed: () => widget.edit(i),
+                                        deleteButtonTooltipMessage: t(
+                                          'doubt_ok',
+                                        ),
+                                        onDeleted: () => widget.dismiss(d),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(s.text),
-                      if (s.original != null)
-                        Text(
-                          '${t('original_text')}: ${s.original}',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                decoration: TextDecoration.lineThrough,
-                              ),
-                        ),
+                      IconButton(
+                        tooltip: t('dict_lookup'),
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.translate, size: 18),
+                        onPressed: () => showWordsInText(context, s.text),
+                      ),
+                      IconButton(
+                        tooltip: t('edit_segment'),
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        onPressed: () => widget.edit(i),
+                      ),
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: t('edit_segment'),
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  onPressed: () => edit(i),
-                ),
-              ],
-            ),
+              );
+            },
           ),
-        );
-      },
+        ),
+      ],
     );
   }
 }

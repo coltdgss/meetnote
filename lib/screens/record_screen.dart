@@ -42,7 +42,7 @@ class _RecordScreenState extends State<RecordScreen> {
 
   Future<void> _start() async {
     if (!await _rec.ensurePermissions()) {
-      setState(() => _error = t('mic_denied'));
+      if (mounted) setState(() => _error = t('mic_denied'));
       return;
     }
     if (mounted) await maybeShowBatteryGuide(context);
@@ -121,8 +121,13 @@ class _RecordScreenState extends State<RecordScreen> {
     if (m == null || _stopping) return;
     setState(() => _stopping = true);
     _watch.stop();
-    await _rec.stop();
     _ticker?.cancel();
+    try {
+      await _rec.stop().timeout(const Duration(seconds: 15));
+    } catch (e) {
+      // Keep what was written; the file is still processed.
+      debugPrint('recorder stop failed: $e');
+    }
     RecordScreen.activeId = null;
     m.durationSec = _watch.elapsed.inSeconds;
     m.status = MeetingStatus.recorded;

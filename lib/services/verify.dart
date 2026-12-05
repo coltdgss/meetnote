@@ -67,9 +67,16 @@ Map<String, dynamic> verifyAnalysis(
 ) {
   final out = Map<String, dynamic>.from(analysis);
   var checked = 0, found = 0;
+  // Providers without schema enforcement may put a plain string where an
+  // object belongs; the screens expect objects, so keep only those.
+  List<dynamic> objects(Object? list) => [
+    for (final x in (list is List ? list : const []))
+      if (x is Map) x,
+  ];
+  out['action_items'] = objects(analysis['action_items']);
 
   List<dynamic> checkList(Object? list) => [
-    for (final raw in (list as List?) ?? const [])
+    for (final raw in objects(list))
       if (raw is Map)
         () {
           final e = Map<String, dynamic>.from(raw);
@@ -90,7 +97,7 @@ Map<String, dynamic> verifyAnalysis(
         raw,
   ];
 
-  final logic = analysis['logic'];
+  final logic = analysis['logic'] is Map ? analysis['logic'] : {};
   if (logic is Map) {
     final l = Map<String, dynamic>.from(logic);
     for (final k in const ['arguments', 'contradictions', 'fallacies']) {
@@ -106,7 +113,7 @@ Map<String, dynamic> verifyAnalysis(
   }
 
   out['timeline'] = [
-    for (final raw in (analysis['timeline'] as List?) ?? const [])
+    for (final raw in objects(analysis['timeline']))
       if (raw is Map && raw.containsKey('start_seg'))
         () {
           final e = Map<String, dynamic>.from(raw);

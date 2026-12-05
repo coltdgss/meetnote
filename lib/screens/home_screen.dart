@@ -8,6 +8,7 @@ import '../models.dart';
 import '../services/pipeline.dart';
 import '../settings.dart';
 import '../storage.dart';
+import 'dictionary_screen.dart';
 import 'meeting_screen.dart';
 import 'record_screen.dart';
 import 'settings_screen.dart';
@@ -79,7 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final src = File(files.first.path!);
     final store = MeetingStore.instance;
     final id = store.newId();
-    final ext = src.path.contains('.') ? src.path.split('.').last : 'm4a';
+    final ext = audioExtension(files.first.name);
     final m = Meeting(
       id: id,
       title: '# ${files.first.name}',
@@ -101,6 +102,13 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: Text(t('meetings')),
         actions: [
+          IconButton(
+            tooltip: t('dictionary'),
+            icon: const Icon(Icons.translate),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const DictionaryScreen())),
+          ),
           IconButton(
             tooltip: t('import_audio'),
             icon: const Icon(Icons.upload_file),

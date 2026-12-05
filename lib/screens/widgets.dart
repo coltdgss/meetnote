@@ -25,7 +25,23 @@ String friendlyError(String? e) {
   ]) {
     if (e.contains(k)) return t(k);
   }
-  return e;
+  final kind = errorKind(e);
+  return kind == null ? e : '${t('err_$kind')}\n\n$e';
+}
+
+/// The kind of a stored error message, for a plain-language explanation:
+/// bad_key, quota, server, network, too_long, or null.
+String? errorKind(String e) {
+  if (RegExp(r'\(HTTP 40[13]\)').hasMatch(e)) return 'bad_key';
+  if (e.contains('(HTTP 429)')) return 'quota';
+  if (RegExp(r'\(HTTP 5\d\d\)').hasMatch(e)) return 'server';
+  if (RegExp(
+    r'SocketException|ClientException|HandshakeException|TimeoutException|Failed host lookup|Connection (reset|refused|closed)',
+  ).hasMatch(e)) {
+    return 'network';
+  }
+  if (e.contains('cut off') || e.contains('too long')) return 'too_long';
+  return null;
 }
 
 class StatusChip extends StatelessWidget {

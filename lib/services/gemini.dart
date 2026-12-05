@@ -43,10 +43,8 @@ class GeminiClient {
     final name = info['name'] as String;
     for (var i = 0; state == 'PROCESSING' && i < 120; i++) {
       await Future.delayed(const Duration(seconds: 3));
-      final f = await getJson(
-        provider,
-        Uri.parse('$_base/v1beta/$name'),
-        _auth,
+      final f = await retryTransient(
+        () => getJson(provider, Uri.parse('$_base/v1beta/$name'), _auth),
       );
       state = f['state'];
     }

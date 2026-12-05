@@ -81,12 +81,14 @@ class AssemblyAiStt implements SpeechToText {
     }
     final id = job['id'] as String;
 
-    while (true) {
+    // Long meetings take a while; give up after about 3 hours.
+    for (var polls = 0; ; polls++) {
+      if (polls > 2700) {
+        throw ApiException(provider, 'Transcription is taking too long');
+      }
       await Future.delayed(const Duration(seconds: 4));
-      final t = await getJson(
-        provider,
-        Uri.parse('$_base/v2/transcript/$id'),
-        auth,
+      final t = await retryTransient(
+        () => getJson(provider, Uri.parse('$_base/v2/transcript/$id'), auth),
       );
       final status = t['status'];
       if (status == 'error') {
@@ -111,6 +113,8 @@ class AssemblyAiStt implements SpeechToText {
           text: '${m['text']}',
           start: ((m['start'] as num?) ?? 0) / 1000,
           end: ((m['end'] as num?) ?? 0) / 1000,
+          confidence: (m['confidence'] as num?)?.toDouble(),
+          unsure: unsureWords(m['words']),
         );
       }).toList();
     }
@@ -173,4 +177,20 @@ Use HH:MM:SS for times past one hour. Skip silence and music. Do not summarize.'
         .where((s) => s.text.trim().isNotEmpty)
         .toList();
   }
+}
+
+/// Words AssemblyAI was least sure of in one utterance (confidence below
+/// [threshold]), at most [max], in spoken order.
+List<String> unsureWords(Object? words, {double threshold = 0.5, int max = 6}) {
+  final out = <String>[];
+  for (final w in (words is List ? words : const [])) {
+    if (w is! Map) continue;
+    final c = (w['confidence'] as num?)?.toDouble();
+    final text = '${w['text'] ?? ''}'.trim();
+    if (c != null && c < threshold && text.isNotEmpty && !out.contains(text)) {
+      out.add(text);
+      if (out.length >= max) break;
+    }
+  }
+  return out;
 }

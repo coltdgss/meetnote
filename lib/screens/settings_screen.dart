@@ -5,6 +5,7 @@ import '../services/learning.dart';
 import '../services/recorder.dart';
 import '../settings.dart';
 import 'battery_guide.dart';
+import 'dictionary_screen.dart';
 import 'widgets.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -159,6 +160,16 @@ class SettingsScreen extends StatelessWidget {
                 value: s.glossary,
                 maxLines: 4,
               ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.translate),
+                title: Text(t('dictionary')),
+                subtitle: Text(t('dict_settings_desc')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const DictSourcesScreen()),
+                ),
+              ),
               SectionTitle(t('learning_section'), icon: Icons.school),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -181,6 +192,20 @@ class SettingsScreen extends StatelessWidget {
                   ..removeWhere((x) => x.isEmpty),
                 help: t('learned_fixes_desc'),
                 onSave: (text) => s.setLearnedFixes(parseFixLines(text)),
+              ),
+              _LearnedTile(
+                icon: Icons.translate,
+                title: t('term_meanings'),
+                items: [
+                  for (final e in s.termMeanings.entries)
+                    '${e.key} = ${e.value}',
+                ],
+                help: t('term_meanings_desc'),
+                onSave: (text) => s.setTermMeanings({
+                  for (final line in text.split('\n'))
+                    if (line.indexOf('=') case final i when i > 0)
+                      line.substring(0, i).trim(): line.substring(i + 1).trim(),
+                }),
               ),
               _LearnedTile(
                 icon: Icons.people_outline,
