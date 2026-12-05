@@ -15,12 +15,27 @@ Map<String, dynamic> _arr(Map<String, dynamic> items) => {
   'items': items,
 };
 
+/// A report point with the transcript line it comes from.
+final Map<String, dynamic> _point = _obj({
+  'text': _str,
+  'seg': _int,
+  'quote': _str,
+});
+
 final Map<String, dynamic> analysisSchema = _obj({
   'title': _str,
   'summary': _str,
-  'key_points': _arr(_str),
-  'decisions': _arr(_str),
-  'action_items': _arr(_obj({'task': _str, 'owner': _str, 'due': _str})),
+  'key_points': _arr(_point),
+  'decisions': _arr(_point),
+  'action_items': _arr(
+    _obj({
+      'task': _str,
+      'owner': _str,
+      'due': _str,
+      'seg': _int,
+      'quote': _str,
+    }),
+  ),
   'logic': _obj({
     'score': {'type': 'integer'},
     'overall': _str,
@@ -99,7 +114,7 @@ String analysisSystemPrompt(
   };
   return '''
 You analyse meeting transcripts for people who attend many meetings. The transcript may be in Vietnamese, Japanese or a mix. $lang
-Keep names, numbers, product names and quotes exactly as spoken. Never invent facts that are not in the transcript; when something is unclear, say so.
+Keep names, numbers, product names and quotes exactly as spoken. Never invent facts that are not in the transcript; when something is unclear, say so. Use only numbers, amounts, dates and percentages that someone said; do not calculate or estimate new ones. The app flags every number in your text that it cannot find in the transcript.
 
 CITATIONS. Every transcript line starts with [#N time], where N is the line number. Wherever a field asks for seg, give the N of the line where the point is said. Wherever a field asks for quote, copy 5-25 consecutive words from that same line exactly as written, in the original language, without translating, correcting or shortening inside the quote. The app checks every quote against the transcript and flags those it cannot find, so never paraphrase inside quote.
 The transcript comes from speech recognition and may contain misheard words. If a word does not make sense, interpret it from context and mention the doubt in comment; do not build a claim, contradiction or fallacy on a likely recognition error.
@@ -107,9 +122,9 @@ The transcript comes from speech recognition and may contain misheard words. If 
 Fill the JSON fields as follows:
 - title: a short title for the meeting.
 - summary: 5-10 sentences covering purpose, main discussion and outcome.
-- key_points: the most important points, one sentence each.
-- decisions: what was decided. Empty if nothing was decided.
-- action_items: concrete tasks. owner is the person responsible (use the speaker label or name used in the meeting, or "" if unknown); due is the deadline as spoken, or "".
+- key_points: the most important points. text is one sentence; seg and quote point to the line where the point is made.
+- decisions: what was decided, with text, and seg and quote of the line where the decision is stated or agreed. Empty if nothing was decided.
+- action_items: concrete tasks, with seg and quote of the line where the task is assigned or agreed. owner is the person responsible (use the speaker label or name used in the meeting, or "" if unknown); due is the deadline as spoken, or "".
 - logic: a structured evaluation of the reasoning in the meeting.
   - arguments: each important claim or proposal, with who said it, seg and quote where it is said, the evidence given for it, and a verdict: strong (claim backed by data, examples or sound reasoning), weak (some support but gaps or assumptions), unsupported (no support given).
   - contradictions: statements that conflict with each other or with a decision; seg and quote point to one of the conflicting statements and description names both sides.

@@ -149,6 +149,7 @@ class Meeting {
     this.sttProvider,
     this.llmProvider,
     this.analysisMode,
+    this.analysisStale = false,
   }) : segments = segments ?? [],
        speakerNames = speakerNames ?? {},
        terms = terms ?? [],
@@ -195,6 +196,10 @@ class Meeting {
   /// quick, deep or expert: the mode of the latest analysis.
   String? analysisMode;
 
+  /// The transcript was changed after the latest analysis, so the report may
+  /// not match it until the analysis is run again.
+  bool analysisStale;
+
   String speakerName(String raw) => speakerNames[raw] ?? raw;
 
   Map<String, dynamic> toJson() => {
@@ -217,6 +222,7 @@ class Meeting {
     'sttProvider': sttProvider,
     'llmProvider': llmProvider,
     'analysisMode': analysisMode,
+    if (analysisStale) 'stale': true,
   };
 
   factory Meeting.fromJson(Map<String, dynamic> j) => Meeting(
@@ -260,6 +266,7 @@ class Meeting {
     sttProvider: j['sttProvider'] as String?,
     llmProvider: j['llmProvider'] as String?,
     analysisMode: j['analysisMode'] as String?,
+    analysisStale: j['stale'] == true,
   );
 }
 
