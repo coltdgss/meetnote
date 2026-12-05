@@ -220,15 +220,20 @@ void main() {
     _step(
       'The analysis section sits below the recording section: scroll to it.',
     );
+    final settingsList = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
-      findText('Bán hàng / khách hàng'),
-      300,
-      scrollable: find.byType(Scrollable).first,
+      findText('Chế độ phân tích'),
+      200,
+      scrollable: settingsList,
     );
     await tester.pump(const Duration(milliseconds: 500));
-    expect(findText('Chế độ phân tích'), findsOneWidget);
     expect(findText('Chuyên sâu'), findsOneWidget);
-    expect(findText('Bán hàng / khách hàng'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      findText('Bán hàng / khách hàng'),
+      200,
+      scrollable: settingsList,
+    );
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.pageBack();
     await waitFor(tester, findText('Ghi âm'));
 
