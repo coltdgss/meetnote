@@ -169,6 +169,13 @@ Future<void> waitFor(
   throw TestFailure('Timed out waiting for $f');
 }
 
+/// Presses Android's back button. tester.pageBack() looks for the back
+/// button type of package:flutter/material, which material_ui replaces.
+Future<void> goBack(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
 Future<void> pumpFor(WidgetTester tester, Duration d) async {
   final end = DateTime.now().add(d);
   while (DateTime.now().isBefore(end)) {
@@ -234,7 +241,7 @@ void main() {
       scrollable: settingsList,
     );
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.pageBack();
+    await goBack(tester);
     await waitFor(tester, findText('Ghi âm'));
 
     // Record about 4 seconds with the real microphone.
@@ -341,7 +348,7 @@ void main() {
 
     // Back home: the meeting is listed as done.
     _step('Back home: the meeting is listed as done.');
-    await tester.pageBack();
+    await goBack(tester);
     await waitFor(tester, findText('Họp kế hoạch Q1'));
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
   }, timeout: const Timeout(Duration(minutes: 8)));
