@@ -27,6 +27,11 @@ const Map<String, List<String>> _strings = {
     'Đang ghi âm cuộc họp. Chạm để mở app.',
     '会議を録音しています。タップして開く。',
   ],
+  'processing_notif': ['Đang xử lý cuộc họp', '会議を処理しています'],
+  'processing_notif_text': [
+    'Đang chép lời và tổng hợp. Có thể tắt màn hình.',
+    '文字起こしと要約中です。画面を消しても大丈夫です。',
+  ],
   'mic_denied': ['Cần quyền micro để ghi âm.', '録音にはマイクの許可が必要です。'],
   'keep_screen': ['Có thể tắt màn hình, app vẫn ghi âm.', '画面を消しても録音は続きます。'],
   'status_recorded': ['Chưa xử lý', '未処理'],

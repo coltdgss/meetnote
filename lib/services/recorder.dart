@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:record/record.dart';
 
+import 'keep_alive.dart';
+
 /// Foreground service entry point. The service only keeps the app process
 /// alive with a notification while recording; recording itself runs in the app.
 @pragma('vm:entry-point')
@@ -26,8 +28,9 @@ void initForegroundService() {
   FlutterForegroundTask.init(
     androidNotificationOptions: AndroidNotificationOptions(
       channelId: 'recording',
-      channelName: 'Recording',
-      channelDescription: 'Shown while a meeting is being recorded',
+      channelName: 'Recording & processing',
+      channelDescription:
+          'Shown while a meeting is being recorded or processed',
       onlyAlertOnce: true,
     ),
     iosNotificationOptions: const IOSNotificationOptions(
@@ -94,13 +97,7 @@ class MeetingRecorder {
     required String text,
   }) async {
     debugPrint('recorder: starting foreground service');
-    await FlutterForegroundTask.startService(
-      serviceId: 701,
-      serviceTypes: const [ForegroundServiceTypes.microphone],
-      notificationTitle: title,
-      notificationText: text,
-      callback: startRecordingService,
-    );
+    await KeepAlive.instance.startRecording(title: title, text: text);
     debugPrint('recorder: starting microphone ($path)');
     await _rec.start(config, path: path);
     debugPrint('recorder: started');
@@ -116,13 +113,16 @@ class MeetingRecorder {
     try {
       return await _rec.stop();
     } finally {
-      await FlutterForegroundTask.stopService();
+      await KeepAlive.instance.stopRecording();
     }
   }
 
   Future<void> cancel() async {
-    await _rec.cancel();
-    await FlutterForegroundTask.stopService();
+    try {
+      await _rec.cancel();
+    } finally {
+      await KeepAlive.instance.stopRecording();
+    }
   }
 
   Future<void> dispose() => _rec.dispose();
