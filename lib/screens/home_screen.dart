@@ -214,9 +214,13 @@ class _MeetingCard extends StatelessWidget {
                       children: [
                         Icon(Icons.schedule, size: 14, color: muted?.color),
                         const SizedBox(width: 4),
-                        Text(
-                          '${fmtDate(m.createdAt)} · ${fmtTime(m.durationSec)}',
-                          style: muted,
+                        Flexible(
+                          child: Text(
+                            '${fmtDate(m.createdAt)} · ${fmtTime(m.durationSec)}',
+                            style: muted,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                         if (speakers.isNotEmpty) ...[
                           const SizedBox(width: 10),

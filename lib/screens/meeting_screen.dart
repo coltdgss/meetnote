@@ -1064,57 +1064,60 @@ class _TranscriptTabState extends State<_TranscriptTab> {
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (c) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: SpeakerAvatar(who),
-              title: Text(who.display),
-              subtitle: Text('#${i + 1} · ${fmtTime(s.start)}'),
-            ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.play_arrow),
-              title: Text(t('play_from_here')),
-              onTap: () {
-                Navigator.pop(c);
-                widget.seek(s.start);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.edit_outlined),
-              title: Text(t('edit_segment')),
-              onTap: () {
-                Navigator.pop(c);
-                widget.edit(i);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.translate),
-              title: Text(t('dict_lookup')),
-              onTap: () {
-                Navigator.pop(c);
-                showWordsInText(context, s.text);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.swap_horiz),
-              title: Text(t('change_speaker')),
-              onTap: () {
-                Navigator.pop(c);
-                widget.changeSpeaker(i);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.badge_outlined),
-              title: Text(t('rename_speakers')),
-              onTap: () {
-                Navigator.pop(c);
-                widget.renameSpeakers();
-              },
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: SpeakerAvatar(who),
+                title: Text(who.display),
+                subtitle: Text('#${i + 1} · ${fmtTime(s.start)}'),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.play_arrow),
+                title: Text(t('play_from_here')),
+                onTap: () {
+                  Navigator.pop(c);
+                  widget.seek(s.start);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: Text(t('edit_segment')),
+                onTap: () {
+                  Navigator.pop(c);
+                  widget.edit(i);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.translate),
+                title: Text(t('dict_lookup')),
+                onTap: () {
+                  Navigator.pop(c);
+                  showWordsInText(context, s.text);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.swap_horiz),
+                title: Text(t('change_speaker')),
+                onTap: () {
+                  Navigator.pop(c);
+                  widget.changeSpeaker(i);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.badge_outlined),
+                title: Text(t('rename_speakers')),
+                onTap: () {
+                  Navigator.pop(c);
+                  widget.renameSpeakers();
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

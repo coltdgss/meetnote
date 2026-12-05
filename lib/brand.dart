@@ -182,7 +182,16 @@ class BrandTitle extends StatelessWidget {
     children: [
       const BrandMark(size: 30),
       const SizedBox(width: 10),
-      Text(Brand.name, style: Theme.of(context).appBarTheme.titleTextStyle),
+      // Narrow phones with many app bar buttons: shorten the name.
+      Flexible(
+        child: Text(
+          Brand.name,
+          maxLines: 1,
+          overflow: TextOverflow.fade,
+          softWrap: false,
+          style: Theme.of(context).appBarTheme.titleTextStyle,
+        ),
+      ),
     ],
   );
 }
