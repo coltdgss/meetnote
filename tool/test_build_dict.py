@@ -51,6 +51,17 @@ WIKT = [
      "senses": [{"glosses": ["cuộc họp"]}]},
 ]
 
+JMNEDICT = {
+    "words": [
+        {"id": "5000001", "kanji": [{"text": "田中", "tags": []}],
+         "kana": [{"text": "たなか", "tags": [], "appliesToKanji": ["*"]}],
+         "translation": [{"type": ["surname"], "related": [], "translation": [{"lang": "eng", "text": "Tanaka"}]}]},
+        {"id": "5000002", "kanji": [{"text": "新宿駅", "tags": []}],
+         "kana": [{"text": "しんじゅくえき", "tags": [], "appliesToKanji": ["*"]}],
+         "translation": [{"type": ["station"], "related": [], "translation": [{"lang": "eng", "text": "Shinjuku Station"}]}]},
+    ]
+}
+
 UNIHAN = "# comment\nU+4F1A\tkVietnamese\thội\nU+8B70\tkVietnamese\tnghị\nU+4F1A\tkMandarin\thuì\n"
 
 
@@ -61,6 +72,8 @@ def main():
         os.makedirs(src)
         with open(os.path.join(src, "jmdict.json"), "w", encoding="utf-8") as f:
             json.dump(JMDICT, f, ensure_ascii=False)
+        with open(os.path.join(src, "jmnedict.json"), "w", encoding="utf-8") as f:
+            json.dump(JMNEDICT, f, ensure_ascii=False)
         with open(os.path.join(src, "viwiktionary.jsonl"), "w", encoding="utf-8") as f:
             for e in WIKT:
                 f.write(json.dumps(e, ensure_ascii=False) + "\n")
@@ -95,6 +108,7 @@ def main():
         for kana, want in [("しゃちょう", "shachou"), ("きっぷ", "kippu"), ("ほうれんそう", "hourensou"),
                            ("じゅぎょう", "jugyou"), ("ちゃ", "cha"), ("ラーメン", "raamen"), ("abc", None)]:
             assert build_dict.romaji(kana) == want, (kana, build_dict.romaji(kana))
+        assert db.execute("SELECT * FROM name").fetchall() == [("田中", "たなか", "surname", "Tanaka")]
         meta = dict(db.execute("SELECT * FROM meta"))
         assert meta["jmdict"] == "3.6.2 2026-09-21", meta
         assert os.path.exists(os.path.join(out, "dict_version.txt"))

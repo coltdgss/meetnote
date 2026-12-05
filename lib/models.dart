@@ -10,6 +10,8 @@ class Segment {
     required this.start,
     required this.end,
     this.original,
+    this.confidence,
+    this.unsure = const [],
   });
 
   /// Raw speaker label from the speech-to-text provider (A, B, C...).
@@ -24,6 +26,12 @@ class Segment {
   /// the user or by the term pass. Null if the text is unchanged.
   final String? original;
 
+  /// How sure speech recognition was of this line (0-1), when it says.
+  final double? confidence;
+
+  /// Words speech recognition was unsure of.
+  final List<String> unsure;
+
   /// A copy with new text that remembers the first recognised text.
   Segment withText(String newText) => Segment(
     speaker: speaker,
@@ -31,6 +39,11 @@ class Segment {
     start: start,
     end: end,
     original: newText == (original ?? text) ? null : (original ?? text),
+    confidence: confidence,
+    unsure: [
+      for (final w in unsure)
+        if (newText.contains(w)) w,
+    ],
   );
 
   Map<String, dynamic> toJson() => {
@@ -39,6 +52,8 @@ class Segment {
     'start': start,
     'end': end,
     if (original != null) 'original': original,
+    if (confidence != null) 'conf': confidence,
+    if (unsure.isNotEmpty) 'unsure': unsure,
   };
 
   factory Segment.fromJson(Map<String, dynamic> j) => Segment(
@@ -47,6 +62,43 @@ class Segment {
     start: (j['start'] as num?)?.toDouble() ?? 0,
     end: (j['end'] as num?)?.toDouble() ?? 0,
     original: j['original'] as String?,
+    confidence: (j['conf'] as num?)?.toDouble(),
+    unsure: [for (final w in (j['unsure'] as List?) ?? const []) '$w'],
+  );
+}
+
+/// A transcript line the app thinks may be misheard, and why.
+class Doubt {
+  Doubt({
+    required this.line,
+    required this.kind,
+    required this.text,
+    this.hint = '',
+  });
+
+  /// Index in Meeting.segments.
+  final int line;
+
+  /// sound: read like a known term (hint) but written differently;
+  /// latin: Japanese written in Latin letters (hint: the Japanese word);
+  /// unknown: kanji not in the dictionary; unsure: low recognition
+  /// confidence (hint: percent).
+  final String kind;
+  final String text;
+  final String hint;
+
+  Map<String, dynamic> toJson() => {
+    'line': line,
+    'kind': kind,
+    'text': text,
+    if (hint.isNotEmpty) 'hint': hint,
+  };
+
+  factory Doubt.fromJson(Map<String, dynamic> j) => Doubt(
+    line: (j['line'] as num?)?.toInt() ?? 0,
+    kind: '${j['kind'] ?? ''}',
+    text: '${j['text'] ?? ''}',
+    hint: '${j['hint'] ?? ''}',
   );
 }
 
@@ -63,6 +115,7 @@ class Meeting {
     Map<String, String>? speakerNames,
     List<String>? terms,
     Map<String, String>? speakerGuesses,
+    List<Doubt>? doubts,
     this.analysis,
     this.sttProvider,
     this.llmProvider,
@@ -70,7 +123,8 @@ class Meeting {
   }) : segments = segments ?? [],
        speakerNames = speakerNames ?? {},
        terms = terms ?? [],
-       speakerGuesses = speakerGuesses ?? {};
+       speakerGuesses = speakerGuesses ?? {},
+       doubts = doubts ?? [];
 
   final String id;
   String title;
@@ -91,6 +145,9 @@ class Meeting {
 
   /// Names the app guessed for speaker labels; shown as suggestions only.
   Map<String, String> speakerGuesses;
+
+  /// Lines that may be misheard, found after transcription.
+  List<Doubt> doubts;
 
   /// Structured analysis returned by the language model (see prompts.dart).
   Map<String, dynamic>? analysis;
@@ -114,6 +171,7 @@ class Meeting {
     'speakerNames': speakerNames,
     'terms': terms,
     'speakerGuesses': speakerGuesses,
+    'doubts': doubts.map((d) => d.toJson()).toList(),
     'analysis': analysis,
     'sttProvider': sttProvider,
     'llmProvider': llmProvider,
@@ -141,6 +199,10 @@ class Meeting {
     speakerGuesses: Map<String, String>.from(
       (j['speakerGuesses'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ?? {},
     ),
+    doubts: [
+      for (final d in (j['doubts'] as List?) ?? const [])
+        if (d is Map) Doubt.fromJson(Map<String, dynamic>.from(d)),
+    ],
     analysis: j['analysis'] == null
         ? null
         : Map<String, dynamic>.from(j['analysis'] as Map),

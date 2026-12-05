@@ -77,6 +77,11 @@ class Pipeline extends ChangeNotifier {
         await _learnTerms(m, analyzer, s);
         await store.save(m);
       }
+      if (transcribe) {
+        // Lines worth a second listen, after the term pass fixed what it could.
+        m.doubts = await _doubts(m, s);
+        await store.save(m);
+      }
       _step(id, 'analyze');
       m.status = MeetingStatus.analyzing;
       await store.save(m);
@@ -135,6 +140,7 @@ class Pipeline extends ChangeNotifier {
           if ('$t'.trim().isNotEmpty) '$t'.trim(),
       ].take(60).toList();
       await s.learnTerms(m.terms);
+      await s.learnMeanings(parseMeanings(res['meanings']));
       final labels = m.segments.map((x) => x.speaker).toSet();
       m.speakerGuesses = {
         for (final g in (res['speakers'] as List?) ?? const [])
@@ -154,12 +160,11 @@ class Pipeline extends ChangeNotifier {
     try {
       return await Dictionary.instance.transcriptHints(
         [for (final x in m.segments) x.text],
-        [
-          ...sttKeyterms(s.glossary, const []),
-          ...s.learnedFixes.values,
-          ...s.knownPeople,
-          ...s.learnedTerms,
-        ],
+        _knownTerms(s),
+        unsure: {
+          for (final (i, x) in m.segments.indexed)
+            if (x.unsure.isNotEmpty) i: x.unsure,
+        },
       );
     } catch (e) {
       debugPrint('dictionary hints skipped: $e');
@@ -167,14 +172,34 @@ class Pipeline extends ChangeNotifier {
     }
   }
 
+  List<String> _knownTerms(Settings s) => [
+    ...sttKeyterms(s.glossary, const []),
+    ...s.learnedFixes.values,
+    ...s.knownPeople,
+    ...s.learnedTerms,
+  ];
+
+  Future<List<Doubt>> _doubts(Meeting m, Settings s) async {
+    try {
+      final checks = await Dictionary.instance.checkLines([
+        for (final x in m.segments) x.text,
+      ], _knownTerms(s));
+      return doubtsFor(m.segments, checks);
+    } catch (e) {
+      debugPrint('doubt check skipped: $e');
+      return doubtsFor(m.segments, const []);
+    }
+  }
+
   /// Readings, Han-Viet and meanings of the meeting's terms from the
   /// offline dictionary. Optional: empty when there is no dictionary.
   Future<String> _dictNotes(Meeting m, Settings s) async {
     try {
-      return await Dictionary.instance.promptNotes([
-        ...m.terms,
-        ...sttKeyterms(s.glossary, const []),
-      ], transcript: m.segments.map((x) => x.text).join('\n'));
+      return await Dictionary.instance.promptNotes(
+        [...m.terms, ...sttKeyterms(s.glossary, const [])],
+        meanings: s.termMeanings,
+        transcript: m.segments.map((x) => x.text).join('\n'),
+      );
     } catch (e) {
       debugPrint('dictionary notes skipped: $e');
       return '';

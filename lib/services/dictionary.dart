@@ -15,6 +15,8 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../models.dart';
+
 /// One Japanese word.
 class DictEntry {
   DictEntry({
@@ -74,6 +76,9 @@ abstract class DictSource {
   Future<Map<String, List<DictEntry>>> jaByKeys(Set<String> keys);
   Future<Map<String, ViEntry>> viByKeys(Set<String> lowerKeys);
   Future<Map<String, String>> hanReadings(Set<String> chars);
+
+  /// Japanese names (JMnedict) written exactly like each key.
+  Future<Map<String, List<NameEntry>>> namesByKeys(Set<String> keys);
 
   /// Common words by Hepburn romaji without long-vowel marks (kaigi).
   Future<Map<String, List<DictEntry>>> jaByRomaji(Set<String> romaji);
@@ -335,23 +340,173 @@ List<String> unknownKanji(List<ReadingToken> tokens) {
 }
 
 final _latinWord = RegExp(
-  r'(?<![\p{L}\p{N}])[a-zA-Z]{5,}(?![\p{L}\p{N}])',
+  r'(?<![\p{L}\p{N}])[a-zA-Z]+(?![\p{L}\p{N}])',
   unicode: true,
 );
 
-/// Words in plain Latin letters that could be romanized Japanese.
-Set<String> latinWords(String text) => {
-  for (final m in _latinWord.allMatches(text)) m[0]!.toLowerCase(),
+/// Words in plain Latin letters (no Vietnamese marks), lowercased, that
+/// could be romanized Japanese.
+Set<String> latinWords(String text, {int minLength = 5}) => {
+  for (final m in _latinWord.allMatches(text))
+    if (m[0]!.length >= minLength) m[0]!.toLowerCase(),
 };
 
+/// [lower] as it is written in [text] ("Tanaka" for "tanaka").
+String _original(String text, String lower) {
+  final i = text.toLowerCase().indexOf(lower);
+  return i < 0 ? lower : text.substring(i, i + lower.length);
+}
+
+/// A Japanese name from JMnedict.
+class NameEntry {
+  NameEntry({
+    required this.text,
+    required this.kana,
+    this.type = '',
+    this.en = '',
+  });
+  final String text;
+  final String kana;
+
+  /// surname, given, person, company, organization, product, place...
+  final String type;
+
+  /// Romanized form, e.g. Tanaka.
+  final String en;
+}
+
+/// What the dictionary noticed in one transcript line.
+class LineCheck {
+  LineCheck(this.line);
+
+  /// Index of the line (0 is the first).
+  final int line;
+  final sound = <({String wrong, String right, String reading})>[];
+  final latin = <({String word, DictEntry entry})>[];
+  final unknown = <String>[];
+  final names = <NameEntry>[];
+
+  bool get isEmpty =>
+      sound.isEmpty && latin.isEmpty && unknown.isEmpty && names.isEmpty;
+}
+
+String _meaning(DictEntry e) => [
+  if (e.hanViet.isNotEmpty) e.hanViet,
+  if (e.vi.isNotEmpty) e.vi.first,
+  if (e.en.isNotEmpty) e.en.first,
+].join(' / ');
+
+/// The dictionary checks as a block for the term pass prompt.
+String formatHints(
+  List<LineCheck> checks, {
+  Map<int, List<String>> unsure = const {},
+  int max = 40,
+}) {
+  final sound = <String>[], latin = <String>[], unknown = <String>[];
+  final names = <String>[], low = <String>[];
+  for (final c in checks) {
+    final n = c.line + 1;
+    for (final h in c.sound) {
+      final r = h.reading.isEmpty ? '' : ' (${h.reading})';
+      sound.add('- #$n "${h.wrong}" sounds like known term ${h.right}$r');
+    }
+    for (final h in c.latin) {
+      latin.add(
+        '- #$n "${h.word}" may be Japanese ${h.entry.headword} '
+        '(${h.entry.reading}): ${_meaning(h.entry)}',
+      );
+    }
+    if (c.unknown.isNotEmpty) unknown.add('- #$n ${c.unknown.join(', ')}');
+    for (final x in c.names) {
+      names.add(
+        '- #$n ${x.text} (${x.kana}, ${x.type}${x.en.isEmpty ? '' : ', ${x.en}'})',
+      );
+    }
+  }
+  for (final e in unsure.entries) {
+    if (e.value.isNotEmpty) low.add('- #${e.key + 1} ${e.value.join(', ')}');
+  }
+  if ([sound, latin, unknown, names, low].every((l) => l.isEmpty)) return '';
+  final b = StringBuffer(
+    '\nAUTOMATIC CHECKS. These come from a dictionary and from speech '
+    'recognition scores, not from understanding the meeting, and may be '
+    'wrong. Use one only when the context of that line confirms it:\n',
+  );
+  void section(String title, List<String> items) {
+    if (items.isEmpty) return;
+    b.writeln(title);
+    items.take(max).forEach(b.writeln);
+  }
+
+  section(
+    'Same sound as a known term or participant but written differently '
+    '(a likely recognition error when the known one fits the context):',
+    sound,
+  );
+  section('Japanese words that may be written in Latin letters:', latin);
+  section('Words speech recognition was unsure of:', low);
+  section('Japanese names found in the name dictionary (JMnedict):', names);
+  section(
+    'Kanji words in no dictionary (names, specialist terms, or misheard '
+    'words):',
+    unknown,
+  );
+  return b.toString();
+}
+
+/// Lines to show as "check this" in the transcript.
+List<Doubt> doubtsFor(
+  List<Segment> segments,
+  List<LineCheck> checks, {
+  double minConfidence = 0.75,
+}) {
+  final out = <Doubt>[];
+  for (final c in checks) {
+    if (c.line >= segments.length) continue;
+    for (final h in c.sound) {
+      out.add(Doubt(line: c.line, kind: 'sound', text: h.wrong, hint: h.right));
+    }
+    for (final h in c.latin) {
+      out.add(
+        Doubt(
+          line: c.line,
+          kind: 'latin',
+          text: h.word,
+          hint: '${h.entry.headword} ${h.entry.reading}'.trim(),
+        ),
+      );
+    }
+    for (final u in c.unknown) {
+      out.add(Doubt(line: c.line, kind: 'unknown', text: u));
+    }
+  }
+  for (var i = 0; i < segments.length; i++) {
+    final s = segments[i];
+    final conf = s.confidence;
+    if (s.unsure.isNotEmpty || (conf != null && conf < minConfidence)) {
+      out.add(
+        Doubt(
+          line: i,
+          kind: 'unsure',
+          text: s.unsure.join(', '),
+          hint: conf == null ? '' : '${(conf * 100).round()}%',
+        ),
+      );
+    }
+  }
+  out.sort((a, b) => a.line.compareTo(b.line));
+  return out;
+}
+
 /// One line per term for the analysis prompt.
-String dictNoteLine(String term, DictEntry e) {
+String dictNoteLine(String term, DictEntry e, {String? aiMeaning}) {
   final b = StringBuffer('- $term');
   if (e.headword != term) b.write(' (${e.headword})');
   if (e.reading.isNotEmpty && e.reading != term) b.write(' 【${e.reading}】');
   if (e.hanViet.isNotEmpty) b.write(' Hán Việt: ${e.hanViet}');
   final parts = <String>[
     if (e.vi.isNotEmpty) 'vi: ${e.vi.take(2).join(' / ')}',
+    if (e.vi.isEmpty && aiMeaning != null) 'vi (AI): $aiMeaning',
     if (e.en.isNotEmpty) 'en: ${e.en.take(2).join(' / ')}',
   ];
   if (parts.isNotEmpty) b.write(' — ${parts.join('; ')}');
@@ -403,14 +558,20 @@ class Dictionary {
 
   /// Exact matches first, then words starting with [query]; for text in
   /// Latin letters, Vietnamese words and Japanese words with that meaning.
-  Future<({List<DictEntry> ja, List<ViEntry> vi})> search(String query) async {
+  Future<({List<DictEntry> ja, List<ViEntry> vi, List<NameEntry> names})>
+  search(String query) async {
     final q = query.trim();
     final src = await source();
-    if (src == null || q.isEmpty) return (ja: <DictEntry>[], vi: <ViEntry>[]);
+    if (src == null || q.isEmpty) {
+      return (ja: <DictEntry>[], vi: <ViEntry>[], names: <NameEntry>[]);
+    }
     final ja = await src.searchJa(q);
     final vi = hasJapanese(q) ? <ViEntry>[] : await src.searchVi(q);
+    final names = hasJapanese(q)
+        ? (await _names(src, {q}))[q] ?? <NameEntry>[]
+        : <NameEntry>[];
     await _fillHanViet(src, ja);
-    return (ja: ja, vi: vi);
+    return (ja: ja, vi: vi, names: names.take(5).toList());
   }
 
   /// The Japanese and Vietnamese words in a transcript line, in order.
@@ -456,92 +617,116 @@ class Dictionary {
     return {for (final e in ja.entries) e.key: ?bestEntry(e.value)};
   }
 
-  /// Hints for the term pass, computed from the dictionary alone: words
-  /// read like a known term but written differently, Japanese written in
-  /// Latin letters, and kanji the dictionary does not know. Lines are
-  /// numbered like the transcript (#1 is the first line).
-  Future<String> transcriptHints(
+  /// Checks every transcript line against the dictionary: spans read like
+  /// a known term but written differently, Japanese written in Latin
+  /// letters, kanji words the dictionary does not know, and Japanese names.
+  Future<List<LineCheck>> checkLines(
     List<String> lines,
-    Iterable<String> knownTerms, {
-    int max = 40,
-  }) async {
+    Iterable<String> knownTerms,
+  ) async {
     final src = await source();
-    if (src == null) return '';
+    if (src == null) return [];
     final terms = {
       for (final t in knownTerms)
         if (hasJapanese(t.trim())) t.trim(),
     };
     final termEntries = await src.jaByKeys(terms);
+    final termNames = await _names(
+      src,
+      terms.where((t) => !termEntries.containsKey(t)).toSet(),
+    );
     final byReading = <String, String>{};
+    final byLatin = <String, String>{};
     for (final t in terms) {
       final readings = _kanaOnly.hasMatch(t)
           ? {toHiragana(t)}
           : {
               for (final e in termEntries[t] ?? const <DictEntry>[])
                 ...e.kana.map(toHiragana),
+              for (final n in termNames[t] ?? const <NameEntry>[])
+                toHiragana(n.kana),
             };
       for (final r in readings) {
         if (r.runes.length >= 3) byReading.putIfAbsent(r, () => t);
       }
+      for (final n in termNames[t] ?? const <NameEntry>[]) {
+        final latin = n.en.toLowerCase();
+        if (RegExp(r'^[a-z]{3,}$').hasMatch(latin)) {
+          byLatin.putIfAbsent(latin, () => t);
+        }
+      }
     }
+    final readingOf = {for (final e in byReading.entries) e.value: e.key};
     final known = await src.jaByKeys(
       japaneseCandidates(lines.join('\n'), maxLen: 8),
     );
-    final sound = <String>[], unknown = <String>[], latin = <String>[];
-    final seenUnknown = <String>{};
+    final out = <LineCheck>[];
     for (var i = 0; i < lines.length; i++) {
+      final c = LineCheck(i);
+      final unknown = <String>[];
       for (final (_, run) in japaneseRuns(lines[i])) {
         final tokens = readingTokens(run, known);
         for (final h in soundAlikes(tokens, byReading)) {
-          final reading = byReading.entries
-              .firstWhere((e) => e.value == h.right)
-              .key;
-          sound.add(
-            '- #${i + 1} "${h.wrong}" is read like ${h.right} ($reading)',
-          );
+          c.sound.add((
+            wrong: h.wrong,
+            right: h.right,
+            reading: readingOf[h.right] ?? '',
+          ));
         }
-        final u = unknownKanji(tokens).where(seenUnknown.add).toList();
-        if (u.isNotEmpty) unknown.add('- #${i + 1} ${u.join(', ')}');
+        unknown.addAll(unknownKanji(tokens));
+      }
+      if (unknown.isNotEmpty) {
+        final names = await _names(src, unknown.toSet());
+        for (final u in unknown) {
+          final n = names[u];
+          if (n != null && n.isNotEmpty) {
+            c.names.add(n.first);
+          } else if (!c.unknown.contains(u)) {
+            c.unknown.add(u);
+          }
+        }
+      }
+      // Known names said in Latin letters ("Tanaka" for 田中).
+      for (final w in latinWords(lines[i], minLength: 3)) {
+        final t = byLatin[w];
+        if (t != null) {
+          c.sound.add((wrong: _original(lines[i], w), right: t, reading: ''));
+        }
       }
       final hits = await _romajiHits(src, lines[i]);
       if (hits.isNotEmpty) await _fillHanViet(src, hits.values);
       for (final h in hits.entries) {
-        final e = h.value;
-        final meaning = [
-          if (e.hanViet.isNotEmpty) e.hanViet,
-          if (e.vi.isNotEmpty) e.vi.first,
-          if (e.en.isNotEmpty) e.en.first,
-        ].join(' / ');
-        latin.add(
-          '- #${i + 1} "${h.key}" may be Japanese ${e.headword} (${e.reading}): $meaning',
-        );
+        if (byLatin.containsKey(h.key)) continue;
+        c.latin.add((word: _original(lines[i], h.key), entry: h.value));
       }
+      if (!c.isEmpty) out.add(c);
     }
-    if (sound.isEmpty && unknown.isEmpty && latin.isEmpty) return '';
-    final b = StringBuffer(
-      '\nAUTOMATIC DICTIONARY CHECKS. These come from a dictionary, not from '
-      'understanding the meeting, and may be wrong. Use one only when the '
-      'context of that line confirms it:\n',
-    );
-    if (sound.isNotEmpty) {
-      b.writeln(
-        'Same reading as a known term but written differently (a likely '
-        'recognition error when the known term fits the context):',
-      );
-      sound.take(max).forEach(b.writeln);
+    return out;
+  }
+
+  Future<Map<String, List<NameEntry>>> _names(
+    DictSource src,
+    Set<String> keys,
+  ) async {
+    if (keys.isEmpty) return {};
+    try {
+      return await src.namesByKeys(keys);
+    } catch (e) {
+      return {}; // Older dictionary file without names.
     }
-    if (latin.isNotEmpty) {
-      b.writeln('Japanese words that may be written in Latin letters:');
-      latin.take(max).forEach(b.writeln);
-    }
-    if (unknown.isNotEmpty) {
-      b.writeln(
-        'Kanji words not in the dictionary (usually names or specialist '
-        'terms, sometimes misheard words):',
-      );
-      unknown.take(max).forEach(b.writeln);
-    }
-    return b.toString();
+  }
+
+  /// Hints for the term pass. Lines are numbered like the transcript (#1 is
+  /// the first line). [unsure] maps a line index to words speech
+  /// recognition was unsure of.
+  Future<String> transcriptHints(
+    List<String> lines,
+    Iterable<String> knownTerms, {
+    Map<int, List<String>> unsure = const {},
+    int max = 40,
+  }) async {
+    final checks = await checkLines(lines, knownTerms);
+    return formatHints(checks, unsure: unsure, max: max);
   }
 
   Future<List<(String, String)>> examples(String word) async {
@@ -559,21 +744,33 @@ class Dictionary {
   Future<String> promptNotes(
     Iterable<String> terms, {
     String transcript = '',
+    Map<String, String> meanings = const {},
     int max = 40,
   }) async {
-    final src = await source();
-    if (src == null) return '';
     final list = [
       for (final t in terms.map((x) => x.trim()).toSet())
         if (t.isNotEmpty) t,
     ];
     final jaTerms = list.where(hasJapanese).toSet();
+    final src = await source();
+    if (src == null) {
+      return dictNotesBlock(
+        [
+          for (final t in jaTerms)
+            if (meanings[t] != null) '- $t — vi (AI): ${meanings[t]}',
+        ].take(max).toList(),
+      );
+    }
     final viTerms = {
       for (final t in list)
         if (!hasJapanese(t)) t.toLowerCase(),
     };
     final ja = await src.jaByKeys(jaTerms);
     final vi = await src.viByKeys(viTerms);
+    final names = await _names(
+      src,
+      jaTerms.where((t) => !ja.containsKey(t)).toSet(),
+    );
     final picked = <String, DictEntry>{};
     for (final t in jaTerms) {
       final e = bestEntry(ja[t]);
@@ -585,7 +782,14 @@ class Dictionary {
     }
     await _fillHanViet(src, picked.values);
     final lines = [
-      for (final e in picked.entries) dictNoteLine(e.key, e.value),
+      for (final e in picked.entries)
+        dictNoteLine(e.key, e.value, aiMeaning: meanings[e.key]),
+      for (final t in jaTerms)
+        if (!picked.containsKey(t))
+          if (names[t]?.first case final n?)
+            '- $t 【${n.kana}】 name (${n.type}${n.en.isEmpty ? '' : ', ${n.en}'})'
+          else if (meanings[t] != null)
+            '- $t — vi (AI): ${meanings[t]}',
       for (final t in viTerms)
         if (vi[t]?.ja.isNotEmpty ?? false)
           '- ${vi[t]!.word} — ja: ${vi[t]!.ja.join('、')}',
@@ -701,6 +905,29 @@ class SqliteDictSource implements DictSource {
     final out = <String, ViEntry>{};
     for (final r in rows) {
       out.putIfAbsent('${r['k']}', () => _vi(r));
+    }
+    return out;
+  }
+
+  @override
+  Future<Map<String, List<NameEntry>>> namesByKeys(Set<String> keys) async {
+    if (keys.isEmpty) return {};
+    final rows = await _inQuery(
+      (m) => 'SELECT * FROM name WHERE k IN ($m) LIMIT 2000',
+      keys.toList(),
+    );
+    final out = <String, List<NameEntry>>{};
+    for (final r in rows) {
+      out
+          .putIfAbsent('${r['k']}', () => [])
+          .add(
+            NameEntry(
+              text: '${r['k']}',
+              kana: '${r['kana']}',
+              type: '${r['type'] ?? ''}',
+              en: '${r['en'] ?? ''}',
+            ),
+          );
     }
     return out;
   }

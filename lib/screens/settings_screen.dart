@@ -194,6 +194,20 @@ class SettingsScreen extends StatelessWidget {
                 onSave: (text) => s.setLearnedFixes(parseFixLines(text)),
               ),
               _LearnedTile(
+                icon: Icons.translate,
+                title: t('term_meanings'),
+                items: [
+                  for (final e in s.termMeanings.entries)
+                    '${e.key} = ${e.value}',
+                ],
+                help: t('term_meanings_desc'),
+                onSave: (text) => s.setTermMeanings({
+                  for (final line in text.split('\n'))
+                    if (line.indexOf('=') case final i when i > 0)
+                      line.substring(0, i).trim(): line.substring(i + 1).trim(),
+                }),
+              ),
+              _LearnedTile(
                 icon: Icons.people_outline,
                 title: t('known_people'),
                 items: s.knownPeople,

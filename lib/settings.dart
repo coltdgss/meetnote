@@ -80,6 +80,10 @@ class Settings extends ChangeNotifier {
   /// The user's feedback on earlier reports, newest first.
   List<String> lessons = [];
 
+  /// Vietnamese meanings the AI wrote for terms: term -> "【reading】 meaning".
+  Map<String, String> termMeanings = {};
+
+  static const maxMeanings = 500;
   static const maxLearnedFixes = 200;
   static const maxPeople = 100;
   static const maxLessons = 30;
@@ -105,6 +109,13 @@ class Settings extends ChangeNotifier {
       );
     } catch (_) {
       learnedFixes = {};
+    }
+    try {
+      termMeanings = Map<String, String>.from(
+        jsonDecode(_prefs.getString('termMeanings') ?? '{}') as Map,
+      );
+    } catch (_) {
+      termMeanings = {};
     }
     analysisMode = _prefs.getString('analysisMode') ?? analysisMode;
     meetingType = _prefs.getString('meetingType') ?? meetingType;
@@ -214,6 +225,24 @@ class Settings extends ChangeNotifier {
         e.key.trim(): e.value.trim(),
     };
     await _prefs.setString('learnedFixes', jsonEncode(learnedFixes));
+    notifyListeners();
+  }
+
+  /// Keeps meanings already saved (the user may have edited them) and adds
+  /// new ones; the newest [maxMeanings] are kept.
+  Future<void> learnMeanings(Map<String, String> meanings) {
+    if (meanings.isEmpty) return Future.value();
+    return setTermMeanings({...meanings, ...termMeanings});
+  }
+
+  Future<void> setTermMeanings(Map<String, String> meanings) async {
+    final entries = meanings.entries
+        .where((e) => e.key.trim().isNotEmpty && e.value.trim().isNotEmpty)
+        .toList();
+    termMeanings = {
+      for (final e in entries.take(maxMeanings)) e.key.trim(): e.value.trim(),
+    };
+    await _prefs.setString('termMeanings', jsonEncode(termMeanings));
     notifyListeners();
   }
 

@@ -69,6 +69,26 @@ def src_file(src, name):
 # ---------------------------------------------------------------- JMdict
 
 
+_release = None
+
+
+def jmdict_release_json(pattern, label):
+    """Downloads one JSON file of the latest jmdict-simplified release."""
+    global _release
+    if _release is None:
+        headers = {"Accept": "application/vnd.github+json"}
+        token = os.environ.get("GITHUB_TOKEN")
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        _release = json.loads(fetch(JMDICT_API, headers))
+    asset = next(a for a in _release["assets"] if re.match(pattern, a["name"]))
+    log(f"{label} {asset['name']}")
+    data = fetch(asset["browser_download_url"])
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        name = next(n for n in z.namelist() if n.endswith(".json"))
+        return json.loads(z.read(name))
+
+
 def load_jmdict(src):
     p = src_file(src, "jmdict.json")
     if p:
@@ -76,21 +96,51 @@ def load_jmdict(src):
             return json.load(f)
     if src:
         return None
-    headers = {"Accept": "application/vnd.github+json"}
-    token = os.environ.get("GITHUB_TOKEN")
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    rel = json.loads(fetch(JMDICT_API, headers))
-    asset = next(
-        a
-        for a in rel["assets"]
-        if re.match(r"^jmdict-eng-\d.*\.json\.zip$", a["name"])
-    )
-    log(f"JMdict {asset['name']}")
-    data = fetch(asset["browser_download_url"])
-    with zipfile.ZipFile(io.BytesIO(data)) as z:
-        name = next(n for n in z.namelist() if n.endswith(".json"))
-        return json.loads(z.read(name))
+    return jmdict_release_json(r"^jmdict-eng-\d.*\.json\.zip$", "JMdict")
+
+
+# ---------------------------------------------------------------- JMnedict
+
+# Name kinds worth knowing in meetings: people, companies and organisations,
+# products and places.
+NAME_TYPES = {
+    "surname", "given", "fem", "masc", "person", "company", "organization",
+    "product", "place",
+}
+
+
+def load_names(src):
+    """JMnedict (EDRDG, CC BY-SA 4.0): (kanji, kana, type, romanized)."""
+    p = src_file(src, "jmnedict.json")
+    if p:
+        with open(p, encoding="utf-8") as f:
+            jm = json.load(f)
+    elif src:
+        return []
+    else:
+        jm = jmdict_release_json(r"^jmnedict-all-\d.*\.json\.zip$", "JMnedict")
+    out = []
+    for w in jm.get("words", []):
+        tr = w.get("translation", [])
+        types = [t for x in tr for t in x.get("type", []) if t in NAME_TYPES]
+        if not types:
+            continue
+        en = next(
+            (g["text"] for x in tr for g in x.get("translation", []) if g.get("lang", "eng") == "eng"),
+            "",
+        )
+        for k in w.get("kanji", []):
+            kana = next(
+                (
+                    r["text"]
+                    for r in w.get("kana", [])
+                    if "*" in r.get("appliesToKanji", ["*"]) or k["text"] in r.get("appliesToKanji", [])
+                ),
+                "",
+            )
+            if kana:
+                out.append((k["text"], kana, types[0], en[:60]))
+    return out
 
 
 def jmdict_rows(jm):
@@ -305,6 +355,7 @@ CREATE TABLE vi(id INTEGER PRIMARY KEY, k TEXT, word TEXT, pos TEXT, gloss TEXT,
 CREATE TABLE han(ch TEXT PRIMARY KEY, hv TEXT) WITHOUT ROWID;
 CREATE TABLE ex(id INTEGER PRIMARY KEY, ja TEXT, vi TEXT);
 CREATE TABLE romaji(k TEXT, id INTEGER);
+CREATE TABLE name(k TEXT, kana TEXT, type TEXT, en TEXT);
 """
 
 
@@ -321,6 +372,7 @@ def build(out_dir, src=None):
     han = try_source("Unihan", lambda: load_unihan(src), {})
     wja, wvi = try_source("Wiktionary", lambda: load_wikt(src), ([], []))
     ex = try_source("Tatoeba", lambda: load_tatoeba(src), [])
+    names = try_source("JMnedict", lambda: load_names(src), [])
     if not jm and not wja and not wvi:
         log("no dictionary source could be read; nothing written")
         return False
@@ -399,11 +451,13 @@ def build(out_dir, src=None):
             if (r := romaji(k)) and len(r) >= 5
         },
     )
+    db.executemany("INSERT INTO name VALUES (?,?,?,?)", names)
     db.executemany("INSERT INTO han VALUES (?,?)", han.items())
     db.executemany("INSERT INTO ex(ja, vi) VALUES (?,?)", ex)
     db.execute("CREATE INDEX ja_key_k ON ja_key(k)")
     db.execute("CREATE INDEX vi_k ON vi(k)")
     db.execute("CREATE INDEX romaji_k ON romaji(k)")
+    db.execute("CREATE INDEX name_k ON name(k)")
 
     version = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M%S")
     meta = {
@@ -413,6 +467,7 @@ def build(out_dir, src=None):
         "vi_entries": str(len(wvi)),
         "han": str(len(han)),
         "examples": str(len(ex)),
+        "names": str(len(names)),
         "wiktionary_ja": str(len(wja)),
     }
     db.executemany("INSERT INTO meta VALUES (?,?)", meta.items())

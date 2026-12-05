@@ -16,7 +16,8 @@ class DictionaryScreen extends StatefulWidget {
 
 class _DictionaryScreenState extends State<DictionaryScreen> {
   late final _c = TextEditingController(text: widget.initialQuery);
-  Future<({List<DictEntry> ja, List<ViEntry> vi})>? _results;
+  Future<({List<DictEntry> ja, List<ViEntry> vi, List<NameEntry> names})>?
+  _results;
   final _available = Dictionary.instance.available;
 
   @override
@@ -95,12 +96,15 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           return const Center(child: CircularProgressIndicator());
         }
         final r = snap.data!;
-        if (r.ja.isEmpty && r.vi.isEmpty) {
+        final ai = Settings.instance.termMeanings[_c.text.trim()];
+        if (r.ja.isEmpty && r.vi.isEmpty && r.names.isEmpty && ai == null) {
           return Center(child: Text(t('dict_no_result')));
         }
         return ListView(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           children: [
+            if (ai != null && r.ja.isEmpty) AiMeaningCard(_c.text.trim(), ai),
+            for (final n in r.names) NameCard(n),
             for (final e in r.vi) ViEntryCard(e),
             for (final e in r.ja) JaEntryCard(e),
             const SizedBox(height: 24),
@@ -189,6 +193,11 @@ class JaEntryCard extends StatelessWidget {
                 style: small,
               ),
             for (final (i, v) in e.vi.indexed) SelectableText('${i + 1}. $v'),
+            if (e.vi.isEmpty &&
+                Settings.instance.termMeanings[e.headword] != null)
+              SelectableText(
+                '${t('ai_meaning')}: ${Settings.instance.termMeanings[e.headword]}',
+              ),
             if (e.en.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
@@ -249,6 +258,56 @@ class ViEntryCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A Japanese name from JMnedict.
+class NameCard extends StatelessWidget {
+  const NameCard(this.n, {super.key});
+  final NameEntry n;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      child: ListTile(
+        leading: const Icon(Icons.badge_outlined),
+        title: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: n.text, style: theme.textTheme.titleLarge),
+              TextSpan(text: '  ${n.kana}'),
+            ],
+          ),
+        ),
+        subtitle: Text(
+          '${t('dict_name')} · ${n.type}${n.en.isEmpty ? '' : ' · ${n.en}'}',
+        ),
+        trailing: IconButton(
+          tooltip: t('dict_add_term'),
+          icon: const Icon(Icons.bookmark_add_outlined),
+          onPressed: () => _learn(context, n.text),
+        ),
+      ),
+    );
+  }
+}
+
+/// A meaning the AI wrote for a term in an earlier meeting.
+class AiMeaningCard extends StatelessWidget {
+  const AiMeaningCard(this.term, this.meaning, {super.key});
+  final String term;
+  final String meaning;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.symmetric(vertical: 4),
+    child: ListTile(
+      leading: const Icon(Icons.auto_awesome_outlined),
+      title: Text(term, style: Theme.of(context).textTheme.titleLarge),
+      subtitle: SelectableText('${t('ai_meaning')}: $meaning'),
+    ),
+  );
 }
 
 class _Examples extends StatelessWidget {
@@ -342,12 +401,22 @@ Future<void> showTermLookup(BuildContext context, String term) {
           }
           final r = snap.data;
           if (r == null) return _Unavailable();
+          final ai = Settings.instance.termMeanings[term];
           final exact = [
             ...r.ja.where(
               (e) => e.kanji.contains(term) || e.kana.contains(term),
             ),
           ];
-          final ja = (exact.isEmpty ? r.ja : exact).take(5).toList();
+          // A name has no word entry: do not show words that only start
+          // with the same characters.
+          final ja =
+              (exact.isEmpty && (r.names.isNotEmpty || ai != null)
+                      ? <DictEntry>[]
+                      : exact.isEmpty
+                      ? r.ja
+                      : exact)
+                  .take(5)
+                  .toList();
           final vi = r.vi
               .where((e) => e.word.toLowerCase() == term.toLowerCase())
               .toList();
@@ -355,8 +424,10 @@ Future<void> showTermLookup(BuildContext context, String term) {
             controller: scroll,
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
             children: [
-              if (ja.isEmpty && vi.isEmpty)
+              if (ja.isEmpty && vi.isEmpty && r.names.isEmpty && ai == null)
                 Text('$term: ${t('dict_no_result')}'),
+              if (ai != null && ja.isEmpty) AiMeaningCard(term, ai),
+              for (final n in r.names) NameCard(n),
               for (final (i, e) in vi.indexed)
                 ViEntryCard(e, showExamples: i == 0),
               for (final (i, e) in ja.indexed)

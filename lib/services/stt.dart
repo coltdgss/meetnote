@@ -111,6 +111,8 @@ class AssemblyAiStt implements SpeechToText {
           text: '${m['text']}',
           start: ((m['start'] as num?) ?? 0) / 1000,
           end: ((m['end'] as num?) ?? 0) / 1000,
+          confidence: (m['confidence'] as num?)?.toDouble(),
+          unsure: unsureWords(m['words']),
         );
       }).toList();
     }
@@ -173,4 +175,20 @@ Use HH:MM:SS for times past one hour. Skip silence and music. Do not summarize.'
         .where((s) => s.text.trim().isNotEmpty)
         .toList();
   }
+}
+
+/// Words AssemblyAI was least sure of in one utterance (confidence below
+/// [threshold]), at most [max], in spoken order.
+List<String> unsureWords(Object? words, {double threshold = 0.5, int max = 6}) {
+  final out = <String>[];
+  for (final w in (words is List ? words : const [])) {
+    if (w is! Map) continue;
+    final c = (w['confidence'] as num?)?.toDouble();
+    final text = '${w['text'] ?? ''}'.trim();
+    if (c != null && c < threshold && text.isNotEmpty && !out.contains(text)) {
+      out.add(text);
+      if (out.length >= max) break;
+    }
+  }
+  return out;
 }

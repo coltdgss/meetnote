@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/services/dictionary.dart';
 import 'package:meetnote/services/prompts.dart';
+import 'package:meetnote/services/stt.dart';
 
 DictEntry _e(
   int id,
@@ -36,6 +37,17 @@ class FakeSource implements DictSource {
     _e(11, [], ['の'], en: ['possessive']),
   ];
   final romaji = {'kaizen': 9, 'kaigi': 1};
+  final names = {
+    '田中': [NameEntry(text: '田中', kana: 'たなか', type: 'surname', en: 'Tanaka')],
+    '鈴森': [
+      NameEntry(text: '鈴森', kana: 'すずもり', type: 'surname', en: 'Suzumori'),
+    ],
+  };
+
+  @override
+  Future<Map<String, List<NameEntry>>> namesByKeys(Set<String> keys) async => {
+    for (final k in keys) k: ?names[k],
+  };
   final vi = <String, ViEntry>{
     'cuộc họp': ViEntry(word: 'cuộc họp', gloss: ['buổi họp'], ja: ['会議']),
     'họp': ViEntry(word: 'họp', gloss: ['tụ tập bàn bạc']),
@@ -194,7 +206,7 @@ void main() {
       ['今月のキカンは長い', 'Chúng ta cần kaizen quy trình', '鈴森さんの会議'],
       ['機関', 'Lan'],
     );
-    expect(hints, contains('- #1 "キカン" is read like 機関 (きかん)'));
+    expect(hints, contains('- #1 "キカン" sounds like known term 機関 (きかん)'));
     expect(
       hints,
       contains(
@@ -209,6 +221,108 @@ void main() {
     expect(bestEntry(words.single.ja)!.hanViet, 'cải thiện');
     final notes = await d.promptNotes(const [], transcript: 'cần kaizen');
     expect(notes, contains('- kaizen (改善) 【かいぜん】 Hán Việt: cải thiện'));
+  });
+
+  test('names, Latin names, unknown kanji and doubts', () async {
+    final d = Dictionary(() async => FakeSource());
+    final lines = ['鈴森さんの予算', 'Anh Tanaka nói về kaizen', 'たなかさんの会議', '謎謎の件'];
+    final checks = await d.checkLines(lines, ['田中']);
+    expect(checks.map((c) => c.line), [0, 1, 2, 3]);
+    expect(checks[0].names.single.kana, 'すずもり');
+    expect(checks[0].unknown, isEmpty);
+    expect(checks[1].sound.single, (wrong: 'Tanaka', right: '田中', reading: ''));
+    expect(checks[1].latin.single.entry.headword, '改善');
+    expect(checks[2].sound.single.wrong, 'たなか');
+    expect(checks[3].unknown, ['謎謎', '件']);
+
+    final segs = [
+      for (final (i, l) in lines.indexed)
+        Segment(
+          speaker: 'A',
+          text: l,
+          start: i.toDouble(),
+          end: i + 1.0,
+          confidence: i == 0 ? 0.6 : 0.95,
+          unsure: i == 0 ? ['予算'] : const [],
+        ),
+    ];
+    final doubts = doubtsFor(segs, checks);
+    expect(doubts.map((x) => (x.line, x.kind)), [
+      (0, 'unsure'),
+      (1, 'sound'),
+      (1, 'latin'),
+      (2, 'sound'),
+      (3, 'unknown'),
+      (3, 'unknown'),
+    ]);
+    expect(doubts[0].hint, '60%');
+    expect(doubts[2].hint, '改善 かいぜん');
+
+    final hints = formatHints(
+      checks,
+      unsure: {
+        0: ['予算'],
+      },
+    );
+    expect(hints, contains('- #1 鈴森 (すずもり, surname, Suzumori)'));
+    expect(hints, contains('Words speech recognition was unsure of:\n- #1 予算'));
+    expect(hints, contains('- #2 "Tanaka" sounds like known term 田中'));
+
+    final m = Meeting(
+      id: '1',
+      title: '#',
+      createdAt: DateTime(2026),
+      audioFile: 'a.m4a',
+      segments: segs,
+      doubts: doubts,
+    );
+    final back = Meeting.fromJson(m.toJson());
+    expect(back.doubts.length, 6);
+    expect(back.doubts[1].hint, '田中');
+    expect(back.segments[0].unsure, ['予算']);
+    expect(back.segments[0].confidence, 0.6);
+    // A fix keeps the unsure words that are still in the line.
+    expect(back.segments[0].withText('鈴森さんの予算。').unsure, ['予算']);
+    expect(back.segments[0].withText('鈴森さんの話').unsure, isEmpty);
+  });
+
+  test('unsure words from AssemblyAI word scores', () {
+    expect(
+      unsureWords([
+        {'text': 'xin', 'confidence': 0.9},
+        {'text': 'PLX', 'confidence': 0.3},
+        {'text': 'PLX', 'confidence': 0.2},
+        {'text': 'chào', 'confidence': 0.45},
+      ]),
+      ['PLX', 'chào'],
+    );
+    expect(unsureWords(null), isEmpty);
+  });
+
+  test('AI meanings are parsed and used in notes', () async {
+    final meanings = parseMeanings([
+      {'term': '稟議', 'reading': 'りんぎ', 'vi': 'xin phê duyệt nội bộ'},
+      {'term': 'x', 'reading': '', 'vi': ''},
+      'bad',
+    ]);
+    expect(meanings, {'稟議': '【りんぎ】 xin phê duyệt nội bộ'});
+    final d = Dictionary(() async => FakeSource());
+    final notes = await d.promptNotes(
+      ['稟議', '予算', '田中'],
+      meanings: {...meanings, '予算': 'ngân sách'},
+    );
+    expect(notes, contains('- 稟議 — vi (AI): 【りんぎ】 xin phê duyệt nội bộ'));
+    expect(
+      notes,
+      contains('予算 【よさん】 Hán Việt: dự toán — vi (AI): ngân sách; en: budget'),
+    );
+    expect(notes, contains('- 田中 【たなか】 name (surname, Tanaka)'));
+    // Without a dictionary the AI meanings still reach the analysis.
+    final none = Dictionary(() async => null);
+    expect(
+      await none.promptNotes(['稟議'], meanings: meanings),
+      contains('稟議 — vi (AI)'),
+    );
   });
 
   test('search fills Han-Viet', () async {
