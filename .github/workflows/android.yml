@@ -51,6 +51,20 @@ jobs:
           keyPassword=$KEY_PW
           PROPS
 
+      # Offline Japanese-Vietnamese dictionary from open data (JMdict,
+      # Vietnamese Wiktionary, Unihan, Tatoeba), rebuilt on every build so the
+      # data stays current as the JMdict licence asks. A download problem
+      # only leaves this APK without a dictionary.
+      - run: python3 tool/test_build_dict.py
+      - name: Build offline dictionary
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 tool/build_dict.py assets/dict
+          ls -la assets/dict
+
       - run: flutter build apk --release
 
       - run: mv build/app/outputs/flutter-apk/app-release.apk meetnote.apk

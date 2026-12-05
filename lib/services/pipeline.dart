@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../models.dart';
 import '../settings.dart';
 import '../storage.dart';
+import 'dictionary.dart';
 import 'learning.dart';
 import 'llm.dart';
 import 'prompts.dart';
@@ -88,7 +89,11 @@ class Pipeline extends ChangeNotifier {
               meetingType: s.meetingType,
             ) +
             (s.autoGlossary ? lessonsPrompt(s.lessons) : ''),
-        transcript: transcriptForPrompt(m, glossary: s.glossary),
+        transcript: transcriptForPrompt(
+          m,
+          glossary: s.glossary,
+          dictNotes: await _dictNotes(m, s),
+        ),
         mode: useMode,
       );
       // Check every quote and time against the transcript in code.
@@ -139,6 +144,20 @@ class Pipeline extends ChangeNotifier {
       };
     } catch (e) {
       debugPrint('term pass skipped: $e');
+    }
+  }
+
+  /// Readings, Han-Viet and meanings of the meeting's terms from the
+  /// offline dictionary. Optional: empty when there is no dictionary.
+  Future<String> _dictNotes(Meeting m, Settings s) async {
+    try {
+      return await Dictionary.instance.promptNotes([
+        ...m.terms,
+        ...sttKeyterms(s.glossary, const []),
+      ]);
+    } catch (e) {
+      debugPrint('dictionary notes skipped: $e');
+      return '';
     }
   }
 

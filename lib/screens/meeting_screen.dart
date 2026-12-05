@@ -11,6 +11,7 @@ import '../services/learning.dart';
 import '../services/pipeline.dart';
 import '../settings.dart';
 import '../storage.dart';
+import 'dictionary_screen.dart';
 import 'widgets.dart';
 
 List _list(Object? v) => v is List ? v : const [];
@@ -654,7 +655,12 @@ class _SummaryTab extends StatelessWidget {
             runSpacing: 6,
             children: [
               for (final term in m.terms)
-                Chip(visualDensity: VisualDensity.compact, label: Text(term)),
+                ActionChip(
+                  visualDensity: VisualDensity.compact,
+                  label: Text(term),
+                  tooltip: t('dict_lookup'),
+                  onPressed: () => showTermLookup(context, term),
+                ),
             ],
           ),
         ],
@@ -1034,6 +1040,12 @@ class _TranscriptTab extends StatelessWidget {
                         ),
                     ],
                   ),
+                ),
+                IconButton(
+                  tooltip: t('dict_lookup'),
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.translate, size: 18),
+                  onPressed: () => showWordsInText(context, s.text),
                 ),
                 IconButton(
                   tooltip: t('edit_segment'),

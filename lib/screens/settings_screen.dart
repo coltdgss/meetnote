@@ -5,6 +5,7 @@ import '../services/learning.dart';
 import '../services/recorder.dart';
 import '../settings.dart';
 import 'battery_guide.dart';
+import 'dictionary_screen.dart';
 import 'widgets.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -158,6 +159,16 @@ class SettingsScreen extends StatelessWidget {
                 name: 'glossary',
                 value: s.glossary,
                 maxLines: 4,
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.translate),
+                title: Text(t('dictionary')),
+                subtitle: Text(t('dict_settings_desc')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const DictSourcesScreen()),
+                ),
               ),
               SectionTitle(t('learning_section'), icon: Icons.school),
               SwitchListTile(

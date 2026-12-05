@@ -131,13 +131,18 @@ ${_typeRules[meetingType] ?? ''}''';
   _ => (effort: 'medium', maxTokens: 16000),
 };
 
-String transcriptForPrompt(Meeting m, {String glossary = ''}) {
+String transcriptForPrompt(
+  Meeting m, {
+  String glossary = '',
+  String dictNotes = '',
+}) {
   final b = StringBuffer();
   if (glossary.trim().isNotEmpty) {
     b.writeln(
       'Context and glossary provided by the user:\n${glossary.trim()}\n',
     );
   }
+  if (dictNotes.trim().isNotEmpty) b.writeln(dictNotes);
   if (m.terms.isNotEmpty) {
     b.writeln('Names and terms found in this meeting: ${m.terms.join(', ')}\n');
   }

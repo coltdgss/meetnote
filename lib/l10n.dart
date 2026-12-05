@@ -249,6 +249,33 @@ const Map<String, List<String>> _strings = {
   'fb_too_long': ['Tóm tắt quá dài', '要約が長すぎる'],
   'fb_too_short': ['Thiếu chi tiết', '詳細が足りない'],
   'fb_missed': ['Bỏ sót ý quan trọng', '重要な点が抜けている'],
+  'dictionary': ['Từ điển Nhật – Việt', '日越辞書'],
+  'dict_lookup': ['Tra từ điển', '辞書で調べる'],
+  'dict_open': ['Mở từ điển', '辞書を開く'],
+  'dict_search_hint': [
+    'Gõ chữ Nhật, kana, tiếng Việt hoặc tiếng Anh',
+    '日本語・かな・ベトナム語・英語で入力',
+  ],
+  'dict_no_result': ['Không tìm thấy trong từ điển.', '辞書に見つかりません。'],
+  'dict_unavailable': [
+    'Bản cài đặt này chưa có từ điển. Hãy cài bản APK mới nhất.',
+    'このビルドには辞書が入っていません。最新のAPKをインストールしてください。',
+  ],
+  'dict_add_term': ['Thêm vào thuật ngữ đã học', '学習済み用語に追加'],
+  'dict_term_added': ['Đã thêm vào thuật ngữ', '用語に追加しました'],
+  'dict_examples': ['Câu ví dụ (Tatoeba)', '例文 (Tatoeba)'],
+  'han_viet': ['Hán Việt', '漢越音'],
+  'dict_sources': ['Nguồn dữ liệu từ điển', '辞書データの出典'],
+  'dict_status': ['Đã cài', '収録'],
+  'dict_settings_desc': [
+    'Tra từ ngoại tuyến, cách đọc, âm Hán Việt. AI dùng từ điển để hiểu và dịch thuật ngữ tiếng Nhật thống nhất.',
+    'オフライン辞書・読み・漢越音。AIは日本語の用語を理解し、一貫して訳すために使います。',
+  ],
+  'dict_sources_desc': [
+    'Từ điển được ghép từ các nguồn mở dưới đây và được cập nhật mỗi khi có bản APK mới.',
+    '以下のオープンデータから作成し、新しいAPKごとに更新します。',
+  ],
+  'license': ['Giấy phép', 'ライセンス'],
   'record_failed': [
     'Không bắt đầu ghi âm được. Hãy kiểm tra quyền micro rồi thử lại.',
     '録音を開始できませんでした。マイクの権限を確認して再試行してください。',
