@@ -20,6 +20,14 @@ PKG=com.meetnote.app
 GRANTER=$!
 trap 'kill $GRANTER 2>/dev/null' EXIT
 
+# Make sure the emulator is awake and unlocked, otherwise the app's
+# activity can stay behind the lock screen and the test never connects.
+adb wait-for-device
+adb shell svc power stayon true || true
+adb shell input keyevent KEYCODE_WAKEUP || true
+adb shell wm dismiss-keyguard || true
+adb shell input keyevent 82 || true
+
 adb logcat -c || true
 timeout 20m flutter test integration_test/app_test.dart -d emulator-5554 --reporter expanded
 STATUS=$?
@@ -29,6 +37,6 @@ if [ $STATUS -ne 0 ]; then
   adb shell dumpsys activity activities | grep -iE "resumed|topResumed" > e2e-debug/activity.txt || true
   cat e2e-debug/activity.txt || true
   adb logcat -d -t 3000 > e2e-debug/logcat.txt || true
-  grep -E "flutter|E2E" e2e-debug/logcat.txt | tail -60 || true
+  grep -E "flutter|E2E|meetnote|ActivityTaskManager|AndroidRuntime" e2e-debug/logcat.txt | tail -80 || true
 fi
 exit $STATUS
