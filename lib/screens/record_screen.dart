@@ -32,7 +32,7 @@ class _RecordScreenState extends State<RecordScreen> {
   final _watch = Stopwatch();
   Timer? _ticker;
   StreamSubscription? _ampSub;
-  final List<double> _levels = List.filled(48, 0);
+  final List<double> _levels = List.filled(48, 0, growable: true);
 
   @override
   void initState() {
