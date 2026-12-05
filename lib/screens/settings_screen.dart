@@ -27,7 +27,12 @@ class SettingsScreen extends StatelessWidget {
               _Choice(
                 label: t('ui_lang'),
                 value: s.uiLang,
-                options: const {'vi': 'Tiếng Việt', 'ja': '日本語'},
+                options: {
+                  'system': t('lang_system'),
+                  'vi': 'Tiếng Việt',
+                  'ja': '日本語',
+                  'en': 'English',
+                },
                 onChanged: (v) => s.set('uiLang', v),
               ),
               _Choice(
@@ -37,6 +42,7 @@ class SettingsScreen extends StatelessWidget {
                   'auto': t('lang_auto'),
                   'vi': t('lang_vi'),
                   'ja': t('lang_ja'),
+                  'en': t('lang_en'),
                 },
                 onChanged: (v) => s.set('meetingLang', v),
               ),
@@ -46,6 +52,7 @@ class SettingsScreen extends StatelessWidget {
                 options: {
                   'vi': t('lang_vi'),
                   'ja': t('lang_ja'),
+                  'en': t('lang_en'),
                   'both': t('lang_both'),
                 },
                 onChanged: (v) => s.set('outputLang', v),

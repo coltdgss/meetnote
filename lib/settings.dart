@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -19,13 +20,24 @@ class Settings extends ChangeNotifier {
   late SharedPreferences _prefs;
   final Map<ApiKey, String> _keys = {};
 
-  /// Interface language: vi or ja.
+  /// Interface language chosen in Settings: system, vi, ja or en.
   String uiLang = 'vi';
 
-  /// Spoken language of meetings: auto (also mixed Vietnamese/Japanese), vi or ja.
+  /// Languages the interface is translated into.
+  static const uiLangs = ['vi', 'ja', 'en'];
+
+  /// The interface language in use: the phone's language when uiLang is
+  /// system (English if the phone uses a language the app does not have).
+  String get effectiveUiLang {
+    if (uiLang != 'system') return uiLang;
+    final code = PlatformDispatcher.instance.locale.languageCode;
+    return uiLangs.contains(code) ? code : 'en';
+  }
+
+  /// Spoken language of meetings: auto (also mixed Vietnamese/Japanese), vi, ja or en.
   String meetingLang = 'auto';
 
-  /// Language of the report: vi, ja or both.
+  /// Language of the report: vi, ja, en or both (Vietnamese + Japanese).
   String outputLang = 'vi';
 
   /// Speech to text: assemblyai or gemini.
