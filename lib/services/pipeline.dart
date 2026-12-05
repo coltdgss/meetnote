@@ -2,10 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import '../l10n.dart';
 import '../models.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'dictionary.dart';
+import 'keep_alive.dart';
 import 'learning.dart';
 import 'llm.dart';
 import 'prompts.dart';
@@ -33,6 +35,14 @@ class Pipeline extends ChangeNotifier {
     final m = await store.load(id);
     if (m == null) return;
     final s = Settings.instance;
+    // Mark it running before any await, so a second tap cannot start it twice.
+    running[id] = 'upload';
+    // Keeps the app alive with a notification while the meeting is processed,
+    // so the phone does not stop it when the screen goes off.
+    await KeepAlive.instance.beginProcessing(
+      title: t('processing_notif'),
+      text: m.title.startsWith('#') ? t('processing_notif_text') : m.title,
+    );
     try {
       if (transcribe || m.segments.isEmpty) {
         _step(id, 'upload');
@@ -118,6 +128,7 @@ class Pipeline extends ChangeNotifier {
     } finally {
       running.remove(id);
       notifyListeners();
+      await KeepAlive.instance.endProcessing();
     }
   }
 
