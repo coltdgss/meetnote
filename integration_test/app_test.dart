@@ -255,8 +255,14 @@ void main() {
     _step('Record about 4 seconds with the real microphone.');
     await tester.tap(findText('Ghi âm'));
     await waitFor(tester, findText('Đang ghi âm'));
-    await pumpFor(tester, const Duration(seconds: 4));
-    expect(findText('0:00'), findsNothing, reason: 'timer should be running');
+    // The timer starts once the microphone really records.
+    await waitFor(
+      tester,
+      find.byWidgetPredicate(
+        (w) => w is Text && RegExp(r'^0:0[3-9]$').hasMatch(w.data ?? ''),
+      ),
+      timeout: const Duration(seconds: 30),
+    );
 
     // Pause and resume.
     _step('Pause and resume.');

@@ -249,4 +249,8 @@ const Map<String, List<String>> _strings = {
   'fb_too_long': ['Tóm tắt quá dài', '要約が長すぎる'],
   'fb_too_short': ['Thiếu chi tiết', '詳細が足りない'],
   'fb_missed': ['Bỏ sót ý quan trọng', '重要な点が抜けている'],
+  'record_failed': [
+    'Không bắt đầu ghi âm được. Hãy kiểm tra quyền micro rồi thử lại.',
+    '録音を開始できませんでした。マイクの権限を確認して再試行してください。',
+  ],
 };

@@ -60,17 +60,29 @@ class _RecordScreenState extends State<RecordScreen> {
     // Saved before recording starts, so an interrupted meeting can be recovered.
     await store.save(m);
     RecordScreen.activeId = m.id;
-    await _rec.start(
-      await store.audioPath(m),
-      config: MeetingRecorder.configFor(
-        extension: ext,
-        micMode: s.micMode,
-        quality: s.audioQuality,
-        bluetooth: s.useBluetoothMic,
-      ),
-      title: t('recording'),
-      text: t('notif_text'),
-    );
+    try {
+      await _rec
+          .start(
+            await store.audioPath(m),
+            config: MeetingRecorder.configFor(
+              extension: ext,
+              micMode: s.micMode,
+              quality: s.audioQuality,
+              bluetooth: s.useBluetoothMic,
+            ),
+            title: t('recording'),
+            text: t('notif_text'),
+          )
+          .timeout(const Duration(seconds: 15));
+    } catch (e) {
+      // Never show a "recording" screen that is not recording.
+      debugPrint('recording failed to start: $e');
+      RecordScreen.activeId = null;
+      await _rec.cancel().catchError((_) {});
+      await store.delete(m.id);
+      if (mounted) setState(() => _error = '${t('record_failed')}\n$e');
+      return;
+    }
     _meeting = m;
     _watch.start();
     var ticks = 0;
