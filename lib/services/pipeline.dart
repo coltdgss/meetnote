@@ -10,9 +10,12 @@ import 'dictionary.dart';
 import 'keep_alive.dart';
 import 'learning.dart';
 import 'llm.dart';
+import 'people.dart';
 import 'prompts.dart';
 import 'stt.dart';
 import 'verify.dart';
+import 'voice_engine.dart';
+import 'voice_match.dart';
 
 /// Runs transcription then analysis for a meeting and saves each step,
 /// so a failure in the second step keeps the transcript.
@@ -59,6 +62,7 @@ class Pipeline extends ChangeNotifier {
             s.autoGlossary
                 ? [
                     ...s.knownPeople,
+                    for (final p in await PeopleStore.instance.load()) p.name,
                     ...s.learnedFixes.values,
                     ...s.learnedTerms,
                   ]
@@ -81,6 +85,11 @@ class Pipeline extends ChangeNotifier {
       }
       if (m.segments.isEmpty) {
         throw Exception('no_speech');
+      }
+      if (transcribe && s.voiceMatch) {
+        _step(id, 'voices');
+        await recognizeVoices(m, await store.audioPath(m));
+        await store.save(m);
       }
       final analyzer = Analyzer.fromSettings(s);
       if (transcribe && s.autoGlossary) {
@@ -221,5 +230,43 @@ class Pipeline extends ChangeNotifier {
   void _step(String id, String step) {
     running[id] = step;
     notifyListeners();
+  }
+}
+
+/// Names the speakers of a meeting whose voice matches a saved person.
+/// Runs on the phone; skipped quietly when the voice model is not
+/// downloaded or nobody has a voice sample. A name the user typed is kept.
+Future<void> recognizeVoices(Meeting m, String audioPath) async {
+  try {
+    final engine = VoiceEngine.instance;
+    final store = PeopleStore.instance;
+    await store.load();
+    if (!await engine.ready()) return;
+    // Forget names that came from an earlier voice match.
+    for (final e in m.speakerVoice.entries) {
+      final p = store.byId(e.value.personId);
+      if (p != null && m.speakerNames[e.key] == p.name) {
+        m.speakerNames.remove(e.key);
+      }
+    }
+    m.speakerVoice = {};
+    m.speakerPrints = {};
+    final labels = m.segments.map((s) => s.speaker).toSet();
+    for (final label in labels) {
+      final ranges = voiceRanges(m.segments, label);
+      if (ranges.isEmpty) continue;
+      final pcm = await engine.decodeRanges(audioPath, ranges);
+      // Under 2 seconds of speech says too little about a voice.
+      if (pcm.length < 32000) continue;
+      m.speakerPrints[label] = await engine.embed(pcm);
+    }
+    final matches = matchVoices(m.speakerPrints, store.prints());
+    for (final e in matches.entries) {
+      final p = store.byId(e.value.$1)!;
+      m.speakerVoice[e.key] = VoiceMatch(personId: p.id, score: e.value.$2);
+      m.speakerNames.putIfAbsent(e.key, () => p.name);
+    }
+  } catch (e) {
+    debugPrint('voice recognition skipped: $e');
   }
 }

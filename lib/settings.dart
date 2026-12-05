@@ -47,6 +47,9 @@ class Settings extends ChangeNotifier {
   /// Start transcription and analysis as soon as a recording stops.
   bool autoProcess = true;
 
+  /// Recognise saved people by their voice after transcription.
+  bool voiceMatch = true;
+
   /// Microphone mode: room (far-field, whole table) or near (one speaker close by).
   String micMode = 'room';
 
@@ -120,6 +123,7 @@ class Settings extends ChangeNotifier {
     analysisMode = _prefs.getString('analysisMode') ?? analysisMode;
     meetingType = _prefs.getString('meetingType') ?? meetingType;
     autoProcess = _prefs.getBool('autoProcess') ?? autoProcess;
+    voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
     micMode = _prefs.getString('micMode') ?? micMode;
     audioQuality = _prefs.getString('audioQuality') ?? audioQuality;
     useBluetoothMic = _prefs.getBool('useBluetoothMic') ?? useBluetoothMic;
@@ -275,6 +279,8 @@ class Settings extends ChangeNotifier {
         batteryGuideShown = v;
       case 'autoGlossary':
         autoGlossary = v;
+      case 'voiceMatch':
+        voiceMatch = v;
       default:
         throw ArgumentError('Unknown setting $name');
     }

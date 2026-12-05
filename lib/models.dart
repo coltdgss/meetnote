@@ -32,6 +32,17 @@ class Segment {
   /// Words speech recognition was unsure of.
   final List<String> unsure;
 
+  /// A copy said by another speaker label.
+  Segment withSpeaker(String label) => Segment(
+    speaker: label,
+    text: text,
+    start: start,
+    end: end,
+    original: original,
+    confidence: confidence,
+    unsure: unsure,
+  );
+
   /// A copy with new text that remembers the first recognised text.
   Segment withText(String newText) => Segment(
     speaker: speaker,
@@ -102,6 +113,22 @@ class Doubt {
   );
 }
 
+/// A speaker label matched to a saved person by voice.
+class VoiceMatch {
+  VoiceMatch({required this.personId, required this.score});
+  final String personId;
+
+  /// Cosine similarity of the voices, 0-1.
+  final double score;
+
+  Map<String, dynamic> toJson() => {'person': personId, 'score': score};
+
+  factory VoiceMatch.fromJson(Map<String, dynamic> j) => VoiceMatch(
+    personId: '${j['person'] ?? ''}',
+    score: (j['score'] as num?)?.toDouble() ?? 0,
+  );
+}
+
 class Meeting {
   Meeting({
     required this.id,
@@ -116,6 +143,8 @@ class Meeting {
     List<String>? terms,
     Map<String, String>? speakerGuesses,
     List<Doubt>? doubts,
+    Map<String, VoiceMatch>? speakerVoice,
+    Map<String, List<double>>? speakerPrints,
     this.analysis,
     this.sttProvider,
     this.llmProvider,
@@ -124,7 +153,9 @@ class Meeting {
        speakerNames = speakerNames ?? {},
        terms = terms ?? [],
        speakerGuesses = speakerGuesses ?? {},
-       doubts = doubts ?? [];
+       doubts = doubts ?? [],
+       speakerVoice = speakerVoice ?? {},
+       speakerPrints = speakerPrints ?? {};
 
   final String id;
   String title;
@@ -149,6 +180,13 @@ class Meeting {
   /// Lines that may be misheard, found after transcription.
   List<Doubt> doubts;
 
+  /// Speaker labels the app recognised by voice: label -> saved person.
+  Map<String, VoiceMatch> speakerVoice;
+
+  /// Voice print of each speaker label in this meeting, kept so a speaker
+  /// can be saved to a person's profile without decoding the audio again.
+  Map<String, List<double>> speakerPrints;
+
   /// Structured analysis returned by the language model (see prompts.dart).
   Map<String, dynamic>? analysis;
   String? sttProvider;
@@ -172,6 +210,9 @@ class Meeting {
     'terms': terms,
     'speakerGuesses': speakerGuesses,
     'doubts': doubts.map((d) => d.toJson()).toList(),
+    if (speakerVoice.isNotEmpty)
+      'speakerVoice': speakerVoice.map((k, v) => MapEntry(k, v.toJson())),
+    if (speakerPrints.isNotEmpty) 'speakerPrints': speakerPrints,
     'analysis': analysis,
     'sttProvider': sttProvider,
     'llmProvider': llmProvider,
@@ -203,6 +244,16 @@ class Meeting {
       for (final d in (j['doubts'] as List?) ?? const [])
         if (d is Map) Doubt.fromJson(Map<String, dynamic>.from(d)),
     ],
+    speakerVoice: {
+      for (final e in ((j['speakerVoice'] as Map?) ?? const {}).entries)
+        if (e.value is Map)
+          '${e.key}': VoiceMatch.fromJson(Map<String, dynamic>.from(e.value)),
+    },
+    speakerPrints: {
+      for (final e in ((j['speakerPrints'] as Map?) ?? const {}).entries)
+        if (e.value is List)
+          '${e.key}': [for (final x in e.value as List) (x as num).toDouble()],
+    },
     analysis: j['analysis'] == null
         ? null
         : Map<String, dynamic>.from(j['analysis'] as Map),
