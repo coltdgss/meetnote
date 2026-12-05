@@ -33,34 +33,43 @@ jobs:
       - run: flutter analyze
       - run: flutter test
 
-      # Optional: a fixed release key so new APKs install over old ones.
-      # Add repository secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
-      # ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD. Without them the debug key is used.
+      # Fixed release key, so new APKs install over old ones and keep data.
+      # The keystore is stored encrypted (AES-256) in android/app/release.jks.enc
+      # and opened with the ANDROID_KEYSTORE_PASSWORD secret, which is also the
+      # key password. ANDROID_KEYSTORE_BASE64 is used instead when it holds a
+      # valid keystore. Without the password secret the debug key is used.
       - name: Set up release signing
         env:
           STORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        if: ${{ env.KEYSTORE_B64 != '' }}
+          KEY_ALIAS_SECRET: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PW_SECRET: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          if [ -z "$STORE_PW" ]; then
+            echo "No ANDROID_KEYSTORE_PASSWORD secret: building with the debug key."
+            exit 0
+          fi
+          JKS=android/app/release.jks
+          ok() { keytool -list -keystore "$JKS" -storepass "$STORE_PW" -alias meetnote >/dev/null 2>&1; }
           # Spaces or line breaks from copy-paste are harmless; drop them.
-          printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > android/app/release.jks
-          # Say which secret is wrong instead of a cryptic Gradle error.
+          printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$JKS" 2>/dev/null || true
+          if ok; then
+            echo "Using the keystore from ANDROID_KEYSTORE_BASE64."
+          else
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+              -in android/app/release.jks.enc -out "$JKS" -pass env:STORE_PW 2>/dev/null || true
+            if ! ok; then
+              echo "::error::ANDROID_KEYSTORE_PASSWORD is wrong: it cannot open the app's keystore. It must be the 24-character password from ANDROID_KEYSTORE_PASSWORD.txt."
+              exit 1
+            fi
+            echo "Using the encrypted keystore from the repository."
+          fi
           # The keystore made for this app is 2604 bytes, sha256 de2731837d953af6...
-          echo "Keystore: $(wc -c < android/app/release.jks) bytes, sha256 $(sha256sum android/app/release.jks | cut -c1-16)..."
-          if ! keytool -list -keystore android/app/release.jks -storepass "$STORE_PW" >/dev/null 2>&1; then
-            echo "::error::Cannot open the keystore. Paste the whole ANDROID_KEYSTORE_BASE64.txt again (3472 characters, starts with MIIKKAIBAzCC), and check ANDROID_KEYSTORE_PASSWORD."
-            exit 1
-          fi
-          if ! keytool -list -keystore android/app/release.jks -storepass "$STORE_PW" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
-            echo "::error::The keystore has no key named by ANDROID_KEY_ALIAS (it should be: meetnote)."
-            exit 1
-          fi
+          echo "Keystore: $(wc -c < "$JKS") bytes, sha256 $(sha256sum "$JKS" | cut -c1-16)..."
           cat > android/key.properties <<PROPS
           storeFile=release.jks
           storePassword=$STORE_PW
-          keyAlias=$KEY_ALIAS
-          keyPassword=$KEY_PW
+          keyAlias=meetnote
+          keyPassword=$STORE_PW
           PROPS
 
       # Offline Japanese-Vietnamese dictionary from open data (JMdict,
