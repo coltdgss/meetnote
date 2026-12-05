@@ -74,6 +74,9 @@ abstract class DictSource {
   Future<Map<String, List<DictEntry>>> jaByKeys(Set<String> keys);
   Future<Map<String, ViEntry>> viByKeys(Set<String> lowerKeys);
   Future<Map<String, String>> hanReadings(Set<String> chars);
+
+  /// Common words by Hepburn romaji without long-vowel marks (kaigi).
+  Future<Map<String, List<DictEntry>>> jaByRomaji(Set<String> romaji);
   Future<List<DictEntry>> searchJa(String query, {int limit = 30});
   Future<List<ViEntry>> searchVi(String query, {int limit = 20});
   Future<List<(String, String)>> examples(String word, {int limit = 3});
@@ -223,6 +226,124 @@ List<String> vietnameseMatches(
   return out;
 }
 
+/// Katakana to hiragana, so readings compare the same way.
+String toHiragana(String s) => String.fromCharCodes(
+  s.runes.map((r) => r >= 0x30a1 && r <= 0x30f6 ? r - 0x60 : r),
+);
+
+final _kanaOnly = RegExp(r'^[\u3040-\u30ffー]+$');
+
+/// A piece of Japanese text with every way it can be read (in hiragana).
+/// Empty readings mean a character the dictionary does not know.
+typedef ReadingToken = ({String text, Set<String> readings});
+
+/// Splits a Japanese run into the longest dictionary words (particles
+/// included) and single characters, each with its possible readings.
+List<ReadingToken> readingTokens(
+  String run,
+  Map<String, List<DictEntry>> known, {
+  int maxLen = 8,
+}) {
+  final out = <ReadingToken>[];
+  var i = 0;
+  while (i < run.length) {
+    String? hit;
+    for (
+      var n = maxLen < run.length - i ? maxLen : run.length - i;
+      n >= 1;
+      n--
+    ) {
+      final w = run.substring(i, i + n);
+      if (known.containsKey(w)) {
+        hit = w;
+        break;
+      }
+    }
+    if (hit != null) {
+      final readings = <String>{
+        if (_kanaOnly.hasMatch(hit)) toHiragana(hit),
+        for (final e in known[hit]!)
+          if (!e.kana.contains(hit)) ...e.kana.take(3).map(toHiragana),
+      };
+      out.add((text: hit, readings: readings.take(4).toSet()));
+      i += hit.length;
+    } else {
+      final c = run[i];
+      out.add((
+        text: c,
+        readings: _kanaOnly.hasMatch(c) ? {toHiragana(c)} : <String>{},
+      ));
+      i++;
+    }
+  }
+  return out;
+}
+
+/// Spans of [tokens] that are read exactly like a known term but written
+/// differently: kana instead of kanji, or a homophone written with other
+/// kanji (機関 / 期間). [byReading] maps a hiragana reading to its term.
+List<({String wrong, String right})> soundAlikes(
+  List<ReadingToken> tokens,
+  Map<String, String> byReading, {
+  int maxWords = 5,
+}) {
+  final out = <({String wrong, String right})>[];
+  var s = 0;
+  while (s < tokens.length) {
+    var step = 1;
+    var combos = <String>{''};
+    final text = StringBuffer();
+    for (var n = 1; n <= maxWords && s + n <= tokens.length; n++) {
+      final t = tokens[s + n - 1];
+      if (t.readings.isEmpty) break;
+      text.write(t.text);
+      combos = {
+        for (final a in combos)
+          for (final b in t.readings) a + b,
+      }.take(32).toSet();
+      final match = combos.where(byReading.containsKey).firstOrNull;
+      if (match != null) {
+        final right = byReading[match]!;
+        final wrong = text.toString();
+        if (wrong != right) out.add((wrong: wrong, right: right));
+        step = n;
+        break;
+      }
+    }
+    s += step;
+  }
+  return out;
+}
+
+/// Runs of kanji the dictionary does not know: usually names, sometimes
+/// misheard words.
+List<String> unknownKanji(List<ReadingToken> tokens) {
+  final out = <String>[];
+  final b = StringBuffer();
+  for (final t in [
+    ...tokens,
+    (text: '', readings: {'-'}),
+  ]) {
+    if (t.readings.isEmpty && _han.hasMatch(t.text)) {
+      b.write(t.text);
+    } else if (b.isNotEmpty) {
+      out.add(b.toString());
+      b.clear();
+    }
+  }
+  return out;
+}
+
+final _latinWord = RegExp(
+  r'(?<![\p{L}\p{N}])[a-zA-Z]{5,}(?![\p{L}\p{N}])',
+  unicode: true,
+);
+
+/// Words in plain Latin letters that could be romanized Japanese.
+Set<String> latinWords(String text) => {
+  for (final m in _latinWord.allMatches(text)) m[0]!.toLowerCase(),
+};
+
 /// One line per term for the analysis prompt.
 String dictNoteLine(String term, DictEntry e) {
   final b = StringBuffer('- $term');
@@ -310,8 +431,117 @@ class Dictionary {
       if (!w.contains(' ') && e.ja.isEmpty) continue;
       if (seen.add(w)) out.add(FoundWord(e.word, vi: e));
     }
+    for (final h in (await _romajiHits(src, text)).entries) {
+      if (seen.add(h.key)) out.add(FoundWord(h.key, ja: [h.value]));
+    }
     await _fillHanViet(src, out.expand((f) => f.ja));
     return out;
+  }
+
+  /// Japanese words that speech recognition wrote in Latin letters
+  /// ("kaizen"), skipping words that are Vietnamese.
+  Future<Map<String, DictEntry>> _romajiHits(
+    DictSource src,
+    String text,
+  ) async {
+    final words = latinWords(text);
+    if (words.isEmpty) return {};
+    final vi = await src.viByKeys(words);
+    final Map<String, List<DictEntry>> ja;
+    try {
+      ja = await src.jaByRomaji(words.difference(vi.keys.toSet()));
+    } catch (e) {
+      return {}; // Older dictionary file without the romaji table.
+    }
+    return {for (final e in ja.entries) e.key: ?bestEntry(e.value)};
+  }
+
+  /// Hints for the term pass, computed from the dictionary alone: words
+  /// read like a known term but written differently, Japanese written in
+  /// Latin letters, and kanji the dictionary does not know. Lines are
+  /// numbered like the transcript (#1 is the first line).
+  Future<String> transcriptHints(
+    List<String> lines,
+    Iterable<String> knownTerms, {
+    int max = 40,
+  }) async {
+    final src = await source();
+    if (src == null) return '';
+    final terms = {
+      for (final t in knownTerms)
+        if (hasJapanese(t.trim())) t.trim(),
+    };
+    final termEntries = await src.jaByKeys(terms);
+    final byReading = <String, String>{};
+    for (final t in terms) {
+      final readings = _kanaOnly.hasMatch(t)
+          ? {toHiragana(t)}
+          : {
+              for (final e in termEntries[t] ?? const <DictEntry>[])
+                ...e.kana.map(toHiragana),
+            };
+      for (final r in readings) {
+        if (r.runes.length >= 3) byReading.putIfAbsent(r, () => t);
+      }
+    }
+    final known = await src.jaByKeys(
+      japaneseCandidates(lines.join('\n'), maxLen: 8),
+    );
+    final sound = <String>[], unknown = <String>[], latin = <String>[];
+    final seenUnknown = <String>{};
+    for (var i = 0; i < lines.length; i++) {
+      for (final (_, run) in japaneseRuns(lines[i])) {
+        final tokens = readingTokens(run, known);
+        for (final h in soundAlikes(tokens, byReading)) {
+          final reading = byReading.entries
+              .firstWhere((e) => e.value == h.right)
+              .key;
+          sound.add(
+            '- #${i + 1} "${h.wrong}" is read like ${h.right} ($reading)',
+          );
+        }
+        final u = unknownKanji(tokens).where(seenUnknown.add).toList();
+        if (u.isNotEmpty) unknown.add('- #${i + 1} ${u.join(', ')}');
+      }
+      final hits = await _romajiHits(src, lines[i]);
+      if (hits.isNotEmpty) await _fillHanViet(src, hits.values);
+      for (final h in hits.entries) {
+        final e = h.value;
+        final meaning = [
+          if (e.hanViet.isNotEmpty) e.hanViet,
+          if (e.vi.isNotEmpty) e.vi.first,
+          if (e.en.isNotEmpty) e.en.first,
+        ].join(' / ');
+        latin.add(
+          '- #${i + 1} "${h.key}" may be Japanese ${e.headword} (${e.reading}): $meaning',
+        );
+      }
+    }
+    if (sound.isEmpty && unknown.isEmpty && latin.isEmpty) return '';
+    final b = StringBuffer(
+      '\nAUTOMATIC DICTIONARY CHECKS. These come from a dictionary, not from '
+      'understanding the meeting, and may be wrong. Use one only when the '
+      'context of that line confirms it:\n',
+    );
+    if (sound.isNotEmpty) {
+      b.writeln(
+        'Same reading as a known term but written differently (a likely '
+        'recognition error when the known term fits the context):',
+      );
+      sound.take(max).forEach(b.writeln);
+    }
+    if (latin.isNotEmpty) {
+      b.writeln('Japanese words that may be written in Latin letters:');
+      latin.take(max).forEach(b.writeln);
+    }
+    if (unknown.isNotEmpty) {
+      b.writeln(
+        'Kanji words not in the dictionary (usually names or specialist '
+        'terms, sometimes misheard words):',
+      );
+      unknown.take(max).forEach(b.writeln);
+    }
+    return b.toString();
   }
 
   Future<List<(String, String)>> examples(String word) async {
@@ -326,7 +556,11 @@ class Dictionary {
 
   /// Notes on the meeting's terms for the analysis prompt: reading, Han-Viet
   /// and meanings of Japanese terms, Japanese for Vietnamese terms.
-  Future<String> promptNotes(Iterable<String> terms, {int max = 40}) async {
+  Future<String> promptNotes(
+    Iterable<String> terms, {
+    String transcript = '',
+    int max = 40,
+  }) async {
     final src = await source();
     if (src == null) return '';
     final list = [
@@ -344,6 +578,10 @@ class Dictionary {
     for (final t in jaTerms) {
       final e = bestEntry(ja[t]);
       if (e != null) picked[t] = e;
+    }
+    // Japanese words written in Latin letters ("kaizen") in the meeting.
+    for (final h in (await _romajiHits(src, transcript)).entries) {
+      picked.putIfAbsent(h.key, () => h.value);
     }
     await _fillHanViet(src, picked.values);
     final lines = [
@@ -463,6 +701,22 @@ class SqliteDictSource implements DictSource {
     final out = <String, ViEntry>{};
     for (final r in rows) {
       out.putIfAbsent('${r['k']}', () => _vi(r));
+    }
+    return out;
+  }
+
+  @override
+  Future<Map<String, List<DictEntry>>> jaByRomaji(Set<String> romaji) async {
+    if (romaji.isEmpty) return {};
+    final rows = await _inQuery(
+      (m) =>
+          'SELECT romaji.k AS k, ja.* FROM romaji JOIN ja ON ja.id = romaji.id '
+          'WHERE romaji.k IN ($m) ORDER BY ja.common DESC, ja.id',
+      romaji.toList(),
+    );
+    final out = <String, List<DictEntry>>{};
+    for (final r in rows) {
+      out.putIfAbsent('${r['k']}', () => []).add(_ja(r));
     }
     return out;
   }

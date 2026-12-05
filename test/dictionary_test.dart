@@ -29,13 +29,33 @@ class FakeSource implements DictSource {
     _e(4, [], ['です'], en: ['be']),
     _e(5, ['東京'], ['とうきょう'], vi: ['Tokyo']),
     _e(6, ['会議室'], ['かいぎしつ'], en: ['meeting room']),
+    _e(7, ['機関'], ['きかん'], en: ['organ, agency']),
+    _e(8, ['期間'], ['きかん'], en: ['period'], common: true),
+    _e(9, ['改善'], ['かいぜん'], en: ['improvement'], common: true),
+    _e(10, [], ['は'], en: ['topic marker']),
+    _e(11, [], ['の'], en: ['possessive']),
   ];
+  final romaji = {'kaizen': 9, 'kaigi': 1};
   final vi = <String, ViEntry>{
     'cuộc họp': ViEntry(word: 'cuộc họp', gloss: ['buổi họp'], ja: ['会議']),
     'họp': ViEntry(word: 'họp', gloss: ['tụ tập bàn bạc']),
     'ngân sách': ViEntry(word: 'ngân sách', gloss: ['quỹ tiền'], ja: ['予算']),
   };
-  final han = {'会': 'hội', '議': 'nghị', '予': 'dự', '算': 'toán', '東': 'đông'};
+  final han = {
+    '会': 'hội',
+    '議': 'nghị',
+    '予': 'dự',
+    '算': 'toán',
+    '東': 'đông',
+    '改': 'cải',
+    '善': 'thiện',
+  };
+
+  @override
+  Future<Map<String, List<DictEntry>>> jaByRomaji(Set<String> keys) async => {
+    for (final k in keys)
+      if (romaji[k] case final id?) k: ja.where((e) => e.id == id).toList(),
+  };
 
   @override
   Future<Map<String, List<DictEntry>>> jaByKeys(Set<String> keys) async => {
@@ -146,6 +166,49 @@ void main() {
       prompt.indexOf('Dictionary notes'),
       lessThan(prompt.indexOf('Transcript:')),
     );
+  });
+
+  test('reading tokens and sound-alike spans', () async {
+    final src = FakeSource();
+    final known = await src.jaByKeys(
+      japaneseCandidates('期間のきかんは鈴森', maxLen: 8),
+    );
+    final tokens = readingTokens('期間のきかんは鈴森', known);
+    expect(tokens.map((t) => t.text), ['期間', 'の', 'きかん', 'は', '鈴', '森']);
+    expect(tokens.first.readings, {'きかん'});
+    expect(toHiragana('キカン'), 'きかん');
+    final hits = soundAlikes(tokens, {'きかん': '機関'});
+    expect(hits.map((h) => (h.wrong, h.right)), [('期間', '機関'), ('きかん', '機関')]);
+    // The known term written correctly is not a hit.
+    expect(soundAlikes(readingTokens('機関', known), {'きかん': '機関'}), isEmpty);
+    expect(unknownKanji(tokens), ['鈴森']);
+    expect(latinWords('Hôm nay kaizen quy trình, KAIGI lúc 3h, abc'), {
+      'kaizen',
+      'kaigi',
+    });
+  });
+
+  test('transcript hints for the term pass', () async {
+    final d = Dictionary(() async => FakeSource());
+    final hints = await d.transcriptHints(
+      ['今月のキカンは長い', 'Chúng ta cần kaizen quy trình', '鈴森さんの会議'],
+      ['機関', 'Lan'],
+    );
+    expect(hints, contains('- #1 "キカン" is read like 機関 (きかん)'));
+    expect(
+      hints,
+      contains(
+        '- #2 "kaizen" may be Japanese 改善 (かいぜん): cải thiện / improvement',
+      ),
+    );
+    expect(hints, contains('- #3 鈴森'));
+    expect(hints, isNot(contains('会議')));
+    expect(await d.transcriptHints(['会議'], const []), '');
+    final words = await d.wordsIn('Làm kaizen đi');
+    expect(words.single.text, 'kaizen');
+    expect(bestEntry(words.single.ja)!.hanViet, 'cải thiện');
+    final notes = await d.promptNotes(const [], transcript: 'cần kaizen');
+    expect(notes, contains('- kaizen (改善) 【かいぜん】 Hán Việt: cải thiện'));
   });
 
   test('search fills Han-Viet', () async {

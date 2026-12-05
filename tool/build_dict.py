@@ -242,6 +242,57 @@ def load_tatoeba(src):
     return pairs[:MAX_EXAMPLES]
 
 
+# ---------------------------------------------------------------- romaji
+
+_KANA_ROMAJI = dict(
+    zip(
+        "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめも"
+        "やゆよらりるれろわをんがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ"
+        "ぁぃぅぇぉゃゅょゎ",
+        "a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne no "
+        "ha hi fu he ho ma mi mu me mo ya yu yo ra ri ru re ro wa o n ga gi gu ge go "
+        "za ji zu ze zo da ji zu de do ba bi bu be bo pa pi pu pe po "
+        "a i u e o ya yu yo wa".split(),
+    )
+)
+
+
+def to_hiragana(s):
+    return "".join(chr(ord(c) - 0x60) if "\u30a1" <= c <= "\u30f6" else c for c in s)
+
+
+def romaji(kana):
+    """Hepburn romaji without long-vowel marks: かいぎ -> kaigi,
+    しゃちょう -> shachou. None when the text is not plain kana."""
+    h = to_hiragana(kana)
+    out = []
+    i = 0
+    while i < len(h):
+        c = h[i]
+        nxt = h[i + 1] if i + 1 < len(h) else ""
+        if c == "っ":
+            r = _KANA_ROMAJI.get(nxt)
+            if not r:
+                return None
+            out.append(r[0])
+        elif c == "ー":
+            if not out:
+                return None
+            out.append(out[-1][-1])
+        elif c in _KANA_ROMAJI:
+            r = _KANA_ROMAJI[c]
+            if nxt in "ゃゅょ" and nxt and r.endswith("i") and c not in "いぃ":
+                base = r[:-1]
+                small = _KANA_ROMAJI[nxt]
+                r = base + small[1:] if base in ("sh", "ch", "j") else base + small
+                i += 1
+            out.append(r)
+        else:
+            return None
+        i += 1
+    return "".join(out)
+
+
 # ---------------------------------------------------------------- build
 
 
@@ -253,6 +304,7 @@ CREATE TABLE ja_key(k TEXT, id INTEGER);
 CREATE TABLE vi(id INTEGER PRIMARY KEY, k TEXT, word TEXT, pos TEXT, gloss TEXT, ja TEXT);
 CREATE TABLE han(ch TEXT PRIMARY KEY, hv TEXT) WITHOUT ROWID;
 CREATE TABLE ex(id INTEGER PRIMARY KEY, ja TEXT, vi TEXT);
+CREATE TABLE romaji(k TEXT, id INTEGER);
 """
 
 
@@ -333,10 +385,25 @@ def build(out_dir, src=None):
         "INSERT INTO vi(k, word, pos, gloss, ja) VALUES (?,?,?,?,?)",
         ((w.lower(), w, p, "\n".join(g), "、".join(tr)) for w, p, g, tr in wvi),
     )
+    # Romaji of common words written with kanji, to spot Japanese words that
+    # speech recognition wrote in Latin letters inside Vietnamese speech
+    # ("kaizen", "kaigi"). Katakana loanwords are left out: their romaji
+    # often looks like English.
+    db.executemany(
+        "INSERT INTO romaji VALUES (?,?)",
+        {
+            (r, i)
+            for i, e in entries.items()
+            if e[2] and e[0]
+            for k in e[1][:2]
+            if (r := romaji(k)) and len(r) >= 5
+        },
+    )
     db.executemany("INSERT INTO han VALUES (?,?)", han.items())
     db.executemany("INSERT INTO ex(ja, vi) VALUES (?,?)", ex)
     db.execute("CREATE INDEX ja_key_k ON ja_key(k)")
     db.execute("CREATE INDEX vi_k ON vi(k)")
+    db.execute("CREATE INDEX romaji_k ON romaji(k)")
 
     version = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M%S")
     meta = {

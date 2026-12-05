@@ -91,6 +91,10 @@ def main():
         assert db.execute("SELECT ja, vi FROM ex").fetchall() == [
             ("会議は三時からです。", "Cuộc họp bắt đầu lúc ba giờ.")
         ]
+        assert db.execute("SELECT k, id FROM romaji").fetchall() == [("kaigi", 1202680)]
+        for kana, want in [("しゃちょう", "shachou"), ("きっぷ", "kippu"), ("ほうれんそう", "hourensou"),
+                           ("じゅぎょう", "jugyou"), ("ちゃ", "cha"), ("ラーメン", "raamen"), ("abc", None)]:
+            assert build_dict.romaji(kana) == want, (kana, build_dict.romaji(kana))
         meta = dict(db.execute("SELECT * FROM meta"))
         assert meta["jmdict"] == "3.6.2 2026-09-21", meta
         assert os.path.exists(os.path.join(out, "dict_version.txt"))

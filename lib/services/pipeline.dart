@@ -125,6 +125,7 @@ class Pipeline extends ChangeNotifier {
         '${known.isEmpty ? '' : 'Known terms: ${known.join(', ')}\n'}'
         '${s.knownPeople.isEmpty ? '' : 'Known participants: ${s.knownPeople.join(', ')}\n'}'
         '${s.learnedFixes.isEmpty ? '' : 'Known mishearings (wrong -> right): ${s.learnedFixes.entries.map((e) => '${e.key} -> ${e.value}').join('; ')}\n'}'
+        '${await _dictHints(m, s)}'
         '\n${transcriptForPrompt(m)}',
       );
       final fixed = applyCorrections(m.segments, res['corrections']);
@@ -147,6 +148,25 @@ class Pipeline extends ChangeNotifier {
     }
   }
 
+  /// Dictionary hints for the term pass: likely mishearings of known terms,
+  /// Japanese written in Latin letters, and unknown kanji words.
+  Future<String> _dictHints(Meeting m, Settings s) async {
+    try {
+      return await Dictionary.instance.transcriptHints(
+        [for (final x in m.segments) x.text],
+        [
+          ...sttKeyterms(s.glossary, const []),
+          ...s.learnedFixes.values,
+          ...s.knownPeople,
+          ...s.learnedTerms,
+        ],
+      );
+    } catch (e) {
+      debugPrint('dictionary hints skipped: $e');
+      return '';
+    }
+  }
+
   /// Readings, Han-Viet and meanings of the meeting's terms from the
   /// offline dictionary. Optional: empty when there is no dictionary.
   Future<String> _dictNotes(Meeting m, Settings s) async {
@@ -154,7 +174,7 @@ class Pipeline extends ChangeNotifier {
       return await Dictionary.instance.promptNotes([
         ...m.terms,
         ...sttKeyterms(s.glossary, const []),
-      ]);
+      ], transcript: m.segments.map((x) => x.text).join('\n'));
     } catch (e) {
       debugPrint('dictionary notes skipped: $e');
       return '';
