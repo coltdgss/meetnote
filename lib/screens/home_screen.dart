@@ -80,7 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final src = File(files.first.path!);
     final store = MeetingStore.instance;
     final id = store.newId();
-    final ext = src.path.contains('.') ? src.path.split('.').last : 'm4a';
+    final ext = audioExtension(files.first.name);
     final m = Meeting(
       id: id,
       title: '# ${files.first.name}',

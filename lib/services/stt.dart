@@ -81,12 +81,14 @@ class AssemblyAiStt implements SpeechToText {
     }
     final id = job['id'] as String;
 
-    while (true) {
+    // Long meetings take a while; give up after about 3 hours.
+    for (var polls = 0; ; polls++) {
+      if (polls > 2700) {
+        throw ApiException(provider, 'Transcription is taking too long');
+      }
       await Future.delayed(const Duration(seconds: 4));
-      final t = await getJson(
-        provider,
-        Uri.parse('$_base/v2/transcript/$id'),
-        auth,
+      final t = await retryTransient(
+        () => getJson(provider, Uri.parse('$_base/v2/transcript/$id'), auth),
       );
       final status = t['status'];
       if (status == 'error') {

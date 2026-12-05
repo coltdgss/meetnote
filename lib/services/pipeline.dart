@@ -58,6 +58,7 @@ class Pipeline extends ChangeNotifier {
         );
         m.terms = [];
         m.speakerGuesses = {};
+        m.doubts = [];
         // Fixes the user taught the app in earlier meetings.
         if (s.autoGlossary) {
           m.segments = applyLearnedFixes(m.segments, s.learnedFixes).segments;

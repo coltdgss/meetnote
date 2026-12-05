@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -85,6 +86,46 @@ Future<http.Response> postFile(
   );
   final streamed = await httpClient.send(req).timeout(_timeout);
   return http.Response.fromStream(streamed);
+}
+
+/// Whether [e] is a passing problem worth retrying: no network for a
+/// moment, a timeout, rate limiting or a server error.
+bool isTransient(Object e) =>
+    e is SocketException ||
+    e is TimeoutException ||
+    e is http.ClientException ||
+    e is HandshakeException ||
+    (e is ApiException &&
+        e.status != null &&
+        (e.status == 429 || e.status! >= 500));
+
+/// Overloaded or rate-limited model APIs (HTTP 429, 5xx, e.g. 529) and a
+/// dropped connection; not a 10-minute timeout, which would only repeat.
+bool isBusyOrOffline(Object e) =>
+    e is SocketException ||
+    e is HandshakeException ||
+    (e is http.ClientException && e is! TimeoutException) ||
+    (e is ApiException &&
+        e.status != null &&
+        (e.status == 429 || e.status! >= 500));
+
+/// Runs an idempotent request again after a short wait when it fails for a
+/// passing reason, so one dropped connection during a long wait does not
+/// lose a transcription.
+Future<T> retryTransient<T>(
+  Future<T> Function() request, {
+  int attempts = 5,
+  Duration delay = const Duration(seconds: 5),
+  bool Function(Object) retryIf = isTransient,
+}) async {
+  for (var i = 1; ; i++) {
+    try {
+      return await request();
+    } catch (e) {
+      if (i >= attempts || !retryIf(e)) rethrow;
+      await Future.delayed(delay * i);
+    }
+  }
 }
 
 /// Pulls the first JSON object out of a model reply, tolerating ``` fences.

@@ -113,9 +113,11 @@ class MeetingRecorder {
       _rec.onAmplitudeChanged(const Duration(milliseconds: 200));
 
   Future<String?> stop() async {
-    final p = await _rec.stop();
-    await FlutterForegroundTask.stopService();
-    return p;
+    try {
+      return await _rec.stop();
+    } finally {
+      await FlutterForegroundTask.stopService();
+    }
   }
 
   Future<void> cancel() async {

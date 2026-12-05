@@ -20,22 +20,33 @@ abstract class Analyzer {
     required String system,
     required String transcript,
     String mode = 'deep',
-  }) => requestJson(
-    system: system,
-    user: transcript,
-    schema: analysisSchema,
-    hint: schemaHint(),
-    mode: mode,
+  }) => retryTransient(
+    () => requestJson(
+      system: system,
+      user: transcript,
+      schema: analysisSchema,
+      hint: schemaHint(),
+      mode: mode,
+    ),
+    attempts: 3,
+    delay: const Duration(seconds: 10),
+    retryIf: isBusyOrOffline,
   );
 
   /// Finds names and terms in a transcript, and likely mishearings of them.
-  Future<Map<String, dynamic>> extractTerms(String transcript) => requestJson(
-    system: termsSystemPrompt,
-    user: transcript,
-    schema: termsSchema,
-    hint: termsSchemaHint,
-    mode: 'quick',
-  );
+  Future<Map<String, dynamic>> extractTerms(String transcript) =>
+      retryTransient(
+        () => requestJson(
+          system: termsSystemPrompt,
+          user: transcript,
+          schema: termsSchema,
+          hint: termsSchemaHint,
+          mode: 'quick',
+        ),
+        attempts: 2,
+        delay: const Duration(seconds: 10),
+        retryIf: isBusyOrOffline,
+      );
 
   static Analyzer fromSettings(Settings s) {
     final key = s.key(s.llmKey);

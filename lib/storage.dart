@@ -29,9 +29,14 @@ class MeetingStore {
   Future<String> audioPath(Meeting m) async =>
       '${(await dirFor(m.id)).path}/${m.audioFile}';
 
+  /// Meetings deleted in this session. A pipeline still running for one of
+  /// them must not write it back.
+  final Set<String> _deleted = {};
+
   String newId() => DateTime.now().millisecondsSinceEpoch.toString();
 
   Future<void> save(Meeting m) async {
+    if (_deleted.contains(m.id)) return;
     final d = await dirFor(m.id);
     final f = File('${d.path}/meeting.json');
     final tmp = File('${d.path}/meeting.json.tmp');
@@ -69,7 +74,16 @@ class MeetingStore {
   }
 
   Future<void> delete(String id) async {
+    _deleted.add(id);
     final d = Directory('${(await root()).path}/$id');
     if (await d.exists()) await d.delete(recursive: true);
   }
+}
+
+/// A safe, lowercase file extension for an imported audio file name, or
+/// m4a when the name has none (the name may contain anything).
+String audioExtension(String fileName) {
+  final dot = fileName.lastIndexOf('.');
+  final ext = dot < 0 ? '' : fileName.substring(dot + 1).toLowerCase();
+  return RegExp(r'^[a-z0-9]{1,5}$').hasMatch(ext) ? ext : 'm4a';
 }

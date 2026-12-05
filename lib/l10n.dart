@@ -277,6 +277,26 @@ const Map<String, List<String>> _strings = {
   ],
   'license': ['Giấy phép', 'ライセンス'],
   'dict_name': ['Tên riêng', '固有名'],
+  'err_bad_key': [
+    'API key bị từ chối (sai, hết hạn hoặc chưa bật dịch vụ). Vào Cài đặt để kiểm tra key.',
+    'APIキーが拒否されました（誤り・期限切れ・未有効化）。設定でキーを確認してください。',
+  ],
+  'err_quota': [
+    'Đã hết hạn mức hoặc gửi quá nhiều yêu cầu. Đợi một lúc rồi bấm Thử lại, hoặc kiểm tra số dư tài khoản.',
+    '利用上限に達したか、リクエストが多すぎます。少し待って再試行するか、残高を確認してください。',
+  ],
+  'err_server': [
+    'Máy chủ của nhà cung cấp đang lỗi. Bản ghi âm vẫn được giữ, hãy thử lại sau.',
+    'プロバイダーのサーバーエラーです。録音は保存されています。後で再試行してください。',
+  ],
+  'err_network': [
+    'Không kết nối được mạng. Kiểm tra Internet rồi bấm Thử lại. Bản ghi âm vẫn được giữ.',
+    'ネットワークに接続できません。接続を確認して再試行してください。録音は保存されています。',
+  ],
+  'err_too_long': [
+    'Cuộc họp quá dài cho một lần phân tích. Hãy thử chế độ Nhanh hoặc đổi sang mô hình khác.',
+    '会議が長すぎて1回で分析できません。「クイック」モードか別のモデルをお試しください。',
+  ],
   'ai_meaning': ['Nghĩa do AI ghi', 'AIによる意味'],
   'term_meanings': ['Nghĩa thuật ngữ (AI)', '用語の意味 (AI)'],
   'term_meanings_desc': [
