@@ -239,6 +239,16 @@ const Map<String, List<String>> _strings = {
   'learned_fix': ['Đã ghi nhớ', '記憶しました'],
   'fixed_more': ['Đã sửa thêm {n} chỗ giống vậy.', '同じ誤りを{n}か所直しました。'],
   'forget': ['Bỏ ghi nhớ', '取り消す'],
+  'speaker_guess_banner': [
+    'Tên có dấu ? là AI đoán từ nội dung. Bấm biểu tượng thẻ tên để xác nhận.',
+    '「?」付きの名前は内容からの推測です。名札アイコンで確認してください。',
+  ],
+  'play_from_here': ['Phát từ đây', 'ここから再生'],
+  'about_section': ['Giới thiệu', 'このアプリについて'],
+  'about_text': [
+    'Ghi âm, chép lời, tách người nói, tổng hợp và đánh giá logic cuộc họp tiếng Việt và tiếng Nhật.',
+    'ベトナム語・日本語の会議を録音し、文字起こし・話者分離・要約・論理評価を行います。',
+  ],
   'speaker_guess': ['AI đoán từ nội dung, hãy kiểm tra', '内容からの推測です。確認してください'],
   'feedback': ['Góp ý cho AI', 'AIにフィードバック'],
   'feedback_hint': [

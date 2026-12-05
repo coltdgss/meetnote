@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/pipeline.dart';
@@ -100,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(t('meetings')),
+        title: const BrandTitle(),
         actions: [
           IconButton(
             tooltip: t('dictionary'),
@@ -132,28 +133,27 @@ class _HomeScreenState extends State<HomeScreen> {
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _meetings.isEmpty
-            ? Center(child: Text(t('no_meetings'), textAlign: TextAlign.center))
+            ? _EmptyHome()
             : RefreshIndicator(
                 onRefresh: _reload,
-                child: ListView.separated(
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.paddingOf(context).bottom + 96,
+                child: ListView.builder(
+                  padding: EdgeInsets.fromLTRB(
+                    12,
+                    4,
+                    12,
+                    MediaQuery.paddingOf(context).bottom + 96,
                   ),
-                  itemCount: _meetings.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemCount: _meetings.length + 1,
                   itemBuilder: (_, i) {
-                    final m = _meetings[i];
-                    return ListTile(
-                      title: Text(
-                        displayTitle(m),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      subtitle: Text(
-                        '${fmtDate(m.createdAt)} · ${fmtTime(m.durationSec)}',
-                      ),
-                      trailing: StatusChip(meeting: m),
-                      onTap: () => _open(m),
+                    if (i == _meetings.length) {
+                      return const Padding(
+                        padding: EdgeInsets.only(top: 16),
+                        child: Center(child: Watermark()),
+                      );
+                    }
+                    return _MeetingCard(
+                      meeting: _meetings[i],
+                      onTap: () => _open(_meetings[i]),
                     );
                   },
                 ),
@@ -166,4 +166,127 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
+
+/// One meeting in the list: title, date, length and who spoke.
+class _MeetingCard extends StatelessWidget {
+  const _MeetingCard({required this.meeting, required this.onTap});
+  final Meeting meeting;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = meeting;
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final speakers = meetingSpeakers(m);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      displayTitle(m),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Icon(Icons.schedule, size: 14, color: muted?.color),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${fmtDate(m.createdAt)} · ${fmtTime(m.durationSec)}',
+                          style: muted,
+                        ),
+                        if (speakers.isNotEmpty) ...[
+                          const SizedBox(width: 10),
+                          _AvatarStack(speakers),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              StatusChip(meeting: m),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Overlapping speaker avatars, at most four, then "+N".
+class _AvatarStack extends StatelessWidget {
+  const _AvatarStack(this.speakers);
+  final List<SpeakerInfo> speakers;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = 20.0, step = 14.0;
+    final shown = speakers.take(4).toList();
+    final extra = speakers.length - shown.length;
+    final bg = Theme.of(context).colorScheme.surfaceContainerLow;
+    return SizedBox(
+      height: size,
+      width: step * (shown.length - 1) + size + (extra > 0 ? 24 : 0),
+      child: Stack(
+        children: [
+          for (var i = 0; i < shown.length; i++)
+            Positioned(
+              left: i * step,
+              child: Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: bg, width: 1.5),
+                ),
+                child: SpeakerAvatar(shown[i], size: size - 3),
+              ),
+            ),
+          if (extra > 0)
+            Positioned(
+              left: step * (shown.length - 1) + size + 4,
+              top: 3,
+              child: Text(
+                '+$extra',
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyHome extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const BrandMark(size: 88),
+          const SizedBox(height: 20),
+          Text(t('no_meetings'), textAlign: TextAlign.center),
+          const SizedBox(height: 24),
+          const Watermark(),
+        ],
+      ),
+    ),
+  );
 }
