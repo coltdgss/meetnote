@@ -5,6 +5,9 @@
 # signature differs), which drops permissions granted at install time. The
 # test cannot tap the system permission dialog, so keep granting the
 # permissions in the background for as long as the test runs.
+#
+# If the test fails or hangs, save a screenshot, the foreground activity and
+# the log to e2e-debug/ so the workflow can upload them.
 set -u
 PKG=com.meetnote.app
 (
@@ -17,5 +20,15 @@ PKG=com.meetnote.app
 GRANTER=$!
 trap 'kill $GRANTER 2>/dev/null' EXIT
 
-adb install -r -g build/app/outputs/flutter-apk/app-debug.apk || true
-flutter test integration_test/app_test.dart -d emulator-5554 --reporter expanded
+adb logcat -c || true
+timeout 20m flutter test integration_test/app_test.dart -d emulator-5554 --reporter expanded
+STATUS=$?
+if [ $STATUS -ne 0 ]; then
+  mkdir -p e2e-debug
+  adb exec-out screencap -p > e2e-debug/screen.png || true
+  adb shell dumpsys activity activities | grep -iE "resumed|topResumed" > e2e-debug/activity.txt || true
+  cat e2e-debug/activity.txt || true
+  adb logcat -d -t 3000 > e2e-debug/logcat.txt || true
+  grep -E "flutter|E2E" e2e-debug/logcat.txt | tail -60 || true
+fi
+exit $STATUS

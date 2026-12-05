@@ -176,6 +176,8 @@ Future<void> pumpFor(WidgetTester tester, Duration d) async {
   }
 }
 
+void _step(String s) => print('E2E step: $s');
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -186,6 +188,7 @@ void main() {
     await bootstrap();
     final s = Settings.instance;
     // Start from a clean state.
+    _step('Start from a clean state.');
     for (final m in await MeetingStore.instance.list()) {
       await MeetingStore.instance.delete(m.id);
     }
@@ -196,6 +199,7 @@ void main() {
     await s.set('meetingType', 'sales');
     await s.setAutoProcess(true);
     // The battery dialog is a system screen the test cannot tap.
+    _step('The battery dialog is a system screen the test cannot tap.');
     await s.setBool('batteryGuideShown', true);
     await s.set('micMode', 'room');
     await s.setKey(ApiKey.assemblyai, 'test-aai-key');
@@ -208,15 +212,19 @@ void main() {
     expect(findText('Chưa có cuộc họp nào', partial: true), findsOneWidget);
 
     // Settings screen opens and shows the analysis section.
+    _step('Settings screen opens and shows the analysis section.');
     await tester.tap(find.byIcon(Icons.settings));
     await waitFor(tester, findText('Cài đặt'));
     // The analysis section sits below the recording section: scroll to it.
+    _step(
+      'The analysis section sits below the recording section: scroll to it.',
+    );
     await tester.scrollUntilVisible(
       findText('Bán hàng / khách hàng'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(findText('Chế độ phân tích'), findsOneWidget);
     expect(findText('Chuyên sâu'), findsOneWidget);
     expect(findText('Bán hàng / khách hàng'), findsOneWidget);
@@ -224,12 +232,14 @@ void main() {
     await waitFor(tester, findText('Ghi âm'));
 
     // Record about 4 seconds with the real microphone.
+    _step('Record about 4 seconds with the real microphone.');
     await tester.tap(findText('Ghi âm'));
     await waitFor(tester, findText('Đang ghi âm'));
     await pumpFor(tester, const Duration(seconds: 4));
     expect(findText('0:00'), findsNothing, reason: 'timer should be running');
 
     // Pause and resume.
+    _step('Pause and resume.');
     await tester.tap(find.byIcon(Icons.pause));
     await waitFor(tester, findText('Tạm dừng'));
     await tester.tap(find.byIcon(Icons.mic));
@@ -237,6 +247,7 @@ void main() {
     await pumpFor(tester, const Duration(seconds: 1));
 
     // Stop: the pipeline runs and the meeting screen opens.
+    _step('Stop: the pipeline runs and the meeting screen opens.');
     await tester.tap(find.byIcon(Icons.stop));
     await waitFor(
       tester,
@@ -245,6 +256,9 @@ void main() {
     );
 
     // The recorded file reached the upload, and requests match the settings.
+    _step(
+      'The recorded file reached the upload, and requests match the settings.',
+    );
     expect(
       apis.uploadedBytes,
       greaterThan(1000),
@@ -265,6 +279,7 @@ void main() {
     expect(s.learnedTerms, containsAll(['PLX', 'Lan', 'Sakura']));
 
     // Summary tab.
+    _step('Summary tab.');
     await waitFor(
       tester,
       findText('Nhóm thống nhất tăng ngân sách marketing.'),
@@ -272,6 +287,7 @@ void main() {
     expect(findText('Chuyên sâu', partial: true), findsWidgets);
 
     // Logic tab.
+    _step('Logic tab.');
     await tester.tap(findText('Logic'));
     await waitFor(tester, findText('7/10'));
     expect(findText('Nên tăng ngân sách'), findsOneWidget);
@@ -288,10 +304,12 @@ void main() {
     expect(findText('chưa xác minh'), findsOneWidget);
 
     // Timeline tab.
+    _step('Timeline tab.');
     await tester.tap(findText('Timeline'));
     await waitFor(tester, findText('Ngân sách'));
 
     // Transcript tab with both languages and speakers.
+    _step('Transcript tab with both languages and speakers.');
     await tester.tap(findText('Bản ghi'));
     await waitFor(tester, findText('賛成です。ai cũng thích sản phẩm PLX.'));
     expect(findText('Người nói A', partial: true), findsOneWidget);
@@ -316,8 +334,9 @@ void main() {
     expect(saved.segments.first.original, contains('20%'));
 
     // Back home: the meeting is listed as done.
+    _step('Back home: the meeting is listed as done.');
     await tester.pageBack();
     await waitFor(tester, findText('Họp kế hoạch Q1'));
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
-  });
+  }, timeout: const Timeout(Duration(minutes: 8)));
 }

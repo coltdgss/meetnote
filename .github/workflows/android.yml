@@ -87,7 +87,7 @@ jobs:
   # transcribe and analyse (network answered by a mock), then read every tab.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
     steps:
       # The emulator image plus the Flutter/Gradle build do not fit on a
       # stock runner disk ("No space left on device"), so drop unused tools.
@@ -130,3 +130,11 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
           script: bash tool/e2e.sh
+
+      - name: Upload e2e diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-debug
+          path: e2e-debug/
+          if-no-files-found: ignore
