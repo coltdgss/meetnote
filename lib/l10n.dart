@@ -98,6 +98,79 @@ const Map<String, List<String>> _strings = {
   'lang_ja': ['Tiếng Nhật', '日本語'],
   'output_lang': ['Ngôn ngữ báo cáo', 'レポートの言語'],
   'lang_both': ['Song ngữ Việt + Nhật', 'ベトナム語＋日本語'],
+  'plan': ['Chế độ sử dụng AI', 'AIの利用プラン'],
+  'plan_free': ['Miễn phí (chỉ Gemini)', '無料（Geminiのみ）'],
+  'plan_paid': ['Có phí (tự chọn hãng AI)', '有料（AIを選択）'],
+  'plan_free_desc': [
+    'Chỉ cần 1 key Gemini miễn phí (aistudio.google.com → Get API key). Gemini nghe và tổng hợp. Giới hạn số lượt mỗi ngày; Google có thể dùng dữ liệu gói miễn phí để cải thiện dịch vụ.',
+    '無料のGeminiキー1つだけ（aistudio.google.com → Get API key）。Geminiが文字起こしと要約を行います。1日の回数に上限あり。無料枠のデータはGoogleが改善に使う場合があります。',
+  ],
+  'plan_paid_desc': [
+    'Dùng hãng bạn chọn và trả theo mức dùng. App ước tính chi phí theo bảng giá niêm yết; số chính xác xem ở trang thanh toán của hãng.',
+    '選んだAIを従量課金で使います。料金は公開価格からの概算です。正確な額は各社の請求ページで確認してください。',
+  ],
+  'plan_auto_note': [
+    'Hãng đã chọn chưa có key nên app đang dùng {p}.',
+    '選択したAIのキーがないため{p}を使用中です。',
+  ],
+  'cost_section': ['Chi phí & giới hạn', '費用と上限'],
+  'free_today': [
+    'Hôm nay đã dùng {used}/{limit} lượt Gemini miễn phí. Còn khoảng {meetings} cuộc họp. Lượt mới lúc {time}.',
+    '本日 Gemini無料枠 {used}/{limit} 回使用。あと約{meetings}件の会議。{time}にリセット。',
+  ],
+  'free_limit': ['Số lượt Gemini miễn phí mỗi ngày', 'Gemini無料枠（1日の回数）'],
+  'free_limit_help': [
+    'Mỗi cuộc họp dùng khoảng 3 lượt. Xem đúng số lượt của bạn ở aistudio.google.com/rate-limit.',
+    '会議1件で約3回。正確な上限は aistudio.google.com/rate-limit で確認。',
+  ],
+  'month_spent': [
+    'Tháng này đã dùng khoảng {spent} (hôm nay {today}).',
+    '今月の概算 {spent}（本日 {today}）。',
+  ],
+  'budget_left': [
+    'Ngân sách còn {left} ≈ {hours} giờ họp nữa.',
+    '予算残り {left} ≈ 会議あと{hours}時間。',
+  ],
+  'cost_per_hour': [
+    'Chi phí ước tính: khoảng {cost} cho mỗi giờ họp.',
+    '概算費用：会議1時間あたり約{cost}。',
+  ],
+  'credit_left': [
+    '{p}: còn {left} ≈ {hours} giờ họp',
+    '{p}：残り {left} ≈ 会議{hours}時間',
+  ],
+  'credit_spent': ['{p}: tháng này {spent}', '{p}：今月 {spent}'],
+  'monthly_budget': [
+    'Ngân sách mỗi tháng (USD, 0 = không giới hạn)',
+    '月の予算（USD、0＝無制限）',
+  ],
+  'daily_meetings': [
+    'Số cuộc họp tối đa mỗi ngày (0 = không giới hạn)',
+    '1日の会議数の上限（0＝無制限）',
+  ],
+  'meetings_today': ['Hôm nay đã xử lý {n} cuộc họp.', '本日 {n} 件の会議を処理。'],
+  'credit_field': ['Số dư {p} hiện tại (USD)', '{p} の現在の残高（USD）'],
+  'credit_help': [
+    'Nhập số dư đang thấy trên trang của hãng; app trừ dần theo mức dùng. Để trống = không theo dõi.',
+    '各社のページに表示されている残高を入力。使うたびに差し引きます。空欄＝追跡しない。',
+  ],
+  'unlimited': ['không giới hạn', '無制限'],
+  'limit_free_day': [
+    'Đã dùng hết lượt Gemini miễn phí hôm nay. Lượt mới có lúc {time}. Bạn có thể đợi, hoặc chuyển sang chế độ Có phí trong Cài đặt.',
+    '本日のGemini無料枠を使い切りました。{time}にリセットされます。待つか、設定で有料プランに切り替えてください。',
+  ],
+  'limit_meetings_day': [
+    'Đã đạt giới hạn {x} cuộc họp mỗi ngày bạn đặt. Tăng giới hạn trong Cài đặt → Chi phí & giới hạn.',
+    '設定した1日{x}件の上限に達しました。設定→費用と上限で変更できます。',
+  ],
+  'limit_budget': [
+    'Đã dùng hết ngân sách tháng {x}. Tăng ngân sách trong Cài đặt → Chi phí & giới hạn.',
+    '今月の予算{x}を使い切りました。設定→費用と上限で変更できます。',
+  ],
+  'limit_credit': [
+    'Số dư {x} đã hết theo ước tính. Nạp thêm rồi cập nhật số dư trong Cài đặt → Chi phí & giới hạn.',
+    '{x}の残高が概算で尽きました。チャージ後、設定→費用と上限で残高を更新してください。',
+  ],
   'stt_provider': ['Nhận diện giọng nói', '文字起こし'],
   'llm_provider': ['AI tổng hợp & đánh giá logic', '要約・論理分析AI'],
   'api_keys': ['API key (lưu mã hoá trên máy)', 'APIキー（端末内に暗号化保存）'],

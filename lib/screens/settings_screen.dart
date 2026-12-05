@@ -4,6 +4,7 @@ import '../brand.dart';
 import '../l10n.dart';
 import '../services/learning.dart';
 import '../services/recorder.dart';
+import '../services/usage.dart';
 import '../settings.dart';
 import 'battery_guide.dart';
 import 'dictionary_screen.dart';
@@ -16,7 +17,7 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Settings.instance;
     return ListenableBuilder(
-      listenable: s,
+      listenable: Listenable.merge([s, Usage.instance]),
       builder: (context, _) => Scaffold(
         appBar: AppBar(title: Text(t('settings'))),
         body: SafeArea(
@@ -51,26 +52,84 @@ class SettingsScreen extends StatelessWidget {
                 onChanged: (v) => s.set('outputLang', v),
               ),
               _Choice(
-                label: t('stt_provider'),
-                value: s.sttProvider,
-                options: const {
-                  'assemblyai': 'AssemblyAI',
-                  'gemini': 'Google Gemini',
-                },
-                onChanged: (v) => s.set('sttProvider', v),
-                help: s.sttProvider == 'gemini'
-                    ? t('stt_gemini_note')
-                    : t('stt_assemblyai_note'),
+                label: t('plan'),
+                value: s.plan,
+                options: {'free': t('plan_free'), 'paid': t('plan_paid')},
+                onChanged: (v) => s.set('plan', v),
+                help: t('plan_${s.plan}_desc'),
               ),
-              _Choice(
-                label: t('llm_provider'),
-                value: s.llmProvider,
-                options: const {
-                  'claude': 'Anthropic Claude',
-                  'gemini': 'Google Gemini',
-                  'openai': 'OpenAI',
-                },
-                onChanged: (v) => s.set('llmProvider', v),
+              if (!s.isFree) ...[
+                _Choice(
+                  label: t('stt_provider'),
+                  value: s.sttProvider,
+                  options: const {
+                    'assemblyai': 'AssemblyAI',
+                    'gemini': 'Google Gemini',
+                  },
+                  onChanged: (v) => s.set('sttProvider', v),
+                  help: s.sttProvider == 'gemini'
+                      ? t('stt_gemini_note')
+                      : t('stt_assemblyai_note'),
+                ),
+                _Choice(
+                  label: t('llm_provider'),
+                  value: s.llmProvider,
+                  options: const {
+                    'claude': 'Anthropic Claude',
+                    'gemini': 'Google Gemini',
+                    'openai': 'OpenAI',
+                  },
+                  onChanged: (v) => s.set('llmProvider', v),
+                ),
+                for (final (chosen, used) in [
+                  (s.sttProvider, s.effectiveStt),
+                  (s.llmProvider, s.effectiveLlm),
+                ])
+                  if (chosen != used)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        t('plan_auto_note')
+                            .replaceAll('{p}', providerLabel(used)),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+              ],
+              SectionTitle(t('cost_section'), icon: Icons.savings_outlined),
+              const _UsageCard(),
+              if (s.isFree)
+                _NumberSetting(
+                  key: const ValueKey('freeDailyRequests'),
+                  label: t('free_limit'),
+                  help: t('free_limit_help'),
+                  value: Usage.instance.freeDailyRequests.toDouble(),
+                  whole: true,
+                  onSave: (v) =>
+                      Usage.instance.setFreeDailyRequests(v?.round() ?? 0),
+                )
+              else ...[
+                _NumberSetting(
+                  key: const ValueKey('monthlyBudget'),
+                  label: t('monthly_budget'),
+                  value: Usage.instance.monthlyBudget,
+                  onSave: (v) => Usage.instance.setMonthlyBudget(v ?? 0),
+                ),
+                for (final p in {s.effectiveStt, s.effectiveLlm})
+                  _NumberSetting(
+                    key: ValueKey('credit_$p'),
+                    label: t('credit_field')
+                        .replaceAll('{p}', providerLabel(p)),
+                    help: t('credit_help'),
+                    value: Usage.instance.creditLeft(p),
+                    onSave: (v) => Usage.instance.setCredit(p, v),
+                  ),
+              ],
+              _NumberSetting(
+                key: const ValueKey('dailyMeetings'),
+                label: t('daily_meetings'),
+                value: Usage.instance.dailyMeetings.toDouble(),
+                whole: true,
+                onSave: (v) => Usage.instance.setDailyMeetings(v?.round() ?? 0),
               ),
               SectionTitle(t('recording_section'), icon: Icons.mic),
               _Choice(
@@ -328,7 +387,7 @@ class _Choice extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         helperText: help,
-        helperMaxLines: 2,
+        helperMaxLines: 5,
         border: const OutlineInputBorder(),
       ),
       items: [
@@ -548,4 +607,161 @@ class _About extends StatelessWidget {
       ),
     );
   }
+}
+
+String fmtUsd(double v) {
+  if (v > 0 && v < 0.01) return '<\$0.01';
+  return '\$${v.toStringAsFixed(2)}';
+}
+
+String fmtHours(double h) => h.isInfinite ? '∞' : h.toStringAsFixed(1);
+
+String _hhmm(DateTime d) =>
+    '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
+/// What has been used and what is left: free requests today, or money
+/// spent this month, the budget and each provider's credit in hours of
+/// meetings.
+class _UsageCard extends StatelessWidget {
+  const _UsageCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Settings.instance;
+    final u = Usage.instance;
+    final lines = <String>[];
+    if (s.isFree) {
+      final left = u.freeRequestsLeft;
+      lines.add(
+        t('free_today')
+            .replaceAll('{used}', '${u.freeDailyRequests - left}')
+            .replaceAll('{limit}', '${u.freeDailyRequests}')
+            .replaceAll('{meetings}', '${left ~/ 3}')
+            .replaceAll('{time}', _hhmm(nextFreeReset())),
+      );
+    } else {
+      final perHour = s.costPerHour();
+      lines.add(
+        t('month_spent')
+            .replaceAll('{spent}', fmtUsd(u.spentThisMonth))
+            .replaceAll('{today}', fmtUsd(u.spentToday)),
+      );
+      lines.add(t('cost_per_hour').replaceAll('{cost}', fmtUsd(perHour)));
+      final left = u.budgetLeft;
+      if (left != null) {
+        lines.add(
+          t('budget_left')
+              .replaceAll('{left}', fmtUsd(left))
+              .replaceAll('{hours}', fmtHours(Usage.hoursFor(left, perHour))),
+        );
+      }
+      final n = DateTime.now();
+      for (final p in {s.effectiveStt, s.effectiveLlm}) {
+        final c = u.creditLeft(p);
+        final name = providerLabel(p);
+        lines.add(
+          c == null
+              ? t('credit_spent')
+                    .replaceAll('{p}', name)
+                    .replaceAll(
+                      '{spent}',
+                      fmtUsd(u.spentSince(DateTime(n.year, n.month), p)),
+                    )
+              : t('credit_left')
+                    .replaceAll('{p}', name)
+                    .replaceAll('{left}', fmtUsd(c))
+                    .replaceAll(
+                      '{hours}',
+                      fmtHours(
+                        Usage.hoursFor(
+                          c,
+                          u.costPerHour(p, s.listCostPerHour(p)),
+                        ),
+                      ),
+                    ),
+        );
+      }
+    }
+    lines.add(
+      t('meetings_today').replaceAll('{n}', '${u.meetingsToday}') +
+          (u.dailyMeetings > 0 ? ' / ${u.dailyMeetings}' : ''),
+    );
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final l in lines)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Text(l, style: Theme.of(context).textTheme.bodyMedium),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A number typed by the user; empty saves null.
+class _NumberSetting extends StatefulWidget {
+  const _NumberSetting({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onSave,
+    this.help,
+    this.whole = false,
+  });
+  final String label;
+  final double? value;
+  final Future<void> Function(double?) onSave;
+  final String? help;
+  final bool whole;
+
+  @override
+  State<_NumberSetting> createState() => _NumberSettingState();
+}
+
+class _NumberSettingState extends State<_NumberSetting> {
+  late final _c = TextEditingController(text: _text(widget.value));
+  late String _saved = _c.text;
+
+  String _text(double? v) {
+    if (v == null) return '';
+    if (widget.whole || v == v.roundToDouble()) return '${v.round()}';
+    return v.toStringAsFixed(2);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final text = _c.text.trim().replaceAll(',', '.');
+    if (text == _saved) return;
+    _saved = text;
+    widget.onSave(text.isEmpty ? null : double.tryParse(text));
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextField(
+      controller: _c,
+      keyboardType: TextInputType.numberWithOptions(decimal: !widget.whole),
+      onSubmitted: (_) => _save(),
+      onTapOutside: (_) => _save(),
+      decoration: InputDecoration(
+        labelText: widget.label,
+        helperText: widget.help,
+        helperMaxLines: 3,
+        border: const OutlineInputBorder(),
+      ),
+    ),
+  );
 }

@@ -2,6 +2,7 @@ import '../settings.dart';
 import 'gemini.dart';
 import 'http_util.dart';
 import 'prompts.dart';
+import 'usage.dart';
 
 /// Produces the structured meeting analysis from a transcript.
 abstract class Analyzer {
@@ -51,7 +52,7 @@ abstract class Analyzer {
   static Analyzer fromSettings(Settings s) {
     final key = s.key(s.llmKey);
     if (key == null) throw ApiException('Settings', 'missing_llm_key');
-    return switch (s.llmProvider) {
+    return switch (s.effectiveLlm) {
       'gemini' => GeminiAnalyzer(key, s.geminiModel),
       'openai' => OpenAiAnalyzer(key, s.openaiModel),
       _ => ClaudeAnalyzer(key, s.claudeModel),
@@ -107,6 +108,13 @@ class ClaudeAnalyzer extends Analyzer {
           {'role': 'user', 'content': user},
         ],
       },
+    );
+    await _recordUsage(
+      'claude',
+      model,
+      res['usage'],
+      'input_tokens',
+      'output_tokens',
     );
     final stop = res['stop_reason'];
     if (stop == 'refusal') {
@@ -174,6 +182,13 @@ class OpenAiAnalyzer extends Analyzer {
         ],
       },
     );
+    await _recordUsage(
+      'openai',
+      model,
+      res['usage'],
+      'prompt_tokens',
+      'completion_tokens',
+    );
     final choice = ((res['choices'] as List?) ?? []).firstOrNull as Map?;
     final text = choice?['message']?['content'] as String? ?? '';
     if (choice?['finish_reason'] == 'length') {
@@ -181,6 +196,28 @@ class OpenAiAnalyzer extends Analyzer {
     }
     return extractJsonObject(provider, text);
   }
+}
+
+Future<void> _recordUsage(
+  String provider,
+  String model,
+  Object? usage,
+  String inKey,
+  String outKey,
+) {
+  final u = usage is Map ? usage : const {};
+  int n(Object? v) => (v as num?)?.toInt() ?? 0;
+  return Usage.instance.record(
+    provider,
+    model: model,
+    // Cached and cache-write tokens are billed too; counting them at the
+    // full input price keeps the estimate on the safe side.
+    inTok:
+        n(u[inKey]) +
+        n(u['cache_read_input_tokens']) +
+        n(u['cache_creation_input_tokens']),
+    outTok: n(u[outKey]),
+  );
 }
 
 /// For providers without schema enforcement here, describe the shape in words.

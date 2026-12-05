@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'services/usage.dart';
+
 /// API key slots. Keys stay in Android's encrypted storage, never in plain files.
 enum ApiKey { assemblyai, gemini, anthropic, openai }
 
@@ -27,6 +29,10 @@ class Settings extends ChangeNotifier {
 
   /// Language of the report: vi, ja or both.
   String outputLang = 'vi';
+
+  /// free: only Gemini on a free AI Studio key. paid: any provider, with
+  /// spending limits. Chosen from the keys the user entered until set.
+  String plan = 'free';
 
   /// Speech to text: assemblyai or gemini.
   String sttProvider = 'assemblyai';
@@ -96,6 +102,7 @@ class Settings extends ChangeNotifier {
     uiLang = _prefs.getString('uiLang') ?? uiLang;
     meetingLang = _prefs.getString('meetingLang') ?? meetingLang;
     outputLang = _prefs.getString('outputLang') ?? outputLang;
+    final savedPlan = _prefs.getString('plan');
     sttProvider = _prefs.getString('sttProvider') ?? sttProvider;
     llmProvider = _prefs.getString('llmProvider') ?? llmProvider;
     claudeModel = _prefs.getString('claudeModel') ?? claudeModel;
@@ -133,6 +140,18 @@ class Settings extends ChangeNotifier {
       final v = await _secure.read(key: 'key_${k.name}');
       if (v != null && v.isNotEmpty) _keys[k] = v;
     }
+    // Earlier versions had no plan: someone with a paid provider's key
+    // keeps using it, everyone else starts free.
+    plan =
+        savedPlan ??
+        (hasKey(ApiKey.assemblyai) ||
+                hasKey(ApiKey.anthropic) ||
+                hasKey(ApiKey.openai)
+            ? 'paid'
+            : 'free');
+    final usage = Usage.instance;
+    usage.geminiIsFree = () => plan == 'free';
+    await usage.load();
     notifyListeners();
   }
 
@@ -159,6 +178,8 @@ class Settings extends ChangeNotifier {
         meetingLang = value;
       case 'outputLang':
         outputLang = value;
+      case 'plan':
+        plan = value;
       case 'sttProvider':
         sttProvider = value;
       case 'llmProvider':
@@ -288,14 +309,65 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The key the chosen speech-to-text provider needs.
-  ApiKey get sttKey =>
-      sttProvider == 'gemini' ? ApiKey.gemini : ApiKey.assemblyai;
+  bool get isFree => plan == 'free';
 
-  /// The key the chosen language-model provider needs.
-  ApiKey get llmKey => switch (llmProvider) {
+  /// Speech-to-text provider actually used: Gemini in free mode; otherwise
+  /// the chosen one, or the other one when only its key was entered.
+  String get effectiveStt {
+    if (isFree) return 'gemini';
+    if (hasKey(_keyFor(sttProvider))) return sttProvider;
+    for (final p in const ['assemblyai', 'gemini']) {
+      if (hasKey(_keyFor(p))) return p;
+    }
+    return sttProvider;
+  }
+
+  /// Analysis provider actually used, picked the same way.
+  String get effectiveLlm {
+    if (isFree) return 'gemini';
+    if (hasKey(_keyFor(llmProvider))) return llmProvider;
+    for (final p in const ['claude', 'gemini', 'openai']) {
+      if (hasKey(_keyFor(p))) return p;
+    }
+    return llmProvider;
+  }
+
+  static ApiKey _keyFor(String provider) => switch (provider) {
     'gemini' => ApiKey.gemini,
     'openai' => ApiKey.openai,
+    'assemblyai' => ApiKey.assemblyai,
     _ => ApiKey.anthropic,
   };
+
+  /// The key the speech-to-text provider in use needs.
+  ApiKey get sttKey => _keyFor(effectiveStt);
+
+  /// The key the analysis provider in use needs.
+  ApiKey get llmKey => _keyFor(effectiveLlm);
+
+  String modelFor(String provider) => switch (provider) {
+    'gemini' => geminiModel,
+    'openai' => openaiModel,
+    'claude' => claudeModel,
+    _ => '',
+  };
+
+  /// List-price cost of one hour of meeting for [provider] in the roles it
+  /// has now (speech to text, analysis or both).
+  double listCostPerHour(String provider) {
+    var c = 0.0;
+    if (effectiveStt == provider) {
+      c += defaultCostPerHour(provider, modelFor(provider), 'stt');
+    }
+    if (effectiveLlm == provider) {
+      c += defaultCostPerHour(provider, modelFor(provider), 'llm');
+    }
+    return c;
+  }
+
+  /// Estimated cost of one hour of meeting with the providers in use.
+  double costPerHour() => {
+    effectiveStt,
+    effectiveLlm,
+  }.fold(0.0, (a, p) => a + Usage.instance.costPerHour(p, listCostPerHour(p)));
 }
