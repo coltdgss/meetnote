@@ -7,8 +7,11 @@ import 'http_util.dart';
 
 /// Turns an audio file into speaker-labelled segments.
 abstract class SpeechToText {
-  Future<List<Segment>> transcribe(File audio,
-      {required String language, void Function(String)? onProgress});
+  Future<List<Segment>> transcribe(
+    File audio, {
+    required String language,
+    void Function(String)? onProgress,
+  });
 
   static SpeechToText fromSettings(Settings s) {
     final key = s.key(s.sttKey);
@@ -27,32 +30,47 @@ class AssemblyAiStt implements SpeechToText {
   static const provider = 'AssemblyAI';
 
   @override
-  Future<List<Segment>> transcribe(File audio,
-      {required String language, void Function(String)? onProgress}) async {
+  Future<List<Segment>> transcribe(
+    File audio, {
+    required String language,
+    void Function(String)? onProgress,
+  }) async {
     final auth = {'authorization': apiKey};
     onProgress?.call('upload');
     final up = decodeJson(
-        provider,
-        await postFile(Uri.parse('$_base/v2/upload'),
-            {...auth, 'content-type': 'application/octet-stream'}, audio));
+      provider,
+      await postFile(Uri.parse('$_base/v2/upload'), {
+        ...auth,
+        'content-type': 'application/octet-stream',
+      }, audio),
+    );
     final audioUrl = up['upload_url'] as String;
 
     onProgress?.call('transcribe');
-    final job = await postJson(provider, Uri.parse('$_base/v2/transcript'), auth, {
-      'audio_url': audioUrl,
-      // STT-3.7 handles Vietnamese/Japanese code switching; Universal-2 is the fallback.
-      'speech_models': ['assemblyai-stt-3-7', 'universal-2'],
-      'speaker_labels': true,
-      'punctuate': true,
-      'format_text': true,
-      if (language == 'auto') 'language_detection': true,
-      if (language != 'auto') 'language_code': language,
-    });
+    final job = await postJson(
+      provider,
+      Uri.parse('$_base/v2/transcript'),
+      auth,
+      {
+        'audio_url': audioUrl,
+        // STT-3.7 handles Vietnamese/Japanese code switching; Universal-2 is the fallback.
+        'speech_models': ['assemblyai-stt-3-7', 'universal-2'],
+        'speaker_labels': true,
+        'punctuate': true,
+        'format_text': true,
+        if (language == 'auto') 'language_detection': true,
+        if (language != 'auto') 'language_code': language,
+      },
+    );
     final id = job['id'] as String;
 
     while (true) {
       await Future.delayed(const Duration(seconds: 4));
-      final t = await getJson(provider, Uri.parse('$_base/v2/transcript/$id'), auth);
+      final t = await getJson(
+        provider,
+        Uri.parse('$_base/v2/transcript/$id'),
+        auth,
+      );
       final status = t['status'];
       if (status == 'error') {
         throw ApiException(provider, '${t['error'] ?? 'Transcription failed'}');
@@ -62,10 +80,11 @@ class AssemblyAiStt implements SpeechToText {
       if (utterances.isEmpty && (t['text'] as String? ?? '').isNotEmpty) {
         return [
           Segment(
-              speaker: 'A',
-              text: t['text'] as String,
-              start: 0,
-              end: ((t['audio_duration'] as num?) ?? 0).toDouble())
+            speaker: 'A',
+            text: t['text'] as String,
+            start: 0,
+            end: ((t['audio_duration'] as num?) ?? 0).toDouble(),
+          ),
         ];
       }
       return utterances.map((u) {
@@ -88,8 +107,11 @@ class GeminiStt implements SpeechToText {
   final String model;
 
   @override
-  Future<List<Segment>> transcribe(File audio,
-      {required String language, void Function(String)? onProgress}) async {
+  Future<List<Segment>> transcribe(
+    File audio, {
+    required String language,
+    void Function(String)? onProgress,
+  }) async {
     final g = GeminiClient(apiKey);
     onProgress?.call('upload');
     final file = await g.uploadFile(audio);
@@ -99,28 +121,35 @@ class GeminiStt implements SpeechToText {
       'ja' => 'The meeting is in Japanese.',
       _ => 'The meeting may mix Vietnamese, Japanese and English, even inside one sentence.',
     };
-    final res = await g.generateJson(model: model, parts: [
-      {
-        'file_data': {'mime_type': file.mimeType, 'file_uri': file.uri}
-      },
-      {
-        'text': '''
+    final res = await g.generateJson(
+      model: model,
+      parts: [
+        {
+          'file_data': {'mime_type': file.mimeType, 'file_uri': file.uri},
+        },
+        {
+          'text':
+              '''
 Transcribe this meeting recording verbatim, in the language actually spoken (do not translate). $lang
 Separate speakers. Label them A, B, C... in order of first appearance and keep each label consistent for the same voice.
 Start a new segment whenever the speaker changes or after about 30 seconds.
 Return only JSON: {"segments":[{"speaker":"A","start":"MM:SS","end":"MM:SS","text":"..."}]}
-Use HH:MM:SS for times past one hour. Skip silence and music. Do not summarize.'''
-      }
-    ]);
+Use HH:MM:SS for times past one hour. Skip silence and music. Do not summarize.''',
+        },
+      ],
+    );
     final segs = (res['segments'] as List?) ?? [];
-    return segs.map((e) {
-      final m = e as Map<String, dynamic>;
-      return Segment(
-        speaker: '${m['speaker'] ?? 'A'}',
-        text: '${m['text'] ?? ''}',
-        start: parseTime(m['start']) ?? 0,
-        end: parseTime(m['end']) ?? parseTime(m['start']) ?? 0,
-      );
-    }).where((s) => s.text.trim().isNotEmpty).toList();
+    return segs
+        .map((e) {
+          final m = e as Map<String, dynamic>;
+          return Segment(
+            speaker: '${m['speaker'] ?? 'A'}',
+            text: '${m['text'] ?? ''}',
+            start: parseTime(m['start']) ?? 0,
+            end: parseTime(m['end']) ?? parseTime(m['start']) ?? 0,
+          );
+        })
+        .where((s) => s.text.trim().isNotEmpty)
+        .toList();
   }
 }

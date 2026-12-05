@@ -51,15 +51,20 @@ Future<Map<String, dynamic>> postJson(
   Object body,
 ) async {
   final r = await httpClient
-      .post(url,
-          headers: {'content-type': 'application/json', ...headers},
-          body: jsonEncode(body))
+      .post(
+        url,
+        headers: {'content-type': 'application/json', ...headers},
+        body: jsonEncode(body),
+      )
       .timeout(_timeout);
   return decodeJson(provider, r);
 }
 
 Future<Map<String, dynamic>> getJson(
-    String provider, Uri url, Map<String, String> headers) async {
+  String provider,
+  Uri url,
+  Map<String, String> headers,
+) async {
   final r = await httpClient.get(url, headers: headers).timeout(_timeout);
   return decodeJson(provider, r);
 }
@@ -73,8 +78,11 @@ Future<http.Response> postFile(
   final req = http.StreamedRequest('POST', url)
     ..headers.addAll(headers)
     ..contentLength = await file.length();
-  file.openRead().listen(req.sink.add,
-      onDone: req.sink.close, onError: req.sink.addError);
+  file.openRead().listen(
+    req.sink.add,
+    onDone: req.sink.close,
+    onError: req.sink.addError,
+  );
   final streamed = await httpClient.send(req).timeout(_timeout);
   return http.Response.fromStream(streamed);
 }
@@ -93,7 +101,9 @@ Map<String, dynamic> extractJsonObject(String provider, String text) {
     return jsonDecode(t.substring(start, end + 1)) as Map<String, dynamic>;
   } catch (_) {
     throw ApiException(
-        provider, 'The model returned JSON that could not be read (output may be cut off)');
+      provider,
+      'The model returned JSON that could not be read (output may be cut off)',
+    );
   }
 }
 

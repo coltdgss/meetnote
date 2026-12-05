@@ -1,0 +1,320 @@
+// End-to-end test on a real Android device or emulator.
+//
+// Runs the real app: settings, the microphone recorder with its foreground
+// service, file storage, the processing pipeline and every result tab.
+// Only the network is replaced: AssemblyAI and Claude answer from a mock,
+// so no API key or cost is involved.
+//
+// The app needs the microphone and notification permissions granted up front
+// (adb install -g), because the test cannot tap the system permission dialog.
+
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meetnote/main.dart';
+import 'package:meetnote/services/http_util.dart';
+import 'package:meetnote/settings.dart';
+import 'package:meetnote/storage.dart';
+
+const _analysis = {
+  'title': 'Họp kế hoạch Q1',
+  'summary': 'Nhóm thống nhất tăng ngân sách marketing.',
+  'key_points': ['Doanh thu quý trước tăng 20%'],
+  'decisions': ['Tăng ngân sách marketing 10%'],
+  'action_items': [
+    {'task': 'Gửi báo giá cho khách hàng', 'owner': 'Lan', 'due': 'thứ Sáu'},
+  ],
+  'logic': {
+    'score': 7,
+    'overall': 'Lập luận khá chặt chẽ nhưng thiếu số liệu chi phí.',
+    'arguments': [
+      {
+        'time': '0:01',
+        'speaker': 'A',
+        'claim': 'Nên tăng ngân sách',
+        'evidence': 'Doanh thu tăng 20%',
+        'verdict': 'strong',
+        'comment': 'Có số liệu cụ thể.',
+      },
+    ],
+    'contradictions': [],
+    'fallacies': [
+      {
+        'time': '0:02',
+        'speaker': 'B',
+        'type': 'Khái quát vội vàng',
+        'quote': 'ai cũng thích',
+        'explanation': 'Không có khảo sát.',
+      },
+    ],
+    'gaps': ['Chưa có số liệu chi phí'],
+    'open_questions': ['Ai duyệt ngân sách?'],
+  },
+  'recommendations': ['Thu thập số liệu chi phí trước buổi sau'],
+  'timeline': [
+    {
+      'start': '0:00',
+      'end': '0:02',
+      'topic': 'Mở đầu',
+      'summary': 'Giới thiệu.',
+    },
+    {
+      'start': '0:02',
+      'end': '0:04',
+      'topic': 'Ngân sách',
+      'summary': 'Thảo luận.',
+    },
+  ],
+};
+
+/// Fake AssemblyAI + Claude. Records what the app sent.
+class FakeApis {
+  int uploadedBytes = 0;
+  Map<String, dynamic>? transcriptRequest;
+  Map<String, dynamic>? claudeRequest;
+
+  http.Client client() => MockClient((req) async {
+    final host = req.url.host, path = req.url.path;
+    http.Response json(Object body) => http.Response(
+      jsonEncode(body),
+      200,
+      headers: {'content-type': 'application/json; charset=utf-8'},
+    );
+    if (host == 'api.assemblyai.com' && path == '/v2/upload') {
+      uploadedBytes = req.bodyBytes.length;
+      return json({'upload_url': 'https://cdn.example/audio'});
+    }
+    if (host == 'api.assemblyai.com' && path == '/v2/transcript') {
+      transcriptRequest = jsonDecode(req.body);
+      return json({'id': 't1', 'status': 'queued'});
+    }
+    if (host == 'api.assemblyai.com') {
+      return json({
+        'status': 'completed',
+        'utterances': [
+          {
+            'speaker': 'A',
+            'text': 'Doanh thu tăng 20%, nên tăng ngân sách.',
+            'start': 500,
+            'end': 1800,
+          },
+          {
+            'speaker': 'B',
+            'text': '賛成です。ai cũng thích sản phẩm này.',
+            'start': 2000,
+            'end': 3500,
+          },
+        ],
+      });
+    }
+    if (host == 'api.anthropic.com') {
+      claudeRequest = jsonDecode(req.body);
+      return json({
+        'stop_reason': 'end_turn',
+        'content': [
+          {'type': 'text', 'text': jsonEncode(_analysis)},
+        ],
+      });
+    }
+    return http.Response('unexpected ${req.url}', 404);
+  });
+}
+
+/// Matches Text, SelectableText and RichText by exact or partial text.
+Finder findText(String text, {bool partial = false}) =>
+    find.byWidgetPredicate((w) {
+      String? data;
+      if (w is Text) data = w.data ?? w.textSpan?.toPlainText();
+      if (w is SelectableText) data = w.data ?? w.textSpan?.toPlainText();
+      if (data == null) return false;
+      return partial ? data.contains(text) : data == text;
+    });
+
+/// A tab of the meeting screen, found inside its TabBar.
+Finder tab(String label) =>
+    find.descendant(of: find.byType(TabBar), matching: findText(label));
+
+Future<void> waitFor(
+  WidgetTester tester,
+  Finder f, {
+  Duration timeout = const Duration(seconds: 60),
+}) async {
+  final end = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(end)) {
+    await tester.pump(const Duration(milliseconds: 300));
+    if (f.evaluate().isNotEmpty) return;
+  }
+  // Show what is on screen, so a failure explains itself in the CI log.
+  final texts = find
+      .byWidgetPredicate((w) => w is Text || w is SelectableText)
+      .evaluate()
+      .map((e) {
+        final w = e.widget;
+        return w is Text
+            ? (w.data ?? w.textSpan?.toPlainText())
+            : (w as SelectableText).data;
+      })
+      .whereType<String>()
+      .take(60)
+      .join(' | ');
+  _step('on screen: $texts');
+  throw TestFailure('Timed out waiting for $f');
+}
+
+/// Presses Android's back button. tester.pageBack() looks for the back
+/// button type of package:flutter/material, which material_ui replaces.
+Future<void> goBack(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
+Future<void> pumpFor(WidgetTester tester, Duration d) async {
+  final end = DateTime.now().add(d);
+  while (DateTime.now().isBefore(end)) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
+// ignore: avoid_print
+void _step(String s) => print('E2E step: $s');
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('record → transcribe → analyse → read every tab', (tester) async {
+    final apis = FakeApis();
+    httpClient = apis.client();
+
+    await bootstrap();
+    final s = Settings.instance;
+    // Start from a clean state.
+    _step('Start from a clean state.');
+    for (final m in await MeetingStore.instance.list()) {
+      await MeetingStore.instance.delete(m.id);
+    }
+    await s.set('uiLang', 'vi');
+    await s.set('sttProvider', 'assemblyai');
+    await s.set('llmProvider', 'claude');
+    await s.set('analysisMode', 'expert');
+    await s.set('meetingType', 'sales');
+    await s.setAutoProcess(true);
+    // The battery dialog is a system screen the test cannot tap.
+    _step('The battery dialog is a system screen the test cannot tap.');
+    await s.setBool('batteryGuideShown', true);
+    await s.set('micMode', 'room');
+    await s.setKey(ApiKey.assemblyai, 'test-aai-key');
+    await s.setKey(ApiKey.anthropic, 'test-claude-key');
+
+    await tester.pumpWidget(const MeetNoteApp());
+    await waitFor(tester, findText('Cuộc họp'));
+    expect(findText('Chưa có cuộc họp nào', partial: true), findsOneWidget);
+
+    // Settings screen opens and shows the analysis section.
+    _step('Settings screen opens and shows the analysis section.');
+    await tester.tap(find.byIcon(Icons.settings));
+    await waitFor(tester, findText('Cài đặt'));
+    // The analysis section sits below the recording section: scroll to it.
+    _step(
+      'The analysis section sits below the recording section: scroll to it.',
+    );
+    final settingsList = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      findText('Chế độ phân tích'),
+      200,
+      scrollable: settingsList,
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(findText('Chuyên sâu'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      findText('Bán hàng / khách hàng'),
+      200,
+      scrollable: settingsList,
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    await goBack(tester);
+    await waitFor(tester, findText('Ghi âm'));
+
+    // Record about 4 seconds with the real microphone.
+    _step('Record about 4 seconds with the real microphone.');
+    await tester.tap(findText('Ghi âm'));
+    await waitFor(tester, findText('Đang ghi âm'));
+    // The timer starts once the microphone really records.
+    await waitFor(
+      tester,
+      find.byWidgetPredicate(
+        (w) => w is Text && RegExp(r'^0:0[3-9]$').hasMatch(w.data ?? ''),
+      ),
+      timeout: const Duration(seconds: 30),
+    );
+
+    // Pause and resume.
+    _step('Pause and resume.');
+    await tester.tap(find.byIcon(Icons.pause));
+    await waitFor(tester, findText('Tạm dừng'));
+    await tester.tap(find.byIcon(Icons.mic));
+    await waitFor(tester, findText('Đang ghi âm'));
+    await pumpFor(tester, const Duration(seconds: 1));
+
+    // Stop: the pipeline runs and the meeting screen opens.
+    _step('Stop: the pipeline runs and the meeting screen opens.');
+    await tester.tap(find.byIcon(Icons.stop));
+    await waitFor(
+      tester,
+      findText('Họp kế hoạch Q1'),
+      timeout: const Duration(seconds: 90),
+    );
+
+    // The recorded file reached the upload, and requests match the settings.
+    _step(
+      'The recorded file reached the upload, and requests match the settings.',
+    );
+    expect(
+      apis.uploadedBytes,
+      greaterThan(1000),
+      reason: 'recorded audio should be uploaded',
+    );
+    expect(apis.transcriptRequest!['speaker_labels'], true);
+    expect(apis.claudeRequest!['output_config']['effort'], 'high');
+    expect(apis.claudeRequest!['system'], contains('EXPERT'));
+    expect(apis.claudeRequest!['messages'][0]['content'], contains('賛成です'));
+
+    // Summary tab.
+    _step('Summary tab.');
+    await waitFor(
+      tester,
+      findText('Nhóm thống nhất tăng ngân sách marketing.'),
+    );
+    expect(findText('Chuyên sâu', partial: true), findsWidgets);
+
+    // Logic tab.
+    _step('Logic tab.');
+    await tester.tap(tab('Logic'));
+    await tester.pump(const Duration(milliseconds: 600));
+    await waitFor(tester, findText('7/10'));
+    expect(findText('Nên tăng ngân sách'), findsOneWidget);
+    expect(findText('Vững'), findsOneWidget);
+
+    // Timeline tab.
+    _step('Timeline tab.');
+    await tester.tap(tab('Timeline'));
+    await tester.pump(const Duration(milliseconds: 600));
+    await waitFor(tester, findText('Ngân sách'));
+
+    // Transcript tab with both languages and speakers.
+    _step('Transcript tab with both languages and speakers.');
+    await tester.tap(tab('Bản ghi'));
+    await tester.pump(const Duration(milliseconds: 600));
+    await waitFor(tester, findText('賛成です。ai cũng thích sản phẩm này.'));
+    expect(findText('Người nói A', partial: true), findsOneWidget);
+
+    // Back home: the meeting is listed as done.
+    _step('Back home: the meeting is listed as done.');
+    await goBack(tester);
+    await waitFor(tester, findText('Họp kế hoạch Q1'));
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+  }, timeout: const Timeout(Duration(minutes: 8)));
+}

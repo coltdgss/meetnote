@@ -8,6 +8,7 @@ import '../l10n.dart';
 import '../models.dart';
 import '../services/export.dart';
 import '../services/pipeline.dart';
+import '../settings.dart';
 import '../storage.dart';
 import 'widgets.dart';
 
@@ -76,32 +77,45 @@ class _MeetingScreenState extends State<MeetingScreen> {
     final m = _m!;
     final labels = m.segments.map((s) => s.speaker).toSet().toList()..sort();
     final ctrls = {
-      for (final l in labels) l: TextEditingController(text: m.speakerNames[l] ?? '')
+      for (final l in labels)
+        l: TextEditingController(text: m.speakerNames[l] ?? ''),
     };
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(t('rename_speakers')),
         content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(t('speaker_names_hint'), style: Theme.of(c).textTheme.bodySmall),
-            for (final l in labels)
-              TextField(
-                controller: ctrls[l],
-                decoration: InputDecoration(labelText: '${t('speaker')} $l'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                t('speaker_names_hint'),
+                style: Theme.of(c).textTheme.bodySmall,
               ),
-          ]),
+              for (final l in labels)
+                TextField(
+                  controller: ctrls[l],
+                  decoration: InputDecoration(labelText: '${t('speaker')} $l'),
+                ),
+            ],
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(t('save'))),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(t('save')),
+          ),
         ],
       ),
     );
     if (ok != true) return;
     m.speakerNames = {
       for (final e in ctrls.entries)
-        if (e.value.text.trim().isNotEmpty) e.key: e.value.text.trim()
+        if (e.value.text.trim().isNotEmpty) e.key: e.value.text.trim(),
     };
     await MeetingStore.instance.save(m);
     _load();
@@ -113,11 +127,20 @@ class _MeetingScreenState extends State<MeetingScreen> {
         builder: (c) => AlertDialog(
           title: Text(title),
           content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [for (final x in ctrls) TextField(controller: x, autofocus: true)]),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final x in ctrls) TextField(controller: x, autofocus: true),
+            ],
+          ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('cancel'))),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(t('save'))),
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(t('cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(t('save')),
+            ),
           ],
         ),
       );
@@ -128,8 +151,14 @@ class _MeetingScreenState extends State<MeetingScreen> {
       builder: (c) => AlertDialog(
         content: Text(t('delete_confirm')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(t('delete'))),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(t('delete')),
+          ),
         ],
       ),
     );
@@ -139,12 +168,43 @@ class _MeetingScreenState extends State<MeetingScreen> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  /// Lets the user pick quick / deep / expert for this run.
+  Future<void> _chooseModeAndRun({required bool transcribe}) async {
+    final mode = await showDialog<String>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: Text(t('choose_mode')),
+        children: [
+          for (final k in const ['quick', 'deep', 'expert'])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, k),
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  k == Settings.instance.analysisMode
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                ),
+                title: Text(t('mode_$k')),
+                subtitle: Text(t('mode_${k}_desc')),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (mode == null) return;
+    Pipeline.instance.process(
+      widget.meetingId,
+      transcribe: transcribe,
+      mode: mode,
+    );
+  }
+
   void _share() {
     final m = _m!;
-    SharePlus.instance.share(ShareParams(
-      text: meetingMarkdown(m),
-      subject: displayTitle(m),
-    ));
+    SharePlus.instance.share(
+      ShareParams(text: meetingMarkdown(m), subject: displayTitle(m)),
+    );
   }
 
   @override
@@ -160,7 +220,11 @@ class _MeetingScreenState extends State<MeetingScreen> {
         appBar: AppBar(
           title: GestureDetector(
             onTap: _rename,
-            child: Text(displayTitle(m), maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: Text(
+              displayTitle(m),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
           actions: [
             PopupMenuButton<String>(
@@ -171,7 +235,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
                   case 'speakers':
                     _renameSpeakers();
                   case 'reanalyze':
-                    Pipeline.instance.process(m.id, transcribe: false);
+                    _chooseModeAndRun(transcribe: false);
                   case 'retranscribe':
                     Pipeline.instance.process(m.id);
                   case 'rename':
@@ -183,59 +247,78 @@ class _MeetingScreenState extends State<MeetingScreen> {
               itemBuilder: (_) => [
                 PopupMenuItem(value: 'share', child: Text(t('share'))),
                 PopupMenuItem(
-                    value: 'speakers',
-                    enabled: m.segments.isNotEmpty,
-                    child: Text(t('rename_speakers'))),
+                  value: 'speakers',
+                  enabled: m.segments.isNotEmpty,
+                  child: Text(t('rename_speakers')),
+                ),
                 PopupMenuItem(
-                    value: 'reanalyze',
-                    enabled: running == null && m.segments.isNotEmpty,
-                    child: Text(t('reanalyze'))),
+                  value: 'reanalyze',
+                  enabled: running == null && m.segments.isNotEmpty,
+                  child: Text(t('reanalyze')),
+                ),
                 PopupMenuItem(
-                    value: 'retranscribe',
-                    enabled: running == null,
-                    child: Text(t('retranscribe'))),
+                  value: 'retranscribe',
+                  enabled: running == null,
+                  child: Text(t('retranscribe')),
+                ),
                 PopupMenuItem(value: 'rename', child: Text(t('rename'))),
                 PopupMenuItem(value: 'delete', child: Text(t('delete'))),
               ],
             ),
           ],
-          bottom: TabBar(isScrollable: true, tabs: [
-            Tab(text: t('tab_summary')),
-            Tab(text: t('tab_logic')),
-            Tab(text: t('tab_timeline')),
-            Tab(text: t('tab_transcript')),
-          ]),
-        ),
-        body: Column(children: [
-          if (_audioReady) _PlayerBar(player: _player),
-          if (running != null)
-            ListTile(
-              leading: const CircularProgressIndicator(),
-              title: Text(t('step_$running')),
-            )
-          else if (m.status == MeetingStatus.error)
-            _ErrorBanner(
-              message: friendlyError(m.error),
-              onRetry: () => Pipeline.instance.process(m.id,
-                  transcribe: m.segments.isEmpty),
-            )
-          else if (m.status == MeetingStatus.recorded)
-            ListTile(
-              title: Text(t('status_recorded')),
-              trailing: FilledButton(
-                onPressed: () => Pipeline.instance.process(m.id),
-                child: Text(t('process_now')),
-              ),
-            ),
-          Expanded(
-            child: TabBarView(children: [
-              _SummaryTab(m: m, seek: _seek),
-              _LogicTab(m: m, seek: _seek),
-              _TimelineTab(m: m, seek: _seek),
-              _TranscriptTab(m: m, seek: _seek),
-            ]),
+          bottom: TabBar(
+            isScrollable: true,
+            tabs: [
+              Tab(text: t('tab_summary')),
+              Tab(text: t('tab_logic')),
+              Tab(text: t('tab_timeline')),
+              Tab(text: t('tab_transcript')),
+            ],
           ),
-        ]),
+        ),
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              if (_audioReady) _PlayerBar(player: _player),
+              if (running != null)
+                ListTile(
+                  leading: const CircularProgressIndicator(),
+                  title: Text(t('step_$running')),
+                )
+              else if (m.status == MeetingStatus.error)
+                _ErrorBanner(
+                  message: friendlyError(m.error),
+                  onRetry: () => Pipeline.instance.process(
+                    m.id,
+                    transcribe: m.segments.isEmpty,
+                  ),
+                )
+              else if (m.status == MeetingStatus.recorded)
+                ListTile(
+                  title: Text(
+                    m.error != null
+                        ? friendlyError(m.error)
+                        : t('status_recorded'),
+                  ),
+                  trailing: FilledButton(
+                    onPressed: () => _chooseModeAndRun(transcribe: true),
+                    child: Text(t('process_now')),
+                  ),
+                ),
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    _SummaryTab(m: m, seek: _seek),
+                    _LogicTab(m: m, seek: _seek),
+                    _TimelineTab(m: m, seek: _seek),
+                    _TranscriptTab(m: m, seek: _seek),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -252,14 +335,19 @@ class _ErrorBanner extends StatelessWidget {
     return Container(
       color: scheme.errorContainer,
       padding: const EdgeInsets.all(12),
-      child: Row(children: [
-        Icon(Icons.error, color: scheme.onErrorContainer),
-        const SizedBox(width: 12),
-        Expanded(
-            child: SelectableText(message,
-                style: TextStyle(color: scheme.onErrorContainer))),
-        TextButton(onPressed: onRetry, child: Text(t('retry'))),
-      ]),
+      child: Row(
+        children: [
+          Icon(Icons.error, color: scheme.onErrorContainer),
+          const SizedBox(width: 12),
+          Expanded(
+            child: SelectableText(
+              message,
+              style: TextStyle(color: scheme.onErrorContainer),
+            ),
+          ),
+          TextButton(onPressed: onRetry, child: Text(t('retry'))),
+        ],
+      ),
     );
   }
 }
@@ -274,58 +362,67 @@ class _PlayerBar extends StatelessWidget {
       color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(children: [
-          StreamBuilder<PlayerState>(
-            stream: player.playerStateStream,
-            builder: (_, snap) {
-              final playing = snap.data?.playing ?? false;
-              return IconButton(
-                icon: Icon(playing ? Icons.pause : Icons.play_arrow),
-                onPressed: playing ? player.pause : player.play,
-              );
-            },
-          ),
-          Expanded(
-            child: StreamBuilder<Duration>(
-              stream: player.positionStream,
+        child: Row(
+          children: [
+            StreamBuilder<PlayerState>(
+              stream: player.playerStateStream,
               builder: (_, snap) {
-                final pos = snap.data ?? Duration.zero;
-                final total = player.duration ?? Duration.zero;
-                final max = total.inMilliseconds.toDouble();
-                return Row(children: [
-                  Expanded(
-                    child: Slider(
-                      value: max <= 0
-                          ? 0
-                          : pos.inMilliseconds.clamp(0, max.toInt()).toDouble(),
-                      max: max <= 0 ? 1 : max,
-                      onChanged: (v) =>
-                          player.seek(Duration(milliseconds: v.round())),
-                    ),
-                  ),
-                  Text('${fmtTime(pos.inSeconds)} / ${fmtTime(total.inSeconds)}',
-                      style: Theme.of(context).textTheme.bodySmall),
-                ]);
+                final playing = snap.data?.playing ?? false;
+                return IconButton(
+                  icon: Icon(playing ? Icons.pause : Icons.play_arrow),
+                  onPressed: playing ? player.pause : player.play,
+                );
               },
             ),
-          ),
-        ]),
+            Expanded(
+              child: StreamBuilder<Duration>(
+                stream: player.positionStream,
+                builder: (_, snap) {
+                  final pos = snap.data ?? Duration.zero;
+                  final total = player.duration ?? Duration.zero;
+                  final max = total.inMilliseconds.toDouble();
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: Slider(
+                          value: max <= 0
+                              ? 0
+                              : pos.inMilliseconds
+                                    .clamp(0, max.toInt())
+                                    .toDouble(),
+                          max: max <= 0 ? 1 : max,
+                          onChanged: (v) =>
+                              player.seek(Duration(milliseconds: v.round())),
+                        ),
+                      ),
+                      Text(
+                        '${fmtTime(pos.inSeconds)} / ${fmtTime(total.inSeconds)}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 Widget _empty() => Padding(
-      padding: const EdgeInsets.all(24),
-      child: Center(child: Text(t('not_analyzed'))),
-    );
+  padding: const EdgeInsets.all(24),
+  child: Center(child: Text(t('not_analyzed'))),
+);
 
 Widget _bullets(Iterable<String> items) {
   final l = items.where((x) => x.isNotEmpty).toList();
   if (l.isEmpty) return Text(t('none'));
   return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [for (final x in l) Bullet(x)]);
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [for (final x in l) Bullet(x)],
+  );
 }
 
 class _SummaryTab extends StatelessWidget {
@@ -338,27 +435,46 @@ class _SummaryTab extends StatelessWidget {
     final a = m.analysis;
     if (a == null) return _empty();
     final actions = _list(a['action_items']);
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      SectionTitle(t('summary'), icon: Icons.notes),
-      SelectableText(_s(a['summary'])),
-      SectionTitle(t('key_points'), icon: Icons.star_outline),
-      _bullets(_list(a['key_points']).map(_s)),
-      SectionTitle(t('decisions'), icon: Icons.gavel),
-      _bullets(_list(a['decisions']).map(_s)),
-      SectionTitle(t('action_items'), icon: Icons.task_alt),
-      if (actions.isEmpty) Text(t('none')),
-      for (final e in actions)
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.check_box_outline_blank),
-            title: SelectableText(_s((e as Map)['task'])),
-            subtitle: Text([
-              if (_s(e['owner']).isNotEmpty) '${t('owner')}: ${_s(e['owner'])}',
-              if (_s(e['due']).isNotEmpty) '${t('due')}: ${_s(e['due'])}',
-            ].join(' · ')),
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (m.analysisMode != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Chip(
+              avatar: const Icon(Icons.psychology, size: 18),
+              label: Text(
+                '${t('analysis_mode')}: ${t('mode_${m.analysisMode}')}',
+              ),
+            ),
           ),
-        ),
-    ]);
+        SectionTitle(t('summary'), icon: Icons.notes),
+        SelectableText(_s(a['summary'])),
+        SectionTitle(t('key_points'), icon: Icons.star_outline),
+        _bullets(_list(a['key_points']).map(_s)),
+        SectionTitle(t('decisions'), icon: Icons.gavel),
+        _bullets(_list(a['decisions']).map(_s)),
+        SectionTitle(t('action_items'), icon: Icons.task_alt),
+        if (actions.isEmpty) Text(t('none')),
+        for (final e in actions)
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.check_box_outline_blank),
+              title: SelectableText(_s((e as Map)['task'])),
+              subtitle: Text(
+                [
+                  if (_s(e['owner']).isNotEmpty)
+                    '${t('owner')}: ${_s(e['owner'])}',
+                  if (_s(e['due']).isNotEmpty) '${t('due')}: ${_s(e['due'])}',
+                ].join(' · '),
+              ),
+            ),
+          ),
+        SectionTitle(t('recommendations'), icon: Icons.lightbulb_outline),
+        _bullets(_list(a['recommendations']).map(_s)),
+        const SizedBox(height: 24),
+      ],
+    );
   }
 }
 
@@ -374,85 +490,121 @@ class _LogicTab extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final score = (num.tryParse(_s(logic['score'])) ?? 0).clamp(0, 10);
     Color verdictColor(String v) => switch (v) {
-          'strong' => Colors.green,
-          'weak' => Colors.orange,
-          _ => scheme.error,
-        };
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Text(t('logic_score'), style: Theme.of(context).textTheme.titleMedium),
-              const Spacer(),
-              Text('$score/10', style: Theme.of(context).textTheme.headlineMedium),
-            ]),
-            const SizedBox(height: 8),
-            LinearProgressIndicator(value: score / 10, minHeight: 8),
-            const SizedBox(height: 12),
-            SelectableText(_s(logic['overall'])),
-          ]),
-        ),
-      ),
-      SectionTitle(t('arguments'), icon: Icons.account_tree_outlined),
-      if (_list(logic['arguments']).isEmpty) Text(t('none')),
-      for (final e in _list(logic['arguments']))
+      'strong' => Colors.green,
+      'weak' => Colors.orange,
+      _ => scheme.error,
+    };
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                TimeChip(_s((e as Map)['time']), onTap: () => seek(e['time'])),
-                Expanded(
-                    child: Text(_s(e['speaker']),
-                        style: Theme.of(context).textTheme.labelLarge)),
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  label: Text(t('verdict_${_s(e['verdict'])}')),
-                  side: BorderSide(color: verdictColor(_s(e['verdict']))),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      t('logic_score'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const Spacer(),
+                    Text(
+                      '$score/10',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                  ],
                 ),
-              ]),
-              const SizedBox(height: 6),
-              SelectableText(_s(e['claim']),
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
-              if (_s(e['evidence']).isNotEmpty) ...[
-                const SizedBox(height: 4),
-                SelectableText('${t('evidence')}: ${_s(e['evidence'])}'),
+                const SizedBox(height: 8),
+                LinearProgressIndicator(value: score / 10, minHeight: 8),
+                const SizedBox(height: 12),
+                SelectableText(_s(logic['overall'])),
               ],
-              if (_s(e['comment']).isNotEmpty) ...[
-                const SizedBox(height: 4),
-                SelectableText(_s(e['comment']),
-                    style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ]),
+            ),
           ),
         ),
-      SectionTitle(t('contradictions'), icon: Icons.compare_arrows),
-      if (_list(logic['contradictions']).isEmpty) Text(t('none')),
-      for (final e in _list(logic['contradictions']))
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: TimeChip(_s((e as Map)['time']), onTap: () => seek(e['time'])),
-          title: SelectableText(_s(e['description'])),
-        ),
-      SectionTitle(t('fallacies'), icon: Icons.report_gmailerrorred),
-      if (_list(logic['fallacies']).isEmpty) Text(t('none')),
-      for (final e in _list(logic['fallacies']))
-        Card(
-          child: ListTile(
-            leading: TimeChip(_s((e as Map)['time']), onTap: () => seek(e['time'])),
-            title: Text('${_s(e['type'])} · ${_s(e['speaker'])}'),
-            subtitle: SelectableText(
-                '"${_s(e['quote'])}"\n${_s(e['explanation'])}'),
+        SectionTitle(t('arguments'), icon: Icons.account_tree_outlined),
+        if (_list(logic['arguments']).isEmpty) Text(t('none')),
+        for (final e in _list(logic['arguments']))
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      TimeChip(
+                        _s((e as Map)['time']),
+                        onTap: () => seek(e['time']),
+                      ),
+                      Expanded(
+                        child: Text(
+                          _s(e['speaker']),
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                      ),
+                      Chip(
+                        visualDensity: VisualDensity.compact,
+                        label: Text(t('verdict_${_s(e['verdict'])}')),
+                        side: BorderSide(color: verdictColor(_s(e['verdict']))),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  SelectableText(
+                    _s(e['claim']),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  if (_s(e['evidence']).isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    SelectableText('${t('evidence')}: ${_s(e['evidence'])}'),
+                  ],
+                  if (_s(e['comment']).isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    SelectableText(
+                      _s(e['comment']),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
-        ),
-      SectionTitle(t('gaps'), icon: Icons.warning_amber),
-      _bullets(_list(logic['gaps']).map(_s)),
-      SectionTitle(t('open_questions'), icon: Icons.help_outline),
-      _bullets(_list(logic['open_questions']).map(_s)),
-      const SizedBox(height: 24),
-    ]);
+        SectionTitle(t('contradictions'), icon: Icons.compare_arrows),
+        if (_list(logic['contradictions']).isEmpty) Text(t('none')),
+        for (final e in _list(logic['contradictions']))
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: TimeChip(
+              _s((e as Map)['time']),
+              onTap: () => seek(e['time']),
+            ),
+            title: SelectableText(_s(e['description'])),
+          ),
+        SectionTitle(t('fallacies'), icon: Icons.report_gmailerrorred),
+        if (_list(logic['fallacies']).isEmpty) Text(t('none')),
+        for (final e in _list(logic['fallacies']))
+          Card(
+            child: ListTile(
+              leading: TimeChip(
+                _s((e as Map)['time']),
+                onTap: () => seek(e['time']),
+              ),
+              title: Text('${_s(e['type'])} · ${_s(e['speaker'])}'),
+              subtitle: SelectableText(
+                '"${_s(e['quote'])}"\n${_s(e['explanation'])}',
+              ),
+            ),
+          ),
+        SectionTitle(t('gaps'), icon: Icons.warning_amber),
+        _bullets(_list(logic['gaps']).map(_s)),
+        SectionTitle(t('open_questions'), icon: Icons.help_outline),
+        _bullets(_list(logic['open_questions']).map(_s)),
+        const SizedBox(height: 24),
+      ],
+    );
   }
 }
 
@@ -473,41 +625,59 @@ class _TimelineTab extends StatelessWidget {
         final e = items[i] as Map;
         final last = i == items.length - 1;
         return IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SizedBox(
-              width: 48,
-              child: Column(children: [
-                const SizedBox(height: 14),
-                Container(
-                  width: 14,
-                  height: 14,
-                  decoration:
-                      BoxDecoration(color: scheme.primary, shape: BoxShape.circle),
-                ),
-                if (!last)
-                  Expanded(child: Container(width: 2, color: scheme.outlineVariant)),
-              ]),
-            ),
-            Expanded(
-              child: InkWell(
-                onTap: () => seek(e['start']),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 8, 16, 16),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${_s(e['start'])} – ${_s(e['end'])}',
-                        style: Theme.of(context)
-                            .textTheme
-                            .labelMedium
-                            ?.copyWith(color: scheme.primary)),
-                    const SizedBox(height: 2),
-                    Text(_s(e['topic']), style: Theme.of(context).textTheme.titleSmall),
-                    const SizedBox(height: 4),
-                    Text(_s(e['summary'])),
-                  ]),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: 48,
+                child: Column(
+                  children: [
+                    const SizedBox(height: 14),
+                    Container(
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    if (!last)
+                      Expanded(
+                        child: Container(
+                          width: 2,
+                          color: scheme.outlineVariant,
+                        ),
+                      ),
+                  ],
                 ),
               ),
-            ),
-          ]),
+              Expanded(
+                child: InkWell(
+                  onTap: () => seek(e['start']),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(0, 8, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${_s(e['start'])} – ${_s(e['end'])}',
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(color: scheme.primary),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _s(e['topic']),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(_s(e['summary'])),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
@@ -544,12 +714,17 @@ class _TranscriptTab extends StatelessWidget {
           onTap: () => seek(s.start),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${m.speakerNames[s.speaker] ?? '${t('speaker')} ${s.speaker}'} · ${fmtTime(s.start)}',
-                  style: TextStyle(color: color, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 2),
-              Text(s.text),
-            ]),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${m.speakerNames[s.speaker] ?? '${t('speaker')} ${s.speaker}'} · ${fmtTime(s.start)}',
+                  style: TextStyle(color: color, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                Text(s.text),
+              ],
+            ),
           ),
         );
       },

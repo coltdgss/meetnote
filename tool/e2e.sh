@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Runs the integration test on a booted emulator.
+#
+# `flutter test` may uninstall and reinstall the app (for example when the
+# signature differs), which drops permissions granted at install time. The
+# test cannot tap the system permission dialog, so keep granting the
+# permissions in the background for as long as the test runs.
+#
+# If the test fails or hangs, save a screenshot, the foreground activity and
+# the log to e2e-debug/ so the workflow can upload them.
+set -u
+PKG=com.meetnote.app
+(
+  while true; do
+    adb shell pm grant $PKG android.permission.RECORD_AUDIO >/dev/null 2>&1
+    adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+    sleep 1
+  done
+) &
+GRANTER=$!
+trap 'kill $GRANTER 2>/dev/null' EXIT
+
+# Make sure the emulator is awake and unlocked, otherwise the app's
+# activity can stay behind the lock screen and the test never connects.
+adb wait-for-device
+adb shell svc power stayon true || true
+adb shell input keyevent KEYCODE_WAKEUP || true
+adb shell wm dismiss-keyguard || true
+adb shell input keyevent 82 || true
+
+adb logcat -c || true
+timeout 20m flutter test integration_test/app_test.dart -d emulator-5554 --reporter expanded
+STATUS=$?
+if [ $STATUS -ne 0 ]; then
+  mkdir -p e2e-debug
+  adb exec-out screencap -p > e2e-debug/screen.png || true
+  adb shell dumpsys activity activities | grep -iE "resumed|topResumed" > e2e-debug/activity.txt || true
+  cat e2e-debug/activity.txt || true
+  adb logcat -d -t 3000 > e2e-debug/logcat.txt || true
+  grep -E "flutter|E2E|meetnote|ActivityTaskManager|AndroidRuntime" e2e-debug/logcat.txt | tail -80 || true
+fi
+exit $STATUS
