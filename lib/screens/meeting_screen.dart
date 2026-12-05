@@ -113,7 +113,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
       ),
     );
     final text = c.text.trim();
-    c.dispose();
+    disposeAfterDialog(c);
     if (ok != true || text.isEmpty || text == seg.text) return;
     m.segments[i] = seg.withText(text);
     // Learn the change so later meetings get it right by themselves, and fix
@@ -212,7 +212,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
       ),
     );
     final note = c.text.trim();
-    c.dispose();
+    disposeAfterDialog(c);
     if (ok != true || note.isEmpty) return;
     await Settings.instance.addLesson(
       about == null ? note : 'About "$about": $note',

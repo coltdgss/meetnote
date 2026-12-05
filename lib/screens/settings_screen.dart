@@ -255,7 +255,7 @@ class _LearnedTile extends StatelessWidget {
         ],
       ),
     );
-    c.dispose();
+    disposeAfterDialog(c);
     if (result != null) await onSave(result);
   }
 
