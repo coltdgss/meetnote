@@ -34,6 +34,18 @@ const learnedFile = 'learned.json';
 /// Files merged rather than replaced when both phones changed them.
 const mergedFiles = {ProjectStore.fileName, learnedFile};
 
+enum DriveSetupProblem { canceled, notSetUp }
+
+/// Connecting to Drive failed before any data moved.
+class DriveSetupException implements Exception {
+  const DriveSetupException(this.problem, [this.detail = '']);
+  final DriveSetupProblem problem;
+  final String detail;
+
+  @override
+  String toString() => 'drive_${problem.name}: $detail';
+}
+
 class LocalInfo {
   const LocalInfo(this.mtime, this.size);
   final int mtime;
@@ -301,8 +313,19 @@ class SyncService extends ChangeNotifier {
     await init();
     await _ensureSignIn();
     mode = newMode;
-    final authz = await GoogleSignIn.instance.authorizationClient
-        .authorizeScopes([_scope]);
+    final GoogleSignInClientAuthorization authz;
+    try {
+      authz = await GoogleSignIn.instance.authorizationClient.authorizeScopes([
+        _scope,
+      ]);
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        throw const DriveSetupException(DriveSetupProblem.canceled);
+      }
+      // Without an OAuth client for this app in Google Cloud, Google answers
+      // with a configuration error (often "10: DEVELOPER_ERROR").
+      throw DriveSetupException(DriveSetupProblem.notSetUp, '$e');
+    }
     _token = authz.accessToken;
     final client = _client();
     final mail = await client.email();

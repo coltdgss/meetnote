@@ -354,6 +354,10 @@ const Map<String, List<String>> _strings = {
     'Không kết nối được Google Drive.',
     'Google ドライブに接続できませんでした。',
   ],
+  'drive_not_setup': [
+    'Google Drive chưa được thiết lập cho app này nên chưa kết nối được. Người build app cần tạo OAuth client trong Google Cloud (xem README, mục Cài đặt Google Drive). Mọi tính năng khác vẫn dùng bình thường, dữ liệu vẫn lưu trên điện thoại.',
+    'このアプリでは Google ドライブがまだ設定されていないため接続できません。ビルド担当者が Google Cloud で OAuth クライアントを作成する必要があります（README の「Google ドライブの設定」）。他の機能は通常どおり使え、データは端末に保存されます。',
+  ],
   'drive_disconnect': ['Ngắt kết nối', '接続を解除'],
   'drive_disconnect_desc': [
     'App ngừng đồng bộ. Dữ liệu trên điện thoại và bản sao trên Drive vẫn giữ nguyên.',

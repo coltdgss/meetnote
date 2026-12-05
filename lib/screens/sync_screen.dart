@@ -18,6 +18,9 @@ class _SyncScreenState extends State<SyncScreen> {
   String _mode = 'folder';
   bool _busy = false;
 
+  /// Google answered that this app has no OAuth client yet.
+  bool _notSetUp = false;
+
   @override
   void initState() {
     super.initState();
@@ -33,6 +36,10 @@ class _SyncScreenState extends State<SyncScreen> {
       // The first sync uploads this phone's data, or restores the backup
       // onto a new phone.
       _sync.sync();
+    } on DriveSetupException catch (e) {
+      if (e.problem == DriveSetupProblem.notSetUp && mounted) {
+        setState(() => _notSetUp = true);
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -162,6 +169,19 @@ class _SyncScreenState extends State<SyncScreen> {
                     ],
                   ),
                 ),
+                if (_notSetUp)
+                  Card(
+                    color: theme.colorScheme.errorContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(
+                        t('drive_not_setup'),
+                        style: TextStyle(
+                          color: theme.colorScheme.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 8),
                 FilledButton.icon(
                   onPressed: _busy ? null : _connect,
