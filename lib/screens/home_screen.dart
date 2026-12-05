@@ -213,7 +213,6 @@ class _HomeScreenState extends State<HomeScreen> {
       drawer: ProjectDrawer(meetingIds: [for (final m in _all) m.id]),
       appBar: AppBar(
         title: Text(t('meetings')),
-        bottom: _filterBar(),
         actions: [
           IconButton(
             tooltip: t('search'),
@@ -243,6 +242,7 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
         ],
+        bottom: _filterBar(),
       ),
       body: SafeArea(
         top: false,
