@@ -33,6 +33,28 @@ const Map<String, List<String>> _strings = {
     '文字起こしと要約中です。画面を消しても大丈夫です。',
   ],
   'mic_denied': ['Cần quyền micro để ghi âm.', '録音にはマイクの許可が必要です。'],
+  'mic_denied_settings': [
+    'MeetNote chưa được phép dùng micro. Nếu trước đó bạn đã bấm "Không cho phép", Android sẽ không hỏi lại: hãy mở Cài đặt → Quyền → Micro → Cho phép, rồi bấm Thử lại.',
+    'マイクの使用が許可されていません。以前「許可しない」を選んだ場合は再確認されません。設定 → 権限 → マイク → 許可 にしてから「再試行」を押してください。',
+  ],
+  'open_app_settings': ['Mở Cài đặt', '設定を開く'],
+  'mic_lost_title': ['Micro không thu được tiếng', 'マイクの音声が届いていません'],
+  'mic_lost_call': [
+    'Đang có cuộc gọi nên Android tạm lấy micro. Đoạn này không được ghi; app sẽ ghi tiếp khi cuộc gọi kết thúc.',
+    '通話中のためAndroidがマイクを使用しています。この間は録音されず、通話が終わると再開します。',
+  ],
+  'mic_lost_silenced': [
+    'Một app khác đang dùng micro nên MeetNote không thu được tiếng. Hãy đóng app đó.',
+    '他のアプリがマイクを使用しているため録音できていません。そのアプリを閉じてください。',
+  ],
+  'mic_lost_no_signal': [
+    'Micro không gửi âm thanh. Kiểm tra công tắc "Truy cập micro" trong bảng nhanh, hoặc app khác đang dùng micro.',
+    'マイクから音が届きません。クイックパネルの「マイクへのアクセス」や他のアプリの使用を確認してください。',
+  ],
+  'mic_gaps_title': ['Đoạn không ghi được tiếng:', '録音できなかった区間：'],
+  'gap_call': ['cuộc gọi', '通話'],
+  'gap_silenced': ['app khác dùng micro', '他アプリが使用'],
+  'gap_no_signal': ['mất tín hiệu micro', 'マイク信号なし'],
   'keep_screen': ['Có thể tắt màn hình, app vẫn ghi âm.', '画面を消しても録音は続きます。'],
   'status_recorded': ['Chưa xử lý', '未処理'],
   'status_transcribing': ['Đang nhận diện giọng nói', '文字起こし中'],
@@ -197,8 +219,8 @@ const Map<String, List<String>> _strings = {
   'quality_high': ['Cao (48 kHz, file lớn hơn)', '高音質（48 kHz）'],
   'bt_mic': ['Dùng micro tai nghe Bluetooth', 'Bluetoothヘッドセットのマイクを使う'],
   'bt_mic_desc': [
-    'Tắt để luôn dùng micro của điện thoại khi đang đeo tai nghe.',
-    'オフにするとイヤホン装着中もスマホのマイクを使います。',
+    'Tai nghe Bluetooth thu qua kênh gọi thoại, chỉ 8–16 kHz nên nhận diện kém hơn micro điện thoại. Chỉ bật khi không thể đặt điện thoại gần người nói. Tắt để luôn dùng micro của điện thoại.',
+    'Bluetoothは通話用回線（8〜16 kHz）のため、スマホのマイクより認識精度が下がります。スマホを話者の近くに置けない場合だけオンにしてください。',
   ],
   'auto_glossary': ['Tự rút kinh nghiệm', '経験から自動で学習'],
   'auto_glossary_desc': [

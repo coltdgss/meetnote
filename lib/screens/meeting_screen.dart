@@ -507,6 +507,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
                     child: Text(t('process_now')),
                   ),
                 ),
+              if (m.micGaps.isNotEmpty)
+                _MicGapsBanner(gaps: m.micGaps, seek: _seek),
               Expanded(
                 child: TabBarView(
                   children: [
@@ -1449,6 +1451,43 @@ class _SpeakerPanel extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Tells the user which parts of the meeting were not recorded because the
+/// microphone was taken away, e.g. by a phone call.
+class _MicGapsBanner extends StatelessWidget {
+  const _MicGapsBanner({required this.gaps, required this.seek});
+  final List<MicGap> gaps;
+  final Future<void> Function(Object?) seek;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      color: scheme.errorContainer,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      child: Wrap(
+        spacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Icon(Icons.mic_off, size: 18, color: scheme.onErrorContainer),
+          Text(
+            t('mic_gaps_title'),
+            style: TextStyle(color: scheme.onErrorContainer),
+          ),
+          for (final g in gaps)
+            ActionChip(
+              visualDensity: VisualDensity.compact,
+              label: Text(
+                '${fmtTime(g.start)}–${fmtTime(g.end)} · ${t('gap_${g.reason}')}',
+              ),
+              onPressed: () => seek(g.start),
+            ),
+        ],
       ),
     );
   }
