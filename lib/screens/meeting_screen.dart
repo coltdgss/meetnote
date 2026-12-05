@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/export.dart';
+import '../services/learning.dart';
 import '../services/pipeline.dart';
 import '../settings.dart';
 import '../storage.dart';
@@ -115,11 +116,110 @@ class _MeetingScreenState extends State<MeetingScreen> {
     disposeAfterDialog(c);
     if (ok != true || text.isEmpty || text == seg.text) return;
     m.segments[i] = seg.withText(text);
+    // Learn the change so later meetings get it right by themselves, and fix
+    // the same mistake elsewhere in this meeting.
+    final s = Settings.instance;
+    final fix = s.autoGlossary ? diffFix(seg.text, text) : null;
+    var more = 0;
+    if (fix != null) {
+      await s.learnFix(fix.wrong, fix.right);
+      final r = applyLearnedFixes(m.segments, {fix.wrong: fix.right});
+      m.segments = r.segments;
+      more = r.applied;
+    }
     await MeetingStore.instance.save(m);
     if (!mounted) return;
     setState(() {});
+    final msg = fix == null
+        ? t('edited_reanalyze')
+        : '${t('learned_fix')}: “${fix.wrong}” → “${fix.right}”. '
+              '${more > 0 ? '${t('fixed_more').replaceAll('{n}', '$more')} ' : ''}'
+              '${t('edited_reanalyze')}';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 6),
+        content: Text(msg),
+        action: fix == null
+            ? null
+            : SnackBarAction(
+                label: t('forget'),
+                onPressed: () => s.setLearnedFixes(
+                  Map.of(s.learnedFixes)..remove(fix.wrong),
+                ),
+              ),
+      ),
+    );
+  }
+
+  /// Saves the user's feedback as a lesson for every later analysis.
+  Future<void> _feedback([String? about]) async {
+    final c = TextEditingController();
+    const quick = [
+      'fb_misread',
+      'fb_not_fallacy',
+      'fb_too_long',
+      'fb_too_short',
+      'fb_missed',
+    ];
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('feedback')),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (about != null)
+                Text(
+                  '“$about”',
+                  style: const TextStyle(fontStyle: FontStyle.italic),
+                ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final k in quick)
+                    ActionChip(
+                      label: Text(t(k)),
+                      onPressed: () => c.text = t(k),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: c,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: t('feedback_hint'),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(t('save')),
+          ),
+        ],
+      ),
+    );
+    final note = c.text.trim();
+    disposeAfterDialog(c);
+    if (ok != true || note.isEmpty) return;
+    await Settings.instance.addLesson(
+      about == null ? note : 'About "$about": $note',
+    );
+    if (!mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(t('edited_reanalyze'))));
+        .showSnackBar(SnackBar(content: Text(t('feedback_saved'))));
   }
 
   Future<void> _renameSpeakers() async {
@@ -127,7 +227,9 @@ class _MeetingScreenState extends State<MeetingScreen> {
     final labels = m.segments.map((s) => s.speaker).toSet().toList()..sort();
     final ctrls = {
       for (final l in labels)
-        l: TextEditingController(text: m.speakerNames[l] ?? ''),
+        l: TextEditingController(
+          text: m.speakerNames[l] ?? m.speakerGuesses[l] ?? '',
+        ),
     };
     final ok = await showDialog<bool>(
       context: context,
@@ -144,8 +246,22 @@ class _MeetingScreenState extends State<MeetingScreen> {
               for (final l in labels)
                 TextField(
                   controller: ctrls[l],
-                  decoration: InputDecoration(labelText: '${t('speaker')} $l'),
+                  decoration: InputDecoration(
+                    labelText: '${t('speaker')} $l',
+                    helperText:
+                        m.speakerNames[l] == null && m.speakerGuesses[l] != null
+                        ? t('speaker_guess')
+                        : null,
+                  ),
                 ),
+              if (Settings.instance.knownPeople.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '${t('known_people')}: '
+                  '${Settings.instance.knownPeople.take(12).join(', ')}',
+                  style: Theme.of(c).textTheme.bodySmall,
+                ),
+              ],
             ],
           ),
         ),
@@ -167,6 +283,9 @@ class _MeetingScreenState extends State<MeetingScreen> {
         if (e.value.text.trim().isNotEmpty) e.key: e.value.text.trim(),
     };
     await MeetingStore.instance.save(m);
+    if (Settings.instance.autoGlossary) {
+      await Settings.instance.learnPeople(m.speakerNames.values);
+    }
     _load();
   }
 
@@ -285,6 +404,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
                     _renameSpeakers();
                   case 'reanalyze':
                     _chooseModeAndRun(transcribe: false);
+                  case 'feedback':
+                    _feedback();
                   case 'retranscribe':
                     Pipeline.instance.process(m.id);
                   case 'rename':
@@ -304,6 +425,11 @@ class _MeetingScreenState extends State<MeetingScreen> {
                   value: 'reanalyze',
                   enabled: running == null && m.segments.isNotEmpty,
                   child: Text(t('reanalyze')),
+                ),
+                PopupMenuItem(
+                  value: 'feedback',
+                  enabled: m.analysis != null,
+                  child: Text(t('feedback')),
                 ),
                 PopupMenuItem(
                   value: 'retranscribe',
@@ -359,7 +485,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
                 child: TabBarView(
                   children: [
                     _SummaryTab(m: m, seek: _seek),
-                    _LogicTab(m: m, seek: _seek),
+                    _LogicTab(m: m, seek: _seek, feedback: _feedback),
                     _TimelineTab(m: m, seek: _seek),
                     _TranscriptTab(m: m, seek: _seek, edit: _editSegment),
                   ],
@@ -539,9 +665,14 @@ class _SummaryTab extends StatelessWidget {
 }
 
 class _LogicTab extends StatelessWidget {
-  const _LogicTab({required this.m, required this.seek});
+  const _LogicTab({
+    required this.m,
+    required this.seek,
+    required this.feedback,
+  });
   final Meeting m;
   final void Function(Object?) seek;
+  final void Function(String) feedback;
 
   @override
   Widget build(BuildContext context) {
@@ -633,6 +764,10 @@ class _LogicTab extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: _FeedbackButton(() => feedback(_s(e['claim']))),
+                  ),
                 ],
               ),
             ),
@@ -648,6 +783,7 @@ class _LogicTab extends StatelessWidget {
             ),
             title: SelectableText(_s(e['description'])),
             subtitle: _Quote(e),
+            trailing: _FeedbackButton(() => feedback(_s(e['description']))),
           ),
         SectionTitle(t('fallacies'), icon: Icons.report_gmailerrorred),
         if (_list(logic['fallacies']).isEmpty) Text(t('none')),
@@ -662,6 +798,9 @@ class _LogicTab extends StatelessWidget {
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [_Quote(e), SelectableText(_s(e['explanation']))],
+              ),
+              trailing: _FeedbackButton(
+                () => feedback('${_s(e['type'])}: ${_s(e['quote'])}'),
               ),
             ),
           ),
@@ -717,6 +856,20 @@ class _Quote extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Tells the app that an item of the report is wrong, so it learns.
+class _FeedbackButton extends StatelessWidget {
+  const _FeedbackButton(this.onPressed);
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: t('feedback'),
+    visualDensity: VisualDensity.compact,
+    icon: const Icon(Icons.thumb_down_alt_outlined, size: 18),
+    onPressed: onPressed,
+  );
 }
 
 class _VerificationLine extends StatelessWidget {

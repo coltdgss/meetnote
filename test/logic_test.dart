@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/services/http_util.dart';
+import 'package:meetnote/services/learning.dart';
 import 'package:meetnote/services/llm.dart';
 import 'package:meetnote/services/prompts.dart';
 import 'package:meetnote/services/recorder.dart';
@@ -431,5 +432,87 @@ void main() {
     expect(r['terms'], ['PLX']);
     expect(sent['output_config']['format']['schema'], termsSchema);
     expect(sent['output_config']['effort'], 'low');
+  });
+
+  group('self-learning', () {
+    test('diffFix finds the changed words', () {
+      expect(
+        diffFix(
+          'Gửi báo giá cho công ty xa cu ra nhé',
+          'Gửi báo giá cho công ty Sakura nhé',
+        ),
+        (wrong: 'xa cu ra', right: 'Sakura'),
+      );
+      // Partial word edit widens to the whole word.
+      expect(diffFix('dự án Plx mới', 'dự án PLX mới'), (
+        wrong: 'Plx',
+        right: 'PLX',
+      ));
+      // Japanese: no widening across the sentence.
+      expect(diffFix('田中さんの会社は佐倉です', '田中さんの会社はサクラです'), (
+        wrong: '佐倉',
+        right: 'サクラ',
+      ));
+      // Nothing to learn from pure insertions, deletions or rewrites.
+      expect(diffFix('xin chào', 'xin chào'), isNull);
+      expect(diffFix('Doanh thu tăng 20%', 'Doanh thu tăng 25%'), isNull);
+      expect(diffFix('à thì xin chào', 'xin chào'), isNull);
+      expect(
+        diffFix(
+          'một câu hoàn toàn khác với câu kia rất nhiều chữ ở đây',
+          'chẳng liên quan gì đến câu ban đầu cả nhé mọi người ơi',
+        ),
+        isNull,
+      );
+    });
+
+    test('learned fixes apply to whole words only and keep the original', () {
+      final segs = [
+        Segment(
+          speaker: 'A',
+          text: 'Công ty xa cu ra gửi Plx.',
+          start: 0,
+          end: 1,
+        ),
+        Segment(speaker: 'B', text: 'Explx không đổi', start: 1, end: 2),
+        Segment(speaker: 'B', text: '佐倉の件です', start: 2, end: 3),
+      ];
+      final r = applyLearnedFixes(segs, {
+        'xa cu ra': 'Sakura',
+        'Plx': 'PLX',
+        '佐倉': 'サクラ',
+      });
+      expect(r.segments[0].text, 'Công ty Sakura gửi PLX.');
+      expect(r.segments[0].original, segs[0].text);
+      expect(r.segments[1].text, 'Explx không đổi');
+      expect(r.segments[1].original, isNull);
+      expect(r.segments[2].text, 'サクラの件です');
+      expect(r.applied, 3);
+    });
+
+    test('fix lines round trip and lessons prompt', () {
+      final f = parseFixLines('xa cu ra → Sakura\nPlx -> PLX\nrác\n => x');
+      expect(f, {'xa cu ra': 'Sakura', 'Plx': 'PLX'});
+      expect(parseFixLines(fixLines(f)), f);
+      expect(lessonsPrompt([]), '');
+      expect(
+        lessonsPrompt(['Tóm tắt ngắn hơn']),
+        contains('- Tóm tắt ngắn hơn'),
+      );
+    });
+
+    test('meeting keeps speaker guesses', () {
+      final m = Meeting(
+        id: '1',
+        title: 'T',
+        createdAt: DateTime.utc(2026),
+        audioFile: 'a.ogg',
+        speakerGuesses: {'A': 'Lan'},
+      );
+      expect(
+        Meeting.fromJson(jsonDecode(jsonEncode(m.toJson()))).speakerGuesses,
+        {'A': 'Lan'},
+      );
+    });
   });
 }

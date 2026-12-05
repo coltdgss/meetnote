@@ -165,17 +165,19 @@ String transcriptForPrompt(Meeting m, {String glossary = ''}) {
 final Map<String, dynamic> termsSchema = _obj({
   'terms': _arr(_str),
   'corrections': _arr(_obj({'seg': _int, 'wrong': _str, 'right': _str})),
+  'speakers': _arr(_obj({'label': _str, 'name': _str, 'seg': _int})),
 });
 
 const termsSchemaHint = '''
 Reply with one JSON object only:
-{"terms":[""],"corrections":[{"seg":0,"wrong":"","right":""}]}''';
+{"terms":[""],"corrections":[{"seg":0,"wrong":"","right":""}],"speakers":[{"label":"","name":"","seg":0}]}''';
 
 const termsSystemPrompt = '''
 You read a meeting transcript made by speech recognition. It may be in Vietnamese, Japanese, English or a mix. Every line starts with [#N time], where N is the line number.
 
 1. terms: list the proper nouns and specialist terms that occur: names of people, companies, products, projects, places, acronyms and technical words, written the way they should be spelled. At most 60 items, each at most 6 words. Leave out ordinary words.
-2. corrections: list only clear recognition errors, where a word was heard as a similar-sounding word and the context proves the right spelling (for example the known terms, or the same name written correctly elsewhere). seg is the line number, wrong is copied exactly from that line, right is the replacement. Do not fix grammar, style, filler words or word order, and do not translate. When unsure, leave it out. An empty list is a good answer.''';
+2. corrections: list only clear recognition errors, where a word was heard as a similar-sounding word and the context proves the right spelling (for example the known terms, or the same name written correctly elsewhere). seg is the line number, wrong is copied exactly from that line, right is the replacement. Do not fix grammar, style, filler words or word order, and do not translate. When unsure, leave it out. An empty list is a good answer.
+3. speakers: for a speaker label (A, B, ...) whose name the transcript makes clear, give the name and the line number seg that shows it, for example a self-introduction ("I am Lan", "田中です") or someone answering when called by name. Prefer the spelling of a known participant. Leave out labels you are not sure about.''';
 
 /// Words to boost in speech recognition: the user's glossary plus terms the
 /// app learned from earlier meetings. Long explanations are skipped.

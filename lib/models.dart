@@ -62,13 +62,15 @@ class Meeting {
     List<Segment>? segments,
     Map<String, String>? speakerNames,
     List<String>? terms,
+    Map<String, String>? speakerGuesses,
     this.analysis,
     this.sttProvider,
     this.llmProvider,
     this.analysisMode,
   }) : segments = segments ?? [],
        speakerNames = speakerNames ?? {},
-       terms = terms ?? [];
+       terms = terms ?? [],
+       speakerGuesses = speakerGuesses ?? {};
 
   final String id;
   String title;
@@ -86,6 +88,9 @@ class Meeting {
 
   /// Names and terms the term pass found in this meeting.
   List<String> terms;
+
+  /// Names the app guessed for speaker labels; shown as suggestions only.
+  Map<String, String> speakerGuesses;
 
   /// Structured analysis returned by the language model (see prompts.dart).
   Map<String, dynamic>? analysis;
@@ -108,6 +113,7 @@ class Meeting {
     'segments': segments.map((s) => s.toJson()).toList(),
     'speakerNames': speakerNames,
     'terms': terms,
+    'speakerGuesses': speakerGuesses,
     'analysis': analysis,
     'sttProvider': sttProvider,
     'llmProvider': llmProvider,
@@ -132,6 +138,9 @@ class Meeting {
       (j['speakerNames'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ?? {},
     ),
     terms: ((j['terms'] as List?) ?? []).map((e) => '$e').toList(),
+    speakerGuesses: Map<String, String>.from(
+      (j['speakerGuesses'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ?? {},
+    ),
     analysis: j['analysis'] == null
         ? null
         : Map<String, dynamic>.from(j['analysis'] as Map),
