@@ -46,6 +46,20 @@ void main() {
     expect(s.effectiveLlm, 'claude');
   });
 
+  test(
+    'entering a paid provider key before choosing a plan means paid',
+    () async {
+      await loadWith({});
+      final s = Settings.instance;
+      await s.setKey(ApiKey.anthropic, 'k');
+      expect(s.plan, 'paid');
+      expect(s.effectiveLlm, 'claude');
+      await s.set('plan', 'free');
+      expect(s.effectiveLlm, 'gemini');
+      await s.setKey(ApiKey.anthropic, '');
+    },
+  );
+
   test('free mode is not charged and counts daily requests', () async {
     await loadWith({'plan': 'free', 'freeDailyRequests': 5});
     await u.record('gemini', model: 'gemini-3.8-flash', inTok: 1000000);

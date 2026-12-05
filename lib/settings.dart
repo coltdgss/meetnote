@@ -31,8 +31,17 @@ class Settings extends ChangeNotifier {
   String outputLang = 'vi';
 
   /// free: only Gemini on a free AI Studio key. paid: any provider, with
-  /// spending limits. Chosen from the keys the user entered until set.
-  String plan = 'free';
+  /// spending limits. Until the user picks one, it follows the keys: a key
+  /// for a paid-only provider (AssemblyAI, Claude, OpenAI) means paid, so
+  /// earlier installs and someone who enters such a key keep using it.
+  String get plan =>
+      _plan ??
+      (hasKey(ApiKey.assemblyai) ||
+              hasKey(ApiKey.anthropic) ||
+              hasKey(ApiKey.openai)
+          ? 'paid'
+          : 'free');
+  String? _plan;
 
   /// Speech to text: assemblyai or gemini.
   String sttProvider = 'assemblyai';
@@ -102,7 +111,7 @@ class Settings extends ChangeNotifier {
     uiLang = _prefs.getString('uiLang') ?? uiLang;
     meetingLang = _prefs.getString('meetingLang') ?? meetingLang;
     outputLang = _prefs.getString('outputLang') ?? outputLang;
-    final savedPlan = _prefs.getString('plan');
+    _plan = _prefs.getString('plan');
     sttProvider = _prefs.getString('sttProvider') ?? sttProvider;
     llmProvider = _prefs.getString('llmProvider') ?? llmProvider;
     claudeModel = _prefs.getString('claudeModel') ?? claudeModel;
@@ -140,15 +149,6 @@ class Settings extends ChangeNotifier {
       final v = await _secure.read(key: 'key_${k.name}');
       if (v != null && v.isNotEmpty) _keys[k] = v;
     }
-    // Earlier versions had no plan: someone with a paid provider's key
-    // keeps using it, everyone else starts free.
-    plan =
-        savedPlan ??
-        (hasKey(ApiKey.assemblyai) ||
-                hasKey(ApiKey.anthropic) ||
-                hasKey(ApiKey.openai)
-            ? 'paid'
-            : 'free');
     final usage = Usage.instance;
     usage.geminiIsFree = () => plan == 'free';
     await usage.load();
@@ -179,7 +179,7 @@ class Settings extends ChangeNotifier {
       case 'outputLang':
         outputLang = value;
       case 'plan':
-        plan = value;
+        _plan = value;
       case 'sttProvider':
         sttProvider = value;
       case 'llmProvider':
