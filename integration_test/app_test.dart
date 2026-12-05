@@ -154,6 +154,7 @@ Future<void> pumpFor(WidgetTester tester, Duration d) async {
   }
 }
 
+// ignore: avoid_print
 void _step(String s) => print('E2E step: $s');
 
 void main() {
