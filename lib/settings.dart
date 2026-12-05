@@ -60,6 +60,15 @@ class Settings extends ChangeNotifier {
   /// Extra context sent with every analysis, e.g. company or project names.
   String glossary = '';
 
+  /// Let the app find names and terms in each meeting, fix clear mishearings
+  /// and remember the terms for later recordings.
+  bool autoGlossary = true;
+
+  /// Terms learned from earlier meetings, newest first.
+  List<String> learnedTerms = [];
+
+  static const maxLearnedTerms = 300;
+
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
     uiLang = _prefs.getString('uiLang') ?? uiLang;
@@ -71,6 +80,8 @@ class Settings extends ChangeNotifier {
     geminiModel = _prefs.getString('geminiModel') ?? geminiModel;
     openaiModel = _prefs.getString('openaiModel') ?? openaiModel;
     glossary = _prefs.getString('glossary') ?? glossary;
+    autoGlossary = _prefs.getBool('autoGlossary') ?? autoGlossary;
+    learnedTerms = _prefs.getStringList('learnedTerms') ?? learnedTerms;
     analysisMode = _prefs.getString('analysisMode') ?? analysisMode;
     meetingType = _prefs.getString('meetingType') ?? meetingType;
     autoProcess = _prefs.getBool('autoProcess') ?? autoProcess;
@@ -136,6 +147,22 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Puts new terms first, drops duplicates (ignoring case) and keeps the
+  /// list at [maxLearnedTerms].
+  Future<void> learnTerms(Iterable<String> terms) =>
+      setLearnedTerms([...terms, ...learnedTerms]);
+
+  Future<void> setLearnedTerms(Iterable<String> terms) async {
+    final seen = <String>{};
+    learnedTerms = [
+      for (final raw in terms)
+        if (raw.trim().isNotEmpty && seen.add(raw.trim().toLowerCase()))
+          raw.trim(),
+    ].take(maxLearnedTerms).toList();
+    await _prefs.setStringList('learnedTerms', learnedTerms);
+    notifyListeners();
+  }
+
   Future<void> setAutoProcess(bool v) => setBool('autoProcess', v);
 
   Future<void> setBool(String name, bool v) async {
@@ -146,6 +173,8 @@ class Settings extends ChangeNotifier {
         useBluetoothMic = v;
       case 'batteryGuideShown':
         batteryGuideShown = v;
+      case 'autoGlossary':
+        autoGlossary = v;
       default:
         throw ArgumentError('Unknown setting $name');
     }

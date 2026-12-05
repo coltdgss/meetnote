@@ -36,6 +36,7 @@ const Map<String, List<String>> _strings = {
   'status_error': ['Lỗi', 'エラー'],
   'step_upload': ['Đang tải âm thanh lên…', '音声をアップロード中…'],
   'step_transcribe': ['Đang nhận diện giọng nói…', '文字起こし中…'],
+  'step_terms': ['Đang rà thuật ngữ và tên riêng…', '用語・固有名詞を確認中…'],
   'step_analyze': ['Đang phân tích logic & tổng hợp…', '論理分析と要約中…'],
   'tab_summary': ['Tóm tắt', '要約'],
   'tab_logic': ['Logic', '論理'],
@@ -194,6 +195,30 @@ const Map<String, List<String>> _strings = {
     'Tắt để luôn dùng micro của điện thoại khi đang đeo tai nghe.',
     'オフにするとイヤホン装着中もスマホのマイクを使います。',
   ],
+  'auto_glossary': ['Tự học thuật ngữ', '用語を自動で学習'],
+  'auto_glossary_desc': [
+    'AI tìm tên người, công ty, sản phẩm trong mỗi buổi họp, sửa chỗ nghe nhầm rõ ràng và ghi nhớ để nhận diện đúng hơn ở các buổi sau.',
+    '会議ごとに人名・社名・製品名を見つけ、明らかな聞き間違いを直し、次回以降の文字起こしに活かします。',
+  ],
+  'learned_terms': ['Thuật ngữ đã học', '学習した用語'],
+  'learned_terms_desc': [
+    'Mỗi dòng một thuật ngữ. Xoá dòng sai rồi bấm Lưu.',
+    '1行に1語。間違いは削除して保存してください。',
+  ],
+  'clear_all': ['Xoá hết', 'すべて削除'],
+  'unverified': ['chưa xác minh', '未確認'],
+  'unverified_hint': [
+    'Không tìm thấy câu trích này trong bản ghi. Hãy nghe lại trước khi dùng.',
+    'この引用は文字起こしに見つかりません。使う前に音声で確認してください。',
+  ],
+  'verified_count': ['Trích dẫn khớp với bản ghi', '文字起こしと一致した引用'],
+  'edit_segment': ['Sửa câu', '発言を修正'],
+  'original_text': ['Bản gốc', '元の認識結果'],
+  'edited_reanalyze': [
+    'Đã lưu. Chọn "Phân tích lại" để cập nhật báo cáo.',
+    '保存しました。「再分析」でレポートを更新できます。',
+  ],
+  'terms_in_meeting': ['Thuật ngữ trong buổi họp', 'この会議の用語'],
   'record_failed': [
     'Không bắt đầu ghi âm được. Hãy kiểm tra quyền micro rồi thử lại.',
     '録音を開始できませんでした。マイクの権限を確認して再試行してください。',

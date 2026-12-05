@@ -5,11 +5,37 @@ import 'prompts.dart';
 
 /// Produces the structured meeting analysis from a transcript.
 abstract class Analyzer {
+  /// One request that must return a JSON object matching [schema].
+  /// [hint] describes the same shape in words, for providers that do not
+  /// enforce the schema.
+  Future<Map<String, dynamic>> requestJson({
+    required String system,
+    required String user,
+    required Map<String, dynamic> schema,
+    required String hint,
+    String mode = 'deep',
+  });
+
   Future<Map<String, dynamic>> analyze({
     required String system,
     required String transcript,
     String mode = 'deep',
-  });
+  }) => requestJson(
+    system: system,
+    user: transcript,
+    schema: analysisSchema,
+    hint: schemaHint(),
+    mode: mode,
+  );
+
+  /// Finds names and terms in a transcript, and likely mishearings of them.
+  Future<Map<String, dynamic>> extractTerms(String transcript) => requestJson(
+    system: termsSystemPrompt,
+    user: transcript,
+    schema: termsSchema,
+    hint: termsSchemaHint,
+    mode: 'quick',
+  );
 
   static Analyzer fromSettings(Settings s) {
     final key = s.key(s.llmKey);
@@ -24,7 +50,7 @@ abstract class Analyzer {
 
 /// Claude Messages API (raw HTTP: there is no official Dart SDK) with
 /// structured outputs, so the reply always matches [analysisSchema].
-class ClaudeAnalyzer implements Analyzer {
+class ClaudeAnalyzer extends Analyzer {
   ClaudeAnalyzer(this.apiKey, this.model);
   final String apiKey;
   final String model;
@@ -40,9 +66,11 @@ class ClaudeAnalyzer implements Analyzer {
   };
 
   @override
-  Future<Map<String, dynamic>> analyze({
+  Future<Map<String, dynamic>> requestJson({
     required String system,
-    required String transcript,
+    required String user,
+    required Map<String, dynamic> schema,
+    required String hint,
     String mode = 'deep',
   }) async {
     final budget = modeBudget(mode);
@@ -61,11 +89,11 @@ class ClaudeAnalyzer implements Analyzer {
         'system': system,
         'output_config': {
           'effort': budget.effort,
-          'format': {'type': 'json_schema', 'schema': analysisSchema},
+          'format': {'type': 'json_schema', 'schema': schema},
         },
         if (useFallback) 'fallbacks': 'default',
         'messages': [
-          {'role': 'user', 'content': transcript},
+          {'role': 'user', 'content': user},
         ],
       },
     );
@@ -73,7 +101,7 @@ class ClaudeAnalyzer implements Analyzer {
     if (stop == 'refusal') {
       throw ApiException(
         provider,
-        'The model declined to analyse this transcript',
+        'The model declined to process this transcript',
       );
     }
     if (stop == 'max_tokens') {
@@ -87,35 +115,39 @@ class ClaudeAnalyzer implements Analyzer {
   }
 }
 
-class GeminiAnalyzer implements Analyzer {
+class GeminiAnalyzer extends Analyzer {
   GeminiAnalyzer(this.apiKey, this.model);
   final String apiKey;
   final String model;
 
   @override
-  Future<Map<String, dynamic>> analyze({
+  Future<Map<String, dynamic>> requestJson({
     required String system,
-    required String transcript,
+    required String user,
+    required Map<String, dynamic> schema,
+    required String hint,
     String mode = 'deep',
   }) => GeminiClient(apiKey).generateJson(
     model: model,
-    system: '$system\n\n${schemaHint()}',
+    system: '$system\n\n$hint',
     parts: [
-      {'text': transcript},
+      {'text': user},
     ],
   );
 }
 
-class OpenAiAnalyzer implements Analyzer {
+class OpenAiAnalyzer extends Analyzer {
   OpenAiAnalyzer(this.apiKey, this.model);
   final String apiKey;
   final String model;
   static const provider = 'OpenAI';
 
   @override
-  Future<Map<String, dynamic>> analyze({
+  Future<Map<String, dynamic>> requestJson({
     required String system,
-    required String transcript,
+    required String user,
+    required Map<String, dynamic> schema,
+    required String hint,
     String mode = 'deep',
   }) async {
     final res = await postJson(
@@ -126,8 +158,8 @@ class OpenAiAnalyzer implements Analyzer {
         'model': model,
         'response_format': {'type': 'json_object'},
         'messages': [
-          {'role': 'system', 'content': '$system\n\n${schemaHint()}'},
-          {'role': 'user', 'content': transcript},
+          {'role': 'system', 'content': '$system\n\n$hint'},
+          {'role': 'user', 'content': user},
         ],
       },
     );
@@ -146,9 +178,9 @@ Reply with one JSON object only, with exactly these keys:
 {"title":"","summary":"","key_points":[""],"decisions":[""],
  "action_items":[{"task":"","owner":"","due":""}],
  "logic":{"score":0,"overall":"",
-   "arguments":[{"time":"","speaker":"","claim":"","evidence":"","verdict":"strong|weak|unsupported","comment":""}],
-   "contradictions":[{"time":"","description":""}],
-   "fallacies":[{"time":"","speaker":"","type":"","quote":"","explanation":""}],
+   "arguments":[{"seg":0,"speaker":"","claim":"","quote":"","evidence":"","verdict":"strong|weak|unsupported","comment":""}],
+   "contradictions":[{"seg":0,"quote":"","description":""}],
+   "fallacies":[{"seg":0,"speaker":"","type":"","quote":"","explanation":""}],
    "gaps":[""],"open_questions":[""]},
  "recommendations":[""],
- "timeline":[{"start":"","end":"","topic":"","summary":""}]}''';
+ "timeline":[{"start_seg":0,"end_seg":0,"topic":"","summary":""}]}''';

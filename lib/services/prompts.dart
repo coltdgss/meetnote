@@ -9,6 +9,7 @@ Map<String, dynamic> _obj(Map<String, dynamic> props) => {
   'additionalProperties': false,
 };
 const _str = {'type': 'string'};
+const _int = {'type': 'integer'};
 Map<String, dynamic> _arr(Map<String, dynamic> items) => {
   'type': 'array',
   'items': items,
@@ -25,9 +26,10 @@ final Map<String, dynamic> analysisSchema = _obj({
     'overall': _str,
     'arguments': _arr(
       _obj({
-        'time': _str,
+        'seg': _int,
         'speaker': _str,
         'claim': _str,
+        'quote': _str,
         'evidence': _str,
         'verdict': {
           'type': 'string',
@@ -36,10 +38,12 @@ final Map<String, dynamic> analysisSchema = _obj({
         'comment': _str,
       }),
     ),
-    'contradictions': _arr(_obj({'time': _str, 'description': _str})),
+    'contradictions': _arr(
+      _obj({'seg': _int, 'quote': _str, 'description': _str}),
+    ),
     'fallacies': _arr(
       _obj({
-        'time': _str,
+        'seg': _int,
         'speaker': _str,
         'type': _str,
         'quote': _str,
@@ -51,7 +55,7 @@ final Map<String, dynamic> analysisSchema = _obj({
   }),
   'recommendations': _arr(_str),
   'timeline': _arr(
-    _obj({'start': _str, 'end': _str, 'topic': _str, 'summary': _str}),
+    _obj({'start_seg': _int, 'end_seg': _int, 'topic': _str, 'summary': _str}),
   ),
 });
 
@@ -69,7 +73,7 @@ ANALYSIS MODE: EXPERT. Work like a professional analyst and be exhaustive:
 - Note who dominated the discussion and whose points were ignored, if relevant.
 - Look for hidden assumptions, missing stakeholders, risks, dependencies and second-order effects.
 - recommendations: concrete next steps that would improve the decision or the next meeting.
-- Timeline items should follow each topic change, with precise times.''',
+- Timeline items should follow each topic change, with precise line numbers.''',
 };
 
 /// What to look for in each kind of meeting.
@@ -97,6 +101,9 @@ String analysisSystemPrompt(
 You analyse meeting transcripts for people who attend many meetings. The transcript may be in Vietnamese, Japanese or a mix. $lang
 Keep names, numbers, product names and quotes exactly as spoken. Never invent facts that are not in the transcript; when something is unclear, say so.
 
+CITATIONS. Every transcript line starts with [#N time], where N is the line number. Wherever a field asks for seg, give the N of the line where the point is said. Wherever a field asks for quote, copy 5-25 consecutive words from that same line exactly as written, in the original language, without translating, correcting or shortening inside the quote. The app checks every quote against the transcript and flags those it cannot find, so never paraphrase inside quote.
+The transcript comes from speech recognition and may contain misheard words. If a word does not make sense, interpret it from context and mention the doubt in comment; do not build a claim, contradiction or fallacy on a likely recognition error.
+
 Fill the JSON fields as follows:
 - title: a short title for the meeting.
 - summary: 5-10 sentences covering purpose, main discussion and outcome.
@@ -104,14 +111,14 @@ Fill the JSON fields as follows:
 - decisions: what was decided. Empty if nothing was decided.
 - action_items: concrete tasks. owner is the person responsible (use the speaker label or name used in the meeting, or "" if unknown); due is the deadline as spoken, or "".
 - logic: a structured evaluation of the reasoning in the meeting.
-  - arguments: each important claim or proposal, with who said it, the time it starts (MM:SS or H:MM:SS), the evidence given for it, and a verdict: strong (claim backed by data, examples or sound reasoning), weak (some support but gaps or assumptions), unsupported (no support given).
-  - contradictions: statements that conflict with each other or with a decision, with the time.
-  - fallacies: logical fallacies or reasoning errors (for example hasty generalisation, false dilemma, appeal to authority, circular reasoning, slippery slope, ad hominem), with a short quote and why it is a problem. Only list clear cases.
+  - arguments: each important claim or proposal, with who said it, seg and quote where it is said, the evidence given for it, and a verdict: strong (claim backed by data, examples or sound reasoning), weak (some support but gaps or assumptions), unsupported (no support given).
+  - contradictions: statements that conflict with each other or with a decision; seg and quote point to one of the conflicting statements and description names both sides.
+  - fallacies: logical fallacies or reasoning errors (for example hasty generalisation, false dilemma, appeal to authority, circular reasoning, slippery slope, ad hominem), with seg, the quote and why it is a problem. Only list clear cases.
   - gaps: missing information, unverified assumptions or risks nobody addressed.
   - open_questions: questions raised but not answered.
   - score: 0-10 for how logical and well-founded the discussion was overall; overall explains the score in 2-4 sentences.
 - recommendations: suggested next steps or improvements based on the analysis.
-- timeline: the meeting in chronological order, one item per topic or phase, with start and end times (MM:SS or H:MM:SS) taken from the transcript, a short topic and a 1-2 sentence summary.
+- timeline: the meeting in chronological order, one item per topic or phase, with start_seg and end_seg (the first and last line numbers of that part), a short topic and a 1-2 sentence summary.
 
 ${_modeRules[mode] ?? _modeRules['deep']}
 ${_typeRules[meetingType] ?? ''}''';
@@ -131,6 +138,9 @@ String transcriptForPrompt(Meeting m, {String glossary = ''}) {
       'Context and glossary provided by the user:\n${glossary.trim()}\n',
     );
   }
+  if (m.terms.isNotEmpty) {
+    b.writeln('Names and terms found in this meeting: ${m.terms.join(', ')}\n');
+  }
   b.writeln(
     'Meeting recorded ${m.createdAt.toIso8601String()}, '
     'duration ${fmtTime(m.durationSec)}.',
@@ -141,8 +151,52 @@ String transcriptForPrompt(Meeting m, {String glossary = ''}) {
       .join(', ');
   if (names.isNotEmpty) b.writeln('Speakers: $names');
   b.writeln('\nTranscript:');
-  for (final s in m.segments) {
-    b.writeln('[${fmtTime(s.start)}] ${m.speakerName(s.speaker)}: ${s.text}');
+  for (var i = 0; i < m.segments.length; i++) {
+    final s = m.segments[i];
+    b.writeln(
+      '[#${i + 1} ${fmtTime(s.start)}] ${m.speakerName(s.speaker)}: ${s.text}',
+    );
   }
   return b.toString();
+}
+
+/// Schema of the term pass: names and terms in the meeting, and words the
+/// speech recognition most likely misheard.
+final Map<String, dynamic> termsSchema = _obj({
+  'terms': _arr(_str),
+  'corrections': _arr(_obj({'seg': _int, 'wrong': _str, 'right': _str})),
+});
+
+const termsSchemaHint = '''
+Reply with one JSON object only:
+{"terms":[""],"corrections":[{"seg":0,"wrong":"","right":""}]}''';
+
+const termsSystemPrompt = '''
+You read a meeting transcript made by speech recognition. It may be in Vietnamese, Japanese, English or a mix. Every line starts with [#N time], where N is the line number.
+
+1. terms: list the proper nouns and specialist terms that occur: names of people, companies, products, projects, places, acronyms and technical words, written the way they should be spelled. At most 60 items, each at most 6 words. Leave out ordinary words.
+2. corrections: list only clear recognition errors, where a word was heard as a similar-sounding word and the context proves the right spelling (for example the known terms, or the same name written correctly elsewhere). seg is the line number, wrong is copied exactly from that line, right is the replacement. Do not fix grammar, style, filler words or word order, and do not translate. When unsure, leave it out. An empty list is a good answer.''';
+
+/// Words to boost in speech recognition: the user's glossary plus terms the
+/// app learned from earlier meetings. Long explanations are skipped.
+List<String> sttKeyterms(
+  String glossary,
+  List<String> learned, {
+  int max = 100,
+}) {
+  final out = <String>[];
+  final seen = <String>{};
+  void add(String raw) {
+    final v = raw.trim();
+    if (v.length < 2 || v.length > 50) return;
+    if (v.split(RegExp(r'\s+')).length > 6) return;
+    if (seen.add(v.toLowerCase())) out.add(v);
+  }
+
+  for (final line in glossary.split(RegExp(r'[\n,;、，；]'))) {
+    // "PLX = sản phẩm mới" or "PLX: ..." -> the term is on the left.
+    add(line.split(RegExp(r'[=:：]')).first);
+  }
+  learned.forEach(add);
+  return out.take(max).toList();
 }

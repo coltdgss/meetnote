@@ -158,6 +158,27 @@ class SettingsScreen extends StatelessWidget {
                 value: s.glossary,
                 maxLines: 4,
               ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(t('auto_glossary')),
+                subtitle: Text(t('auto_glossary_desc')),
+                value: s.autoGlossary,
+                onChanged: (v) => s.setBool('autoGlossary', v),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.auto_stories_outlined),
+                title: Text('${t('learned_terms')} (${s.learnedTerms.length})'),
+                subtitle: s.learnedTerms.isEmpty
+                    ? null
+                    : Text(
+                        s.learnedTerms.take(8).join(', '),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _editLearnedTerms(context),
+              ),
               const SizedBox(height: 32),
             ],
           ),
@@ -165,6 +186,46 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<void> _editLearnedTerms(BuildContext context) async {
+  final s = Settings.instance;
+  final c = TextEditingController(text: s.learnedTerms.join('\n'));
+  final result = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(t('learned_terms')),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: TextField(
+          controller: c,
+          maxLines: 12,
+          minLines: 6,
+          decoration: InputDecoration(
+            helperText: t('learned_terms_desc'),
+            border: const OutlineInputBorder(),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, ''),
+          child: Text(t('clear_all')),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: Text(t('cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, c.text),
+          child: Text(t('save')),
+        ),
+      ],
+    ),
+  );
+  disposeAfterDialog(c);
+  if (result == null) return;
+  await s.setLearnedTerms(result.split('\n'));
 }
 
 class _Choice extends StatelessWidget {
