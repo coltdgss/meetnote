@@ -134,6 +134,10 @@ Finder findText(String text, {bool partial = false}) =>
       return partial ? data.contains(text) : data == text;
     });
 
+/// A tab of the meeting screen, found inside its TabBar.
+Finder tab(String label) =>
+    find.descendant(of: find.byType(TabBar), matching: findText(label));
+
 Future<void> waitFor(
   WidgetTester tester,
   Finder f, {
@@ -144,6 +148,20 @@ Future<void> waitFor(
     await tester.pump(const Duration(milliseconds: 300));
     if (f.evaluate().isNotEmpty) return;
   }
+  // Show what is on screen, so a failure explains itself in the CI log.
+  final texts = find
+      .byWidgetPredicate((w) => w is Text || w is SelectableText)
+      .evaluate()
+      .map((e) {
+        final w = e.widget;
+        return w is Text
+            ? (w.data ?? w.textSpan?.toPlainText())
+            : (w as SelectableText).data;
+      })
+      .whereType<String>()
+      .take(60)
+      .join(' | ');
+  _step('on screen: $texts');
   throw TestFailure('Timed out waiting for $f');
 }
 
@@ -274,19 +292,22 @@ void main() {
 
     // Logic tab.
     _step('Logic tab.');
-    await tester.tap(findText('Logic'));
+    await tester.tap(tab('Logic'));
+    await tester.pump(const Duration(milliseconds: 600));
     await waitFor(tester, findText('7/10'));
     expect(findText('Nên tăng ngân sách'), findsOneWidget);
     expect(findText('Vững'), findsOneWidget);
 
     // Timeline tab.
     _step('Timeline tab.');
-    await tester.tap(findText('Timeline'));
+    await tester.tap(tab('Timeline'));
+    await tester.pump(const Duration(milliseconds: 600));
     await waitFor(tester, findText('Ngân sách'));
 
     // Transcript tab with both languages and speakers.
     _step('Transcript tab with both languages and speakers.');
-    await tester.tap(findText('Bản ghi'));
+    await tester.tap(tab('Bản ghi'));
+    await tester.pump(const Duration(milliseconds: 600));
     await waitFor(tester, findText('賛成です。ai cũng thích sản phẩm này.'));
     expect(findText('Người nói A', partial: true), findsOneWidget);
 
