@@ -13,6 +13,7 @@ import '../services/pipeline.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'dictionary_screen.dart';
+import 'speakers_screen.dart';
 import 'widgets.dart';
 
 List _list(Object? v) => v is List ? v : const [];
@@ -259,70 +260,59 @@ class _MeetingScreenState extends State<MeetingScreen> {
   }
 
   Future<void> _renameSpeakers() async {
+    final m = _m;
+    if (m == null || m.segments.isEmpty) return;
+    final changed = await editSpeakers(context, m, play: _seek);
+    if (changed == true) _load();
+  }
+
+  /// Moves one line to another speaker, or to a new one.
+  Future<void> _changeSpeaker(int i) async {
     final m = _m!;
-    final labels = m.segments.map((s) => s.speaker).toSet().toList()..sort();
-    final ctrls = {
-      for (final l in labels)
-        l: TextEditingController(
-          text: m.speakerNames[l] ?? m.speakerGuesses[l] ?? '',
-        ),
-    };
-    final ok = await showDialog<bool>(
+    final speakers = meetingSpeakers(m);
+    final current = m.segments[i].speaker;
+    final label = await showDialog<String>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(t('rename_speakers')),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                t('speaker_names_hint'),
-                style: Theme.of(c).textTheme.bodySmall,
+      builder: (c) => SimpleDialog(
+        title: Text(t('change_speaker')),
+        children: [
+          for (final s in speakers)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, s.label),
+              child: Row(
+                children: [
+                  SpeakerAvatar(s),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(s.display)),
+                  if (s.label == current) const Icon(Icons.check, size: 18),
+                ],
               ),
-              for (final l in labels)
-                TextField(
-                  controller: ctrls[l],
-                  decoration: InputDecoration(
-                    labelText: '${t('speaker')} $l',
-                    helperText:
-                        m.speakerNames[l] == null && m.speakerGuesses[l] != null
-                        ? t('speaker_guess')
-                        : null,
-                  ),
-                ),
-              if (Settings.instance.knownPeople.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(
-                  '${t('known_people')}: '
-                  '${Settings.instance.knownPeople.take(12).join(', ')}',
-                  style: Theme.of(c).textTheme.bodySmall,
-                ),
+            ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(c, ''),
+            child: Row(
+              children: [
+                const Icon(Icons.person_add_alt, size: 28),
+                const SizedBox(width: 12),
+                Text(t('new_speaker')),
               ],
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(t('cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(t('save')),
+            ),
           ),
         ],
       ),
     );
-    if (ok != true) return;
-    m.speakerNames = {
-      for (final e in ctrls.entries)
-        if (e.value.text.trim().isNotEmpty) e.key: e.value.text.trim(),
-    };
-    await MeetingStore.instance.save(m);
-    if (Settings.instance.autoGlossary) {
-      await Settings.instance.learnPeople(m.speakerNames.values);
+    if (label == null || label == current) return;
+    var target = label;
+    if (target.isEmpty) {
+      final used = speakers.map((s) => s.label).toSet();
+      target = [
+        for (var c = 65; c < 91; c++) String.fromCharCode(c),
+      ].firstWhere((l) => !used.contains(l), orElse: () => 'Z${used.length}');
     }
-    _load();
+    m.segments[i] = m.segments[i].withSpeaker(target);
+    await MeetingStore.instance.save(m);
+    await _load();
+    if (label.isEmpty && mounted) _renameSpeakers();
   }
 
   Future<bool?> _prompt(String title, List<TextEditingController> ctrls) =>
@@ -527,6 +517,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
                       m: m,
                       seek: _seek,
                       renameSpeakers: _renameSpeakers,
+                      changeSpeaker: _changeSpeaker,
                       edit: _editSegment,
                       dismiss: _dismissDoubt,
                     ),
@@ -1036,10 +1027,12 @@ class _TranscriptTab extends StatefulWidget {
     required this.edit,
     required this.dismiss,
     required this.renameSpeakers,
+    required this.changeSpeaker,
   });
   final Meeting m;
   final void Function(Object?) seek;
   final VoidCallback renameSpeakers;
+  final void Function(int) changeSpeaker;
   final void Function(int) edit;
   final void Function(Doubt) dismiss;
 
@@ -1103,6 +1096,14 @@ class _TranscriptTabState extends State<_TranscriptTab> {
               onTap: () {
                 Navigator.pop(c);
                 showWordsInText(context, s.text);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.swap_horiz),
+              title: Text(t('change_speaker')),
+              onTap: () {
+                Navigator.pop(c);
+                widget.changeSpeaker(i);
               },
             ),
             ListTile(
@@ -1397,10 +1398,23 @@ class _SpeakerPanel extends StatelessWidget {
                                 left: 2,
                                 right: 4,
                               ),
-                              label: Text(
-                                total > 0
-                                    ? '${s.display}  ${(s.seconds * 100 / total).round()}%'
-                                    : s.display,
+                              label: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    total > 0
+                                        ? '${s.display}  ${(s.seconds * 100 / total).round()}%'
+                                        : s.display,
+                                  ),
+                                  if (s.source == 'voice') ...[
+                                    const SizedBox(width: 4),
+                                    Icon(
+                                      Icons.graphic_eq,
+                                      size: 14,
+                                      color: s.color(context),
+                                    ),
+                                  ],
+                                ],
                               ),
                               onSelected: (_) => onToggle(s.label),
                             ),

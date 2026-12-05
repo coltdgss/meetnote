@@ -34,6 +34,12 @@ void main() {
     expect(s[1].initials, '田');
   });
 
+  test('initials skip brackets and keep CJK names to one character', () {
+    expect(initialsOf('田中 (Tanaka)'), '田');
+    expect(initialsOf('(Lan) Nguyễn'), 'LN');
+    expect(initialsOf('  '), '?');
+  });
+
   test('analysis speaker text maps to a speaker', () {
     final s = meetingSpeakers(_meeting());
     expect(speakerFor(s, 'nguyễn lan')?.label, 'B');

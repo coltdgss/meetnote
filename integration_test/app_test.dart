@@ -17,6 +17,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meetnote/main.dart';
 import 'package:meetnote/services/http_util.dart';
+import 'package:meetnote/services/voice_engine.dart';
 import 'package:meetnote/settings.dart';
 import 'package:meetnote/storage.dart';
 
@@ -241,7 +242,7 @@ void main() {
     await s.setLessons(['Không coi câu đùa là lập luận.']);
 
     await tester.pumpWidget(const MeetNoteApp());
-    await waitFor(tester, findText('Cuộc họp'));
+    await waitFor(tester, findText('MeetNote'));
     expect(findText('Chưa có cuộc họp nào', partial: true), findsOneWidget);
 
     // Settings screen opens and shows the analysis section.
@@ -377,14 +378,19 @@ void main() {
     await tester.tap(tab('Bản ghi'));
     await tester.pump(const Duration(milliseconds: 600));
     await waitFor(tester, findText('賛成です。ai cũng thích sản phẩm PLX.'));
-    expect(findText('Người nói A', partial: true), findsOneWidget);
+    // Speaker chip and the line header.
+    expect(findText('Người nói A', partial: true), findsWidgets);
+    expect(findText('Tanaka?', partial: true), findsWidgets);
     expect(
       findText('Bản gốc: 賛成です。ai cũng thích sản phẩm này.'),
       findsOneWidget,
     );
 
     // The user fixes a line by hand.
-    await tester.tap(find.byIcon(Icons.edit_outlined).first);
+    await tester.longPress(findText('Doanh số tăng 20%, nên tăng ngân sách.'));
+    await waitFor(tester, findText('Sửa câu'));
+    await tester.tap(findText('Sửa câu'));
+    await pumpFor(tester, const Duration(seconds: 1));
     await waitFor(tester, findText('Sửa câu', partial: true));
     await tester.enterText(
       find.byType(TextField).last,
@@ -400,6 +406,26 @@ void main() {
     expect(saved!.segments.first.text, contains('25%'));
     expect(saved.segments.first.original, contains('20%'));
     expect(saved.speakerGuesses, {'B': 'Tanaka'});
+
+    // Android's decoder turns the recording into 16 kHz samples for voice
+    // prints (0.8 s -> about 12,800 samples).
+    _step('Decode part of the recording for voice prints.');
+    final pcm = await VoiceEngine.instance.decodeRanges(
+      await MeetingStore.instance.audioPath(saved),
+      [(0.2, 1.0)],
+    );
+    expect(pcm.length, inInclusiveRange(9000, 16000));
+
+    // The user names speaker A in the speakers screen.
+    _step('Name the speakers.');
+    await tester.tap(find.byIcon(Icons.badge_outlined));
+    await waitFor(tester, findText('Người nói trong cuộc họp'));
+    await tester.enterText(find.byType(TextField).first, 'Lan');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(findText('Lưu'));
+    await waitFor(tester, findText('Lan', partial: true));
+    final named = await MeetingStore.instance.load(saved.id);
+    expect(named!.speakerNames, {'A': 'Lan', 'B': 'Tanaka'});
 
     // Back home: the meeting is listed as done.
     _step('Back home: the meeting is listed as done.');

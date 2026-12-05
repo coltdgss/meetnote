@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MeetNote brand gradient (indigo). ©coltdgss -->
+<!-- MeetNote brand gradient (purple to fire red). ©coltdgss -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
     <gradient
         android:angle="315"
-        android:startColor="#4A56E8"
-        android:endColor="#232A8C"
+        android:startColor="#8A2E9E"
+        android:endColor="#C8323A"
         android:type="linear" />
 </shape>

@@ -14,43 +14,54 @@ class Brand {
   static const owner = 'coltdgss';
   static const watermark = '©$owner';
 
-  /// Indigo: the main brand colour (logo background, buttons).
-  static const indigo = Color(0xFF3B47D6);
-  static const indigoLight = Color(0xFF4A56E8);
-  static const indigoDeep = Color(0xFF232A8C);
+  // The main brand colours follow the owner's feng shui (Canh Ngọ 1990,
+  // Lộ Bàng Thổ): Hỏa colours (purple, red, orange) feed Thổ, and Thổ
+  // colours (gold, earth brown) match it. Functional colours (speakers,
+  // status, warnings) are chosen for clarity and may use any hue.
 
-  /// Ink: dark text and dark surfaces.
-  static const ink = Color(0xFF121735);
+  /// Plum: the main brand colour (buttons, links).
+  static const plum = Color(0xFF7E2A8E);
 
-  /// The four voice bars of the logo, also the first speaker colours.
-  static const teal = Color(0xFF14B8A6);
-  static const amber = Color(0xFFF59E0B);
-  static const pink = Color(0xFFEC4899);
+  /// Logo gradient: purple into fire red.
+  static const gradientStart = Color(0xFF8A2E9E);
+  static const gradientEnd = Color(0xFFC8323A);
+
+  /// Ink: dark text and dark surfaces, a warm plum-brown.
+  static const ink = Color(0xFF2A1630);
+
+  /// The four voice bars of the logo.
+  static const gold = Color(0xFFE0A100);
+  static const orange = Color(0xFFEA580C);
+  static const crimson = Color(0xFFC8323A);
+  static const earth = Color(0xFF8A5A2B);
+
+  /// Speech bubble: warm cream rather than cold white.
+  static const cream = Color(0xFFFFF8EC);
 
   static const gradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [indigoLight, indigoDeep],
+    colors: [gradientStart, gradientEnd],
   );
 
   static ThemeData theme(Brightness b) {
     final dark = b == Brightness.dark;
     final scheme = ColorScheme.fromSeed(
-      seedColor: indigo,
+      seedColor: plum,
       brightness: b,
-      primary: dark ? const Color(0xFFB4BBFF) : indigo,
-      tertiary: dark ? const Color(0xFF5EEAD4) : const Color(0xFF0F766E),
+      primary: dark ? const Color(0xFFE2B6EE) : plum,
+      tertiary: dark ? const Color(0xFFF5C451) : const Color(0xFF8A5A00),
     );
     final radius = BorderRadius.circular(16);
     return ThemeData(
       colorScheme: scheme,
       useMaterial3: true,
       visualDensity: VisualDensity.standard,
-      scaffoldBackgroundColor: dark ? const Color(0xFF0D1024) : scheme.surface,
+      scaffoldBackgroundColor: dark ? const Color(0xFF160E1A) : scheme.surface,
       appBarTheme: AppBarTheme(
         centerTitle: false,
         scrolledUnderElevation: 1,
-        backgroundColor: dark ? const Color(0xFF0D1024) : scheme.surface,
+        backgroundColor: dark ? const Color(0xFF160E1A) : scheme.surface,
         titleTextStyle: TextStyle(
           fontSize: 20,
           fontWeight: FontWeight.w700,
@@ -87,12 +98,12 @@ class Brand {
 }
 
 /// The MeetNote logo: a speech bubble holding four voice bars, one colour
-/// per speaker, on the indigo gradient. Same drawing as branding/*.svg.
+/// per speaker, on the purple-to-red gradient. Same drawing as branding/*.svg.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 32, this.background = true});
   final double size;
 
-  /// false draws only the bubble, for use on an indigo surface.
+  /// false draws only the bubble, for use on a brand-coloured surface.
   final bool background;
 
   @override
@@ -139,12 +150,12 @@ class _MarkPainter extends CustomPainter {
       ..lineTo(26, 45)
       ..arcToPoint(const Offset(38, 33), radius: const Radius.circular(12))
       ..close();
-    canvas.drawPath(bubble, Paint()..color = Colors.white);
+    canvas.drawPath(bubble, Paint()..color = Brand.cream);
     const bars = [
-      (37.5, 47.0, 11.0, Brand.teal),
-      (46.5, 41.0, 23.0, Brand.amber),
-      (55.5, 44.0, 17.0, Brand.indigo),
-      (64.5, 48.5, 8.0, Brand.pink),
+      (37.5, 47.0, 11.0, Brand.gold),
+      (46.5, 41.0, 23.0, Brand.orange),
+      (55.5, 44.0, 17.0, Brand.crimson),
+      (64.5, 48.5, 8.0, Brand.earth),
     ];
     for (final (x, y, h, c) in bars) {
       canvas.drawRRect(
@@ -202,14 +213,16 @@ class Watermark extends StatelessWidget {
 
 /// Speaker colours: readable on light surfaces (first) and dark ones (second).
 const _speakerColors = [
-  (Color(0xFF3B47D6), Color(0xFFA5B4FC)), // indigo
+  // Functional colours: picked to tell voices apart, not for feng shui
+  // (only the main brand colour follows it). The first is the brand plum.
+  (Color(0xFF7E2A8E), Color(0xFFE2B6EE)), // plum
   (Color(0xFF0F8A80), Color(0xFF5EEAD4)), // teal
   (Color(0xFFC2560C), Color(0xFFFDBA74)), // orange
+  (Color(0xFF0369A1), Color(0xFF7DD3FC)), // blue
   (Color(0xFFBE2A78), Color(0xFFF9A8D4)), // pink
   (Color(0xFF2F7D32), Color(0xFF86EFAC)), // green
-  (Color(0xFF0369A1), Color(0xFF7DD3FC)), // sky
-  (Color(0xFF7C3AED), Color(0xFFC4B5FD)), // violet
   (Color(0xFF8D6E07), Color(0xFFFDE68A)), // ochre
+  (Color(0xFF55607A), Color(0xFFCBD5E1)), // slate
 ];
 
 /// Who spoke in a meeting, how long, and in which colour.
@@ -221,6 +234,7 @@ class SpeakerInfo {
     required this.lines,
     this.name,
     this.guess,
+    this.voiceScore,
   });
 
   /// Raw label from speech recognition (A, B, C...).
@@ -237,26 +251,80 @@ class SpeakerInfo {
   /// Name the AI guessed from the transcript, not yet confirmed.
   final String? guess;
 
+  /// Voice similarity (0-1) when the name came from a saved voice.
+  final double? voiceScore;
+
   /// Name to show: confirmed name, else the guess with "?", else "Speaker A".
   String get display =>
       name ?? (guess != null ? '$guess?' : '${t('speaker')} $label');
 
   /// One or two letters for the avatar.
-  String get initials {
-    final n = (name ?? guess ?? '').trim();
-    if (n.isEmpty) return label;
-    final parts = n.split(RegExp(r'\s+'));
-    // Japanese and other names without Latin letters: first character.
-    if (!RegExp(r'[A-Za-zÀ-ỹ]').hasMatch(n)) return n.characters.first;
-    return parts.length == 1
-        ? n.characters.first.toUpperCase()
-        : (parts.first.characters.first + parts.last.characters.first)
-              .toUpperCase();
-  }
+  String get initials => initialsOf(name ?? guess ?? '', fallback: label);
+
+  /// How the name was found: user, voice, ai, or null if unknown.
+  String? get source => voiceScore != null
+      ? 'voice'
+      : name != null
+      ? 'user'
+      : guess != null
+      ? 'ai'
+      : null;
 
   Color color(BuildContext context) {
     final c = _speakerColors[index % _speakerColors.length];
     return Theme.of(context).brightness == Brightness.dark ? c.$2 : c.$1;
+  }
+}
+
+/// One or two letters for an avatar: first letters of the first and last
+/// word for Latin names, the first character otherwise.
+String initialsOf(String n, {String fallback = '?'}) {
+  final letter = RegExp(r'\p{L}', unicode: true);
+  final words = [
+    for (final w in n.trim().split(RegExp(r'\s+')))
+      if (letter.firstMatch(w) case final m?) m.group(0)!,
+  ];
+  if (words.isEmpty) return fallback;
+  // Japanese, Chinese and other names without Latin letters: first character.
+  if (!RegExp(r'[A-Za-zÀ-ỹ]').hasMatch(words.first)) return words.first;
+  return (words.length == 1 ? words.first : words.first + words.last)
+      .toUpperCase();
+}
+
+/// A saved person's avatar, coloured by their id so it stays the same.
+class PersonAvatar extends StatelessWidget {
+  const PersonAvatar({
+    super.key,
+    required this.id,
+    required this.name,
+    this.size = 40,
+  });
+  final String id;
+  final String name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _speakerColors[id.hashCode.abs() % _speakerColors.length];
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: dark ? c.$2 : c.$1,
+        shape: BoxShape.circle,
+      ),
+      child: Text(
+        initialsOf(name),
+        style: TextStyle(
+          fontSize: size * .4,
+          height: 1,
+          fontWeight: FontWeight.w700,
+          color: dark ? Brand.ink : Colors.white,
+        ),
+      ),
+    );
   }
 }
 
@@ -279,6 +347,7 @@ List<SpeakerInfo> meetingSpeakers(Meeting m) {
         lines: lines[order[i]]!,
         name: m.speakerNames[order[i]],
         guess: m.speakerGuesses[order[i]],
+        voiceScore: m.speakerVoice[order[i]]?.score,
       ),
   ];
 }

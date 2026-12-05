@@ -11,6 +11,7 @@ import '../settings.dart';
 import '../storage.dart';
 import 'dictionary_screen.dart';
 import 'meeting_screen.dart';
+import 'people_screen.dart';
 import 'record_screen.dart';
 import 'settings_screen.dart';
 import 'widgets.dart';
@@ -103,6 +104,12 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const BrandTitle(),
         actions: [
+          IconButton(
+            tooltip: t('people'),
+            icon: const Icon(Icons.groups_outlined),
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const PeopleScreen())),
+          ),
           IconButton(
             tooltip: t('dictionary'),
             icon: const Icon(Icons.translate),

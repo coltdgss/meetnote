@@ -88,7 +88,9 @@ jobs:
           python3 tool/build_dict.py assets/dict
           ls -la assets/dict
 
-      - run: flutter build apk --release
+      # arm64 only (Galaxy S25 Ultra and nearly all current phones): the voice
+      # library would otherwise add about 60 MB for old and x86 devices.
+      - run: flutter build apk --release --target-platform android-arm64
 
       - run: mv build/app/outputs/flutter-apk/app-release.apk meetnote.apk
 
