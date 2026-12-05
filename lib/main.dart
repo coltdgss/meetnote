@@ -2,6 +2,7 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'brand.dart';
 import 'l10n.dart';
 import 'screens/home_screen.dart';
 import 'services/recorder.dart';
@@ -42,15 +43,8 @@ class MeetNoteApp extends StatelessWidget {
         supportedLocales: const [Locale('vi'), Locale('ja')],
         // Material, Cupertino and Widgets strings for vi and ja.
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: ThemeData(
-          colorSchemeSeed: const Color(0xFF2F5D8A),
-          useMaterial3: true,
-        ),
-        darkTheme: ThemeData(
-          colorSchemeSeed: const Color(0xFF2F5D8A),
-          brightness: Brightness.dark,
-          useMaterial3: true,
-        ),
+        theme: Brand.theme(Brightness.light),
+        darkTheme: Brand.theme(Brightness.dark),
         // Keeps the app alive with the recording notification when minimised.
         home: const WithForegroundTask(child: HomeScreen()),
       ),

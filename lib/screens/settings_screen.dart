@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../brand.dart';
 import '../l10n.dart';
 import '../services/learning.dart';
 import '../services/recorder.dart';
@@ -235,6 +236,8 @@ class SettingsScreen extends StatelessWidget {
                 help: t('lessons_desc'),
                 onSave: (text) => s.setLessons(text.split('\n')),
               ),
+              SectionTitle(t('about_section'), icon: Icons.info_outline),
+              const _About(),
               const SizedBox(height: 32),
             ],
           ),
@@ -512,6 +515,51 @@ class _BatteryTileState extends State<_BatteryTile>
         await showBatteryGuide(context);
         _check();
       },
+    );
+  }
+}
+
+/// Logo, name, what the app does, and the ©coltdgss mark.
+class _About extends StatelessWidget {
+  const _About();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const BrandMark(size: 56),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    Brand.name,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(t('about_text'), style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${Brand.watermark} · ${DateTime.now().year}',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

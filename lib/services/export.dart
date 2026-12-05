@@ -1,3 +1,4 @@
+import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
 
@@ -100,5 +101,8 @@ String meetingMarkdown(Meeting m) {
       b.writeln();
     }
   }
+  b
+    ..writeln('---')
+    ..writeln('_${Brand.name} · ${Brand.watermark}_');
   return b.toString();
 }

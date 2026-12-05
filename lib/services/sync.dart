@@ -26,6 +26,7 @@ import '../settings.dart';
 import 'drive.dart';
 import 'export.dart';
 import 'keep_alive.dart';
+import 'people.dart';
 import 'pipeline.dart';
 
 /// Glossary and learned data, saved as a file so it travels with the rest.
@@ -550,7 +551,7 @@ class SyncService extends ChangeNotifier {
     final plan = planSync(local: local, remote: remote, state: state);
     final work = plan.where((a) => a.op != SyncOp.forget).toList();
     var done = 0;
-    var projectsChanged = false, learnedChanged = false;
+    var projectsChanged = false, learnedChanged = false, peopleChanged = false;
 
     Future<void> remember(String path, DriveFile r) async {
       final f = File('${docs.path}/$path');
@@ -602,6 +603,7 @@ class SyncService extends ChangeNotifier {
         case SyncOp.download:
           await pull(path, a.remote!);
           await remember(path, a.remote!);
+          if (path.startsWith('people/')) peopleChanged = true;
           if (path == ProjectStore.fileName) projectsChanged = true;
           if (path == learnedFile) learnedChanged = true;
         case SyncOp.merge:
@@ -631,6 +633,7 @@ class SyncService extends ChangeNotifier {
           await _pruneEmptyDirs(docs, f.parent);
           state.remove(path);
           removed++;
+          if (path.startsWith('people/')) peopleChanged = true;
         case SyncOp.deleteRemote:
           try {
             await client.remove(a.remote!.id);
@@ -661,6 +664,7 @@ class SyncService extends ChangeNotifier {
     }
 
     if (projectsChanged) await ProjectStore.instance.load(force: true);
+    if (peopleChanged) await PeopleStore.instance.reload();
     if (learnedChanged) {
       final lf = File('${docs.path}/$learnedFile');
       try {

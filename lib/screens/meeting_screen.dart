@@ -4,6 +4,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/export.dart';
@@ -13,6 +14,7 @@ import '../settings.dart';
 import '../storage.dart';
 import 'dictionary_screen.dart';
 import 'projects_ui.dart';
+import 'speakers_screen.dart';
 import 'widgets.dart';
 
 List _list(Object? v) => v is List ? v : const [];
@@ -259,70 +261,59 @@ class _MeetingScreenState extends State<MeetingScreen> {
   }
 
   Future<void> _renameSpeakers() async {
+    final m = _m;
+    if (m == null || m.segments.isEmpty) return;
+    final changed = await editSpeakers(context, m, play: _seek);
+    if (changed == true) _load();
+  }
+
+  /// Moves one line to another speaker, or to a new one.
+  Future<void> _changeSpeaker(int i) async {
     final m = _m!;
-    final labels = m.segments.map((s) => s.speaker).toSet().toList()..sort();
-    final ctrls = {
-      for (final l in labels)
-        l: TextEditingController(
-          text: m.speakerNames[l] ?? m.speakerGuesses[l] ?? '',
-        ),
-    };
-    final ok = await showDialog<bool>(
+    final speakers = meetingSpeakers(m);
+    final current = m.segments[i].speaker;
+    final label = await showDialog<String>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(t('rename_speakers')),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                t('speaker_names_hint'),
-                style: Theme.of(c).textTheme.bodySmall,
+      builder: (c) => SimpleDialog(
+        title: Text(t('change_speaker')),
+        children: [
+          for (final s in speakers)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, s.label),
+              child: Row(
+                children: [
+                  SpeakerAvatar(s),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(s.display)),
+                  if (s.label == current) const Icon(Icons.check, size: 18),
+                ],
               ),
-              for (final l in labels)
-                TextField(
-                  controller: ctrls[l],
-                  decoration: InputDecoration(
-                    labelText: '${t('speaker')} $l',
-                    helperText:
-                        m.speakerNames[l] == null && m.speakerGuesses[l] != null
-                        ? t('speaker_guess')
-                        : null,
-                  ),
-                ),
-              if (Settings.instance.knownPeople.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(
-                  '${t('known_people')}: '
-                  '${Settings.instance.knownPeople.take(12).join(', ')}',
-                  style: Theme.of(c).textTheme.bodySmall,
-                ),
+            ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(c, ''),
+            child: Row(
+              children: [
+                const Icon(Icons.person_add_alt, size: 28),
+                const SizedBox(width: 12),
+                Text(t('new_speaker')),
               ],
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(t('cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(t('save')),
+            ),
           ),
         ],
       ),
     );
-    if (ok != true) return;
-    m.speakerNames = {
-      for (final e in ctrls.entries)
-        if (e.value.text.trim().isNotEmpty) e.key: e.value.text.trim(),
-    };
-    await MeetingStore.instance.save(m);
-    if (Settings.instance.autoGlossary) {
-      await Settings.instance.learnPeople(m.speakerNames.values);
+    if (label == null || label == current) return;
+    var target = label;
+    if (target.isEmpty) {
+      final used = speakers.map((s) => s.label).toSet();
+      target = [
+        for (var c = 65; c < 91; c++) String.fromCharCode(c),
+      ].firstWhere((l) => !used.contains(l), orElse: () => 'Z${used.length}');
     }
-    _load();
+    m.segments[i] = m.segments[i].withSpeaker(target);
+    await MeetingStore.instance.save(m);
+    await _load();
+    if (label.isEmpty && mounted) _renameSpeakers();
   }
 
   Future<bool?> _prompt(String title, List<TextEditingController> ctrls) =>
@@ -529,6 +520,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
                     _TranscriptTab(
                       m: m,
                       seek: _seek,
+                      renameSpeakers: _renameSpeakers,
+                      changeSpeaker: _changeSpeaker,
                       edit: _editSegment,
                       dismiss: _dismissDoubt,
                     ),
@@ -654,6 +647,7 @@ class _SummaryTab extends StatelessWidget {
     final a = m.analysis;
     if (a == null) return _empty();
     final actions = _list(a['action_items']);
+    final speakers = meetingSpeakers(m);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -678,8 +672,11 @@ class _SummaryTab extends StatelessWidget {
         for (final e in actions)
           Card(
             child: ListTile(
-              leading: const Icon(Icons.check_box_outline_blank),
-              title: SelectableText(_s((e as Map)['task'])),
+              leading: switch (speakerFor(speakers, _s((e as Map)['owner']))) {
+                final who? => SpeakerAvatar(who, size: 30),
+                null => const Icon(Icons.check_box_outline_blank),
+              },
+              title: SelectableText(_s(e['task'])),
               subtitle: Text(
                 [
                   if (_s(e['owner']).isNotEmpty)
@@ -708,6 +705,8 @@ class _SummaryTab extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 24),
+        const Center(child: Watermark()),
+        const SizedBox(height: 16),
       ],
     );
   }
@@ -727,6 +726,7 @@ class _LogicTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final logic = m.analysis?['logic'];
     if (logic is! Map) return _empty();
+    final speakers = meetingSpeakers(m);
     final scheme = Theme.of(context).colorScheme;
     final score = (num.tryParse(_s(logic['score'])) ?? 0).clamp(0, 10);
     Color verdictColor(String v) => switch (v) {
@@ -784,9 +784,12 @@ class _LogicTab extends StatelessWidget {
                         onTap: () => seek(e['time']),
                       ),
                       Expanded(
-                        child: Text(
-                          _s(e['speaker']),
-                          style: Theme.of(context).textTheme.labelLarge,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: SpeakerTag(
+                            speakers: speakers,
+                            text: _s(e['speaker']),
+                          ),
                         ),
                       ),
                       Chip(
@@ -1027,9 +1030,13 @@ class _TranscriptTab extends StatefulWidget {
     required this.seek,
     required this.edit,
     required this.dismiss,
+    required this.renameSpeakers,
+    required this.changeSpeaker,
   });
   final Meeting m;
   final void Function(Object?) seek;
+  final VoidCallback renameSpeakers;
+  final void Function(int) changeSpeaker;
   final void Function(int) edit;
   final void Function(Doubt) dismiss;
 
@@ -1041,16 +1048,8 @@ class _TranscriptTabState extends State<_TranscriptTab> {
   /// Show only the lines worth a second listen.
   bool _onlyDoubts = false;
 
-  static const _palette = [
-    Colors.blue,
-    Colors.teal,
-    Colors.deepOrange,
-    Colors.purple,
-    Colors.brown,
-    Colors.pink,
-    Colors.indigo,
-    Colors.green,
-  ];
+  /// Speaker labels to show; empty shows everyone.
+  final Set<String> _only = {};
 
   static String _doubtLabel(Doubt d) => switch (d.kind) {
     'sound' => '${t('doubt_sound')}: ${d.text} → ${d.hint}?',
@@ -1063,30 +1062,115 @@ class _TranscriptTabState extends State<_TranscriptTab> {
     ].join(),
   };
 
+  /// Play, edit, look up or rename, from a long press on a line.
+  Future<void> _lineActions(int i, SpeakerInfo who) async {
+    final s = widget.m.segments[i];
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: SpeakerAvatar(who),
+                title: Text(who.display),
+                subtitle: Text('#${i + 1} · ${fmtTime(s.start)}'),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.play_arrow),
+                title: Text(t('play_from_here')),
+                onTap: () {
+                  Navigator.pop(c);
+                  widget.seek(s.start);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: Text(t('edit_segment')),
+                onTap: () {
+                  Navigator.pop(c);
+                  widget.edit(i);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.translate),
+                title: Text(t('dict_lookup')),
+                onTap: () {
+                  Navigator.pop(c);
+                  showWordsInText(context, s.text);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.swap_horiz),
+                title: Text(t('change_speaker')),
+                onTap: () {
+                  Navigator.pop(c);
+                  widget.changeSpeaker(i);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.badge_outlined),
+                title: Text(t('rename_speakers')),
+                onTap: () {
+                  Navigator.pop(c);
+                  widget.renameSpeakers();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final m = widget.m;
     if (m.segments.isEmpty) return _empty();
-    final labels = m.segments.map((s) => s.speaker).toSet().toList()..sort();
+    final speakers = meetingSpeakers(m);
+    final byLabel = {for (final s in speakers) s.label: s};
     final byLine = <int, List<Doubt>>{};
     for (final d in m.doubts) {
       byLine.putIfAbsent(d.line, () => []).add(d);
     }
     final lines = [
       for (var i = 0; i < m.segments.length; i++)
-        if (!_onlyDoubts || byLine.containsKey(i)) i,
+        if ((!_onlyDoubts || byLine.containsKey(i)) &&
+            (_only.isEmpty || _only.contains(m.segments[i].speaker)))
+          i,
     ];
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muted = theme.textTheme.labelSmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+      fontWeight: FontWeight.w400,
+    );
     return Column(
       children: [
+        _SpeakerPanel(
+          speakers: speakers,
+          selected: _only,
+          onToggle: (l) => setState(
+            () => _only.contains(l) ? _only.remove(l) : _only.add(l),
+          ),
+          onRename: widget.renameSpeakers,
+        ),
         if (byLine.isNotEmpty)
           Material(
             color: scheme.tertiaryContainer,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+              padding: const EdgeInsets.fromLTRB(12, 2, 8, 2),
               child: Row(
                 children: [
-                  Icon(Icons.hearing, color: scheme.onTertiaryContainer),
+                  Icon(
+                    Icons.hearing,
+                    size: 18,
+                    color: scheme.onTertiaryContainer,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -1095,6 +1179,7 @@ class _TranscriptTabState extends State<_TranscriptTab> {
                     ),
                   ),
                   FilterChip(
+                    visualDensity: VisualDensity.compact,
                     label: Text(t('doubt_only')),
                     selected: _onlyDoubts,
                     onSelected: (v) => setState(() => _onlyDoubts = v),
@@ -1105,95 +1190,133 @@ class _TranscriptTabState extends State<_TranscriptTab> {
           ),
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.all(12),
-            itemCount: lines.length,
+            padding: const EdgeInsets.fromLTRB(8, 8, 12, 24),
+            itemCount: lines.length + 1,
             itemBuilder: (_, k) {
+              if (k == lines.length) {
+                return const Padding(
+                  padding: EdgeInsets.only(top: 16),
+                  child: Center(child: Watermark()),
+                );
+              }
               final i = lines[k];
               final s = m.segments[i];
-              final color =
-                  _palette[labels.indexOf(s.speaker) % _palette.length];
+              final who = byLabel[s.speaker]!;
+              final color = who.color(context);
+              // A new block starts when the speaker changes or lines were
+              // skipped by a filter; the name is shown once per block.
+              final first =
+                  k == 0 ||
+                  m.segments[lines[k - 1]].speaker != s.speaker ||
+                  lines[k - 1] != i - 1;
               final doubts = byLine[i] ?? const <Doubt>[];
               return InkWell(
+                borderRadius: BorderRadius.circular(10),
                 onTap: () => widget.seek(s.start),
-                onLongPress: () => widget.edit(i),
-                child: Container(
-                  decoration: doubts.isEmpty
-                      ? null
-                      : BoxDecoration(
-                          border: Border(
-                            left: BorderSide(color: scheme.tertiary, width: 3),
-                          ),
-                        ),
-                  padding: EdgeInsets.fromLTRB(doubts.isEmpty ? 0 : 8, 6, 0, 6),
+                onLongPress: () => _lineActions(i, who),
+                child: Padding(
+                  padding: EdgeInsets.only(top: first ? 10 : 0, bottom: 2),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '#${i + 1} · ${m.speakerNames[s.speaker] ?? '${t('speaker')} ${s.speaker}'} · ${fmtTime(s.start)}',
-                              style: TextStyle(
-                                color: color,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(s.text),
-                            if (s.original != null)
-                              Text(
-                                '${t('original_text')}: ${s.original}',
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      decoration: TextDecoration.lineThrough,
-                                    ),
-                              ),
-                            if (doubts.isNotEmpty)
-                              Padding(
+                      // Gutter: avatar at the start of a block, time after.
+                      SizedBox(
+                        width: 44,
+                        child: first
+                            ? Padding(
+                                padding: const EdgeInsets.only(left: 4, top: 2),
+                                child: Align(
+                                  alignment: Alignment.topLeft,
+                                  child: SpeakerAvatar(who, size: 30),
+                                ),
+                              )
+                            : Padding(
                                 padding: const EdgeInsets.only(top: 4),
-                                child: Wrap(
-                                  spacing: 4,
-                                  runSpacing: 4,
-                                  children: [
-                                    for (final d in doubts)
-                                      InputChip(
-                                        visualDensity: VisualDensity.compact,
-                                        avatar: Icon(
-                                          d.kind == 'unsure'
-                                              ? Icons.hearing
-                                              : Icons.help_outline,
-                                          size: 16,
-                                        ),
-                                        label: Text(
-                                          _doubtLabel(d),
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodySmall,
-                                        ),
-                                        onPressed: () => widget.edit(i),
-                                        deleteButtonTooltipMessage: t(
-                                          'doubt_ok',
-                                        ),
-                                        onDeleted: () => widget.dismiss(d),
-                                      ),
-                                  ],
+                                child: Text(
+                                  fmtTime(s.start),
+                                  textAlign: TextAlign.center,
+                                  style: muted?.copyWith(fontSize: 10),
                                 ),
                               ),
-                          ],
+                      ),
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            border: Border(
+                              left: BorderSide(
+                                color: doubts.isEmpty
+                                    ? color.withValues(alpha: .35)
+                                    : scheme.tertiary,
+                                width: doubts.isEmpty ? 2 : 3,
+                              ),
+                            ),
+                          ),
+                          padding: const EdgeInsets.fromLTRB(10, 2, 0, 4),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (first)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 2),
+                                  child: Text.rich(
+                                    TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text: who.display,
+                                          style: TextStyle(
+                                            color: color,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        TextSpan(
+                                          text:
+                                              '   ${fmtTime(s.start)} · #${i + 1}',
+                                          style: muted,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              Text(s.text, style: theme.textTheme.bodyMedium),
+                              if (s.original != null)
+                                Text(
+                                  '${t('original_text')}: ${s.original}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    decoration: TextDecoration.lineThrough,
+                                  ),
+                                ),
+                              if (doubts.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Wrap(
+                                    spacing: 4,
+                                    runSpacing: 4,
+                                    children: [
+                                      for (final d in doubts)
+                                        InputChip(
+                                          visualDensity: VisualDensity.compact,
+                                          avatar: Icon(
+                                            d.kind == 'unsure'
+                                                ? Icons.hearing
+                                                : Icons.help_outline,
+                                            size: 16,
+                                          ),
+                                          label: Text(
+                                            _doubtLabel(d),
+                                            style: theme.textTheme.bodySmall,
+                                          ),
+                                          onPressed: () => widget.edit(i),
+                                          deleteButtonTooltipMessage: t(
+                                            'doubt_ok',
+                                          ),
+                                          onDeleted: () => widget.dismiss(d),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                      IconButton(
-                        tooltip: t('dict_lookup'),
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.translate, size: 18),
-                        onPressed: () => showWordsInText(context, s.text),
-                      ),
-                      IconButton(
-                        tooltip: t('edit_segment'),
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.edit_outlined, size: 18),
-                        onPressed: () => widget.edit(i),
                       ),
                     ],
                   ),
@@ -1203,6 +1326,134 @@ class _TranscriptTabState extends State<_TranscriptTab> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Who spoke and for how long: a share bar and one chip per speaker.
+/// Tapping a chip shows only that speaker's lines.
+class _SpeakerPanel extends StatelessWidget {
+  const _SpeakerPanel({
+    required this.speakers,
+    required this.selected,
+    required this.onToggle,
+    required this.onRename,
+  });
+  final List<SpeakerInfo> speakers;
+  final Set<String> selected;
+  final void Function(String) onToggle;
+  final VoidCallback onRename;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = speakers.fold<double>(0, (a, s) => a + s.seconds);
+    final scheme = Theme.of(context).colorScheme;
+    final guessed = speakers.any((s) => s.name == null && s.guess != null);
+    return Material(
+      color: scheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 4, 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (total > 0)
+              Padding(
+                padding: const EdgeInsets.only(right: 8, bottom: 8),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: SizedBox(
+                    height: 6,
+                    child: Row(
+                      children: [
+                        for (final s in speakers)
+                          if (s.seconds > 0)
+                            Expanded(
+                              flex: (s.seconds * 10).round().clamp(1, 1 << 30),
+                              child: Container(
+                                color: s
+                                    .color(context)
+                                    .withValues(
+                                      alpha:
+                                          selected.isEmpty ||
+                                              selected.contains(s.label)
+                                          ? 1
+                                          : .25,
+                                    ),
+                              ),
+                            ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            Row(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final s in speakers)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: FilterChip(
+                              visualDensity: VisualDensity.compact,
+                              showCheckmark: false,
+                              selected: selected.contains(s.label),
+                              avatar: SpeakerAvatar(s, size: 22),
+                              labelPadding: const EdgeInsets.only(
+                                left: 2,
+                                right: 4,
+                              ),
+                              label: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    total > 0
+                                        ? '${s.display}  ${(s.seconds * 100 / total).round()}%'
+                                        : s.display,
+                                  ),
+                                  if (s.source == 'voice') ...[
+                                    const SizedBox(width: 4),
+                                    Icon(
+                                      Icons.graphic_eq,
+                                      size: 14,
+                                      color: s.color(context),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              onSelected: (_) => onToggle(s.label),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: t('rename_speakers'),
+                  visualDensity: VisualDensity.compact,
+                  icon: Badge(
+                    isLabelVisible: guessed,
+                    smallSize: 8,
+                    child: const Icon(Icons.badge_outlined),
+                  ),
+                  onPressed: onRename,
+                ),
+              ],
+            ),
+            if (guessed)
+              Padding(
+                padding: const EdgeInsets.only(top: 2, right: 8),
+                child: Text(
+                  t('speaker_guess_banner'),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

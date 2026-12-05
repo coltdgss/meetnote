@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
 import '../projects.dart';
+import 'people_screen.dart';
 import 'sync_screen.dart';
 import 'widgets.dart';
 
@@ -371,6 +372,16 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
                 ),
               ),
               const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.groups_outlined),
+                title: Text(t('people')),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PeopleScreen()),
+                  );
+                },
+              ),
               ListTile(
                 leading: const Icon(Icons.cloud_sync_outlined),
                 title: Text(t('drive_backup')),
