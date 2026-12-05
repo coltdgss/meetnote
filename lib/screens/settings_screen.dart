@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../services/learning.dart';
 import '../services/recorder.dart';
 import '../settings.dart';
 import 'battery_guide.dart';
@@ -158,6 +159,7 @@ class SettingsScreen extends StatelessWidget {
                 value: s.glossary,
                 maxLines: 4,
               ),
+              SectionTitle(t('learning_section'), icon: Icons.school),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(t('auto_glossary')),
@@ -165,19 +167,34 @@ class SettingsScreen extends StatelessWidget {
                 value: s.autoGlossary,
                 onChanged: (v) => s.setBool('autoGlossary', v),
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.auto_stories_outlined),
-                title: Text('${t('learned_terms')} (${s.learnedTerms.length})'),
-                subtitle: s.learnedTerms.isEmpty
-                    ? null
-                    : Text(
-                        s.learnedTerms.take(8).join(', '),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _editLearnedTerms(context),
+              _LearnedTile(
+                icon: Icons.auto_stories_outlined,
+                title: t('learned_terms'),
+                items: s.learnedTerms,
+                help: t('learned_terms_desc'),
+                onSave: (text) => s.setLearnedTerms(text.split('\n')),
+              ),
+              _LearnedTile(
+                icon: Icons.spellcheck,
+                title: t('learned_fixes'),
+                items: fixLines(s.learnedFixes).split('\n')
+                  ..removeWhere((x) => x.isEmpty),
+                help: t('learned_fixes_desc'),
+                onSave: (text) => s.setLearnedFixes(parseFixLines(text)),
+              ),
+              _LearnedTile(
+                icon: Icons.people_outline,
+                title: t('known_people'),
+                items: s.knownPeople,
+                help: t('learned_terms_desc'),
+                onSave: (text) => s.setKnownPeople(text.split('\n')),
+              ),
+              _LearnedTile(
+                icon: Icons.rate_review_outlined,
+                title: t('lessons'),
+                items: s.lessons,
+                help: t('lessons_desc'),
+                onSave: (text) => s.setLessons(text.split('\n')),
               ),
               const SizedBox(height: 32),
             ],
@@ -188,44 +205,75 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-Future<void> _editLearnedTerms(BuildContext context) async {
-  final s = Settings.instance;
-  final c = TextEditingController(text: s.learnedTerms.join('\n'));
-  final result = await showDialog<String>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(t('learned_terms')),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: TextField(
-          controller: c,
-          maxLines: 12,
-          minLines: 6,
-          decoration: InputDecoration(
-            helperText: t('learned_terms_desc'),
-            border: const OutlineInputBorder(),
+/// One list the app learned, with an editor (one item per line).
+class _LearnedTile extends StatelessWidget {
+  const _LearnedTile({
+    required this.icon,
+    required this.title,
+    required this.items,
+    required this.help,
+    required this.onSave,
+  });
+  final IconData icon;
+  final String title;
+  final List<String> items;
+  final String help;
+  final Future<void> Function(String) onSave;
+
+  Future<void> _edit(BuildContext context) async {
+    final c = TextEditingController(text: items.join('\n'));
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: TextField(
+            controller: c,
+            maxLines: 12,
+            minLines: 6,
+            decoration: InputDecoration(
+              helperText: help,
+              helperMaxLines: 3,
+              border: const OutlineInputBorder(),
+            ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, ''),
+            child: Text(t('clear_all')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, c.text),
+            child: Text(t('save')),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, ''),
-          child: Text(t('clear_all')),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: Text(t('cancel')),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx, c.text),
-          child: Text(t('save')),
-        ),
-      ],
-    ),
+    );
+    c.dispose();
+    if (result != null) await onSave(result);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    leading: Icon(icon),
+    title: Text('$title (${items.length})'),
+    subtitle: items.isEmpty
+        ? null
+        : Text(
+            items.take(6).join(' · '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: () => _edit(context),
   );
-  c.dispose();
-  if (result == null) return;
-  await s.setLearnedTerms(result.split('\n'));
 }
 
 class _Choice extends StatelessWidget {

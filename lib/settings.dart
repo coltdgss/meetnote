@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -69,6 +71,19 @@ class Settings extends ChangeNotifier {
 
   static const maxLearnedTerms = 300;
 
+  /// Transcript fixes learned from the user's edits: wrong -> right.
+  Map<String, String> learnedFixes = {};
+
+  /// Names the user gave to speakers, newest first.
+  List<String> knownPeople = [];
+
+  /// The user's feedback on earlier reports, newest first.
+  List<String> lessons = [];
+
+  static const maxLearnedFixes = 200;
+  static const maxPeople = 100;
+  static const maxLessons = 30;
+
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
     uiLang = _prefs.getString('uiLang') ?? uiLang;
@@ -82,6 +97,15 @@ class Settings extends ChangeNotifier {
     glossary = _prefs.getString('glossary') ?? glossary;
     autoGlossary = _prefs.getBool('autoGlossary') ?? autoGlossary;
     learnedTerms = _prefs.getStringList('learnedTerms') ?? learnedTerms;
+    knownPeople = _prefs.getStringList('knownPeople') ?? knownPeople;
+    lessons = _prefs.getStringList('lessons') ?? lessons;
+    try {
+      learnedFixes = Map<String, String>.from(
+        jsonDecode(_prefs.getString('learnedFixes') ?? '{}') as Map,
+      );
+    } catch (_) {
+      learnedFixes = {};
+    }
     analysisMode = _prefs.getString('analysisMode') ?? analysisMode;
     meetingType = _prefs.getString('meetingType') ?? meetingType;
     autoProcess = _prefs.getBool('autoProcess') ?? autoProcess;
@@ -160,6 +184,53 @@ class Settings extends ChangeNotifier {
           raw.trim(),
     ].take(maxLearnedTerms).toList();
     await _prefs.setStringList('learnedTerms', learnedTerms);
+    notifyListeners();
+  }
+
+  List<String> _dedupe(Iterable<String> items, int max) {
+    final seen = <String>{};
+    return [
+      for (final raw in items)
+        if (raw.trim().isNotEmpty && seen.add(raw.trim().toLowerCase()))
+          raw.trim(),
+    ].take(max).toList();
+  }
+
+  /// Adds or replaces a fix; the newest fixes are kept.
+  Future<void> learnFix(String wrong, String right) {
+    final next = Map<String, String>.from(learnedFixes)..remove(wrong);
+    next[wrong] = right;
+    return setLearnedFixes(next);
+  }
+
+  Future<void> setLearnedFixes(Map<String, String> fixes) async {
+    final entries = fixes.entries
+        .where((e) => e.key.trim().isNotEmpty && e.value.trim().isNotEmpty)
+        .toList();
+    learnedFixes = {
+      for (final e in entries.skip(
+        entries.length > maxLearnedFixes ? entries.length - maxLearnedFixes : 0,
+      ))
+        e.key.trim(): e.value.trim(),
+    };
+    await _prefs.setString('learnedFixes', jsonEncode(learnedFixes));
+    notifyListeners();
+  }
+
+  Future<void> learnPeople(Iterable<String> names) =>
+      setKnownPeople([...names, ...knownPeople]);
+
+  Future<void> setKnownPeople(Iterable<String> names) async {
+    knownPeople = _dedupe(names, maxPeople);
+    await _prefs.setStringList('knownPeople', knownPeople);
+    notifyListeners();
+  }
+
+  Future<void> addLesson(String lesson) => setLessons([lesson, ...lessons]);
+
+  Future<void> setLessons(Iterable<String> items) async {
+    lessons = _dedupe(items, maxLessons);
+    await _prefs.setStringList('lessons', lessons);
     notifyListeners();
   }
 

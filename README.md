@@ -34,6 +34,11 @@ App Android ghi âm cuộc họp. App nhận diện giọng nói tiếng Việt,
 - **Ô Ngữ cảnh / thuật ngữ**: điền tên công ty, dự án, người tham gia để AI hiểu đúng.
 - **Tự học thuật ngữ** (bật sẵn): sau mỗi buổi họp, AI tìm tên người, công ty, sản phẩm, từ viết tắt và ghi nhớ chúng. Danh sách này được gửi cho bước nhận diện giọng nói ở các buổi sau (AssemblyAI `keyterms_prompt`, hoặc đưa vào lời dặn khi dùng Gemini). Nếu AI chỉ ra chỗ nghe nhầm rõ ràng, app chỉ sửa khi đúng chữ đó có trong câu được chỉ, và vẫn giữ bản gốc. Bạn có thể xem và sửa danh sách trong Cài đặt.
 - **Trích dẫn có kiểm chứng:** mỗi câu trong bản ghi được đánh số. AI phải chỉ ra số câu và trích nguyên văn cho từng luận điểm, mâu thuẫn và lỗi lập luận. App tự đối chiếu câu trích với bản ghi, lấy mốc giờ từ chính câu đó, và gắn nhãn **"chưa xác minh"** cho câu trích không tìm thấy. Tab Logic hiển thị số trích dẫn khớp với bản ghi.
+- **Tự rút kinh nghiệm** (bật trong Cài đặt → Tự học). App ngày càng đúng hơn theo cách bạn dùng:
+  - **Chỗ hay nghe nhầm:** khi bạn sửa một câu, app ghi nhớ chữ sai → chữ đúng, sửa luôn các chỗ giống vậy trong buổi họp đó, và tự sửa ở các buổi sau. Số liệu và ngày tháng không bao giờ bị học thành quy tắc.
+  - **Người tham gia:** tên bạn đặt cho người nói được ghi nhớ và gửi kèm khi nhận diện giọng nói. AI cũng đoán tên người nói từ nội dung (ví dụ lời tự giới thiệu) và điền sẵn để bạn xác nhận.
+  - **Góp ý cho AI:** bấm 👎 ở một luận điểm, mâu thuẫn hoặc lỗi lập luận, hoặc chọn *Góp ý cho AI* trong menu. Góp ý được thêm vào lời dặn của mọi lần phân tích sau.
+  - Mọi thứ đã học đều xem và sửa được trong Cài đặt, và chỉ lưu trên điện thoại.
 - **Sửa bản ghi:** bấm biểu tượng bút ở một câu để sửa chỗ nhận diện sai, rồi chọn *Phân tích lại*.
 
 ## Lấy API key

@@ -36,7 +36,7 @@ const _analysis = {
         'seg': 1,
         'speaker': 'A',
         'claim': 'Nên tăng ngân sách',
-        'quote': 'Doanh thu tăng 20%, nên tăng ngân sách',
+        'quote': 'tăng 20%, nên tăng ngân sách',
         'evidence': 'Doanh thu tăng 20%',
         'verdict': 'strong',
         'comment': 'Có số liệu cụ thể.',
@@ -126,6 +126,9 @@ class FakeApis {
               'type': 'text',
               'text': jsonEncode({
                 'terms': ['PLX', 'Lan'],
+                'speakers': [
+                  {'label': 'B', 'name': 'Tanaka', 'seg': 2},
+                ],
                 'corrections': [
                   {'seg': 2, 'wrong': 'sản phẩm này', 'right': 'sản phẩm PLX'},
                 ],
@@ -207,6 +210,10 @@ void main() {
     await s.setKey(ApiKey.anthropic, 'test-claude-key');
     await s.setBool('autoGlossary', true);
     await s.setLearnedTerms(['Sakura']);
+    // What the app learned from earlier meetings.
+    await s.setLearnedFixes({'Doanh thu': 'Doanh số'});
+    await s.setKnownPeople(['Tanaka']);
+    await s.setLessons(['Không coi câu đùa là lập luận.']);
 
     await tester.pumpWidget(const MeetNoteApp());
     await waitFor(tester, findText('Cuộc họp'));
@@ -278,6 +285,18 @@ void main() {
       allOf(contains('[#2 '), contains('sản phẩm PLX'), contains('PLX, Lan')),
     );
     expect(s.learnedTerms, containsAll(['PLX', 'Lan', 'Sakura']));
+    // Self-learning: the learned fix was applied before analysis, known
+    // people went to speech recognition and lessons to the analysis.
+    expect(apis.transcriptRequest!['keyterms_prompt'], contains('Tanaka'));
+    expect(
+      apis.claudeRequest!['messages'][0]['content'],
+      contains('Doanh số tăng 20%'),
+    );
+    expect(
+      apis.claudeRequest!['system'],
+      contains('Không coi câu đùa là lập luận.'),
+    );
+    expect(apis.termsRequest!['messages'][0]['content'], contains('Tanaka'));
 
     // Summary tab.
     _step('Summary tab.');
@@ -324,15 +343,18 @@ void main() {
     await waitFor(tester, findText('Sửa câu', partial: true));
     await tester.enterText(
       find.byType(TextField).last,
-      'Doanh thu tăng 25%, nên tăng ngân sách.',
+      'Doanh số tăng 25%, nên tăng ngân sách.',
     );
     await tester.tap(findText('Lưu'));
-    await waitFor(tester, findText('Doanh thu tăng 25%, nên tăng ngân sách.'));
+    await waitFor(tester, findText('Doanh số tăng 25%, nên tăng ngân sách.'));
+    // A changed number is not learned as a mishearing.
+    expect(s.learnedFixes.containsKey('20'), false);
     final saved = await MeetingStore.instance.load(
       (await MeetingStore.instance.list()).single.id,
     );
     expect(saved!.segments.first.text, contains('25%'));
     expect(saved.segments.first.original, contains('20%'));
+    expect(saved.speakerGuesses, {'B': 'Tanaka'});
 
     // Back home: the meeting is listed as done.
     _step('Back home: the meeting is listed as done.');

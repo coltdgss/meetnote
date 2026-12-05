@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../models.dart';
 import '../settings.dart';
 import '../storage.dart';
+import 'learning.dart';
 import 'llm.dart';
 import 'prompts.dart';
 import 'stt.dart';
@@ -44,11 +45,22 @@ class Pipeline extends ChangeNotifier {
           language: s.meetingLang,
           keyterms: sttKeyterms(
             s.glossary,
-            s.autoGlossary ? s.learnedTerms : const [],
+            s.autoGlossary
+                ? [
+                    ...s.knownPeople,
+                    ...s.learnedFixes.values,
+                    ...s.learnedTerms,
+                  ]
+                : const [],
           ),
           onProgress: (p) => _step(id, p),
         );
         m.terms = [];
+        m.speakerGuesses = {};
+        // Fixes the user taught the app in earlier meetings.
+        if (s.autoGlossary) {
+          m.segments = applyLearnedFixes(m.segments, s.learnedFixes).segments;
+        }
         m.sttProvider = s.sttProvider;
         if (m.durationSec == 0 && m.segments.isNotEmpty) {
           m.durationSec = m.segments.last.end.round();
@@ -69,11 +81,13 @@ class Pipeline extends ChangeNotifier {
       await store.save(m);
       final useMode = mode ?? s.analysisMode;
       final result = await analyzer.analyze(
-        system: analysisSystemPrompt(
-          s.outputLang,
-          mode: useMode,
-          meetingType: s.meetingType,
-        ),
+        system:
+            analysisSystemPrompt(
+              s.outputLang,
+              mode: useMode,
+              meetingType: s.meetingType,
+            ) +
+            (s.autoGlossary ? lessonsPrompt(s.lessons) : ''),
         transcript: transcriptForPrompt(m, glossary: s.glossary),
         mode: useMode,
       );
@@ -103,8 +117,10 @@ class Pipeline extends ChangeNotifier {
     try {
       final known = sttKeyterms(s.glossary, s.learnedTerms);
       final res = await analyzer.extractTerms(
-        '${known.isEmpty ? '' : 'Known terms: ${known.join(', ')}\n\n'}'
-        '${transcriptForPrompt(m)}',
+        '${known.isEmpty ? '' : 'Known terms: ${known.join(', ')}\n'}'
+        '${s.knownPeople.isEmpty ? '' : 'Known participants: ${s.knownPeople.join(', ')}\n'}'
+        '${s.learnedFixes.isEmpty ? '' : 'Known mishearings (wrong -> right): ${s.learnedFixes.entries.map((e) => '${e.key} -> ${e.value}').join('; ')}\n'}'
+        '\n${transcriptForPrompt(m)}',
       );
       final fixed = applyCorrections(m.segments, res['corrections']);
       m.segments = fixed.segments;
@@ -113,6 +129,14 @@ class Pipeline extends ChangeNotifier {
           if ('$t'.trim().isNotEmpty) '$t'.trim(),
       ].take(60).toList();
       await s.learnTerms(m.terms);
+      final labels = m.segments.map((x) => x.speaker).toSet();
+      m.speakerGuesses = {
+        for (final g in (res['speakers'] as List?) ?? const [])
+          if (g is Map &&
+              labels.contains('${g['label']}') &&
+              '${g['name'] ?? ''}'.trim().isNotEmpty)
+            '${g['label']}': '${g['name']}'.trim(),
+      };
     } catch (e) {
       debugPrint('term pass skipped: $e');
     }
