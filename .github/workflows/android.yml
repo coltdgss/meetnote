@@ -44,6 +44,8 @@ jobs:
           KEY_ALIAS_SECRET: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PW_SECRET: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          # Spaces or line breaks picked up by copy-paste are never part of it.
+          STORE_PW="$(printf '%s' "$STORE_PW" | tr -d '[:space:]')"
           if [ -z "$STORE_PW" ]; then
             echo "No ANDROID_KEYSTORE_PASSWORD secret: building with the debug key."
             exit 0
@@ -58,7 +60,7 @@ jobs:
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
               -in android/app/release.jks.enc -out "$JKS" -pass env:STORE_PW 2>/dev/null || true
             if ! ok; then
-              echo "::error::ANDROID_KEYSTORE_PASSWORD is wrong: it cannot open the app's keystore. It must be the 24-character password from ANDROID_KEYSTORE_PASSWORD.txt."
+              echo "::error::ANDROID_KEYSTORE_PASSWORD is wrong: it has ${#STORE_PW} characters and cannot open the app's keystore. It must be the 24-character password from ANDROID_KEYSTORE_PASSWORD.txt."
               exit 1
             fi
             echo "Using the encrypted keystore from the repository."
