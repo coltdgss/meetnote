@@ -223,7 +223,7 @@ Future<void> _editLearnedTerms(BuildContext context) async {
       ],
     ),
   );
-  c.dispose();
+  disposeAfterDialog(c);
   if (result == null) return;
   await s.setLearnedTerms(result.split('\n'));
 }

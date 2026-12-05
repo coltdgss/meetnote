@@ -115,3 +115,8 @@ class TimeChip extends StatelessWidget {
     );
   }
 }
+
+/// Disposes a dialog's controller after the dialog's closing animation,
+/// which still reads it for a few frames after showDialog returns.
+void disposeAfterDialog(ChangeNotifier c) =>
+    Future.delayed(const Duration(seconds: 1), c.dispose);

@@ -112,7 +112,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
       ),
     );
     final text = c.text.trim();
-    c.dispose();
+    disposeAfterDialog(c);
     if (ok != true || text.isEmpty || text == seg.text) return;
     m.segments[i] = seg.withText(text);
     await MeetingStore.instance.save(m);
