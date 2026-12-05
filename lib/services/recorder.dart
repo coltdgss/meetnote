@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:record/record.dart';
 
@@ -92,6 +93,7 @@ class MeetingRecorder {
     required String title,
     required String text,
   }) async {
+    debugPrint('recorder: starting foreground service');
     await FlutterForegroundTask.startService(
       serviceId: 701,
       serviceTypes: const [ForegroundServiceTypes.microphone],
@@ -99,7 +101,9 @@ class MeetingRecorder {
       notificationText: text,
       callback: startRecordingService,
     );
+    debugPrint('recorder: starting microphone ($path)');
     await _rec.start(config, path: path);
+    debugPrint('recorder: started');
   }
 
   Future<void> pause() => _rec.pause();

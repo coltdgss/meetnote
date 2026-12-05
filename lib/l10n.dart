@@ -194,4 +194,8 @@ const Map<String, List<String>> _strings = {
     'Tắt để luôn dùng micro của điện thoại khi đang đeo tai nghe.',
     'オフにするとイヤホン装着中もスマホのマイクを使います。',
   ],
+  'record_failed': [
+    'Không bắt đầu ghi âm được. Hãy kiểm tra quyền micro rồi thử lại.',
+    '録音を開始できませんでした。マイクの権限を確認して再試行してください。',
+  ],
 };
