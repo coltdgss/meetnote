@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n.dart';
 import '../services/learning.dart';
 import '../services/recorder.dart';
+import '../services/sync.dart';
 import '../settings.dart';
 import 'battery_guide.dart';
 import 'dictionary_screen.dart';
+import 'sync_screen.dart';
 import 'widgets.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -137,6 +139,18 @@ class SettingsScreen extends StatelessWidget {
               _KeyField(label: 'Google Gemini', k: ApiKey.gemini),
               _KeyField(label: 'Anthropic Claude', k: ApiKey.anthropic),
               _KeyField(label: 'OpenAI', k: ApiKey.openai),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.cloud_sync_outlined),
+                title: Text(t('drive_backup')),
+                subtitle: SyncService.instance.connected
+                    ? Text(SyncService.instance.email)
+                    : null,
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const SyncScreen())),
+              ),
               SectionTitle(t('models'), icon: Icons.memory),
               _TextSetting(
                 label: 'Claude',

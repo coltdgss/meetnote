@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import '../projects.dart';
 import '../services/pipeline.dart';
 import '../services/recorder.dart';
 import '../settings.dart';
@@ -59,6 +60,9 @@ class _RecordScreenState extends State<RecordScreen> {
     );
     // Saved before recording starts, so an interrupted meeting can be recovered.
     await store.save(m);
+    // Filed into the project shown on the home screen.
+    final project = ProjectStore.instance.current;
+    if (project != null) await ProjectStore.instance.assign([m.id], project);
     RecordScreen.activeId = m.id;
     try {
       await _rec

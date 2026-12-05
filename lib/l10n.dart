@@ -318,4 +318,78 @@ const Map<String, List<String>> _strings = {
     'Không bắt đầu ghi âm được. Hãy kiểm tra quyền micro rồi thử lại.',
     '録音を開始できませんでした。マイクの権限を確認して再試行してください。',
   ],
+  // Projects
+  'projects': ['Dự án', 'プロジェクト'],
+  'all_meetings': ['Tất cả cuộc họp', 'すべての会議'],
+  'project_none': ['Chưa phân loại', '未分類'],
+  'project_new': ['Dự án mới', '新しいプロジェクト'],
+  'project_new_sub': ['Thêm dự án con', 'サブプロジェクトを追加'],
+  'project_name': ['Tên dự án', 'プロジェクト名'],
+  'project_move': ['Chuyển dự án này vào…', 'このプロジェクトを移動…'],
+  'project_top': ['Cấp cao nhất', '最上位'],
+  'project_delete_q': ['Xoá dự án "{p}"?', '「{p}」を削除しますか？'],
+  'project_delete_desc': [
+    'Cuộc họp và dự án con bên trong được chuyển lên dự án cha. Không cuộc họp nào bị xoá.',
+    '中の会議とサブプロジェクトは親に移ります。会議は削除されません。',
+  ],
+  'projects_empty': [
+    'Chưa có dự án. Bấm biểu tượng thư mục ở trên để tạo, tối đa 3 cấp, ví dụ Công ty › Dự án › Hạng mục.',
+    'プロジェクトはまだありません。上のフォルダアイコンで作成できます（最大3階層。例: 会社 › プロジェクト › 作業項目）。',
+  ],
+  'move_to_project': ['Chuyển vào dự án', 'プロジェクトへ移動'],
+  'moved_to': ['Đã chuyển vào {p}', '{p} に移動しました'],
+  'moved_out': ['Đã chuyển về Chưa phân loại', '未分類に戻しました'],
+  'search': ['Tìm kiếm', '検索'],
+  'search_hint': ['Tìm trong tiêu đề, tóm tắt, bản ghi…', 'タイトル・要約・文字起こしを検索…'],
+  'no_results': ['Không có cuộc họp nào phù hợp.', '該当する会議はありません。'],
+  // Google Drive
+  'drive_backup': ['Sao lưu Google Drive', 'Google ドライブにバックアップ'],
+  'drive_intro': [
+    'Dữ liệu được lưu trên điện thoại. Kết nối Google Drive của bạn để sao lưu và đồng bộ, và để khôi phục khi đổi điện thoại: cài app, kết nối cùng tài khoản, mọi cuộc họp sẽ được tải về. App gửi thẳng lên Drive của bạn, không qua máy chủ nào khác.',
+    'データは端末に保存されます。Google ドライブに接続すると、バックアップ・同期ができ、機種変更時も同じアカウントで接続すれば会議がすべて復元されます。データはあなたのドライブに直接送られ、他のサーバーは経由しません。',
+  ],
+  'drive_account': ['Tài khoản', 'アカウント'],
+  'drive_connect': ['Kết nối Google Drive', 'Google ドライブに接続'],
+  'drive_connect_failed': [
+    'Không kết nối được Google Drive.',
+    'Google ドライブに接続できませんでした。',
+  ],
+  'drive_disconnect': ['Ngắt kết nối', '接続を解除'],
+  'drive_disconnect_desc': [
+    'App ngừng đồng bộ. Dữ liệu trên điện thoại và bản sao trên Drive vẫn giữ nguyên.',
+    '同期を停止します。端末とドライブのデータはそのまま残ります。',
+  ],
+  'drive_mode_folder': [
+    'Thư mục "MeetNote" trong Drive',
+    'ドライブの「MeetNote」フォルダ',
+  ],
+  'drive_mode_folder_desc': [
+    'Bạn mở được file trên Drive, ví dụ đọc báo cáo report.md trên máy tính. App chỉ thấy file do chính app tạo.',
+    'ドライブでファイルを開けます（例: PC で report.md を読む）。アプリは自分で作ったファイルにしかアクセスしません。',
+  ],
+  'drive_mode_hidden': ['Vùng ẩn của app trong Drive', 'ドライブ内のアプリ専用領域'],
+  'drive_mode_hidden_desc': [
+    'File không hiện trong Drive, chỉ app đọc được. Vẫn tính vào dung lượng Drive.',
+    'ドライブには表示されず、アプリだけが読めます。容量は消費します。',
+  ],
+  'drive_sync_now': ['Đồng bộ ngay', '今すぐ同期'],
+  'drive_syncing': ['Đang đồng bộ Google Drive', 'Google ドライブと同期中'],
+  'drive_last_sync': ['Lần đồng bộ gần nhất', '最終同期'],
+  'drive_error': ['Lần đồng bộ trước bị lỗi:', '前回の同期でエラー:'],
+  'drive_signin_needed': [
+    'Cần cho phép truy cập Drive lại. Bấm Ngắt kết nối rồi kết nối lại.',
+    'ドライブへのアクセス許可が必要です。接続を解除してから再接続してください。',
+  ],
+  'drive_options': ['Tuỳ chọn', 'オプション'],
+  'drive_auto': ['Tự đồng bộ', '自動同期'],
+  'drive_auto_desc': [
+    'Khi mở app và sau mỗi cuộc họp được xử lý xong.',
+    'アプリ起動時と、会議の処理が終わるたびに同期します。',
+  ],
+  'drive_wifi': ['Chỉ tự đồng bộ khi có Wi-Fi', 'Wi-Fi 接続時のみ自動同期'],
+  'drive_what': ['Những gì được sao lưu', 'バックアップ対象'],
+  'drive_what_desc': [
+    '• File ghi âm, bản ghi lời, kết quả phân tích và báo cáo report.md của từng cuộc họp\n• Cây dự án và cuộc họp nào thuộc dự án nào\n• Thuật ngữ, chỗ hay nghe nhầm, tên người, góp ý cho AI, nghĩa thuật ngữ\n• Hồ sơ người nói, khi app có\n\nAPI key KHÔNG được sao lưu. Trên điện thoại mới bạn cần nhập lại key.\nCuộc họp xoá trên điện thoại cũng bị xoá trên Drive. Ở chế độ thư mục, file vào Thùng rác của Drive và được giữ 30 ngày.',
+    '• 各会議の録音・文字起こし・分析結果・report.md\n• プロジェクトツリーと会議の所属\n• 用語・誤認識の修正・人名・AIへのフィードバック・用語の意味\n• 話者プロフィール（対応時）\n\nAPI キーはバックアップされません。新しい端末で再入力してください。\n端末で削除した会議はドライブからも削除されます。フォルダ方式ではドライブのゴミ箱に30日間残ります。',
+  ],
 };
