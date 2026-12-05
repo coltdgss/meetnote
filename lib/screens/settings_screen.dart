@@ -294,6 +294,8 @@ class _Choice extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 16),
     child: DropdownButtonFormField<String>(
+      // Long labels must shrink on narrow screens instead of overflowing.
+      isExpanded: true,
       initialValue: options.containsKey(value) ? value : options.keys.first,
       decoration: InputDecoration(
         labelText: label,
@@ -303,7 +305,10 @@ class _Choice extends StatelessWidget {
       ),
       items: [
         for (final e in options.entries)
-          DropdownMenuItem(value: e.key, child: Text(e.value)),
+          DropdownMenuItem(
+            value: e.key,
+            child: Text(e.value, overflow: TextOverflow.ellipsis),
+          ),
       ],
       onChanged: (v) {
         if (v != null) onChanged(v);
