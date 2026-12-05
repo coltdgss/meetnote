@@ -6,7 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meetnote/screens/widgets.dart';
+import 'package:meetnote/models.dart';
+import 'package:meetnote/services/export.dart';
 import 'package:meetnote/services/http_util.dart';
+import 'package:meetnote/services/verify.dart';
 import 'package:meetnote/services/stt.dart';
 import 'package:meetnote/storage.dart';
 
@@ -110,4 +113,36 @@ void main() {
     expect(segs.single.confidence, 0.7);
     expect(segs.single.unsure, ['PLX']);
   }, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('analysis with strings where objects belong does not break', () {
+    final segs = [
+      Segment(speaker: 'A', text: 'Chúng ta chốt giá', start: 0, end: 2),
+    ];
+    final a = verifyAnalysis({
+      'title': 'T',
+      'summary': 'S',
+      'action_items': [
+        'Gửi báo giá',
+        {'task': 'Gọi khách', 'owner': '', 'due': ''},
+      ],
+      'logic': 'không có',
+      'timeline': [
+        'Mở đầu',
+        {'start_seg': 1, 'end_seg': 1, 'topic': 'Giá', 'summary': ''},
+      ],
+    }, segs);
+    expect(a['action_items'], hasLength(1));
+    expect(a['timeline'], hasLength(1));
+    expect(a['logic'], isA<Map>());
+    final m = Meeting(
+      id: '1',
+      title: '# Họp giá',
+      createdAt: DateTime(2026),
+      audioFile: 'a.m4a',
+      segments: segs,
+      analysis: a,
+    );
+    final md = meetingMarkdown(m);
+    expect(md, startsWith('# Họp giá\n'));
+  });
 }
