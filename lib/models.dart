@@ -173,6 +173,9 @@ class Meeting {
     Map<String, VoiceMatch>? speakerVoice,
     Map<String, List<double>>? speakerPrints,
     List<MicGap>? micGaps,
+    List<MicGap>? liveGaps,
+    this.liveStt,
+    this.livePending = false,
     this.analysis,
     this.sttProvider,
     this.llmProvider,
@@ -185,7 +188,8 @@ class Meeting {
        doubts = doubts ?? [],
        speakerVoice = speakerVoice ?? {},
        speakerPrints = speakerPrints ?? {},
-       micGaps = micGaps ?? [];
+       micGaps = micGaps ?? [],
+       liveGaps = liveGaps ?? [];
 
   final String id;
   String title;
@@ -220,6 +224,17 @@ class Meeting {
   /// Stretches where the microphone delivered no sound while recording.
   List<MicGap> micGaps;
 
+  /// Provider that transcribed this meeting live while it was recorded.
+  String? liveStt;
+
+  /// The live transcript still needs its finishing pass: the parts live
+  /// transcription missed ([liveGaps]) and, without live speaker labels,
+  /// grouping the lines by voice.
+  bool livePending;
+
+  /// Parts of the recording live transcription did not cover.
+  List<MicGap> liveGaps;
+
   /// Structured analysis returned by the language model (see prompts.dart).
   Map<String, dynamic>? analysis;
   String? sttProvider;
@@ -251,6 +266,10 @@ class Meeting {
       'speakerVoice': speakerVoice.map((k, v) => MapEntry(k, v.toJson())),
     if (speakerPrints.isNotEmpty) 'speakerPrints': speakerPrints,
     if (micGaps.isNotEmpty) 'micGaps': micGaps.map((g) => g.toJson()).toList(),
+    if (liveStt != null) 'liveStt': liveStt,
+    if (livePending) 'livePending': true,
+    if (liveGaps.isNotEmpty)
+      'liveGaps': liveGaps.map((g) => g.toJson()).toList(),
     'analysis': analysis,
     'sttProvider': sttProvider,
     'llmProvider': llmProvider,
@@ -295,6 +314,12 @@ class Meeting {
     },
     micGaps: [
       for (final g in (j['micGaps'] as List?) ?? const [])
+        if (g is Map) MicGap.fromJson(Map<String, dynamic>.from(g)),
+    ],
+    liveStt: j['liveStt'] as String?,
+    livePending: j['livePending'] == true,
+    liveGaps: [
+      for (final g in (j['liveGaps'] as List?) ?? const [])
         if (g is Map) MicGap.fromJson(Map<String, dynamic>.from(g)),
     ],
     analysis: j['analysis'] == null

@@ -7,6 +7,8 @@ import 'brand.dart';
 import 'l10n.dart';
 import 'platform.dart';
 import 'screens/home_screen.dart';
+import 'screens/meeting_screen.dart';
+import 'services/notify.dart';
 import 'services/recorder.dart';
 import 'settings.dart';
 
@@ -22,6 +24,20 @@ Future<void> main() async {
   );
   await bootstrap();
   runApp(const MeetNoteApp());
+  // A tapped "report ready" or "failed" notification opens that meeting.
+  Notify.onOpen = openMeeting;
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    final id = await Notify.launchMeeting();
+    if (id != null) openMeeting(id);
+  });
+}
+
+final navigatorKey = GlobalKey<NavigatorState>();
+
+void openMeeting(String id) {
+  navigatorKey.currentState?.push(
+    MaterialPageRoute(builder: (_) => MeetingScreen(meetingId: id)),
+  );
 }
 
 /// Shared start-up, also used by the integration test.
@@ -29,6 +45,7 @@ Future<void> bootstrap() async {
   if (isAndroid) {
     FlutterForegroundTask.initCommunicationPort();
     initForegroundService();
+    Notify.init();
   }
   if (isDesktop) {
     // Android and iOS have SQLite built in; on a computer it comes with the app.
@@ -46,6 +63,7 @@ class MeetNoteApp extends StatelessWidget {
     return ListenableBuilder(
       listenable: Settings.instance,
       builder: (context, _) => MaterialApp(
+        navigatorKey: navigatorKey,
         title: t('app_title'),
         debugShowCheckedModeBanner: false,
         locale: Locale(Settings.instance.effectiveUiLang),

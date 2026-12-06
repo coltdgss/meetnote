@@ -1,14 +1,17 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
 import '../models.dart';
 import '../projects.dart';
+import '../services/live_stt.dart';
 import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/recorder.dart';
+import '../services/wav_writer.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'battery_guide.dart';
@@ -39,6 +42,10 @@ class _RecordScreenState extends State<RecordScreen> {
   final _watch = Stopwatch();
   Timer? _ticker;
   StreamSubscription? _ampSub;
+  LiveTranscriber? _live;
+  WavWriter? _wav;
+  bool _liveWasConnected = true;
+  final _scroll = ScrollController();
   final List<double> _levels = List.filled(48, 0, growable: true);
 
   @override
@@ -61,13 +68,16 @@ class _RecordScreenState extends State<RecordScreen> {
     final s = Settings.instance;
     final store = MeetingStore.instance;
     final now = DateTime.now();
-    final ext = await _rec.fileExtension();
+    final liveProvider = s.effectiveLive;
+    final ext = liveProvider != null ? 'wav' : await _rec.fileExtension();
     final m = Meeting(
       id: store.newId(),
       title: '# ${t('meetings')} ${fmtDate(now)}',
       createdAt: now,
       audioFile: 'audio.$ext',
       status: MeetingStatus.recording,
+      liveStt: liveProvider,
+      livePending: liveProvider != null,
     );
     // Saved before recording starts, so an interrupted meeting can be recovered.
     await store.save(m);
@@ -76,23 +86,30 @@ class _RecordScreenState extends State<RecordScreen> {
     if (project != null) await ProjectStore.instance.assign([m.id], project);
     RecordScreen.activeId = m.id;
     try {
-      await _rec
-          .start(
-            await store.audioPath(m),
-            config: MeetingRecorder.configFor(
-              extension: ext,
-              micMode: s.micMode,
-              quality: s.audioQuality,
-              bluetooth: s.useBluetoothMic,
-            ),
-            title: t('recording'),
-            text: t('notif_text'),
-          )
-          .timeout(const Duration(seconds: 15));
+      if (liveProvider != null) {
+        await _startLive(m, liveProvider);
+      } else {
+        await _rec
+            .start(
+              await store.audioPath(m),
+              config: MeetingRecorder.configFor(
+                extension: ext,
+                micMode: s.micMode,
+                quality: s.audioQuality,
+                bluetooth: s.useBluetoothMic,
+              ),
+              title: t('recording'),
+              text: t('notif_text'),
+            )
+            .timeout(const Duration(seconds: 15));
+      }
     } catch (e) {
       // Never show a "recording" screen that is not recording.
       debugPrint('recording failed to start: $e');
       RecordScreen.activeId = null;
+      _live?.cancel();
+      await _pcmSub?.cancel();
+      await _wav?.close().catchError((_) {});
       await _rec.cancel().catchError((_) {});
       await store.delete(m.id);
       if (mounted) setState(() => _error = '${t('record_failed')}\n$e');
@@ -106,6 +123,11 @@ class _RecordScreenState extends State<RecordScreen> {
       // Keep the saved duration current every 30 s for recovery.
       if (++ticks % 60 == 0) {
         m.durationSec = _watch.elapsed.inSeconds;
+        final live = _live;
+        if (live != null) {
+          m.segments = List.of(live.lines);
+          m.liveGaps = List.of(live.gaps);
+        }
         store.save(m);
       }
     });
@@ -114,24 +136,96 @@ class _RecordScreenState extends State<RecordScreen> {
     _micPoll = Timer.periodic(const Duration(seconds: 1), (_) async {
       if (!_paused) _micHint = await MicPlatform.status();
     });
-    _ampSub = _rec.amplitude().listen((a) {
-      // dBFS (-160..0) to 0..1
-      final v = ((a.current + 50) / 50).clamp(0.0, 1.0);
-      if (!_paused) {
-        _silence.add(
-          _watch.elapsed.inMilliseconds / 1000,
-          db: a.current,
-          inCall: _micHint.inCall,
-          silenced: _micHint.silenced,
-        );
-        _updateAlert();
-      }
-      setState(() {
-        _levels.removeAt(0);
-        _levels.add(v);
-      });
-    });
+    if (_live == null) {
+      _ampSub = _rec.amplitude().listen((a) => _onLevel(a.current));
+    }
     setState(() {});
+  }
+
+  StreamSubscription<Uint8List>? _pcmSub;
+  DateTime _lastLevel = DateTime.fromMillisecondsSinceEpoch(0);
+  double _peakDb = -160;
+
+  /// Records raw sound to a WAV file and streams it to live transcription.
+  Future<void> _startLive(Meeting m, String provider) async {
+    final s = Settings.instance;
+    final wav = WavWriter(await MeetingStore.instance.audioPath(m));
+    await wav.open();
+    _wav = wav;
+    final live = LiveTranscriber(
+      provider,
+      () => liveConnectionFor(
+        provider,
+        s.key(Settings.keyFor(provider))!,
+        language: s.meetingLang,
+        terms: [...s.knownPeople, ...s.learnedTerms].take(100).toList(),
+      ),
+    );
+    live.addListener(_onLive);
+    _live = live;
+    final stream = await _rec
+        .startStream(
+          micMode: s.micMode,
+          bluetooth: s.useBluetoothMic,
+          title: t('recording'),
+          text: t('live_notif_text'),
+        )
+        .timeout(const Duration(seconds: 15));
+    _pcmSub = stream.listen((pcm) {
+      if (_paused || _stopping) return;
+      wav.add(pcm);
+      live.add(pcm);
+      // The recorder reports no level for raw sound: measure it here,
+      // five times a second like the file recorder does.
+      final db = pcmDb(pcm);
+      if (db > _peakDb) _peakDb = db;
+      final now = DateTime.now();
+      if (now.difference(_lastLevel).inMilliseconds >= 200) {
+        _lastLevel = now;
+        _onLevel(_peakDb);
+        _peakDb = -160;
+      }
+    });
+  }
+
+  void _onLive() {
+    final live = _live;
+    if (live == null || !mounted) return;
+    // Warn in the notification when live transcription drops: the screen
+    // is often off during a meeting. Recording itself goes on.
+    final ok = live.connected || !live.failing;
+    if (ok != _liveWasConnected && !_alerting) {
+      _liveWasConnected = ok;
+      _rec.notify(
+        title: t('recording'),
+        text: ok ? t('live_notif_text') : t('live_offline'),
+      );
+    }
+    setState(() {});
+    if (_scroll.hasClients) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) _scroll.jumpTo(0);
+      });
+    }
+  }
+
+  void _onLevel(double db) {
+    // dBFS (-160..0) to 0..1
+    final v = ((db + 50) / 50).clamp(0.0, 1.0);
+    if (!_paused) {
+      _silence.add(
+        _watch.elapsed.inMilliseconds / 1000,
+        db: db,
+        inCall: _micHint.inCall,
+        silenced: _micHint.silenced,
+      );
+      _updateAlert();
+    }
+    if (!mounted) return;
+    setState(() {
+      _levels.removeAt(0);
+      _levels.add(v);
+    });
   }
 
   /// Warns on screen and in the notification while the microphone is dead,
@@ -175,6 +269,17 @@ class _RecordScreenState extends State<RecordScreen> {
       // Keep what was written; the file is still processed.
       debugPrint('recorder stop failed: $e');
     }
+    await _pcmSub?.cancel();
+    await _wav?.close().catchError((_) {});
+    final live = _live;
+    if (live != null) {
+      // The last words arrive a moment after the sound.
+      await live.finish().catchError((_) {});
+      live.removeListener(_onLive);
+      m.segments = List.of(live.lines);
+      m.liveGaps = List.of(live.gaps);
+      m.livePending = true;
+    }
     RecordScreen.activeId = null;
     m.durationSec = _watch.elapsed.inSeconds;
     m.micGaps = List.of(_silence.gaps);
@@ -202,6 +307,9 @@ class _RecordScreenState extends State<RecordScreen> {
       ),
     );
     if (ok != true) return;
+    _live?.cancel();
+    await _pcmSub?.cancel();
+    await _wav?.close().catchError((_) {});
     await _rec.cancel();
     _ticker?.cancel();
     _micPoll?.cancel();
@@ -216,6 +324,10 @@ class _RecordScreenState extends State<RecordScreen> {
     _ticker?.cancel();
     _micPoll?.cancel();
     _ampSub?.cancel();
+    _pcmSub?.cancel();
+    _live?.removeListener(_onLive);
+    _live?.cancel();
+    _scroll.dispose();
     _rec.dispose();
     super.dispose();
   }
@@ -249,19 +361,27 @@ class _RecordScreenState extends State<RecordScreen> {
                     padding: const EdgeInsets.all(24),
                     child: Column(
                       children: [
-                        const Spacer(),
+                        if (_live == null)
+                          const Spacer()
+                        else
+                          const SizedBox(height: 4),
                         Text(
                           fmtTime(_watch.elapsed.inSeconds),
-                          style: Theme.of(context).textTheme.displayLarge
-                              ?.copyWith(
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
+                          style:
+                              (_live == null
+                                      ? Theme.of(context).textTheme.displayLarge
+                                      : Theme.of(context)
+                                            .textTheme
+                                            .displaySmall)
+                                  ?.copyWith(
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
                         ),
-                        const SizedBox(height: 24),
+                        SizedBox(height: _live == null ? 24 : 8),
                         SizedBox(
-                          height: 80,
+                          height: _live == null ? 80 : 40,
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: _levels
@@ -271,7 +391,10 @@ class _RecordScreenState extends State<RecordScreen> {
                                       margin: const EdgeInsets.symmetric(
                                         horizontal: 1,
                                       ),
-                                      height: math.max(3, v * 80),
+                                      height: math.max(
+                                        3,
+                                        v * (_live == null ? 80 : 40),
+                                      ),
                                       decoration: BoxDecoration(
                                         color: _paused
                                             ? scheme.outline
@@ -310,12 +433,21 @@ class _RecordScreenState extends State<RecordScreen> {
                               ],
                             ),
                           )
-                        else
+                        else if (_live == null)
                           Text(
                             t('keep_screen'),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
-                        const Spacer(),
+                        if (_live != null)
+                          Expanded(
+                            child: LiveTranscriptView(
+                              live: _live!,
+                              scroll: _scroll,
+                            ),
+                          )
+                        else
+                          const Spacer(),
+                        const SizedBox(height: 12),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
@@ -398,4 +530,111 @@ class _ErrorView extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// What live transcription heard so far, newest at the bottom, with the
+/// words still being heard in grey and the connection state on top.
+class LiveTranscriptView extends StatelessWidget {
+  const LiveTranscriptView({
+    super.key,
+    required this.live,
+    required this.scroll,
+  });
+  final LiveTranscriber live;
+  final ScrollController scroll;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final lines = live.lines;
+    final ok = live.connected || !live.failing;
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: .5),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+            child: Row(
+              children: [
+                Icon(
+                  ok ? Icons.subtitles_outlined : Icons.cloud_off,
+                  size: 18,
+                  color: ok ? scheme.primary : scheme.error,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    ok
+                        ? t('live_on')
+                              .replaceAll('{p}', liveLabel(live.provider))
+                        : t('live_offline'),
+                    style: text.labelMedium?.copyWith(
+                      color: ok ? null : scheme.error,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: lines.isEmpty && live.interim.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        t('live_waiting'),
+                        textAlign: TextAlign.center,
+                        style: text.bodySmall,
+                      ),
+                    ),
+                  )
+                : ListView(
+                    controller: scroll,
+                    reverse: true,
+                    padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+                    children: [
+                      if (live.interim.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            live.interim,
+                            style: text.bodyMedium?.copyWith(
+                              color: scheme.outline,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ),
+                      for (final l in lines.reversed.take(200))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text.rich(
+                            TextSpan(
+                              children: [
+                                if (liveHasSpeakers(live.provider))
+                                  TextSpan(
+                                    text: '${l.speaker}  ',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: scheme.primary,
+                                    ),
+                                  ),
+                                TextSpan(text: l.text),
+                              ],
+                            ),
+                            style: text.bodyMedium,
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
 }

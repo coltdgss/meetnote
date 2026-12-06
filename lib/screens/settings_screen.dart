@@ -146,6 +146,29 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 SectionTitle(t('recording_section'), icon: Icons.mic),
                 _Choice(
+                  label: t('live_stt'),
+                  value: s.isFree && s.liveStt != 'off' ? 'gemini' : s.liveStt,
+                  options: {
+                    'off': t('live_off'),
+                    'gemini': 'Google Gemini',
+                    if (!s.isFree) ...{
+                      'assemblyai': 'AssemblyAI',
+                      'soniox': 'Soniox',
+                    },
+                  },
+                  onChanged: (v) => s.set('liveStt', v),
+                  help: s.liveStt == 'off'
+                      ? t('live_off_desc')
+                      : [
+                          t('live_${s.isFree ? 'gemini' : s.liveStt}_desc'),
+                          if (s.effectiveLive == null)
+                            t('live_no_key').replaceAll(
+                              '{p}',
+                              providerLabel(s.isFree ? 'gemini' : s.liveStt),
+                            ),
+                        ].join('\n'),
+                ),
+                _Choice(
                   label: t('mic_mode'),
                   value: s.micMode,
                   options: {'room': t('mic_room'), 'near': t('mic_near')},
@@ -211,6 +234,7 @@ class SettingsScreen extends StatelessWidget {
                 _KeyField(label: 'Google Gemini', k: ApiKey.gemini),
                 _KeyField(label: 'Anthropic Claude', k: ApiKey.anthropic),
                 _KeyField(label: 'OpenAI', k: ApiKey.openai),
+                if (!s.isFree) _KeyField(label: 'Soniox', k: ApiKey.soniox),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.backup_outlined),
