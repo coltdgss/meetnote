@@ -1,8 +1,13 @@
 package com.meetnote.meetnote
 
+import android.content.Intent
+import android.media.AudioManager
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -31,6 +36,38 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/mic")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "status" -> result.success(micStatus())
+                    "openSettings" -> {
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", packageName, null),
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    /**
+     * Whether a phone or VoIP call is active, and whether Android is
+     * silencing a recording because another app has priority on the
+     * microphone (Android 10+). Used only as a hint for why the recording
+     * level dropped to digital silence.
+     */
+    private fun micStatus(): Map<String, Any> {
+        val am = getSystemService(AUDIO_SERVICE) as AudioManager
+        val inCall = am.mode == AudioManager.MODE_IN_CALL ||
+            am.mode == AudioManager.MODE_IN_COMMUNICATION ||
+            am.mode == AudioManager.MODE_RINGTONE
+        val silenced = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            am.activeRecordingConfigurations.any { it.isClientSilenced }
+        return mapOf("inCall" to inCall, "silenced" to silenced)
     }
 }
 

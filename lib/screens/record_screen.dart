@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../projects.dart';
+import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/recorder.dart';
 import '../settings.dart';
@@ -30,6 +31,11 @@ class _RecordScreenState extends State<RecordScreen> {
   bool _paused = false;
   bool _stopping = false;
   String? _error;
+  bool _micDenied = false;
+  final _silence = SilenceWatch();
+  Timer? _micPoll;
+  ({bool inCall, bool silenced}) _micHint = (inCall: false, silenced: false);
+  bool _alerting = false;
   final _watch = Stopwatch();
   Timer? _ticker;
   StreamSubscription? _ampSub;
@@ -43,7 +49,12 @@ class _RecordScreenState extends State<RecordScreen> {
 
   Future<void> _start() async {
     if (!await _rec.ensurePermissions()) {
-      if (mounted) setState(() => _error = t('mic_denied'));
+      if (mounted) {
+        setState(() {
+          _error = t('mic_denied_settings');
+          _micDenied = true;
+        });
+      }
       return;
     }
     if (mounted) await maybeShowBatteryGuide(context);
@@ -98,9 +109,23 @@ class _RecordScreenState extends State<RecordScreen> {
         store.save(m);
       }
     });
+    // Android's own view of the microphone: a call, or this recording
+    // being silenced because another app took the microphone.
+    _micPoll = Timer.periodic(const Duration(seconds: 1), (_) async {
+      if (!_paused) _micHint = await MicPlatform.status();
+    });
     _ampSub = _rec.amplitude().listen((a) {
       // dBFS (-160..0) to 0..1
       final v = ((a.current + 50) / 50).clamp(0.0, 1.0);
+      if (!_paused) {
+        _silence.add(
+          _watch.elapsed.inMilliseconds / 1000,
+          db: a.current,
+          inCall: _micHint.inCall,
+          silenced: _micHint.silenced,
+        );
+        _updateAlert();
+      }
       setState(() {
         _levels.removeAt(0);
         _levels.add(v);
@@ -109,7 +134,23 @@ class _RecordScreenState extends State<RecordScreen> {
     setState(() {});
   }
 
+  /// Warns on screen and in the notification while the microphone is dead,
+  /// since the screen is often off during a meeting.
+  void _updateAlert() {
+    final on = _silence.alerting;
+    if (on == _alerting) return;
+    _alerting = on;
+    _rec.notify(
+      title: on ? t('mic_lost_title') : t('recording'),
+      text: on ? t('mic_lost_${_silence.reason}') : t('notif_text'),
+    );
+  }
+
   Future<void> _togglePause() async {
+    if (!_paused) {
+      _silence.finish(_watch.elapsed.inMilliseconds / 1000);
+      _updateAlert();
+    }
     if (_paused) {
       await _rec.resume();
       _watch.start();
@@ -126,6 +167,8 @@ class _RecordScreenState extends State<RecordScreen> {
     setState(() => _stopping = true);
     _watch.stop();
     _ticker?.cancel();
+    _micPoll?.cancel();
+    _silence.finish(_watch.elapsed.inMilliseconds / 1000);
     try {
       await _rec.stop().timeout(const Duration(seconds: 15));
     } catch (e) {
@@ -134,6 +177,7 @@ class _RecordScreenState extends State<RecordScreen> {
     }
     RecordScreen.activeId = null;
     m.durationSec = _watch.elapsed.inSeconds;
+    m.micGaps = List.of(_silence.gaps);
     m.status = MeetingStatus.recorded;
     await MeetingStore.instance.save(m);
     if (Settings.instance.autoProcess) Pipeline.instance.process(m.id);
@@ -160,6 +204,7 @@ class _RecordScreenState extends State<RecordScreen> {
     if (ok != true) return;
     await _rec.cancel();
     _ticker?.cancel();
+    _micPoll?.cancel();
     RecordScreen.activeId = null;
     if (_meeting != null) await MeetingStore.instance.delete(_meeting!.id);
     _meeting = null;
@@ -169,6 +214,7 @@ class _RecordScreenState extends State<RecordScreen> {
   @override
   void dispose() {
     _ticker?.cancel();
+    _micPoll?.cancel();
     _ampSub?.cancel();
     _rec.dispose();
     super.dispose();
@@ -188,7 +234,17 @@ class _RecordScreenState extends State<RecordScreen> {
         body: Readable(
           child: SafeArea(
             child: _error != null
-                ? Center(child: Text(_error!))
+                ? _ErrorView(
+                    message: _error!,
+                    micDenied: _micDenied,
+                    onRetry: () {
+                      setState(() {
+                        _error = null;
+                        _micDenied = false;
+                      });
+                      _start();
+                    },
+                  )
                 : Padding(
                     padding: const EdgeInsets.all(24),
                     child: Column(
@@ -229,10 +285,36 @@ class _RecordScreenState extends State<RecordScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        Text(
-                          t('keep_screen'),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+                        if (_alerting)
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: scheme.errorContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.mic_off,
+                                  color: scheme.onErrorContainer,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    t('mic_lost_${_silence.reason}'),
+                                    style: TextStyle(
+                                      color: scheme.onErrorContainer,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          Text(
+                            t('keep_screen'),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                         const Spacer(),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -273,4 +355,47 @@ class _RecordScreenState extends State<RecordScreen> {
       ),
     );
   }
+}
+
+/// Why recording could not start, with a way out: Android no longer asks
+/// for a microphone permission refused twice, so the user must turn it on
+/// in the app's settings page.
+class _ErrorView extends StatelessWidget {
+  const _ErrorView({
+    required this.message,
+    required this.micDenied,
+    required this.onRetry,
+  });
+  final String message;
+  final bool micDenied;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (micDenied) const Icon(Icons.mic_off, size: 48),
+          const SizedBox(height: 12),
+          Text(message, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 12,
+            alignment: WrapAlignment.center,
+            children: [
+              if (micDenied)
+                FilledButton.icon(
+                  onPressed: MicPlatform.openAppSettings,
+                  icon: const Icon(Icons.settings),
+                  label: Text(t('open_app_settings')),
+                ),
+              OutlinedButton(onPressed: onRetry, child: Text(t('retry'))),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }

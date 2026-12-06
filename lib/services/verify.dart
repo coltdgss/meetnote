@@ -56,46 +56,120 @@ Located locateQuote(List<Segment> segments, Object? seg, String quote) {
   return (index: idx, verified: false);
 }
 
+/// The text of a report point. Points are objects with text, seg and quote;
+/// reports saved before citations were added hold plain strings.
+String pointText(Object? x) =>
+    x is Map ? '${x['text'] ?? x['task'] ?? ''}'.trim() : '${x ?? ''}'.trim();
+
+/// Full-width digits and the like, as ASCII digits.
+String _asciiDigits(String s) => s.replaceAllMapped(
+  RegExp('[０-９]'),
+  (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0xFF10 + 0x30),
+);
+
+/// Numbers in [s], without thousands or decimal separators: "1.500.000"
+/// and "1,5" become "1500000" and "15".
+Iterable<String> _numbers(String s) =>
+    RegExp(r'\d+(?:[.,]\d+)*')
+        .allMatches(_asciiDigits(s))
+        .map((m) => m[0]!.replaceAll(RegExp('[.,]'), ''));
+
+/// All numbers said in the meeting, for [unseenNumbers].
+Set<String> transcriptNumbers(List<Segment> segments) => {
+  for (final s in segments) ..._numbers(s.text),
+  // Each digit group alone too, so "1.500" also matches a report's "500".
+  for (final s in segments)
+    for (final m in RegExp(r'\d+').allMatches(_asciiDigits(s.text))) m[0]!,
+};
+
+/// Numbers of two or more digits in the model's own words that nobody said
+/// in the meeting: the usual sign of an invented figure. Single digits are
+/// skipped because people often say them as words ("ba", "三").
+List<String> unseenNumbers(String text, Set<String> said) => [
+  for (final n in {..._numbers(text)})
+    if (n.length >= 2 && !said.any((x) => x.contains(n))) n,
+];
+
 /// Returns a copy of [analysis] in which every cited item carries
 /// `time` (from the real segment start), the corrected 1-based `seg`, and
-/// `verified` (whether its quote is really in the transcript). Timeline items
-/// get `start` and `end` from their segment numbers. `verification` counts
-/// the checked and found quotes.
+/// `verified` (whether its quote is really in the transcript). Items whose
+/// text holds a number that was never said get `unseen` with those numbers.
+/// Timeline items get `start` and `end` from their segment numbers.
+/// `verification` counts the checked and found quotes and the flagged items.
+///
+/// Safe to run again on its own output, for example after the user edited
+/// the transcript.
 Map<String, dynamic> verifyAnalysis(
   Map<String, dynamic> analysis,
   List<Segment> segments,
 ) {
   final out = Map<String, dynamic>.from(analysis);
-  var checked = 0, found = 0;
+  final said = transcriptNumbers(segments);
+  var checked = 0, found = 0, flagged = 0;
   // Providers without schema enforcement may put a plain string where an
   // object belongs; the screens expect objects, so keep only those.
   List<dynamic> objects(Object? list) => [
     for (final x in (list is List ? list : const []))
       if (x is Map) x,
   ];
-  out['action_items'] = objects(analysis['action_items']);
+
+  /// The model's own words in an item, where an invented number would be.
+  String ownWords(Map e) => [
+    for (final k in const [
+      'text',
+      'task',
+      'due',
+      'claim',
+      'evidence',
+      'description',
+    ])
+      if (e[k] != null) '${e[k]}',
+  ].join(' ');
+
+  Map<String, dynamic> check(Map raw) {
+    final e = Map<String, dynamic>.from(raw);
+    final unseen = unseenNumbers(ownWords(e), said);
+    if (unseen.isEmpty) {
+      e.remove('unseen');
+    } else {
+      e['unseen'] = unseen;
+      flagged++;
+    }
+    if (!e.containsKey('seg')) return e;
+    final r = locateQuote(segments, e['seg'], '${e['quote'] ?? ''}');
+    checked++;
+    if (r.verified) found++;
+    e['verified'] = r.verified;
+    if (r.index != null) {
+      e['seg'] = r.index! + 1;
+      e['time'] = fmtTime(segments[r.index!].start);
+    } else {
+      e['time'] = '';
+    }
+    return e;
+  }
 
   List<dynamic> checkList(Object? list) => [
-    for (final raw in objects(list))
-      if (raw is Map)
-        () {
-          final e = Map<String, dynamic>.from(raw);
-          if (!e.containsKey('seg')) return e;
-          final r = locateQuote(segments, e['seg'], '${e['quote'] ?? ''}');
-          checked++;
-          if (r.verified) found++;
-          e['verified'] = r.verified;
-          if (r.index != null) {
-            e['seg'] = r.index! + 1;
-            e['time'] = fmtTime(segments[r.index!].start);
-          } else {
-            e['time'] = '';
-          }
-          return e;
-        }()
-      else
-        raw,
+    for (final raw in objects(list)) check(raw as Map),
   ];
+
+  // Points of the summary tab: objects are checked, old plain strings kept.
+  List<dynamic> checkPoints(Object? list) => [
+    for (final x in (list is List ? list : const []))
+      if (x is Map) check(x) else if ('$x'.trim().isNotEmpty) '$x',
+  ];
+
+  out['key_points'] = checkPoints(analysis['key_points']);
+  out['decisions'] = checkPoints(analysis['decisions']);
+  out['action_items'] = checkList(analysis['action_items']);
+
+  final summaryUnseen = unseenNumbers('${analysis['summary'] ?? ''}', said);
+  if (summaryUnseen.isEmpty) {
+    out.remove('summary_unseen');
+  } else {
+    out['summary_unseen'] = summaryUnseen;
+    flagged++;
+  }
 
   final logic = analysis['logic'] is Map ? analysis['logic'] : {};
   if (logic is Map) {
@@ -129,7 +203,11 @@ Map<String, dynamic> verifyAnalysis(
         raw,
   ];
 
-  out['verification'] = {'checked': checked, 'verified': found};
+  out['verification'] = {
+    'checked': checked,
+    'verified': found,
+    if (flagged > 0) 'unseen': flagged,
+  };
   return out;
 }
 

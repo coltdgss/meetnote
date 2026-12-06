@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'http_util.dart';
+import 'usage.dart';
 
 /// Minimal Gemini API client: file upload and generateContent.
 class GeminiClient {
@@ -64,26 +65,45 @@ class GeminiClient {
     String? system,
     int maxOutputTokens = 65536,
   }) async {
-    final res = await postJson(
-      provider,
-      Uri.parse('$_base/v1beta/models/$model:generateContent'),
-      _auth,
-      {
-        if (system != null)
-          'systemInstruction': {
-            'parts': [
-              {'text': system},
-            ],
+    final Map<String, dynamic> res;
+    try {
+      res = await postJson(
+        provider,
+        Uri.parse('$_base/v1beta/models/$model:generateContent'),
+        _auth,
+        {
+          if (system != null)
+            'systemInstruction': {
+              'parts': [
+                {'text': system},
+              ],
+            },
+          'contents': [
+            {'role': 'user', 'parts': parts},
+          ],
+          'generationConfig': {
+            'responseMimeType': 'application/json',
+            'maxOutputTokens': maxOutputTokens,
           },
-        'contents': [
-          {'role': 'user', 'parts': parts},
-        ],
-        'generationConfig': {
-          'responseMimeType': 'application/json',
-          'maxOutputTokens': maxOutputTokens,
         },
-      },
-    );
+      );
+    } on ApiException catch (e) {
+      if (isDailyQuota(e)) await Usage.instance.markFreeQuotaUsed();
+      rethrow;
+    }
+    final u = res['usageMetadata'];
+    if (u is Map) {
+      int n(Object? v) => (v as num?)?.toInt() ?? 0;
+      await Usage.instance.record(
+        'gemini',
+        model: model,
+        inTok: n(u['promptTokenCount']),
+        // Thinking tokens are billed as output.
+        outTok: n(u['candidatesTokenCount']) + n(u['thoughtsTokenCount']),
+      );
+    } else {
+      await Usage.instance.record('gemini', model: model);
+    }
     final candidates = (res['candidates'] as List?) ?? [];
     if (candidates.isEmpty) {
       final block = res['promptFeedback']?['blockReason'];

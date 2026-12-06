@@ -39,9 +39,9 @@ class MeetNoteApp extends StatelessWidget {
       builder: (context, _) => MaterialApp(
         title: t('app_title'),
         debugShowCheckedModeBanner: false,
-        locale: Locale(Settings.instance.uiLang),
-        supportedLocales: const [Locale('vi'), Locale('ja')],
-        // Material, Cupertino and Widgets strings for vi and ja.
+        locale: Locale(Settings.instance.effectiveUiLang),
+        supportedLocales: const [Locale('vi'), Locale('ja'), Locale('en')],
+        // Material, Cupertino and Widgets strings for vi, ja and en.
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: Brand.theme(Brightness.light),
         darkTheme: Brand.theme(Brightness.dark),

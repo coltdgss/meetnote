@@ -57,8 +57,18 @@ App Android ghi âm cuộc họp. App nhận diện giọng nói tiếng Việt,
 | OpenAI | Tổng hợp | https://platform.openai.com/api-keys |
 
 Các cách kết hợp gợi ý:
-- **AssemblyAI + Claude:** tách người nói tốt nhất và đánh giá logic kỹ.
-- **Chỉ một key Gemini:** dễ cài đặt nhất và rẻ.
+- **Chế độ Miễn phí (chỉ một key Gemini):** không tốn tiền, giới hạn số lượt mỗi ngày (khoảng 3 lượt mỗi cuộc họp; xem số lượt của bạn ở https://aistudio.google.com/rate-limit). Google có thể dùng dữ liệu gói miễn phí để cải thiện dịch vụ.
+- **Chế độ Có phí, AssemblyAI + Claude:** tách người nói tốt nhất và đánh giá logic kỹ.
+- **Chế độ Có phí, AssemblyAI + Gemini:** AssemblyAI tặng $50 cho tài khoản mới (khoảng $0,23/giờ), Gemini tổng hợp.
+
+Giá tham khảo (05/12/2026): AssemblyAI $0,23/giờ âm thanh; Claude Opus 5.5 $4/$20, Haiku 5.5 $0,10/$0,50; Gemini 3.8 Flash $0,75/$3,75 (tăng gấp đôi từ 01/2027); OpenAI gpt-6.2-astra $8/$40 (USD cho 1 triệu token vào/ra). Claude và OpenAI không có gói miễn phí.
+
+### Chi phí & giới hạn (Cài đặt)
+
+- Chọn **Miễn phí** hoặc **Có phí**. Ở chế độ Có phí, nếu hãng đã chọn chưa có key, app tự dùng hãng khác mà bạn đã nhập key.
+- App đếm token và phút âm thanh mỗi lần gọi AI, ước tính chi phí theo bảng giá trên, và hiện: đã dùng tháng này, chi phí mỗi giờ họp, ngân sách còn lại, số dư từng hãng và số giờ họp còn dùng được.
+- Giới hạn tùy chỉnh: ngân sách tháng (USD), số dư từng hãng, số cuộc họp mỗi ngày, số lượt Gemini miễn phí mỗi ngày. Khi chạm giới hạn, app dừng trước khi gửi dữ liệu và báo rõ lý do.
+- Đây là ước tính; số chính xác xem ở trang thanh toán của từng hãng.
 
 Key được lưu mã hoá trong Android Keystore (`flutter_secure_storage`). App chỉ gửi key tới đúng nhà cung cấp tương ứng.
 

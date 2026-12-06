@@ -70,15 +70,47 @@ class MeetingRecorder {
   }) {
     final high = quality == 'high';
     final opus = extension == 'ogg';
-    final room = micMode == 'room';
-    return RecordConfig(
+    return _withMic(
+      micMode: micMode,
+      bluetooth: bluetooth,
       encoder: opus ? AudioEncoder.opus : AudioEncoder.aacLc,
       sampleRate: high ? 48000 : 16000,
       bitRate: opus ? (high ? 64000 : 32000) : (high ? 128000 : 48000),
+    );
+  }
+
+  /// Settings for a voice sample: 16 kHz WAV taken through the same
+  /// microphone path and filters as a meeting, so a sample sounds like the
+  /// same person does in a recording and voice matching stays accurate.
+  static RecordConfig sampleConfig({
+    required String micMode,
+    required bool bluetooth,
+  }) => _withMic(
+    micMode: micMode,
+    bluetooth: bluetooth,
+    encoder: AudioEncoder.wav,
+    sampleRate: 16000,
+    bitRate: 256000,
+  );
+
+  static RecordConfig _withMic({
+    required String micMode,
+    required bool bluetooth,
+    required AudioEncoder encoder,
+    required int sampleRate,
+    required int bitRate,
+  }) {
+    final room = micMode == 'room';
+    return RecordConfig(
+      encoder: encoder,
+      sampleRate: sampleRate,
+      bitRate: bitRate,
       numChannels: 1,
-      // Room: far-field voice-recognition input with gain control, so people
-      // across the table are not filtered out. Near: phone-call style cleanup.
-      autoGain: true,
+      // Room: Android's voice-recognition input, left unprocessed. Speech
+      // recognition is more accurate on raw audio than on filtered audio,
+      // and automatic gain would pump up background noise in every pause.
+      // Near: phone-call style cleanup for one person close to the phone.
+      autoGain: !room,
       echoCancel: !room,
       noiseSuppress: !room,
       androidConfig: AndroidRecordConfig(
@@ -102,6 +134,11 @@ class MeetingRecorder {
     await _rec.start(config, path: path);
     debugPrint('recorder: started');
   }
+
+  /// Changes the recording notification, e.g. to warn that the microphone
+  /// was taken away while the screen is off.
+  Future<void> notify({required String title, required String text}) =>
+      KeepAlive.instance.startRecording(title: title, text: text);
 
   Future<void> pause() => _rec.pause();
   Future<void> resume() => _rec.resume();
