@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../brand.dart';
 import '../l10n.dart';
+import '../platform.dart';
 import '../services/learning.dart';
 import '../services/recorder.dart';
 import '../services/sync.dart';
@@ -92,14 +93,15 @@ class SettingsScreen extends StatelessWidget {
                   },
                   onChanged: (v) => s.set('audioQuality', v),
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(t('bt_mic')),
-                  subtitle: Text(t('bt_mic_desc')),
-                  value: s.useBluetoothMic,
-                  onChanged: (v) => s.setBool('useBluetoothMic', v),
-                ),
-                const _BatteryTile(),
+                if (isAndroid)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(t('bt_mic')),
+                    subtitle: Text(t('bt_mic_desc')),
+                    value: s.useBluetoothMic,
+                    onChanged: (v) => s.setBool('useBluetoothMic', v),
+                  ),
+                if (isAndroid) const _BatteryTile(),
                 SectionTitle(t('analysis_section'), icon: Icons.psychology),
                 _Choice(
                   label: t('analysis_mode'),
