@@ -418,6 +418,9 @@ void main() {
 
     // The user names speaker A in the speakers screen.
     _step('Name the speakers.');
+    // Let the edit dialog finish closing: while its exit animation runs,
+    // the dialog barrier still takes taps on a slow emulator.
+    await pumpFor(tester, const Duration(seconds: 1));
     await tester.tap(find.byIcon(Icons.badge_outlined));
     await waitFor(tester, findText('Người nói trong cuộc họp'));
     await tester.enterText(find.byType(TextField).first, 'Lan');

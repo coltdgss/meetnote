@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../platform.dart';
 import '../projects.dart';
 import '../settings.dart';
 import 'people.dart';
@@ -194,7 +195,7 @@ class LocalBackup extends ChangeNotifier {
     progress = '';
     notifyListeners();
     try {
-      final docs = await getApplicationDocumentsDirectory();
+      final docs = await appDocumentsDir();
       await prepareBackupFiles(docs);
       final files = await scanBackupFiles(docs);
       final tmp = await getTemporaryDirectory();
@@ -224,15 +225,25 @@ class LocalBackup extends ChangeNotifier {
     }
   }
 
+  /// Download/MeetNote: the public one on Android, the user's Downloads
+  /// folder on a computer.
+  Future<Directory?> _downloads() async {
+    if (Platform.isAndroid) return Directory(androidDownloads);
+    final d = await getDownloadsDirectory();
+    return d == null
+        ? null
+        : Directory('${d.path}${Platform.pathSeparator}MeetNote');
+  }
+
   /// Copies a backup into Download/MeetNote. Returns the saved path, or
   /// null when the folder cannot be written (then use the share sheet).
   Future<String?> saveToDownloads(File zip) async {
-    if (!Platform.isAndroid) return null;
     try {
-      final dir = Directory(androidDownloads);
+      final dir = await _downloads();
+      if (dir == null) return null;
       await dir.create(recursive: true);
-      final name = zip.path.substring(zip.path.lastIndexOf('/') + 1);
-      final out = await zip.copy('${dir.path}/$name');
+      final name = zip.uri.pathSegments.last;
+      final out = await zip.copy('${dir.path}${Platform.pathSeparator}$name');
       lastPath = out.path;
       lastTime = DateTime.now();
       await _prefs.setString('localLastPath', lastPath!);
@@ -264,8 +275,10 @@ class LocalBackup extends ChangeNotifier {
 
   Future<void> _pruneOld() async {
     try {
+      final dir = await _downloads();
+      if (dir == null) return;
       final files = [
-        await for (final f in Directory(androidDownloads).list())
+        await for (final f in dir.list())
           if (f is File &&
               RegExp(r'meetnote-backup-\d{8}-\d{4}\.zip$').hasMatch(f.path))
             f,
@@ -294,7 +307,7 @@ class LocalBackup extends ChangeNotifier {
       } finally {
         await input.close();
       }
-      final docs = await getApplicationDocumentsDirectory();
+      final docs = await appDocumentsDir();
       // The glossary and learned data on this phone, so the merge keeps them.
       await prepareBackupFiles(docs);
       final r = await restoreFromDir(

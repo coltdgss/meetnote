@@ -576,6 +576,10 @@ const Map<String, List<String>> _strings = {
   // Google Drive
   'drive_backup': ['Sao lưu & khôi phục', 'バックアップと復元'],
   'drive_section': ['Google Drive', 'Google ドライブ'],
+  'drive_android_only': [
+    'Đồng bộ Google Drive hiện chỉ có trên điện thoại Android. Trên máy tính, hãy dùng sao lưu ra file ở trên.',
+    'Google ドライブ同期は現在 Android 版のみです。PC では上のファイルバックアップをご利用ください。',
+  ],
   'backup_intro': [
     'Dữ liệu được lưu trên điện thoại. Bạn có thể sao lưu ra một file ngay trên máy, không cần tài khoản nào, hoặc đồng bộ với Google Drive.',
     'データは端末に保存されます。アカウント不要で端末にファイルとしてバックアップするか、Google ドライブと同期できます。',
@@ -624,6 +628,10 @@ const Map<String, List<String>> _strings = {
   'drive_not_setup': [
     'Google Drive chưa được thiết lập cho app này nên chưa kết nối được. Người build app cần tạo OAuth client trong Google Cloud (xem README, mục Cài đặt Google Drive). Mọi tính năng khác vẫn dùng bình thường, dữ liệu vẫn lưu trên điện thoại.',
     'このアプリでは Google ドライブがまだ設定されていないため接続できません。ビルド担当者が Google Cloud で OAuth クライアントを作成する必要があります（README の「Google ドライブの設定」）。他の機能は通常どおり使え、データは端末に保存されます。',
+  ],
+  'drive_desktop_later': [
+    'Bản Windows chưa kết nối được Google Drive (Google cần một loại đăng nhập riêng cho máy tính, sẽ thêm sau). Hiện tại dữ liệu trên máy tính nằm trong thư mục Tài liệu › MeetNote.',
+    'Windows 版はまだ Google ドライブに接続できません（パソコン用の別のログイン方式が必要で、後日追加します）。現在、パソコンのデータは「ドキュメント › MeetNote」フォルダーにあります。',
   ],
   'drive_disconnect': ['Ngắt kết nối', '接続を解除'],
   'drive_disconnect_desc': [
