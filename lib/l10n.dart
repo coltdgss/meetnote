@@ -1,10 +1,19 @@
+import 'l10n_en.dart';
 import 'settings.dart';
 
-/// Interface strings in Vietnamese and Japanese.
+/// Interface strings in Vietnamese, Japanese and English.
+/// English lives in l10n_en.dart; a key missing there falls back to Vietnamese.
 String t(String key) {
-  final lang = Settings.instance.uiLang;
+  final lang = Settings.instance.effectiveUiLang;
+  if (lang == 'en') {
+    final en = enStrings[key];
+    if (en != null) return en;
+  }
   return (_strings[key]?[lang == 'ja' ? 1 : 0]) ?? key;
 }
+
+/// Every key that has a Vietnamese/Japanese string (used by tests).
+Iterable<String> get l10nKeys => _strings.keys;
 
 const Map<String, List<String>> _strings = {
   'app_title': ['Ghi chú cuộc họp', '会議ノート'],
@@ -33,6 +42,28 @@ const Map<String, List<String>> _strings = {
     '文字起こしと要約中です。画面を消しても大丈夫です。',
   ],
   'mic_denied': ['Cần quyền micro để ghi âm.', '録音にはマイクの許可が必要です。'],
+  'mic_denied_settings': [
+    'MeetNote chưa được phép dùng micro. Nếu trước đó bạn đã bấm "Không cho phép", Android sẽ không hỏi lại: hãy mở Cài đặt → Quyền → Micro → Cho phép, rồi bấm Thử lại.',
+    'マイクの使用が許可されていません。以前「許可しない」を選んだ場合は再確認されません。設定 → 権限 → マイク → 許可 にしてから「再試行」を押してください。',
+  ],
+  'open_app_settings': ['Mở Cài đặt', '設定を開く'],
+  'mic_lost_title': ['Micro không thu được tiếng', 'マイクの音声が届いていません'],
+  'mic_lost_call': [
+    'Đang có cuộc gọi nên Android tạm lấy micro. Đoạn này không được ghi; app sẽ ghi tiếp khi cuộc gọi kết thúc.',
+    '通話中のためAndroidがマイクを使用しています。この間は録音されず、通話が終わると再開します。',
+  ],
+  'mic_lost_silenced': [
+    'Một app khác đang dùng micro nên MeetNote không thu được tiếng. Hãy đóng app đó.',
+    '他のアプリがマイクを使用しているため録音できていません。そのアプリを閉じてください。',
+  ],
+  'mic_lost_no_signal': [
+    'Micro không gửi âm thanh. Kiểm tra công tắc "Truy cập micro" trong bảng nhanh, hoặc app khác đang dùng micro.',
+    'マイクから音が届きません。クイックパネルの「マイクへのアクセス」や他のアプリの使用を確認してください。',
+  ],
+  'mic_gaps_title': ['Đoạn không ghi được tiếng:', '録音できなかった区間：'],
+  'gap_call': ['cuộc gọi', '通話'],
+  'gap_silenced': ['app khác dùng micro', '他アプリが使用'],
+  'gap_no_signal': ['mất tín hiệu micro', 'マイク信号なし'],
   'keep_screen': ['Có thể tắt màn hình, app vẫn ghi âm.', '画面を消しても録音は続きます。'],
   'status_recorded': ['Chưa xử lý', '未処理'],
   'status_transcribing': ['Đang nhận diện giọng nói', '文字起こし中'],
@@ -96,8 +127,112 @@ const Map<String, List<String>> _strings = {
   'lang_auto': ['Tự động / trộn Việt-Nhật', '自動 / 日越混在'],
   'lang_vi': ['Tiếng Việt', 'ベトナム語'],
   'lang_ja': ['Tiếng Nhật', '日本語'],
+  'lang_en': ['Tiếng Anh', '英語'],
+  'lang_system': ['Theo ngôn ngữ của máy', '端末の言語に合わせる'],
   'output_lang': ['Ngôn ngữ báo cáo', 'レポートの言語'],
   'lang_both': ['Song ngữ Việt + Nhật', 'ベトナム語＋日本語'],
+  'plan': ['Chế độ sử dụng AI', 'AIの利用プラン'],
+  'plan_free': ['Miễn phí (chỉ Gemini)', '無料（Geminiのみ）'],
+  'plan_paid': ['Có phí (tự chọn hãng AI)', '有料（AIを選択）'],
+  'plan_free_desc': [
+    'Chỉ cần 1 key Gemini miễn phí (aistudio.google.com → Get API key). Gemini nghe và tổng hợp. Giới hạn số lượt mỗi ngày; Google có thể dùng dữ liệu gói miễn phí để cải thiện dịch vụ.',
+    '無料のGeminiキー1つだけ（aistudio.google.com → Get API key）。Geminiが文字起こしと要約を行います。1日の回数に上限あり。無料枠のデータはGoogleが改善に使う場合があります。',
+  ],
+  'plan_paid_desc': [
+    'Dùng hãng bạn chọn và trả theo mức dùng. App ước tính chi phí theo bảng giá niêm yết; số chính xác xem ở trang thanh toán của hãng.',
+    '選んだAIを従量課金で使います。料金は公開価格からの概算です。正確な額は各社の請求ページで確認してください。',
+  ],
+  'plan_auto_note': [
+    'Hãng đã chọn chưa có key nên app đang dùng {p}.',
+    '選択したAIのキーがないため{p}を使用中です。',
+  ],
+  'presets': ['Gợi ý kết hợp AI (chạm để chọn)', 'おすすめの組み合わせ（タップで選択）'],
+  'preset_balanced': [
+    'Cân bằng: AssemblyAI + Gemini',
+    'バランス：AssemblyAI + Gemini',
+  ],
+  'preset_balanced_desc': [
+    'Tách người nói Việt-Nhật tốt, tổng hợp rẻ. Hợp dùng hằng ngày; AssemblyAI tặng \$50 cho tài khoản mới.',
+    '日越の話者分離に強く、要約は安価。日常向け。AssemblyAIは新規に\$50付与。',
+  ],
+  'preset_quality': [
+    'Chất lượng cao: AssemblyAI + Claude',
+    '高品質：AssemblyAI + Claude',
+  ],
+  'preset_quality_desc': [
+    'Đánh giá logic kỹ nhất. Hợp cuộc họp quan trọng, đàm phán.',
+    '論理分析が最も丁寧。重要な会議・交渉向け。',
+  ],
+  'preset_gemini': ['Một key: Gemini trả phí', 'キー1つ：Gemini有料'],
+  'preset_gemini_desc': [
+    'Gemini vừa nghe vừa tổng hợp, không giới hạn lượt/ngày như gói miễn phí. Rẻ và dễ cài nhất.',
+    'Geminiが文字起こしと要約の両方。無料枠の回数制限なし。最も安く簡単。',
+  ],
+  'preset_openai': ['AssemblyAI + OpenAI', 'AssemblyAI + OpenAI'],
+  'preset_openai_desc': [
+    'Dùng khi bạn đã có tài khoản OpenAI. Đắt nhất trong các gợi ý.',
+    'OpenAIのアカウントがある場合に。最も高価。',
+  ],
+  'cost_per_hour_short': ['≈ {cost}/giờ họp', '≈ 会議1時間 {cost}'],
+  'preset_needs_key': ['cần key {p}', '{p}のキーが必要'],
+  'cost_section': ['Chi phí & giới hạn', '費用と上限'],
+  'free_today': [
+    'Hôm nay đã dùng {used}/{limit} lượt Gemini miễn phí. Còn khoảng {meetings} cuộc họp. Lượt mới lúc {time}.',
+    '本日 Gemini無料枠 {used}/{limit} 回使用。あと約{meetings}件の会議。{time}にリセット。',
+  ],
+  'free_limit': ['Số lượt Gemini miễn phí mỗi ngày', 'Gemini無料枠（1日の回数）'],
+  'free_limit_help': [
+    'Mỗi cuộc họp dùng khoảng 3 lượt. Xem đúng số lượt của bạn ở aistudio.google.com/rate-limit.',
+    '会議1件で約3回。正確な上限は aistudio.google.com/rate-limit で確認。',
+  ],
+  'month_spent': [
+    'Tháng này đã dùng khoảng {spent} (hôm nay {today}).',
+    '今月の概算 {spent}（本日 {today}）。',
+  ],
+  'budget_left': [
+    'Ngân sách còn {left} ≈ {hours} giờ họp nữa.',
+    '予算残り {left} ≈ 会議あと{hours}時間。',
+  ],
+  'cost_per_hour': [
+    'Chi phí ước tính: khoảng {cost} cho mỗi giờ họp.',
+    '概算費用：会議1時間あたり約{cost}。',
+  ],
+  'credit_left': [
+    '{p}: còn {left} ≈ {hours} giờ họp',
+    '{p}：残り {left} ≈ 会議{hours}時間',
+  ],
+  'credit_spent': ['{p}: tháng này {spent}', '{p}：今月 {spent}'],
+  'monthly_budget': [
+    'Ngân sách mỗi tháng (USD, 0 = không giới hạn)',
+    '月の予算（USD、0＝無制限）',
+  ],
+  'daily_meetings': [
+    'Số cuộc họp tối đa mỗi ngày (0 = không giới hạn)',
+    '1日の会議数の上限（0＝無制限）',
+  ],
+  'meetings_today': ['Hôm nay đã xử lý {n} cuộc họp.', '本日 {n} 件の会議を処理。'],
+  'credit_field': ['Số dư {p} hiện tại (USD)', '{p} の現在の残高（USD）'],
+  'credit_help': [
+    'Nhập số dư đang thấy trên trang của hãng; app trừ dần theo mức dùng. Để trống = không theo dõi.',
+    '各社のページに表示されている残高を入力。使うたびに差し引きます。空欄＝追跡しない。',
+  ],
+  'unlimited': ['không giới hạn', '無制限'],
+  'limit_free_day': [
+    'Đã dùng hết lượt Gemini miễn phí hôm nay. Lượt mới có lúc {time}. Bạn có thể đợi, hoặc chuyển sang chế độ Có phí trong Cài đặt.',
+    '本日のGemini無料枠を使い切りました。{time}にリセットされます。待つか、設定で有料プランに切り替えてください。',
+  ],
+  'limit_meetings_day': [
+    'Đã đạt giới hạn {x} cuộc họp mỗi ngày bạn đặt. Tăng giới hạn trong Cài đặt → Chi phí & giới hạn.',
+    '設定した1日{x}件の上限に達しました。設定→費用と上限で変更できます。',
+  ],
+  'limit_budget': [
+    'Đã dùng hết ngân sách tháng {x}. Tăng ngân sách trong Cài đặt → Chi phí & giới hạn.',
+    '今月の予算{x}を使い切りました。設定→費用と上限で変更できます。',
+  ],
+  'limit_credit': [
+    'Số dư {x} đã hết theo ước tính. Nạp thêm rồi cập nhật số dư trong Cài đặt → Chi phí & giới hạn.',
+    '{x}の残高が概算で尽きました。チャージ後、設定→費用と上限で残高を更新してください。',
+  ],
   'stt_provider': ['Nhận diện giọng nói', '文字起こし'],
   'llm_provider': ['AI tổng hợp & đánh giá logic', '要約・論理分析AI'],
   'api_keys': ['API key (lưu mã hoá trên máy)', 'APIキー（端末内に暗号化保存）'],
@@ -197,8 +332,8 @@ const Map<String, List<String>> _strings = {
   'quality_high': ['Cao (48 kHz, file lớn hơn)', '高音質（48 kHz）'],
   'bt_mic': ['Dùng micro tai nghe Bluetooth', 'Bluetoothヘッドセットのマイクを使う'],
   'bt_mic_desc': [
-    'Tắt để luôn dùng micro của điện thoại khi đang đeo tai nghe.',
-    'オフにするとイヤホン装着中もスマホのマイクを使います。',
+    'Tai nghe Bluetooth thu qua kênh gọi thoại, chỉ 8–16 kHz nên nhận diện kém hơn micro điện thoại. Chỉ bật khi không thể đặt điện thoại gần người nói. Tắt để luôn dùng micro của điện thoại.',
+    'Bluetoothは通話用回線（8〜16 kHz）のため、スマホのマイクより認識精度が下がります。スマホを話者の近くに置けない場合だけオンにしてください。',
   ],
   'auto_glossary': ['Tự rút kinh nghiệm', '経験から自動で学習'],
   'auto_glossary_desc': [
@@ -223,6 +358,25 @@ const Map<String, List<String>> _strings = {
     'Đã lưu. Chọn "Phân tích lại" để cập nhật báo cáo.',
     '保存しました。「再分析」でレポートを更新できます。',
   ],
+  'stale_report': [
+    'Bản ghi đã sửa sau lần phân tích. Phân tích lại để báo cáo khớp.',
+    '分析後に文字起こしが修正されました。再分析でレポートを更新します。',
+  ],
+  'cited_line': ['Câu được trích trong bản ghi', '文字起こしの引用箇所'],
+  'unseen_numbers': ['Số không thấy trong bản ghi', '文字起こしにない数字'],
+  'unseen_hint': [
+    'AI viết số này nhưng không ai nói nó trong cuộc họp. Có thể AI tự tính hoặc bịa, hãy kiểm tra lại.',
+    'AIが書いた数字ですが、会議中に誰も言っていません。計算または創作の可能性があるので確認してください。',
+  ],
+  'unseen_count': ['{n} ý có số lạ', '不明な数字 {n}件'],
+  'delete_line': ['Xoá câu', '行を削除'],
+  'merge_next': ['Gộp với câu sau', '次の行と結合'],
+  'split_line': ['Tách câu', '行を分割'],
+  'split_hint': [
+    'Chạm vào chỗ cần tách. Phần sau thành một câu mới, rồi chọn người nói cho nó.',
+    '分割する位置をタップしてください。後半は新しい行になり、話者を選べます。',
+  ],
+  'split_here': ['Tách ở đây', 'ここで分割'],
   'terms_in_meeting': ['Thuật ngữ trong buổi họp', 'この会議の用語'],
   'learning_section': ['Tự học', '自動学習'],
   'learned_fixes': ['Chỗ hay nghe nhầm', 'よくある聞き間違い'],
