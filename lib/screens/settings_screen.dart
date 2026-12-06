@@ -209,7 +209,7 @@ class SettingsScreen extends StatelessWidget {
               _KeyField(label: 'OpenAI', k: ApiKey.openai),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.cloud_sync_outlined),
+                leading: const Icon(Icons.backup_outlined),
                 title: Text(t('drive_backup')),
                 subtitle: SyncService.instance.connected
                     ? Text(SyncService.instance.email)

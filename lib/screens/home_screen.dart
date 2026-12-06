@@ -8,6 +8,7 @@ import '../l10n.dart';
 import '../models.dart';
 import '../projects.dart';
 import '../search.dart';
+import '../services/local_backup.dart';
 import '../services/pipeline.dart';
 import '../services/sync.dart';
 import '../settings.dart';
@@ -46,6 +47,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _reload();
     // Picks up what another phone added, and backs up this one.
     SyncService.instance.autoSync();
+    LocalBackup.instance.dailyIfDue();
   }
 
   @override

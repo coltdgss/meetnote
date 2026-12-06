@@ -1,6 +1,11 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../l10n.dart';
+import '../services/local_backup.dart';
 import '../services/sync.dart';
 import 'widgets.dart';
 
@@ -84,7 +89,11 @@ class _SyncScreenState extends State<SyncScreen> {
           builder: (context, _) => ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Text(t('drive_intro'), style: theme.textTheme.bodyMedium),
+              Text(t('backup_intro'), style: theme.textTheme.bodyMedium),
+              SectionTitle(t('local_backup'), icon: Icons.phone_android),
+              const _LocalSection(),
+              SectionTitle(t('drive_section'), icon: Icons.add_to_drive),
+              Text(t('drive_intro'), style: theme.textTheme.bodySmall),
               SectionTitle(t('drive_account'), icon: Icons.account_circle),
               if (_sync.connected) ...[
                 ListTile(
@@ -195,6 +204,156 @@ class _SyncScreenState extends State<SyncScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Backup to a file on the phone, and restore from one. Needs no account.
+class _LocalSection extends StatefulWidget {
+  const _LocalSection();
+
+  @override
+  State<_LocalSection> createState() => _LocalSectionState();
+}
+
+class _LocalSectionState extends State<_LocalSection> {
+  final _b = LocalBackup.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _b.init();
+  }
+
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  /// Saves a backup to Download/MeetNote, or opens the share sheet when
+  /// [share] is set or the folder cannot be written.
+  Future<void> _backup({required bool share}) async {
+    File zip;
+    try {
+      zip = await _b.create();
+    } catch (e) {
+      _snack('${t('backup_failed')}\n$e');
+      return;
+    }
+    if (!share) {
+      final path = await _b.saveToDownloads(zip);
+      if (path != null) {
+        _snack(t('backup_saved').replaceAll('{p}', path));
+        return;
+      }
+    }
+    await SharePlus.instance.share(
+      ShareParams(files: [XFile(zip.path)], subject: t('local_backup')),
+    );
+  }
+
+  Future<void> _restore() async {
+    final picked = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['zip'],
+    );
+    if (picked.isEmpty || picked.first.path == null) return;
+    if (!mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t('restore_q')),
+        content: Text(t('restore_desc')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(t('restore')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final r = await _b.restore(File(picked.first.path!));
+      _snack(
+        t('restore_done')
+            .replaceAll('{a}', '${r.added}')
+            .replaceAll('{u}', '${r.updated + r.merged}')
+            .replaceAll('{k}', '${r.kept}'),
+      );
+    } on FormatException {
+      _snack(t('restore_not_backup'));
+    } catch (e) {
+      _snack('${t('restore_failed')}\n$e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListenableBuilder(
+      listenable: _b,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(t('local_backup_desc'), style: theme.textTheme.bodySmall),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _b.running ? null : () => _backup(share: false),
+            icon: _b.running
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.download),
+            label: Text(
+              _b.running
+                  ? '${t('backup_working')} ${_b.progress}'
+                  : t('backup_to_downloads'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _b.running ? null : () => _backup(share: true),
+                  icon: const Icon(Icons.share),
+                  label: Text(t('backup_share')),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _b.running ? null : _restore,
+                  icon: const Icon(Icons.restore),
+                  label: Text(t('restore')),
+                ),
+              ),
+            ],
+          ),
+          if (_b.lastTime != null && _b.lastPath != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                '${t('backup_last')}: ${fmtDate(_b.lastTime!)}\n${_b.lastPath}',
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(t('backup_daily')),
+            subtitle: Text(t('backup_daily_desc')),
+            value: _b.daily,
+            onChanged: _b.setDaily,
+          ),
+        ],
       ),
     );
   }
