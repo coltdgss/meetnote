@@ -21,8 +21,11 @@ App Android ghi âm cuộc họp. App nhận diện giọng nói tiếng Việt,
   - **Chuyên sâu:** kiểm tra căn cứ, lập luận và phản biện, giả định ẩn, rủi ro, kèm đề xuất. Chậm và tốn hơn.
 - **Loại cuộc họp** để AI chú ý đúng chỗ: Chung, Dự án, Bán hàng, Brainstorm, Phỏng vấn, Đào tạo, Đàm phán.
 - **Tự xử lý sau khi ghi âm** (bật hoặc tắt).
-- **Tối ưu cho Samsung (S25 Ultra, Android 15/16):**
-  - Hướng dẫn bỏ tối ưu pin và chế độ "ngủ sâu" của Samsung.
+- **Chạy trên nhiều thiết bị:**
+  - Điện thoại Android 64-bit (`meetnote.apk`) và máy 32-bit đời cũ hoặc giá rẻ (`meetnote-32bit.apk`).
+  - Máy tính bảng và điện thoại gập: nội dung được giữ ở cột đọc vừa mắt, không bị kéo giãn.
+- **Ghi âm ổn định trên điện thoại (Android 15/16):**
+  - Hướng dẫn bỏ tối ưu pin cho Samsung, Xiaomi/Redmi/POCO, OPPO/realme/OnePlus, vivo, Huawei/Honor và Pixel.
   - Ghi âm bằng Opus/Ogg nên nếu app bị tắt giữa chừng vẫn giữ được phần đã ghi. Mở lại app sẽ thấy bản ghi được đánh dấu "bị gián đoạn".
   - Chế độ micro **Phòng họp** (thu xa, cả bàn) hoặc **Nói gần** (lọc ồn).
   - Chọn chất lượng Tiêu chuẩn hoặc Cao. Có tuỳ chọn dùng micro tai nghe Bluetooth.
@@ -88,7 +91,7 @@ Không cần sửa code hay thêm secret GitHub. Google nhận ra app qua tên g
 
 ## Cài file APK
 
-Mỗi lần đẩy code lên nhánh `main`, GitHub Actions sẽ build file APK. Tải file **meetnote-apk** trong tab *Actions*, hoặc tại *Releases* khi tạo tag dạng `v0.1.0`. Mở file trên điện thoại và cho phép cài từ nguồn ngoài.
+Mỗi lần đẩy code lên nhánh `main`, GitHub Actions build file APK và đưa lên release *latest-build*: `meetnote.apk` (điện thoại 64-bit) và `meetnote-32bit.apk` (máy cũ hoặc giá rẻ). Mở file APK trên điện thoại và cho phép cài từ nguồn ngoài.
 
 ### Ký APK cố định (nên làm)
 

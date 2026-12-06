@@ -149,3 +149,21 @@ class TimeChip extends StatelessWidget {
 /// which still reads it for a few frames after showDialog returns.
 void disposeAfterDialog(ChangeNotifier c) =>
     Future.delayed(const Duration(seconds: 1), c.dispose);
+
+/// Keeps content at a comfortable reading width on tablets, unfolded
+/// phones and computer windows; phones in portrait are not changed.
+class Readable extends StatelessWidget {
+  const Readable({super.key, required this.child, this.maxWidth = 960});
+  final Widget child;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => c.maxWidth <= maxWidth
+        ? child
+        : Align(
+            alignment: Alignment.topCenter,
+            child: SizedBox(width: maxWidth, child: child),
+          ),
+  );
+}

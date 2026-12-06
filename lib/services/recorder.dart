@@ -165,7 +165,7 @@ class MeetingRecorder {
   Future<void> dispose() => _rec.dispose();
 }
 
-/// Battery optimisation: Android and Samsung's "sleeping apps" can stop a
+/// Battery optimisation: Android and phone makers' "sleeping apps" can stop a
 /// long recording when the screen is off.
 class BatteryHelper {
   static Future<bool> isUnrestricted() =>

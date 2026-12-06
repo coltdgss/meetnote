@@ -546,7 +546,9 @@ class _MeetingScreenState extends State<MeetingScreen> {
   Widget build(BuildContext context) {
     final m = _m;
     if (m == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(
+        body: Readable(child: Center(child: CircularProgressIndicator())),
+      );
     }
     final running = Pipeline.instance.running[m.id];
     return DefaultTabController(
@@ -621,76 +623,78 @@ class _MeetingScreenState extends State<MeetingScreen> {
             ],
           ),
         ),
-        body: SafeArea(
-          top: false,
-          child: Column(
-            children: [
-              if (_audioReady) _PlayerBar(player: _player),
-              if (running != null)
-                ListTile(
-                  leading: const CircularProgressIndicator(),
-                  title: Text(t('step_$running')),
-                )
-              else if (m.status == MeetingStatus.error)
-                _ErrorBanner(
-                  message: friendlyError(m.error),
-                  onRetry: () => Pipeline.instance.process(
-                    m.id,
-                    transcribe: m.segments.isEmpty,
-                  ),
-                )
-              else if (m.analysisStale && m.analysis != null)
-                Material(
-                  color: Theme.of(context).colorScheme.secondaryContainer,
-                  child: ListTile(
-                    leading: const Icon(Icons.edit_note),
-                    title: Text(t('stale_report')),
+        body: Readable(
+          child: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                if (_audioReady) _PlayerBar(player: _player),
+                if (running != null)
+                  ListTile(
+                    leading: const CircularProgressIndicator(),
+                    title: Text(t('step_$running')),
+                  )
+                else if (m.status == MeetingStatus.error)
+                  _ErrorBanner(
+                    message: friendlyError(m.error),
+                    onRetry: () => Pipeline.instance.process(
+                      m.id,
+                      transcribe: m.segments.isEmpty,
+                    ),
+                  )
+                else if (m.analysisStale && m.analysis != null)
+                  Material(
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    child: ListTile(
+                      leading: const Icon(Icons.edit_note),
+                      title: Text(t('stale_report')),
+                      trailing: FilledButton(
+                        onPressed: () => _chooseModeAndRun(transcribe: false),
+                        child: Text(t('reanalyze')),
+                      ),
+                    ),
+                  )
+                else if (m.status == MeetingStatus.recorded)
+                  ListTile(
+                    title: Text(
+                      m.error != null
+                          ? friendlyError(m.error)
+                          : t('status_recorded'),
+                    ),
                     trailing: FilledButton(
-                      onPressed: () => _chooseModeAndRun(transcribe: false),
-                      child: Text(t('reanalyze')),
+                      onPressed: () => _chooseModeAndRun(transcribe: true),
+                      child: Text(t('process_now')),
                     ),
                   ),
-                )
-              else if (m.status == MeetingStatus.recorded)
-                ListTile(
-                  title: Text(
-                    m.error != null
-                        ? friendlyError(m.error)
-                        : t('status_recorded'),
-                  ),
-                  trailing: FilledButton(
-                    onPressed: () => _chooseModeAndRun(transcribe: true),
-                    child: Text(t('process_now')),
+                if (m.micGaps.isNotEmpty)
+                  _MicGapsBanner(gaps: m.micGaps, seek: _seek),
+                Expanded(
+                  child: TabBarView(
+                    children: [
+                      _SummaryTab(m: m, seek: _seek, open: _showLine),
+                      _LogicTab(
+                        m: m,
+                        seek: _seek,
+                        open: _showLine,
+                        feedback: _feedback,
+                      ),
+                      _TimelineTab(m: m, seek: _seek),
+                      _TranscriptTab(
+                        m: m,
+                        seek: _seek,
+                        renameSpeakers: _renameSpeakers,
+                        changeSpeaker: _changeSpeaker,
+                        edit: _editSegment,
+                        dismiss: _dismissDoubt,
+                        delete: _deleteLine,
+                        merge: (i) => _changeLines((m) => mergeWithNext(m, i)),
+                        split: _splitLine,
+                      ),
+                    ],
                   ),
                 ),
-              if (m.micGaps.isNotEmpty)
-                _MicGapsBanner(gaps: m.micGaps, seek: _seek),
-              Expanded(
-                child: TabBarView(
-                  children: [
-                    _SummaryTab(m: m, seek: _seek, open: _showLine),
-                    _LogicTab(
-                      m: m,
-                      seek: _seek,
-                      open: _showLine,
-                      feedback: _feedback,
-                    ),
-                    _TimelineTab(m: m, seek: _seek),
-                    _TranscriptTab(
-                      m: m,
-                      seek: _seek,
-                      renameSpeakers: _renameSpeakers,
-                      changeSpeaker: _changeSpeaker,
-                      edit: _editSegment,
-                      dismiss: _dismissDoubt,
-                      delete: _deleteLine,
-                      merge: (i) => _changeLines((m) => mergeWithNext(m, i)),
-                      split: _splitLine,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

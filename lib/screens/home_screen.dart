@@ -245,37 +245,39 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
         bottom: _filterBar(),
       ),
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _meetings.isEmpty
-            ? _EmptyHome()
-            : RefreshIndicator(
-                onRefresh: _reload,
-                child: ListView.builder(
-                  padding: EdgeInsets.fromLTRB(
-                    12,
-                    4,
-                    12,
-                    MediaQuery.paddingOf(context).bottom + 96,
-                  ),
-                  itemCount: _meetings.length + 1,
-                  itemBuilder: (_, i) {
-                    if (i == _meetings.length) {
-                      return const Padding(
-                        padding: EdgeInsets.only(top: 16),
-                        child: Center(child: Watermark()),
+      body: Readable(
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _meetings.isEmpty
+              ? _EmptyHome()
+              : RefreshIndicator(
+                  onRefresh: _reload,
+                  child: ListView.builder(
+                    padding: EdgeInsets.fromLTRB(
+                      12,
+                      4,
+                      12,
+                      MediaQuery.paddingOf(context).bottom + 96,
+                    ),
+                    itemCount: _meetings.length + 1,
+                    itemBuilder: (_, i) {
+                      if (i == _meetings.length) {
+                        return const Padding(
+                          padding: EdgeInsets.only(top: 16),
+                          child: Center(child: Watermark()),
+                        );
+                      }
+                      return _MeetingCard(
+                        meeting: _meetings[i],
+                        onTap: () => _open(_meetings[i]),
                       );
-                    }
-                    return _MeetingCard(
-                      meeting: _meetings[i],
-                      onTap: () => _open(_meetings[i]),
-                    );
-                  },
+                    },
+                  ),
                 ),
-              ),
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _record,
