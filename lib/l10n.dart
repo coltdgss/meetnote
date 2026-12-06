@@ -243,6 +243,9 @@ const Map<String, List<String>> _strings = {
     '会社名・プロジェクト名・参加者など',
   ],
   'key_saved': ['Đã lưu', '保存しました'],
+  'key_check': ['Kiểm tra key', 'キーを確認'],
+  'key_get': ['Lấy API key {x}', '{x}のAPIキーを取得'],
+  'key_ok': ['Key hợp lệ, kết nối được', 'キーは有効です（接続OK）'],
   'stt_assemblyai_note': [
     'AssemblyAI: tách người nói tốt, hỗ trợ trộn Việt-Nhật.',
     'AssemblyAI：話者分離に強く、日越混在に対応。',
@@ -421,12 +424,22 @@ const Map<String, List<String>> _strings = {
   'sample_from_app': ['Thu trong app', 'アプリで録音'],
   'sample_from_meeting': ['Từ cuộc họp', '会議から'],
   'sample_read_hint': [
-    'Đọc to, tự nhiên trong khoảng 15 giây, ở nơi yên tĩnh. Có thể đọc đoạn sau, bằng tiếng Việt hoặc tiếng Nhật:',
-    '静かな場所で、約15秒自然に読み上げてください。ベトナム語でも日本語でも構いません：',
+    'Đọc to, tự nhiên khoảng 15–20 giây ở nơi yên tĩnh. Chọn ngôn ngữ bạn hay nói khi họp rồi đọc đoạn dưới đây (thay … bằng tên của bạn):',
+    '静かな場所で、15〜20秒ほど自然に読み上げてください。会議でよく話す言語を選び、下の文章を読みます（…はご自分の名前に）：',
   ],
-  'sample_text': [
-    'Xin chào, tôi tên là … Hôm nay chúng ta sẽ trao đổi về tiến độ dự án, ngân sách và kế hoạch tháng tới. Tôi sẽ trình bày ngắn gọn, sau đó mọi người cùng góp ý.',
-    'こんにちは、…です。本日はプロジェクトの進捗、予算、来月の計画について話し合います。まず私から簡単に説明し、その後皆さんのご意見をお聞きします。',
+  'sample_next': ['Đoạn khác', '別の文章'],
+  'sample_tips_title': ['Mẹo để app nhận giọng chính xác', '正しく識別するコツ'],
+  'sample_tips': [
+    'Cầm máy cách miệng khoảng 20–30 cm, như khi họp.\nNói bằng giọng bình thường, không cần đọc chậm hay to quá.\nTránh tiếng quạt, nhạc, người khác nói chen.\nNên thu 2–3 mẫu (mỗi lần một đoạn khác). Người nói cả hai thứ tiếng nên có thêm mẫu tiếng Nhật.\nSau cuộc họp, bấm “Đặt tên người nói” trong báo cáo để lưu giọng của một người trong cuộc họp làm mẫu.',
+    '会議のときのように、端末を口から20〜30 cmほど離します。\nいつもの声で話してください。ゆっくり・大声にする必要はありません。\n扇風機、音楽、他の人の声が入らないようにします。\n2〜3件（毎回違う文章で）録音するのがおすすめです。両方の言語を話す人はベトナム語のサンプルも追加しましょう。\n会議の後、レポートの「話者の名前を設定」からその人の声をサンプルとして保存することもできます。',
+  ],
+  'sample_more_hint': [
+    'Nên có 2–3 mẫu giọng cho mỗi người để nhận diện chính xác hơn.',
+    '識別精度を上げるため、1人につき2〜3件の声サンプルがおすすめです。',
+  ],
+  'voice_where': [
+    'Mở menu (nút 3 gạch, góc trái màn hình chính) › Người tham gia › chọn hoặc thêm người › Thu giọng mẫu. App có sẵn đoạn văn mẫu để đọc.',
+    'ホーム画面左上のメニュー（三本線）› 参加者 › 人を選ぶか追加 › 声を録音。読み上げ用の文章が用意されています。',
   ],
   'sample_start': ['Bắt đầu thu', '録音開始'],
   'sample_stop': ['Xong', '完了'],
@@ -465,6 +478,13 @@ const Map<String, List<String>> _strings = {
     '「?」付きの名前は内容からの推測です。名札アイコンで確認してください。',
   ],
   'play_from_here': ['Phát từ đây', 'ここから再生'],
+  'grp_language': ['Ngôn ngữ', '言語'],
+  'grp_ai': ['Gói & dịch vụ AI', 'プランとAIサービス'],
+  'grp_voice': ['Người tham gia & giọng nói', '参加者と声'],
+  'grp_keys': ['API key & sao lưu', 'APIキーとバックアップ'],
+  'grp_context': ['Ngữ cảnh & từ điển', '背景・辞書'],
+  'expand_all': ['Mở tất cả', 'すべて開く'],
+  'collapse_all': ['Đóng tất cả', 'すべて閉じる'],
   'about_section': ['Giới thiệu', 'このアプリについて'],
   'about_text': [
     'Ghi âm, chép lời, tách người nói, tổng hợp và đánh giá logic cuộc họp tiếng Việt và tiếng Nhật.',
@@ -670,6 +690,57 @@ const Map<String, List<String>> _strings = {
   'drive_what_desc': [
     '• File ghi âm, bản ghi lời, kết quả phân tích và báo cáo report.md của từng cuộc họp\n• Cây dự án và cuộc họp nào thuộc dự án nào\n• Thuật ngữ, chỗ hay nghe nhầm, tên người, góp ý cho AI, nghĩa thuật ngữ\n• Hồ sơ người nói, khi app có\n\nAPI key KHÔNG được sao lưu. Trên điện thoại mới bạn cần nhập lại key.\nCuộc họp xoá trên điện thoại cũng bị xoá trên Drive. Ở chế độ thư mục, file vào Thùng rác của Drive và được giữ 30 ngày.',
     '• 各会議の録音・文字起こし・分析結果・report.md\n• プロジェクトツリーと会議の所属\n• 用語・誤認識の修正・人名・AIへのフィードバック・用語の意味\n• 話者プロフィール（対応時）\n\nAPI キーはバックアップされません。新しい端末で再入力してください。\n端末で削除した会議はドライブからも削除されます。フォルダ方式ではドライブのゴミ箱に30日間残ります。',
+  ],
+  'live_stt': ['Chép lời trực tiếp khi đang họp', '会議中のリアルタイム文字起こし'],
+  'live_off': ['Tắt (chép sau khi ghi xong)', 'オフ（録音後に文字起こし）'],
+  'live_off_desc': [
+    'Ghi âm xong mới gửi cả file đi chép lời, như trước.',
+    '録音後にファイル全体を文字起こしします（従来の方式）。',
+  ],
+  'live_gemini_desc': [
+    'Dùng key Gemini. Chữ hiện ngay khi đang nói. Gemini không tách người nói khi chép trực tiếp, nên họp xong app nhóm các câu theo giọng trên điện thoại (cần tải mô hình giọng nói ở mục Người tham gia). Khoảng \$0.7/giờ (ước tính).',
+    'Gemini キーを使用。話している最中に文字が表示されます。リアルタイムでは話者を分けないため、会議後に端末上で声ごとにまとめます（参加者画面で音声モデルのダウンロードが必要）。約 \$0.7/時（推定）。',
+  ],
+  'live_assemblyai_desc': [
+    'Dùng key AssemblyAI. Có tách người nói ngay khi đang họp. Khoảng \$0.30/giờ.',
+    'AssemblyAI キーを使用。会議中に話者も分けます。約 \$0.30/時。',
+  ],
+  'live_soniox_desc': [
+    'Cần key Soniox (soniox.com). Có tách người nói, giỏi câu trộn Việt Nhật. Khoảng \$0.12/giờ.',
+    'Soniox キーが必要（soniox.com）。話者分離あり、日越混在の文に強い。約 \$0.12/時。',
+  ],
+  'live_no_key': [
+    'Chưa có key {p}: cuộc họp sẽ được chép sau khi ghi xong như trước.',
+    '{p} のキーがありません。録音後に従来どおり文字起こしします。',
+  ],
+  'live_on': ['Đang chép trực tiếp · {p}', 'リアルタイム文字起こし中 · {p}'],
+  'live_offline': [
+    'Mất kết nối, vẫn đang ghi âm. Phần bị thiếu sẽ được chép sau khi họp xong.',
+    '接続が切れましたが録音は続いています。抜けた部分は会議後に文字起こしします。',
+  ],
+  'live_waiting': [
+    'Chữ sẽ hiện ở đây khi có người nói.',
+    '話し始めるとここに文字が表示されます。',
+  ],
+  'live_notif_text': [
+    'Đang ghi âm và chép lời trực tiếp. Chạm để xem.',
+    '録音とリアルタイム文字起こし中。タップで表示。',
+  ],
+  'step_gaps': ['Đang chép bù phần bị mất kết nối…', '接続が切れた部分を文字起こし中…'],
+  'notif_step': ['Bước {n}/{total}:', 'ステップ {n}/{total}:'],
+  'notif_done_title': ['Báo cáo cuộc họp đã xong', '会議レポートができました'],
+  'notif_done_text': [
+    'Chạm để xem tóm tắt, logic và timeline.',
+    'タップして要約・論理・タイムラインを表示。',
+  ],
+  'notif_error_title': ['Xử lý cuộc họp bị lỗi', '会議の処理でエラー'],
+  'notif_retry_online': [
+    'Bản ghi lời không bị mất. App sẽ tự thử lại khi có mạng.',
+    '文字起こしは失われていません。ネット接続が戻ると自動で再試行します。',
+  ],
+  'notif_tap_retry': [
+    'Bản ghi lời không bị mất. Chạm để mở và bấm Thử lại.',
+    '文字起こしは失われていません。タップして「再試行」を押してください。',
   ],
   'fast_report': ['Báo cáo nhanh', '高速レポート'],
   'fast_report_desc': [

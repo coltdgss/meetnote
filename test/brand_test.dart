@@ -49,6 +49,13 @@ void main() {
   });
 
   test('exported report ends with the watermark', () {
-    expect(meetingMarkdown(_meeting()).trim(), endsWith('©coltdgss_'));
+    final md = meetingMarkdown(_meeting()).trim();
+    expect(md, contains('©coltdgss_'));
+    expect(
+      md,
+      endsWith(
+        '_Phát triển bởi Nguyễn Văn Trung / Email: decode9.0525@gmail.com_',
+      ),
+    );
   });
 }

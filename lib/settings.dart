@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'services/usage.dart';
 
 /// API key slots. Keys stay in Android's encrypted storage, never in plain files.
-enum ApiKey { assemblyai, gemini, anthropic, openai }
+enum ApiKey { assemblyai, gemini, anthropic, openai, soniox }
 
 class Settings extends ChangeNotifier {
   Settings._();
@@ -60,6 +60,9 @@ class Settings extends ChangeNotifier {
 
   /// Speech to text: assemblyai or gemini.
   String sttProvider = 'assemblyai';
+
+  /// Live transcription while recording: off, gemini, assemblyai or soniox.
+  String liveStt = 'gemini';
 
   /// Summary and logic analysis: claude, gemini or openai.
   String llmProvider = 'claude';
@@ -137,6 +140,7 @@ class Settings extends ChangeNotifier {
     _plan = _prefs.getString('plan');
     sttProvider = _prefs.getString('sttProvider') ?? sttProvider;
     llmProvider = _prefs.getString('llmProvider') ?? llmProvider;
+    liveStt = _prefs.getString('liveStt') ?? liveStt;
     claudeModel = _prefs.getString('claudeModel') ?? claudeModel;
     geminiModel = _prefs.getString('geminiModel') ?? geminiModel;
     openaiModel = _prefs.getString('openaiModel') ?? openaiModel;
@@ -173,8 +177,18 @@ class Settings extends ChangeNotifier {
     batteryGuideShown =
         _prefs.getBool('batteryGuideShown') ?? batteryGuideShown;
     for (final k in ApiKey.values) {
-      final v = await _secure.read(key: 'key_${k.name}');
-      if (v != null && v.isNotEmpty) _keys[k] = v;
+      try {
+        final v = await _secure.read(key: 'key_${k.name}');
+        if (v != null && v.isNotEmpty) _keys[k] = v;
+      } catch (e) {
+        // A key restored onto another phone (backup, Smart Switch) cannot be
+        // decrypted there. Drop it so the app still opens; the user enters
+        // the key again in Settings.
+        debugPrint('api key ${k.name} unreadable: $e');
+        try {
+          await _secure.delete(key: 'key_${k.name}');
+        } catch (_) {}
+      }
     }
     final usage = Usage.instance;
     usage.geminiIsFree = () => plan == 'free';
@@ -211,6 +225,8 @@ class Settings extends ChangeNotifier {
         sttProvider = value;
       case 'llmProvider':
         llmProvider = value;
+      case 'liveStt':
+        liveStt = value;
       case 'claudeModel':
         claudeModel = value.trim().isEmpty ? defaultClaudeModel : value.trim();
       case 'geminiModel':
@@ -357,6 +373,15 @@ class Settings extends ChangeNotifier {
     return sttProvider;
   }
 
+  /// Live transcription provider in use, or null when it is off or its key
+  /// is missing (the meeting is then transcribed after recording, as before).
+  /// Free mode only has Gemini.
+  String? get effectiveLive {
+    if (liveStt == 'off') return null;
+    final p = isFree ? 'gemini' : liveStt;
+    return hasKey(keyFor(p)) ? p : null;
+  }
+
   /// Analysis provider actually used, picked the same way.
   String get effectiveLlm {
     if (isFree) return 'gemini';
@@ -371,6 +396,7 @@ class Settings extends ChangeNotifier {
     'gemini' => ApiKey.gemini,
     'openai' => ApiKey.openai,
     'assemblyai' => ApiKey.assemblyai,
+    'soniox' => ApiKey.soniox,
     _ => ApiKey.anthropic,
   };
 

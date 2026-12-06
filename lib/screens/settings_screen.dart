@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../brand.dart';
 import '../l10n.dart';
 import '../platform.dart';
+import '../services/key_check.dart';
 import '../services/learning.dart';
 import '../services/recorder.dart';
 import '../services/sync.dart';
@@ -10,6 +14,7 @@ import '../services/usage.dart';
 import '../settings.dart';
 import 'battery_guide.dart';
 import 'dictionary_screen.dart';
+import 'people_screen.dart';
 import 'sync_screen.dart';
 import 'widgets.dart';
 
@@ -20,328 +25,468 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Settings.instance;
     return ListenableBuilder(
-      listenable: Listenable.merge([s, Usage.instance]),
+      listenable: Listenable.merge([s, Usage.instance, _Group.open]),
       builder: (context, _) => Scaffold(
-        appBar: AppBar(title: Text(t('settings'))),
+        appBar: AppBar(
+          title: Text(t('settings')),
+          actions: [
+            if (_Group.open.value.isEmpty)
+              IconButton(
+                tooltip: t('expand_all'),
+                icon: const Icon(Icons.unfold_more),
+                onPressed: () => _Group.open.value = {..._Group.all},
+              )
+            else
+              IconButton(
+                tooltip: t('collapse_all'),
+                icon: const Icon(Icons.unfold_less),
+                onPressed: () => _Group.open.value = {},
+              ),
+          ],
+        ),
         body: Readable(
           child: SafeArea(
             top: false,
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _Choice(
-                  label: t('ui_lang'),
-                  value: s.uiLang,
-                  options: {
-                    'system': t('lang_system'),
-                    'vi': 'Tiếng Việt',
-                    'ja': '日本語',
-                    'en': 'English',
-                  },
-                  onChanged: (v) => s.set('uiLang', v),
+                _Group(
+                  id: 'language',
+                  title: t('grp_language'),
+                  icon: Icons.translate,
+                  children: [
+                    _Choice(
+                      label: t('ui_lang'),
+                      value: s.uiLang,
+                      options: {
+                        'system': t('lang_system'),
+                        'vi': 'Tiếng Việt',
+                        'ja': '日本語',
+                        'en': 'English',
+                      },
+                      onChanged: (v) => s.set('uiLang', v),
+                    ),
+                    _Choice(
+                      label: t('meeting_lang'),
+                      value: s.meetingLang,
+                      options: {
+                        'auto': t('lang_auto'),
+                        'vi': t('lang_vi'),
+                        'ja': t('lang_ja'),
+                        'en': t('lang_en'),
+                      },
+                      onChanged: (v) => s.set('meetingLang', v),
+                    ),
+                    _Choice(
+                      label: t('output_lang'),
+                      value: s.outputLang,
+                      options: {
+                        'vi': t('lang_vi'),
+                        'ja': t('lang_ja'),
+                        'en': t('lang_en'),
+                        'both': t('lang_both'),
+                      },
+                      onChanged: (v) => s.set('outputLang', v),
+                    ),
+                  ],
                 ),
-                _Choice(
-                  label: t('meeting_lang'),
-                  value: s.meetingLang,
-                  options: {
-                    'auto': t('lang_auto'),
-                    'vi': t('lang_vi'),
-                    'ja': t('lang_ja'),
-                    'en': t('lang_en'),
-                  },
-                  onChanged: (v) => s.set('meetingLang', v),
+                _Group(
+                  id: 'ai',
+                  title: t('grp_ai'),
+                  icon: Icons.auto_awesome_outlined,
+                  children: [
+                    _Choice(
+                      label: t('plan'),
+                      value: s.plan,
+                      options: {'free': t('plan_free'), 'paid': t('plan_paid')},
+                      onChanged: (v) => s.set('plan', v),
+                      help: t('plan_${s.plan}_desc'),
+                    ),
+                    if (!s.isFree) ...[
+                      const _Presets(),
+                      _Choice(
+                        label: t('stt_provider'),
+                        value: s.sttProvider,
+                        options: const {
+                          'assemblyai': 'AssemblyAI',
+                          'gemini': 'Google Gemini',
+                        },
+                        onChanged: (v) => s.set('sttProvider', v),
+                        help: s.sttProvider == 'gemini'
+                            ? t('stt_gemini_note')
+                            : t('stt_assemblyai_note'),
+                      ),
+                      _Choice(
+                        label: t('llm_provider'),
+                        value: s.llmProvider,
+                        options: const {
+                          'claude': 'Anthropic Claude',
+                          'gemini': 'Google Gemini',
+                          'openai': 'OpenAI',
+                        },
+                        onChanged: (v) => s.set('llmProvider', v),
+                      ),
+                      for (final (chosen, used) in [
+                        (s.sttProvider, s.effectiveStt),
+                        (s.llmProvider, s.effectiveLlm),
+                      ])
+                        if (chosen != used)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Text(
+                              t('plan_auto_note')
+                                  .replaceAll('{p}', providerLabel(used)),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                    ],
+                  ],
                 ),
-                _Choice(
-                  label: t('output_lang'),
-                  value: s.outputLang,
-                  options: {
-                    'vi': t('lang_vi'),
-                    'ja': t('lang_ja'),
-                    'en': t('lang_en'),
-                    'both': t('lang_both'),
-                  },
-                  onChanged: (v) => s.set('outputLang', v),
+                _Group(
+                  id: 'cost',
+                  title: t('cost_section'),
+                  icon: Icons.savings_outlined,
+                  children: [
+                    const _UsageCard(),
+                    if (s.isFree)
+                      _NumberSetting(
+                        key: const ValueKey('freeDailyRequests'),
+                        label: t('free_limit'),
+                        help: t('free_limit_help'),
+                        value: Usage.instance.freeDailyRequests.toDouble(),
+                        whole: true,
+                        onSave: (v) => Usage.instance.setFreeDailyRequests(
+                          v?.round() ?? 0,
+                        ),
+                      )
+                    else ...[
+                      _NumberSetting(
+                        key: const ValueKey('monthlyBudget'),
+                        label: t('monthly_budget'),
+                        value: Usage.instance.monthlyBudget,
+                        onSave: (v) => Usage.instance.setMonthlyBudget(v ?? 0),
+                      ),
+                      for (final p in {s.effectiveStt, s.effectiveLlm})
+                        _NumberSetting(
+                          key: ValueKey('credit_$p'),
+                          label: t('credit_field')
+                              .replaceAll('{p}', providerLabel(p)),
+                          help: t('credit_help'),
+                          value: Usage.instance.creditLeft(p),
+                          onSave: (v) => Usage.instance.setCredit(p, v),
+                        ),
+                    ],
+                    _NumberSetting(
+                      key: const ValueKey('dailyMeetings'),
+                      label: t('daily_meetings'),
+                      value: Usage.instance.dailyMeetings.toDouble(),
+                      whole: true,
+                      onSave: (v) =>
+                          Usage.instance.setDailyMeetings(v?.round() ?? 0),
+                    ),
+                  ],
                 ),
-                _Choice(
-                  label: t('plan'),
-                  value: s.plan,
-                  options: {'free': t('plan_free'), 'paid': t('plan_paid')},
-                  onChanged: (v) => s.set('plan', v),
-                  help: t('plan_${s.plan}_desc'),
+                _Group(
+                  id: 'recording',
+                  title: t('recording_section'),
+                  icon: Icons.mic,
+                  children: [
+                    _Choice(
+                      label: t('live_stt'),
+                      value: s.isFree && s.liveStt != 'off'
+                          ? 'gemini'
+                          : s.liveStt,
+                      options: {
+                        'off': t('live_off'),
+                        'gemini': 'Google Gemini',
+                        if (!s.isFree) ...{
+                          'assemblyai': 'AssemblyAI',
+                          'soniox': 'Soniox',
+                        },
+                      },
+                      onChanged: (v) => s.set('liveStt', v),
+                      help: s.liveStt == 'off'
+                          ? t('live_off_desc')
+                          : [
+                              t('live_${s.isFree ? 'gemini' : s.liveStt}_desc'),
+                              if (s.effectiveLive == null)
+                                t('live_no_key').replaceAll(
+                                  '{p}',
+                                  providerLabel(
+                                    s.isFree ? 'gemini' : s.liveStt,
+                                  ),
+                                ),
+                            ].join('\n'),
+                    ),
+                    _Choice(
+                      label: t('mic_mode'),
+                      value: s.micMode,
+                      options: {'room': t('mic_room'), 'near': t('mic_near')},
+                      onChanged: (v) => s.set('micMode', v),
+                      help: t('mic_${s.micMode}_desc'),
+                    ),
+                    _Choice(
+                      label: t('audio_quality'),
+                      value: s.audioQuality,
+                      options: {
+                        'standard': t('quality_standard'),
+                        'high': t('quality_high'),
+                      },
+                      onChanged: (v) => s.set('audioQuality', v),
+                    ),
+                    if (isAndroid)
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(t('bt_mic')),
+                        subtitle: Text(t('bt_mic_desc')),
+                        value: s.useBluetoothMic,
+                        onChanged: (v) => s.setBool('useBluetoothMic', v),
+                      ),
+                    if (isAndroid) const _BatteryTile(),
+                  ],
                 ),
-                if (!s.isFree) ...[
-                  const _Presets(),
-                  _Choice(
-                    label: t('stt_provider'),
-                    value: s.sttProvider,
-                    options: const {
-                      'assemblyai': 'AssemblyAI',
-                      'gemini': 'Google Gemini',
-                    },
-                    onChanged: (v) => s.set('sttProvider', v),
-                    help: s.sttProvider == 'gemini'
-                        ? t('stt_gemini_note')
-                        : t('stt_assemblyai_note'),
-                  ),
-                  _Choice(
-                    label: t('llm_provider'),
-                    value: s.llmProvider,
-                    options: const {
-                      'claude': 'Anthropic Claude',
-                      'gemini': 'Google Gemini',
-                      'openai': 'OpenAI',
-                    },
-                    onChanged: (v) => s.set('llmProvider', v),
-                  ),
-                  for (final (chosen, used) in [
-                    (s.sttProvider, s.effectiveStt),
-                    (s.llmProvider, s.effectiveLlm),
-                  ])
-                    if (chosen != used)
+                _Group(
+                  id: 'analysis',
+                  title: t('analysis_section'),
+                  icon: Icons.psychology,
+                  children: [
+                    _Choice(
+                      label: t('analysis_mode'),
+                      value: s.analysisMode,
+                      options: {
+                        'quick': t('mode_quick'),
+                        'deep': t('mode_deep'),
+                        'expert': t('mode_expert'),
+                      },
+                      onChanged: (v) => s.set('analysisMode', v),
+                      help: t('mode_${s.analysisMode}_desc'),
+                    ),
+                    _Choice(
+                      label: t('meeting_type'),
+                      value: s.meetingType,
+                      options: {
+                        for (final k in const [
+                          'general',
+                          'project',
+                          'sales',
+                          'brainstorm',
+                          'interview',
+                          'training',
+                          'negotiation',
+                        ])
+                          k: t('type_$k'),
+                      },
+                      onChanged: (v) => s.set('meetingType', v),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(t('auto_process')),
+                      subtitle: Text(t('auto_process_desc')),
+                      value: s.autoProcess,
+                      onChanged: s.setAutoProcess,
+                    ),
+                  ],
+                ),
+                _Group(
+                  id: 'voice',
+                  title: t('grp_voice'),
+                  icon: Icons.record_voice_over_outlined,
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.groups_outlined),
+                      title: Text(t('people')),
+                      subtitle: Text(t('voice_where')),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const PeopleScreen()),
+                      ),
+                    ),
+                    const VoiceModelCard(),
+                  ],
+                ),
+                _Group(
+                  id: 'api_keys',
+                  title: t('grp_keys'),
+                  icon: Icons.key,
+                  children: [
+                    _KeyField(
+                      label: 'AssemblyAI',
+                      k: ApiKey.assemblyai,
+                      url: 'https://www.assemblyai.com/dashboard/api-keys',
+                    ),
+                    _KeyField(
+                      label: 'Google Gemini',
+                      k: ApiKey.gemini,
+                      url: 'https://aistudio.google.com/app/apikey',
+                    ),
+                    _KeyField(
+                      label: 'Anthropic Claude',
+                      k: ApiKey.anthropic,
+                      url: 'https://platform.claude.com/settings/keys',
+                    ),
+                    _KeyField(
+                      label: 'OpenAI',
+                      k: ApiKey.openai,
+                      url: 'https://platform.openai.com/api-keys',
+                    ),
+                    if (!s.isFree)
+                      _KeyField(
+                        label: 'Soniox',
+                        k: ApiKey.soniox,
+                        url: 'https://console.soniox.com/',
+                      ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.backup_outlined),
+                      title: Text(t('drive_backup')),
+                      subtitle: SyncService.instance.connected
+                          ? Text(SyncService.instance.email)
+                          : null,
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const SyncScreen()),
+                      ),
+                    ),
+                  ],
+                ),
+                _Group(
+                  id: 'models',
+                  title: t('models'),
+                  icon: Icons.memory,
+                  children: [
+                    _TextSetting(
+                      label: 'Claude',
+                      name: 'claudeModel',
+                      value: s.claudeModel,
+                    ),
+                    _TextSetting(
+                      label: 'Gemini',
+                      name: 'geminiModel',
+                      value: s.geminiModel,
+                    ),
+                    _TextSetting(
+                      label: 'OpenAI',
+                      name: 'openaiModel',
+                      value: s.openaiModel,
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: const Icon(Icons.bolt),
+                      title: Text(t('fast_report')),
+                      subtitle: Text(t('fast_report_desc')),
+                      value: s.fastReport,
+                      onChanged: (v) => s.setBool('fastReport', v),
+                    ),
+                    if (s.fastReport) ...[
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.only(top: 4, bottom: 4),
                         child: Text(
-                          t('plan_auto_note')
-                              .replaceAll('{p}', providerLabel(used)),
-                          style: Theme.of(context).textTheme.bodySmall,
+                          t('fast_models'),
+                          style: Theme.of(context).textTheme.labelLarge,
                         ),
                       ),
-                ],
-                SectionTitle(t('cost_section'), icon: Icons.savings_outlined),
-                const _UsageCard(),
-                if (s.isFree)
-                  _NumberSetting(
-                    key: const ValueKey('freeDailyRequests'),
-                    label: t('free_limit'),
-                    help: t('free_limit_help'),
-                    value: Usage.instance.freeDailyRequests.toDouble(),
-                    whole: true,
-                    onSave: (v) =>
-                        Usage.instance.setFreeDailyRequests(v?.round() ?? 0),
-                  )
-                else ...[
-                  _NumberSetting(
-                    key: const ValueKey('monthlyBudget'),
-                    label: t('monthly_budget'),
-                    value: Usage.instance.monthlyBudget,
-                    onSave: (v) => Usage.instance.setMonthlyBudget(v ?? 0),
-                  ),
-                  for (final p in {s.effectiveStt, s.effectiveLlm})
-                    _NumberSetting(
-                      key: ValueKey('credit_$p'),
-                      label: t('credit_field')
-                          .replaceAll('{p}', providerLabel(p)),
-                      help: t('credit_help'),
-                      value: Usage.instance.creditLeft(p),
-                      onSave: (v) => Usage.instance.setCredit(p, v),
-                    ),
-                ],
-                _NumberSetting(
-                  key: const ValueKey('dailyMeetings'),
-                  label: t('daily_meetings'),
-                  value: Usage.instance.dailyMeetings.toDouble(),
-                  whole: true,
-                  onSave: (v) =>
-                      Usage.instance.setDailyMeetings(v?.round() ?? 0),
-                ),
-                SectionTitle(t('recording_section'), icon: Icons.mic),
-                _Choice(
-                  label: t('mic_mode'),
-                  value: s.micMode,
-                  options: {'room': t('mic_room'), 'near': t('mic_near')},
-                  onChanged: (v) => s.set('micMode', v),
-                  help: t('mic_${s.micMode}_desc'),
-                ),
-                _Choice(
-                  label: t('audio_quality'),
-                  value: s.audioQuality,
-                  options: {
-                    'standard': t('quality_standard'),
-                    'high': t('quality_high'),
-                  },
-                  onChanged: (v) => s.set('audioQuality', v),
-                ),
-                if (isAndroid)
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(t('bt_mic')),
-                    subtitle: Text(t('bt_mic_desc')),
-                    value: s.useBluetoothMic,
-                    onChanged: (v) => s.setBool('useBluetoothMic', v),
-                  ),
-                if (isAndroid) const _BatteryTile(),
-                SectionTitle(t('analysis_section'), icon: Icons.psychology),
-                _Choice(
-                  label: t('analysis_mode'),
-                  value: s.analysisMode,
-                  options: {
-                    'quick': t('mode_quick'),
-                    'deep': t('mode_deep'),
-                    'expert': t('mode_expert'),
-                  },
-                  onChanged: (v) => s.set('analysisMode', v),
-                  help: t('mode_${s.analysisMode}_desc'),
-                ),
-                _Choice(
-                  label: t('meeting_type'),
-                  value: s.meetingType,
-                  options: {
-                    for (final k in const [
-                      'general',
-                      'project',
-                      'sales',
-                      'brainstorm',
-                      'interview',
-                      'training',
-                      'negotiation',
-                    ])
-                      k: t('type_$k'),
-                  },
-                  onChanged: (v) => s.set('meetingType', v),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(t('auto_process')),
-                  subtitle: Text(t('auto_process_desc')),
-                  value: s.autoProcess,
-                  onChanged: s.setAutoProcess,
-                ),
-                SectionTitle(t('api_keys'), icon: Icons.key),
-                _KeyField(label: 'AssemblyAI', k: ApiKey.assemblyai),
-                _KeyField(label: 'Google Gemini', k: ApiKey.gemini),
-                _KeyField(label: 'Anthropic Claude', k: ApiKey.anthropic),
-                _KeyField(label: 'OpenAI', k: ApiKey.openai),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.backup_outlined),
-                  title: Text(t('drive_backup')),
-                  subtitle: SyncService.instance.connected
-                      ? Text(SyncService.instance.email)
-                      : null,
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute(builder: (_) => const SyncScreen())),
-                ),
-                SectionTitle(t('models'), icon: Icons.memory),
-                _TextSetting(
-                  label: 'Claude',
-                  name: 'claudeModel',
-                  value: s.claudeModel,
-                ),
-                _TextSetting(
-                  label: 'Gemini',
-                  name: 'geminiModel',
-                  value: s.geminiModel,
-                ),
-                _TextSetting(
-                  label: 'OpenAI',
-                  name: 'openaiModel',
-                  value: s.openaiModel,
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.bolt),
-                  title: Text(t('fast_report')),
-                  subtitle: Text(t('fast_report_desc')),
-                  value: s.fastReport,
-                  onChanged: (v) => s.setBool('fastReport', v),
-                ),
-                if (s.fastReport) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4, bottom: 4),
-                    child: Text(
-                      t('fast_models'),
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                  ),
-                  _TextSetting(
-                    label: 'Claude',
-                    name: 'claudeFastModel',
-                    value: s.claudeFastModel,
-                  ),
-                  _TextSetting(
-                    label: 'Gemini',
-                    name: 'geminiFastModel',
-                    value: s.geminiFastModel,
-                  ),
-                  _TextSetting(
-                    label: 'OpenAI',
-                    name: 'openaiFastModel',
-                    value: s.openaiFastModel,
-                  ),
-                ],
-                SectionTitle(t('glossary'), icon: Icons.menu_book),
-                _TextSetting(
-                  label: t('glossary_hint'),
-                  name: 'glossary',
-                  value: s.glossary,
-                  maxLines: 4,
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.translate),
-                  title: Text(t('dictionary')),
-                  subtitle: Text(t('dict_settings_desc')),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const DictSourcesScreen(),
-                    ),
-                  ),
-                ),
-                SectionTitle(t('learning_section'), icon: Icons.school),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(t('auto_glossary')),
-                  subtitle: Text(t('auto_glossary_desc')),
-                  value: s.autoGlossary,
-                  onChanged: (v) => s.setBool('autoGlossary', v),
-                ),
-                _LearnedTile(
-                  icon: Icons.auto_stories_outlined,
-                  title: t('learned_terms'),
-                  items: s.learnedTerms,
-                  help: t('learned_terms_desc'),
-                  onSave: (text) => s.setLearnedTerms(text.split('\n')),
-                ),
-                _LearnedTile(
-                  icon: Icons.spellcheck,
-                  title: t('learned_fixes'),
-                  items: fixLines(s.learnedFixes).split('\n')
-                    ..removeWhere((x) => x.isEmpty),
-                  help: t('learned_fixes_desc'),
-                  onSave: (text) => s.setLearnedFixes(parseFixLines(text)),
-                ),
-                _LearnedTile(
-                  icon: Icons.translate,
-                  title: t('term_meanings'),
-                  items: [
-                    for (final e in s.termMeanings.entries)
-                      '${e.key} = ${e.value}',
+                      _TextSetting(
+                        label: 'Claude',
+                        name: 'claudeFastModel',
+                        value: s.claudeFastModel,
+                      ),
+                      _TextSetting(
+                        label: 'Gemini',
+                        name: 'geminiFastModel',
+                        value: s.geminiFastModel,
+                      ),
+                      _TextSetting(
+                        label: 'OpenAI',
+                        name: 'openaiFastModel',
+                        value: s.openaiFastModel,
+                      ),
+                    ],
                   ],
-                  help: t('term_meanings_desc'),
-                  onSave: (text) => s.setTermMeanings({
-                    for (final line in text.split('\n'))
-                      if (line.indexOf('=') case final i when i > 0)
-                        line.substring(0, i).trim(): line
-                            .substring(i + 1)
-                            .trim(),
-                  }),
                 ),
-                _LearnedTile(
-                  icon: Icons.people_outline,
-                  title: t('known_people'),
-                  items: s.knownPeople,
-                  help: t('learned_terms_desc'),
-                  onSave: (text) => s.setKnownPeople(text.split('\n')),
+                _Group(
+                  id: 'glossary',
+                  title: t('grp_context'),
+                  icon: Icons.menu_book,
+                  children: [
+                    _TextSetting(
+                      label: t('glossary_hint'),
+                      name: 'glossary',
+                      value: s.glossary,
+                      maxLines: 4,
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.translate),
+                      title: Text(t('dictionary')),
+                      subtitle: Text(t('dict_settings_desc')),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const DictSourcesScreen(),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                _LearnedTile(
-                  icon: Icons.rate_review_outlined,
-                  title: t('lessons'),
-                  items: s.lessons,
-                  help: t('lessons_desc'),
-                  onSave: (text) => s.setLessons(text.split('\n')),
+                _Group(
+                  id: 'learning',
+                  title: t('learning_section'),
+                  icon: Icons.school,
+                  children: [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(t('auto_glossary')),
+                      subtitle: Text(t('auto_glossary_desc')),
+                      value: s.autoGlossary,
+                      onChanged: (v) => s.setBool('autoGlossary', v),
+                    ),
+                    _LearnedTile(
+                      icon: Icons.auto_stories_outlined,
+                      title: t('learned_terms'),
+                      items: s.learnedTerms,
+                      help: t('learned_terms_desc'),
+                      onSave: (text) => s.setLearnedTerms(text.split('\n')),
+                    ),
+                    _LearnedTile(
+                      icon: Icons.spellcheck,
+                      title: t('learned_fixes'),
+                      items: fixLines(s.learnedFixes).split('\n')
+                        ..removeWhere((x) => x.isEmpty),
+                      help: t('learned_fixes_desc'),
+                      onSave: (text) => s.setLearnedFixes(parseFixLines(text)),
+                    ),
+                    _LearnedTile(
+                      icon: Icons.translate,
+                      title: t('term_meanings'),
+                      items: [
+                        for (final e in s.termMeanings.entries)
+                          '${e.key} = ${e.value}',
+                      ],
+                      help: t('term_meanings_desc'),
+                      onSave: (text) => s.setTermMeanings({
+                        for (final line in text.split('\n'))
+                          if (line.indexOf('=') case final i when i > 0)
+                            line.substring(0, i).trim(): line
+                                .substring(i + 1)
+                                .trim(),
+                      }),
+                    ),
+                    _LearnedTile(
+                      icon: Icons.people_outline,
+                      title: t('known_people'),
+                      items: s.knownPeople,
+                      help: t('learned_terms_desc'),
+                      onSave: (text) => s.setKnownPeople(text.split('\n')),
+                    ),
+                    _LearnedTile(
+                      icon: Icons.rate_review_outlined,
+                      title: t('lessons'),
+                      items: s.lessons,
+                      help: t('lessons_desc'),
+                      onSave: (text) => s.setLessons(text.split('\n')),
+                    ),
+                  ],
                 ),
                 SectionTitle(t('about_section'), icon: Icons.info_outline),
                 const _About(),
@@ -350,6 +495,87 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A settings category that opens and closes, so the screen stays short.
+/// Which groups are open is kept while the app runs.
+class _Group extends StatelessWidget {
+  const _Group({
+    required this.id,
+    required this.title,
+    required this.icon,
+    required this.children,
+  });
+
+  final String id;
+  final String title;
+  final IconData icon;
+  final List<Widget> children;
+
+  static const all = {
+    'language',
+    'ai',
+    'cost',
+    'recording',
+    'analysis',
+    'voice',
+    'api_keys',
+    'models',
+    'glossary',
+    'learning',
+  };
+  static final open = ValueNotifier<Set<String>>({});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isOpen = open.value.contains(id);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            key: ValueKey('group_$id'),
+            onTap: () => open.value = isOpen
+                ? ({...open.value}..remove(id))
+                : {...open.value, id},
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+              child: Row(
+                children: [
+                  Icon(icon, size: 22, color: theme.colorScheme.primary),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(title, style: theme.textTheme.titleMedium),
+                  ),
+                  AnimatedRotation(
+                    turns: isOpen ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: const Icon(Icons.expand_more),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            alignment: Alignment.topCenter,
+            child: isOpen
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: children,
+                    ),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
       ),
     );
   }
@@ -468,9 +694,12 @@ class _Choice extends StatelessWidget {
 }
 
 class _KeyField extends StatefulWidget {
-  const _KeyField({required this.label, required this.k});
+  const _KeyField({required this.label, required this.k, required this.url});
   final String label;
   final ApiKey k;
+
+  /// The provider's page where the user creates a key.
+  final String url;
 
   @override
   State<_KeyField> createState() => _KeyFieldState();
@@ -481,14 +710,25 @@ class _KeyFieldState extends State<_KeyField> {
     text: Settings.instance.key(widget.k) ?? '',
   );
   bool _hidden = true;
+  bool _checking = false;
+  Timer? _debounce;
+
+  bool get _changed =>
+      _c.text.trim() != (Settings.instance.key(widget.k) ?? '');
 
   @override
   void dispose() {
+    _debounce?.cancel();
+    // Leaving Settings (back button, another tab) right after pasting must
+    // not lose the key.
+    if (_changed) Settings.instance.setKey(widget.k, _c.text);
     _c.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
+    _debounce?.cancel();
+    if (!_changed) return;
     await Settings.instance.setKey(widget.k, _c.text);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -496,30 +736,104 @@ class _KeyFieldState extends State<_KeyField> {
     );
   }
 
+  /// Saves shortly after a paste or the last keystroke, with no button.
+  void _onChanged(String _) {
+    setState(() {}); // shows the check button once there is text
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 1200), _save);
+  }
+
+  Future<void> _check() async {
+    await _save();
+    final key = Settings.instance.key(widget.k);
+    if (key == null || !mounted) return;
+    setState(() => _checking = true);
+    String msg;
+    try {
+      await checkApiKey(widget.k, key).timeout(const Duration(seconds: 20));
+      msg = '${widget.label}: ${t('key_ok')}';
+    } catch (e) {
+      msg = '${widget.label}: ${friendlyError('$e')}';
+    }
+    if (!mounted) return;
+    setState(() => _checking = false);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(msg), duration: const Duration(seconds: 8)),
+      );
+  }
+
+  Future<void> _openKeyPage() async {
+    final ok = await launchUrl(
+      Uri.parse(widget.url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(widget.url)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: TextField(
-      controller: _c,
-      obscureText: _hidden,
-      autocorrect: false,
-      enableSuggestions: false,
-      onSubmitted: (_) => _save(),
-      onTapOutside: (_) {
-        if (_c.text.trim() != (Settings.instance.key(widget.k) ?? '')) _save();
-      },
-      decoration: InputDecoration(
-        labelText: widget.label,
-        border: const OutlineInputBorder(),
-        prefixIcon: Icon(
-          Settings.instance.hasKey(widget.k)
-              ? Icons.check_circle
-              : Icons.radio_button_unchecked,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _field(),
+        TextButton.icon(
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+          ),
+          onPressed: _openKeyPage,
+          icon: const Icon(Icons.open_in_new, size: 16),
+          label: Text(t('key_get').replaceAll('{x}', widget.label)),
         ),
-        suffixIcon: IconButton(
-          icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
-          onPressed: () => setState(() => _hidden = !_hidden),
-        ),
+      ],
+    ),
+  );
+
+  Widget _field() => TextField(
+    controller: _c,
+    obscureText: _hidden,
+    autocorrect: false,
+    enableSuggestions: false,
+    onChanged: _onChanged,
+    onSubmitted: (_) => _save(),
+    onTapOutside: (_) => _save(),
+    decoration: InputDecoration(
+      labelText: widget.label,
+      border: const OutlineInputBorder(),
+      prefixIcon: Icon(
+        Settings.instance.hasKey(widget.k)
+            ? Icons.check_circle
+            : Icons.radio_button_unchecked,
+      ),
+      suffixIcon: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_c.text.trim().isNotEmpty)
+            _checking
+                ? const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                : IconButton(
+                    tooltip: t('key_check'),
+                    icon: const Icon(Icons.wifi_protected_setup),
+                    onPressed: _check,
+                  ),
+          IconButton(
+            icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
+            onPressed: () => setState(() => _hidden = !_hidden),
+          ),
+        ],
       ),
     ),
   );
@@ -662,6 +976,8 @@ class _About extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  const SizedBox(height: 4),
+                  Text(Brand.credit, style: theme.textTheme.bodySmall),
                 ],
               ),
             ),

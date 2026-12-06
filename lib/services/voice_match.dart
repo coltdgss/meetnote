@@ -151,3 +151,82 @@ Map<String, (String, double)> matchVoices(
   }
   return out;
 }
+
+/// Groups lines by voice when live transcription gave no speaker labels.
+/// [prints] holds one voice print per line, or null for lines too short to
+/// tell. Returns one label per line (A, B, C...): a line joins the closest
+/// group above [threshold], else starts a new one (at most [maxSpeakers]);
+/// lines without a print take the label of the line before (or after).
+List<String> groupVoices(
+  List<List<double>?> prints, {
+  double threshold = 0.5,
+  int maxSpeakers = 8,
+}) {
+  final groups = <List<List<double>>>[];
+  final centres = <List<double>>[];
+  final out = List<int>.filled(prints.length, -1);
+  int best(List<double> p) {
+    var bi = -1;
+    var bs = -2.0;
+    for (var i = 0; i < centres.length; i++) {
+      final s = cosine(p, centres[i]);
+      if (s > bs) {
+        bs = s;
+        bi = i;
+      }
+    }
+    if (bi < 0 || (bs < threshold && centres.length < maxSpeakers)) return -1;
+    return bi;
+  }
+
+  for (var i = 0; i < prints.length; i++) {
+    final p = prints[i];
+    if (p == null || p.isEmpty) continue;
+    var g = best(p);
+    if (g < 0) {
+      groups.add([p]);
+      centres.add(meanEmbedding([p]));
+      g = groups.length - 1;
+    } else {
+      groups[g].add(p);
+      centres[g] = meanEmbedding(groups[g]);
+    }
+    out[i] = g;
+  }
+  // Second pass against the final centres, so early lines are not stuck in
+  // a group formed before the voices were well known.
+  for (var i = 0; i < prints.length; i++) {
+    final p = prints[i];
+    if (p == null || p.isEmpty || centres.isEmpty) continue;
+    var bi = 0;
+    var bs = -2.0;
+    for (var j = 0; j < centres.length; j++) {
+      final s = cosine(p, centres[j]);
+      if (s > bs) {
+        bs = s;
+        bi = j;
+      }
+    }
+    out[i] = bi;
+  }
+  // Number groups in order of first appearance.
+  final order = <int, int>{};
+  for (final g in out) {
+    if (g >= 0) order.putIfAbsent(g, () => order.length);
+  }
+  final labels = <String>[];
+  for (var i = 0; i < out.length; i++) {
+    var g = out[i];
+    if (g < 0) {
+      // Borrow from the nearest line before, else after.
+      for (var k = i - 1; k >= 0 && g < 0; k--) {
+        g = out[k];
+      }
+      for (var k = i + 1; k < out.length && g < 0; k++) {
+        g = out[k];
+      }
+    }
+    labels.add(String.fromCharCode(65 + (g < 0 ? 0 : order[g]!) % 26));
+  }
+  return labels;
+}

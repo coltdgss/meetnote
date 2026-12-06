@@ -1,15 +1,21 @@
+import 'dart:async';
 import 'dart:io';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 
 import 'package:flutter/foundation.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import '../screens/widgets.dart' show errorKind, friendlyError;
 import '../settings.dart';
 import '../storage.dart';
 import 'dictionary.dart';
 import 'keep_alive.dart';
+import 'live_stt.dart';
 import 'learning.dart';
 import 'llm.dart';
+import 'notify.dart';
 import 'people.dart';
 import 'prompts.dart';
 import 'stt.dart';
@@ -17,6 +23,7 @@ import 'usage.dart';
 import 'verify.dart';
 import 'voice_engine.dart';
 import 'voice_match.dart';
+import 'wav_writer.dart';
 
 /// Runs transcription then analysis for a meeting and saves each step,
 /// so a failure in the second step keeps the transcript.
@@ -49,7 +56,21 @@ class Pipeline extends ChangeNotifier {
     );
     final total = Stopwatch()..start();
     try {
-      final newTranscript = transcribe || m.segments.isEmpty;
+      // Transcribed live while recording: only the parts it missed are
+      // sent again, and the speakers are told apart on the phone.
+      final useLive = m.livePending && m.liveStt != null;
+      final newTranscript = useLive || transcribe || m.segments.isEmpty;
+      final needsStt = !useLive || m.liveGaps.isNotEmpty || m.segments.isEmpty;
+      final fresh = transcribe || useLive;
+      _titles[id] = m.title.startsWith('#') ? '' : m.title;
+      _plans[id] = [
+        if (newTranscript && needsStt) 'transcribe',
+        if (fresh &&
+            (s.voiceMatch || (useLive && !liveHasSpeakers(m.liveStt!))))
+          'voices',
+        if (fresh && s.autoGlossary) 'terms',
+        'analyze',
+      ];
       // Timings of the steps run now replace those of the last run.
       if (newTranscript) {
         m.timings = {};
@@ -70,10 +91,13 @@ class Pipeline extends ChangeNotifier {
         free: s.isFree,
         newMeeting: newTranscript,
         requests:
-            (newTranscript ? 1 : 0) +
-            (transcribe && s.autoGlossary ? 1 : 0) +
+            (newTranscript && needsStt ? 1 : 0) +
+            (fresh && s.autoGlossary ? 1 : 0) +
             (s.splitReport ? reportParts.length : 1),
-        providers: {if (newTranscript) s.effectiveStt, s.effectiveLlm},
+        providers: {
+          if (newTranscript && needsStt) s.effectiveStt,
+          s.effectiveLlm,
+        },
       );
       if (newTranscript) {
         await Usage.instance.countMeeting();
@@ -82,24 +106,30 @@ class Pipeline extends ChangeNotifier {
         m.error = null;
         await store.save(m);
         final sttClock = Stopwatch()..start();
-        final stt = SpeechToText.fromSettings(s);
-        final audio = File(await store.audioPath(m));
-        m.segments = await stt.transcribe(
-          audio,
-          language: s.meetingLang,
-          keyterms: sttKeyterms(
-            s.glossary,
-            s.autoGlossary
-                ? [
-                    ...s.knownPeople,
-                    for (final p in await PeopleStore.instance.load()) p.name,
-                    ...s.learnedFixes.values,
-                    ...s.learnedTerms,
-                  ]
-                : const [],
-          ),
-          onProgress: (p) => _step(id, p),
+        final keyterms = sttKeyterms(
+          s.glossary,
+          s.autoGlossary
+              ? [
+                  ...s.knownPeople,
+                  for (final p in await PeopleStore.instance.load()) p.name,
+                  ...s.learnedFixes.values,
+                  ...s.learnedTerms,
+                ]
+              : const [],
         );
+        final audio = File(await store.audioPath(m));
+        if (useLive) {
+          m.segments = await _finishLive(m, audio, s, keyterms);
+        } else {
+          final stt = SpeechToText.fromSettings(s);
+          m.segments = await stt.transcribe(
+            audio,
+            language: s.meetingLang,
+            keyterms: keyterms,
+            onProgress: (p) => _step(id, p),
+          );
+          m.sttProvider = s.effectiveStt;
+        }
         m.terms = [];
         m.speakerGuesses = {};
         m.doubts = [];
@@ -107,7 +137,6 @@ class Pipeline extends ChangeNotifier {
         if (s.autoGlossary) {
           m.segments = applyLearnedFixes(m.segments, s.learnedFixes).segments;
         }
-        m.sttProvider = s.effectiveStt;
         m.timings['transcribe'] = sttClock.elapsedMilliseconds;
         if (m.durationSec == 0 && m.segments.isNotEmpty) {
           m.durationSec = m.segments.last.end.round();
@@ -120,11 +149,11 @@ class Pipeline extends ChangeNotifier {
       // Voice matching runs on the phone and the term pass on the server,
       // so they run at the same time. Neither changes segment times.
       final side = <Future<void>>[
-        if (transcribe && s.voiceMatch)
+        if (fresh && s.voiceMatch)
           _timed(m, 'voices', () async {
             await recognizeVoices(m, await store.audioPath(m));
           }),
-        if (transcribe && s.autoGlossary)
+        if (fresh && s.autoGlossary)
           _timed(
             m,
             'terms',
@@ -132,11 +161,11 @@ class Pipeline extends ChangeNotifier {
           ),
       ];
       if (side.isNotEmpty) {
-        _step(id, transcribe && s.autoGlossary ? 'terms' : 'voices');
+        _step(id, fresh && s.autoGlossary ? 'terms' : 'voices');
         await Future.wait(side);
         await store.save(m);
       }
-      if (transcribe) {
+      if (fresh) {
         // Lines worth a second listen, after the term pass fixed what it could.
         m.doubts = await _doubts(m, s);
         await store.save(m);
@@ -187,11 +216,44 @@ class Pipeline extends ChangeNotifier {
         if (newTranscript) m.sttProvider ?? s.effectiveStt,
         s.effectiveLlm,
       }, secs);
+      if (useLive && m.liveStt != null) {
+        await Usage.instance.recordLive(
+          m.liveStt!,
+          secs,
+          livePerHour(m.liveStt!),
+        );
+      }
+      _autoRetries.remove(id);
+      if (!Notify.appVisible) {
+        await Notify.show(
+          meetingId: id,
+          title: t('notif_done_title'),
+          text: m.title.startsWith('#') ? t('notif_done_text') : m.title,
+        );
+      }
     } catch (e) {
       m.status = MeetingStatus.error;
       m.error = '$e';
       await store.save(m);
+      final network = errorKind('$e') == 'network';
+      // Lost connection: try again by itself once the phone is back online.
+      final retry = network && (_autoRetries[id] ?? 0) < 3;
+      if (retry) _retryWhenOnline(id);
+      if (!Notify.appVisible || retry) {
+        final why = friendlyError('$e').split('\n').first;
+        await Notify.show(
+          meetingId: id,
+          title: t('notif_error_title'),
+          text: [
+            if (!m.title.startsWith('#')) m.title,
+            why,
+            retry ? t('notif_retry_online') : t('notif_tap_retry'),
+          ].join('\n'),
+        );
+      }
     } finally {
+      _plans.remove(id);
+      _titles.remove(id);
       running.remove(id);
       notifyListeners();
       await KeepAlive.instance.endProcessing();
@@ -258,6 +320,89 @@ class Pipeline extends ChangeNotifier {
     } finally {
       m.timings[key] = clock.elapsedMilliseconds;
     }
+  }
+
+  /// Completes a transcript made live: transcribes the parts live
+  /// transcription missed, or the whole recording when it missed most of
+  /// it, then tells speakers apart by voice when the provider could not.
+  Future<List<Segment>> _finishLive(
+    Meeting m,
+    File audio,
+    Settings s,
+    List<String> keyterms,
+  ) async {
+    final id = m.id;
+    var segs = List.of(m.segments);
+    final total = m.durationSec > 0
+        ? m.durationSec.toDouble()
+        : (await audio.length() - 44) / 32000;
+    final missed = m.liveGaps.fold<double>(0, (a, g) => a + g.end - g.start);
+    if (segs.isEmpty || missed > total * .5) {
+      // Live transcription mostly failed: transcribe the whole file.
+      _step(id, 'upload');
+      final stt = SpeechToText.fromSettings(s);
+      final out = await stt.transcribe(
+        audio,
+        language: s.meetingLang,
+        keyterms: keyterms,
+        onProgress: (p) => _step(id, p),
+      );
+      m.sttProvider = s.effectiveStt;
+      m.liveGaps = [];
+      m.livePending = false;
+      return out;
+    }
+    m.sttProvider = m.liveStt;
+    final left = <MicGap>[];
+    if (m.liveGaps.isNotEmpty) {
+      _step(id, 'gaps');
+      final stt = SpeechToText.fromSettings(s);
+      for (final (i, g) in m.liveGaps.indexed) {
+        if (g.end - g.start < .5) continue;
+        final a = (g.start - .5).clamp(0.0, total);
+        final b = g.end + .5;
+        final tmp = '${audio.parent.path}/gap_$i.wav';
+        try {
+          final piece = await sliceWav(audio.path, a, b, tmp);
+          final got = await stt.transcribe(
+            piece,
+            language: s.meetingLang,
+            keyterms: keyterms,
+          );
+          for (final x in got) {
+            final start = x.start + a;
+            // The padding overlaps live lines: keep those, not doubles.
+            if (start < g.start - .3 || start > g.end + .3) continue;
+            segs.add(
+              Segment(
+                speaker: x.speaker,
+                text: x.text,
+                start: start,
+                end: x.end + a,
+                confidence: x.confidence,
+                unsure: x.unsure,
+              ),
+            );
+          }
+        } catch (e) {
+          // Kept for a later try; the analysis goes on with what there is.
+          debugPrint('live gap $i not transcribed: $e');
+          left.add(g);
+        } finally {
+          try {
+            await File(tmp).delete();
+          } catch (_) {}
+        }
+      }
+    }
+    segs.sort((x, y) => x.start.compareTo(y.start));
+    if (!liveHasSpeakers(m.liveStt!) || m.liveGaps.length > left.length) {
+      _step(id, 'voices');
+      segs = await groupByVoice(segs, audio.path);
+    }
+    m.liveGaps = left;
+    m.livePending = false;
+    return segs;
   }
 
   /// Finds the meeting's names and terms, fixes clear mishearings of them in
@@ -346,9 +491,70 @@ class Pipeline extends ChangeNotifier {
     }
   }
 
+  final Map<String, List<String>> _plans = {};
+  final Map<String, String> _titles = {};
+  final Map<String, int> _autoRetries = {};
+
+  void _retryWhenOnline(String id) {
+    _autoRetries[id] = (_autoRetries[id] ?? 0) + 1;
+    StreamSubscription<List<ConnectivityResult>>? sub;
+    sub = Connectivity().onConnectivityChanged.listen((r) async {
+      if (r.every((x) => x == ConnectivityResult.none)) return;
+      await sub?.cancel();
+      // Give the connection a moment to settle.
+      await Future.delayed(const Duration(seconds: 5));
+      final m = await MeetingStore.instance.load(id);
+      if (m == null || m.status != MeetingStatus.error || isRunning(id)) return;
+      await process(id, transcribe: m.segments.isEmpty);
+    });
+  }
+
   void _step(String id, String step) {
     running[id] = step;
     notifyListeners();
+    // "Step 2/4: ..." in the processing notification.
+    final plan = _plans[id] ?? const [];
+    final group = switch (step) {
+      'upload' || 'transcribe' || 'gaps' => 'transcribe',
+      _ => step,
+    };
+    final n = plan.indexOf(group) + 1;
+    final title = _titles[id] ?? '';
+    KeepAlive.instance.updateProcessing(
+      title: title.isEmpty ? t('processing_notif') : title,
+      text: n > 0
+          ? '${t('notif_step').replaceAll('{n}', '$n').replaceAll('{total}', '${plan.length}')} ${t('step_$step')}'
+          : t('step_$step'),
+    );
+  }
+}
+
+/// Labels lines by voice (A, B, C...) on the phone, for transcripts with no
+/// speaker labels. Unchanged when the voice model is not downloaded.
+Future<List<Segment>> groupByVoice(List<Segment> segs, String wavPath) async {
+  try {
+    final engine = VoiceEngine.instance;
+    if (!await engine.ready()) return segs;
+    final prints = <List<double>?>[];
+    for (final x in segs) {
+      // Under 1.5 seconds says too little about a voice.
+      if (x.end - x.start < 1.5) {
+        prints.add(null);
+        continue;
+      }
+      final pcm = await readWavRange(
+        wavPath,
+        x.start + .2,
+        (x.end - .2).clamp(x.start + 1, x.start + 8),
+      );
+      prints.add(pcm.length < 16000 ? null : await engine.embed(pcm));
+    }
+    if (prints.every((p) => p == null)) return segs;
+    final labels = groupVoices(prints);
+    return [for (final (i, x) in segs.indexed) x.withSpeaker(labels[i])];
+  } catch (e) {
+    debugPrint('voice grouping skipped: $e');
+    return segs;
   }
 }
 

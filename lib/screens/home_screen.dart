@@ -156,6 +156,19 @@ class _HomeScreenState extends State<HomeScreen> {
           m.id != RecordScreen.activeId) {
         m.status = MeetingStatus.recorded;
         m.error = 'interrupted';
+        if (m.livePending) {
+          // Live lines were saved every 30 s; the sound after the last save
+          // is in the file but not transcribed yet.
+          try {
+            final f = File(await MeetingStore.instance.audioPath(m));
+            final secs = (await f.length() - 44) / 32000;
+            final from = (m.durationSec - 5).clamp(0, secs).toDouble();
+            if (secs - from > 1) {
+              m.liveGaps.add(MicGap(start: from, end: secs, reason: 'live'));
+              m.durationSec = secs.round();
+            }
+          } catch (_) {}
+        }
         await MeetingStore.instance.save(m);
       }
     }

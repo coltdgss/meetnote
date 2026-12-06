@@ -145,6 +145,26 @@ class MeetingRecorder {
     debugPrint('recorder: started');
   }
 
+  /// Records raw 16 kHz 16-bit mono sound for live transcription; the
+  /// caller writes it to the meeting's WAV file.
+  Future<Stream<Uint8List>> startStream({
+    required String micMode,
+    required bool bluetooth,
+    required String title,
+    required String text,
+  }) async {
+    await KeepAlive.instance.startRecording(title: title, text: text);
+    return _rec.startStream(
+      _withMic(
+        micMode: micMode,
+        bluetooth: bluetooth,
+        encoder: AudioEncoder.pcm16bits,
+        sampleRate: 16000,
+        bitRate: 256000,
+      ),
+    );
+  }
+
   /// Changes the recording notification, e.g. to warn that the microphone
   /// was taken away while the screen is off.
   Future<void> notify({required String title, required String text}) =>
