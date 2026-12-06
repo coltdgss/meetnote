@@ -6,7 +6,9 @@ import 'package:record/record.dart';
 
 import '../brand.dart';
 import '../l10n.dart';
+import '../services/mic_watch.dart';
 import '../services/people.dart';
+import '../services/recorder.dart';
 import '../services/voice_engine.dart';
 import '../settings.dart';
 import 'widgets.dart';
@@ -449,16 +451,15 @@ class _SampleDialogState extends State<_SampleDialog> {
 
   Future<void> _start() async {
     if (!await _rec.hasPermission()) {
-      setState(() => _error = t('mic_denied'));
+      setState(() => _error = t('mic_denied_settings'));
       return;
     }
     final path = await PeopleStore.instance.newSamplePath();
+    final s = Settings.instance;
     await _rec.start(
-      const RecordConfig(
-        encoder: AudioEncoder.wav,
-        sampleRate: 16000,
-        numChannels: 1,
-        noiseSuppress: true,
+      MeetingRecorder.sampleConfig(
+        micMode: s.micMode,
+        bluetooth: s.useBluetoothMic,
       ),
       path: path,
     );
@@ -555,6 +556,12 @@ class _SampleDialogState extends State<_SampleDialog> {
                 _error!,
                 style: TextStyle(color: theme.colorScheme.error),
               ),
+            ),
+          if (_error == t('mic_denied_settings'))
+            TextButton.icon(
+              onPressed: MicPlatform.openAppSettings,
+              icon: const Icon(Icons.settings),
+              label: Text(t('open_app_settings')),
             ),
         ],
       ),
