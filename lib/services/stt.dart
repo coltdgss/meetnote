@@ -4,6 +4,7 @@ import '../models.dart';
 import '../settings.dart';
 import 'gemini.dart';
 import 'http_util.dart';
+import 'usage.dart';
 
 /// Turns an audio file into speaker-labelled segments.
 abstract class SpeechToText {
@@ -17,7 +18,7 @@ abstract class SpeechToText {
   static SpeechToText fromSettings(Settings s) {
     final key = s.key(s.sttKey);
     if (key == null) throw ApiException('Settings', 'missing_stt_key');
-    return s.sttProvider == 'gemini'
+    return s.effectiveStt == 'gemini'
         ? GeminiStt(key, s.geminiModel)
         : AssemblyAiStt(key);
   }
@@ -95,6 +96,10 @@ class AssemblyAiStt implements SpeechToText {
         throw ApiException(provider, '${t['error'] ?? 'Transcription failed'}');
       }
       if (status != 'completed') continue;
+      await Usage.instance.record(
+        'assemblyai',
+        audioSec: ((t['audio_duration'] as num?) ?? 0).toDouble(),
+      );
       final utterances = (t['utterances'] as List?) ?? [];
       if (utterances.isEmpty && (t['text'] as String? ?? '').isNotEmpty) {
         return [

@@ -5,9 +5,15 @@ import 'package:meetnote/settings.dart';
 
 void main() {
   test('every interface string has an English version', () {
-    final missing = [for (final k in l10nKeys) if (!enStrings.containsKey(k)) k];
+    final missing = [
+      for (final k in l10nKeys)
+        if (!enStrings.containsKey(k)) k,
+    ];
     expect(missing, isEmpty);
-    final extra = [for (final k in enStrings.keys) if (!l10nKeys.contains(k)) k];
+    final extra = [
+      for (final k in enStrings.keys)
+        if (!l10nKeys.contains(k)) k,
+    ];
     expect(extra, isEmpty);
   });
 

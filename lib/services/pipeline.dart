@@ -13,6 +13,7 @@ import 'llm.dart';
 import 'people.dart';
 import 'prompts.dart';
 import 'stt.dart';
+import 'usage.dart';
 import 'verify.dart';
 import 'voice_engine.dart';
 import 'voice_match.dart';
@@ -47,7 +48,20 @@ class Pipeline extends ChangeNotifier {
       text: m.title.startsWith('#') ? t('processing_notif_text') : m.title,
     );
     try {
-      if (transcribe || m.segments.isEmpty) {
+      final newTranscript = transcribe || m.segments.isEmpty;
+      // Stop before anything is sent when a limit the user set (or the
+      // free daily quota) would be passed.
+      Usage.instance.check(
+        free: s.isFree,
+        newMeeting: newTranscript,
+        requests:
+            (newTranscript ? 1 : 0) +
+            (transcribe && s.autoGlossary ? 1 : 0) +
+            1,
+        providers: {if (newTranscript) s.effectiveStt, s.effectiveLlm},
+      );
+      if (newTranscript) {
+        await Usage.instance.countMeeting();
         _step(id, 'upload');
         m.status = MeetingStatus.transcribing;
         m.error = null;
@@ -77,7 +91,7 @@ class Pipeline extends ChangeNotifier {
         if (s.autoGlossary) {
           m.segments = applyLearnedFixes(m.segments, s.learnedFixes).segments;
         }
-        m.sttProvider = s.sttProvider;
+        m.sttProvider = s.effectiveStt;
         if (m.durationSec == 0 && m.segments.isNotEmpty) {
           m.durationSec = m.segments.last.end.round();
         }
@@ -125,12 +139,19 @@ class Pipeline extends ChangeNotifier {
       m.analysis = verifyAnalysis(result, m.segments);
       m.analysisMode = useMode;
       m.analysisStale = false;
-      m.llmProvider = s.llmProvider;
+      m.llmProvider = s.effectiveLlm;
       final title = '${result['title'] ?? ''}'.trim();
       if (title.isNotEmpty && m.title.startsWith('#')) m.title = title;
       m.status = MeetingStatus.done;
       m.error = null;
       await store.save(m);
+      final secs = m.durationSec > 0
+          ? m.durationSec.toDouble()
+          : (m.segments.isEmpty ? 0.0 : m.segments.last.end);
+      await Usage.instance.recordMeeting({
+        if (newTranscript) m.sttProvider ?? s.effectiveStt,
+        s.effectiveLlm,
+      }, secs);
     } catch (e) {
       m.status = MeetingStatus.error;
       m.error = '$e';
