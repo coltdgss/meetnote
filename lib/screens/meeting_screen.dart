@@ -10,6 +10,8 @@ import '../models.dart';
 import '../services/export.dart';
 import '../services/learning.dart';
 import '../services/pipeline.dart';
+import '../services/transcript_edit.dart';
+import '../services/verify.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'dictionary_screen.dart';
@@ -165,6 +167,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
       m.segments = r.segments;
       more = r.applied;
     }
+    transcriptChanged(m);
     await MeetingStore.instance.save(m);
     if (!mounted) return;
     setState(() {});
@@ -185,6 +188,142 @@ class _MeetingScreenState extends State<MeetingScreen> {
                   Map.of(s.learnedFixes)..remove(fix.wrong),
                 ),
               ),
+      ),
+    );
+  }
+
+  /// Deletes, merges or splits lines, then saves.
+  Future<void> _changeLines(void Function(Meeting) change) async {
+    final m = _m!;
+    change(m);
+    await MeetingStore.instance.save(m);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _deleteLine(int i) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('${t('delete_line')} #${i + 1}?'),
+        content: Text(_m!.segments[i].text),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(t('delete')),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await _changeLines((m) => deleteLine(m, i));
+  }
+
+  /// Lets the user put the cursor where line [i] should be cut in two.
+  Future<void> _splitLine(int i) async {
+    final text = _m!.segments[i].text;
+    final c = TextEditingController(text: text)
+      ..selection = TextSelection.collapsed(offset: text.length ~/ 2);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${t('split_line')} #${i + 1}'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(t('split_hint'), style: Theme.of(ctx).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            TextField(
+              controller: c,
+              autofocus: true,
+              readOnly: true,
+              showCursor: true,
+              maxLines: null,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(t('split_here')),
+          ),
+        ],
+      ),
+    );
+    final at = c.selection.baseOffset;
+    disposeAfterDialog(c);
+    if (ok != true || at <= 0 || at >= text.length) return;
+    await _changeLines((m) => splitLine(m, i, at));
+    if (mounted) _changeSpeaker(i + 1);
+  }
+
+  /// Shows the cited line with its neighbours, to check the report against
+  /// what was really said and to fix the transcript right there.
+  Future<void> _showLine(Object? seg) async {
+    final m = _m!;
+    final n = (seg is num ? seg.toInt() : int.tryParse('$seg') ?? 0) - 1;
+    if (n < 0 || n >= m.segments.length) return;
+    final speakers = {for (final s in meetingSpeakers(m)) s.label: s};
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  t('cited_line'),
+                  style: Theme.of(c).textTheme.titleMedium,
+                ),
+              ),
+              for (var i = n - 1; i <= n + 1; i++)
+                if (i >= 0 && i < m.segments.length)
+                  ListTile(
+                    selected: i == n,
+                    selectedTileColor: Theme.of(c).colorScheme.primaryContainer
+                        .withValues(alpha: .4),
+                    leading: SpeakerAvatar(
+                      speakers[m.segments[i].speaker]!,
+                      size: 30,
+                    ),
+                    title: Text(m.segments[i].text),
+                    subtitle: Text(
+                      '${speakers[m.segments[i].speaker]!.display} · '
+                      '${fmtTime(m.segments[i].start)} · #${i + 1}',
+                    ),
+                    onTap: () => _seek(m.segments[i].start),
+                    trailing: IconButton(
+                      tooltip: t('edit_segment'),
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () {
+                        Navigator.pop(c);
+                        _editSegment(i);
+                      },
+                    ),
+                  ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.play_arrow),
+                  label: Text(t('play_from_here')),
+                  onPressed: () => _seek(m.segments[n].start),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -311,6 +450,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
       ].firstWhere((l) => !used.contains(l), orElse: () => 'Z${used.length}');
     }
     m.segments[i] = m.segments[i].withSpeaker(target);
+    transcriptChanged(m);
     await MeetingStore.instance.save(m);
     await _load();
     if (label.isEmpty && mounted) _renameSpeakers();
@@ -499,6 +639,18 @@ class _MeetingScreenState extends State<MeetingScreen> {
                     transcribe: m.segments.isEmpty,
                   ),
                 )
+              else if (m.analysisStale && m.analysis != null)
+                Material(
+                  color: Theme.of(context).colorScheme.secondaryContainer,
+                  child: ListTile(
+                    leading: const Icon(Icons.edit_note),
+                    title: Text(t('stale_report')),
+                    trailing: FilledButton(
+                      onPressed: () => _chooseModeAndRun(transcribe: false),
+                      child: Text(t('reanalyze')),
+                    ),
+                  ),
+                )
               else if (m.status == MeetingStatus.recorded)
                 ListTile(
                   title: Text(
@@ -516,8 +668,13 @@ class _MeetingScreenState extends State<MeetingScreen> {
               Expanded(
                 child: TabBarView(
                   children: [
-                    _SummaryTab(m: m, seek: _seek),
-                    _LogicTab(m: m, seek: _seek, feedback: _feedback),
+                    _SummaryTab(m: m, seek: _seek, open: _showLine),
+                    _LogicTab(
+                      m: m,
+                      seek: _seek,
+                      open: _showLine,
+                      feedback: _feedback,
+                    ),
                     _TimelineTab(m: m, seek: _seek),
                     _TranscriptTab(
                       m: m,
@@ -526,6 +683,9 @@ class _MeetingScreenState extends State<MeetingScreen> {
                       changeSpeaker: _changeSpeaker,
                       edit: _editSegment,
                       dismiss: _dismissDoubt,
+                      delete: _deleteLine,
+                      merge: (i) => _changeLines((m) => mergeWithNext(m, i)),
+                      split: _splitLine,
                     ),
                   ],
                 ),
@@ -639,10 +799,56 @@ Widget _bullets(Iterable<String> items) {
   );
 }
 
+/// A point of the report with the time it was said; tapping the time plays
+/// it, tapping the quote shows the line in the transcript.
+class _Point extends StatelessWidget {
+  const _Point(this.x, {required this.seek, required this.open});
+  final Object? x;
+  final void Function(Object?) seek;
+  final void Function(Object?) open;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = x;
+    if (e is! Map) return Bullet(pointText(e));
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_s(e['time']).isEmpty)
+            const Text('•  ')
+          else
+            TimeChip(_s(e['time']), onTap: () => seek(e['time'])),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SelectableText(pointText(e)),
+                _Quote(e, open: open),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Widget _points(Iterable<Object?> items, _SummaryTab tab) {
+  final l = items.where((x) => pointText(x).isNotEmpty).toList();
+  if (l.isEmpty) return Text(t('none'));
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [for (final x in l) _Point(x, seek: tab.seek, open: tab.open)],
+  );
+}
+
 class _SummaryTab extends StatelessWidget {
-  const _SummaryTab({required this.m, required this.seek});
+  const _SummaryTab({required this.m, required this.seek, required this.open});
   final Meeting m;
   final void Function(Object?) seek;
+  final void Function(Object?) open;
 
   @override
   Widget build(BuildContext context) {
@@ -663,12 +869,14 @@ class _SummaryTab extends StatelessWidget {
               ),
             ),
           ),
+        if (a['verification'] is Map) _VerificationLine(a['verification']),
         SectionTitle(t('summary'), icon: Icons.notes),
         SelectableText(_s(a['summary'])),
+        _Unseen(a['summary_unseen']),
         SectionTitle(t('key_points'), icon: Icons.star_outline),
-        _bullets(_list(a['key_points']).map(_s)),
+        _points(_list(a['key_points']), this),
         SectionTitle(t('decisions'), icon: Icons.gavel),
-        _bullets(_list(a['decisions']).map(_s)),
+        _points(_list(a['decisions']), this),
         SectionTitle(t('action_items'), icon: Icons.task_alt),
         if (actions.isEmpty) Text(t('none')),
         for (final e in actions)
@@ -679,13 +887,27 @@ class _SummaryTab extends StatelessWidget {
                 null => const Icon(Icons.check_box_outline_blank),
               },
               title: SelectableText(_s(e['task'])),
-              subtitle: Text(
-                [
-                  if (_s(e['owner']).isNotEmpty)
-                    '${t('owner')}: ${_s(e['owner'])}',
-                  if (_s(e['due']).isNotEmpty) '${t('due')}: ${_s(e['due'])}',
-                ].join(' · '),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    [
+                      if (_s(e['owner']).isNotEmpty)
+                        '${t('owner')}: ${_s(e['owner'])}',
+                      if (_s(e['due']).isNotEmpty)
+                        '${t('due')}: ${_s(e['due'])}',
+                    ].join(' · '),
+                  ),
+                  _Quote(e, open: open),
+                ],
               ),
+              trailing: _s(e['time']).isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: _s(e['time']),
+                      icon: const Icon(Icons.play_circle_outline),
+                      onPressed: () => seek(e['time']),
+                    ),
             ),
           ),
         SectionTitle(t('recommendations'), icon: Icons.lightbulb_outline),
@@ -718,10 +940,12 @@ class _LogicTab extends StatelessWidget {
   const _LogicTab({
     required this.m,
     required this.seek,
+    required this.open,
     required this.feedback,
   });
   final Meeting m;
   final void Function(Object?) seek;
+  final void Function(Object?) open;
   final void Function(String) feedback;
 
   @override
@@ -806,7 +1030,7 @@ class _LogicTab extends StatelessWidget {
                     _s(e['claim']),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  _Quote(e),
+                  _Quote(e, open: open),
                   if (_s(e['evidence']).isNotEmpty) ...[
                     const SizedBox(height: 4),
                     SelectableText('${t('evidence')}: ${_s(e['evidence'])}'),
@@ -836,7 +1060,7 @@ class _LogicTab extends StatelessWidget {
               onTap: () => seek(e['time']),
             ),
             title: SelectableText(_s(e['description'])),
-            subtitle: _Quote(e),
+            subtitle: _Quote(e, open: open),
             trailing: _FeedbackButton(() => feedback(_s(e['description']))),
           ),
         SectionTitle(t('fallacies'), icon: Icons.report_gmailerrorred),
@@ -851,7 +1075,10 @@ class _LogicTab extends StatelessWidget {
               title: Text('${_s(e['type'])} · ${_s(e['speaker'])}'),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [_Quote(e), SelectableText(_s(e['explanation']))],
+                children: [
+                  _Quote(e, open: open),
+                  SelectableText(_s(e['explanation'])),
+                ],
               ),
               trailing: _FeedbackButton(
                 () => feedback('${_s(e['type'])}: ${_s(e['quote'])}'),
@@ -871,14 +1098,18 @@ class _LogicTab extends StatelessWidget {
 /// The verbatim quote of a cited item, flagged when the app could not find
 /// it in the transcript.
 class _Quote extends StatelessWidget {
-  const _Quote(this.e);
+  const _Quote(this.e, {required this.open});
   final Map e;
+  final void Function(Object?) open;
 
   @override
   Widget build(BuildContext context) {
     final quote = _s(e['quote']);
     final unverified = e['verified'] == false;
-    if (quote.isEmpty && !unverified) return const SizedBox.shrink();
+    final unseen = _list(e['unseen']);
+    if (quote.isEmpty && !unverified && unseen.isEmpty) {
+      return const SizedBox.shrink();
+    }
     final error = Theme.of(context).colorScheme.error;
     return Padding(
       padding: const EdgeInsets.only(top: 4),
@@ -886,9 +1117,26 @@ class _Quote extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (quote.isNotEmpty)
-            SelectableText(
-              '“$quote”${e['seg'] != null ? '  #${e['seg']}' : ''}',
-              style: const TextStyle(fontStyle: FontStyle.italic),
+            InkWell(
+              onTap: e['seg'] == null ? null : () => open(e['seg']),
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '“$quote”',
+                      style: const TextStyle(fontStyle: FontStyle.italic),
+                    ),
+                    if (e['seg'] != null)
+                      TextSpan(
+                        text: '  #${e['seg']} ›',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           if (unverified)
             Tooltip(
@@ -906,7 +1154,41 @@ class _Quote extends StatelessWidget {
                 ],
               ),
             ),
+          _Unseen(unseen),
         ],
+      ),
+    );
+  }
+}
+
+/// Numbers in the report that nobody said in the meeting.
+class _Unseen extends StatelessWidget {
+  const _Unseen(this.numbers);
+  final Object? numbers;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = _list(numbers);
+    if (l.isEmpty) return const SizedBox.shrink();
+    final color = Colors.orange.shade800;
+    return Tooltip(
+      message: t('unseen_hint'),
+      triggerMode: TooltipTriggerMode.tap,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.pin_outlined, size: 16, color: color),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                '${t('unseen_numbers')}: ${l.join(', ')}',
+                style: TextStyle(color: color, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -944,7 +1226,12 @@ class _VerificationLine extends StatelessWidget {
           color: all ? Colors.green : Colors.orange,
         ),
         const SizedBox(width: 6),
-        Expanded(child: Text('${t('verified_count')}: $ok/$checked')),
+        Expanded(
+          child: Text(
+            '${t('verified_count')}: $ok/$checked'
+            '${(v['unseen'] as num? ?? 0) > 0 ? ' · ${t('unseen_count').replaceAll('{n}', '${v['unseen']}')}' : ''}',
+          ),
+        ),
       ],
     );
   }
@@ -1034,6 +1321,9 @@ class _TranscriptTab extends StatefulWidget {
     required this.dismiss,
     required this.renameSpeakers,
     required this.changeSpeaker,
+    required this.delete,
+    required this.merge,
+    required this.split,
   });
   final Meeting m;
   final void Function(Object?) seek;
@@ -1041,6 +1331,9 @@ class _TranscriptTab extends StatefulWidget {
   final void Function(int) changeSpeaker;
   final void Function(int) edit;
   final void Function(Doubt) dismiss;
+  final void Function(int) delete;
+  final void Function(int) merge;
+  final void Function(int) split;
 
   @override
   State<_TranscriptTab> createState() => _TranscriptTabState();
@@ -1096,6 +1389,31 @@ class _TranscriptTabState extends State<_TranscriptTab> {
                 onTap: () {
                   Navigator.pop(c);
                   widget.edit(i);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.call_split),
+                title: Text(t('split_line')),
+                onTap: () {
+                  Navigator.pop(c);
+                  widget.split(i);
+                },
+              ),
+              if (i + 1 < widget.m.segments.length)
+                ListTile(
+                  leading: const Icon(Icons.merge),
+                  title: Text(t('merge_next')),
+                  onTap: () {
+                    Navigator.pop(c);
+                    widget.merge(i);
+                  },
+                ),
+              ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: Text(t('delete_line')),
+                onTap: () {
+                  Navigator.pop(c);
+                  widget.delete(i);
                 },
               ),
               ListTile(

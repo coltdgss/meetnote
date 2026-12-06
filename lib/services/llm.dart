@@ -186,8 +186,10 @@ class OpenAiAnalyzer extends Analyzer {
 /// For providers without schema enforcement here, describe the shape in words.
 String schemaHint() => '''
 Reply with one JSON object only, with exactly these keys:
-{"title":"","summary":"","key_points":[""],"decisions":[""],
- "action_items":[{"task":"","owner":"","due":""}],
+{"title":"","summary":"",
+ "key_points":[{"text":"","seg":0,"quote":""}],
+ "decisions":[{"text":"","seg":0,"quote":""}],
+ "action_items":[{"task":"","owner":"","due":"","seg":0,"quote":""}],
  "logic":{"score":0,"overall":"",
    "arguments":[{"seg":0,"speaker":"","claim":"","quote":"","evidence":"","verdict":"strong|weak|unsupported","comment":""}],
    "contradictions":[{"seg":0,"quote":"","description":""}],

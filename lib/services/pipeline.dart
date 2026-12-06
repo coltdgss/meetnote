@@ -124,6 +124,7 @@ class Pipeline extends ChangeNotifier {
       // Check every quote and time against the transcript in code.
       m.analysis = verifyAnalysis(result, m.segments);
       m.analysisMode = useMode;
+      m.analysisStale = false;
       m.llmProvider = s.llmProvider;
       final title = '${result['title'] ?? ''}'.trim();
       if (title.isNotEmpty && m.title.startsWith('#')) m.title = title;
