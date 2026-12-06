@@ -176,116 +176,118 @@ class _SpeakersScreenState extends State<SpeakersScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-            child: Text(t('speakers_hint'), style: muted),
-          ),
-          for (final s in _speakers)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 8, 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        SpeakerAvatar(s, size: 34),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${t('speaker')} ${s.label}'
-                                '${total > 0 ? ' · ${(s.seconds * 100 / total).round()}%' : ''}',
-                                style: theme.textTheme.labelLarge?.copyWith(
-                                  color: s.color(context),
+      body: Readable(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+              child: Text(t('speakers_hint'), style: muted),
+            ),
+            for (final s in _speakers)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 8, 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          SpeakerAvatar(s, size: 34),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${t('speaker')} ${s.label}'
+                                  '${total > 0 ? ' · ${(s.seconds * 100 / total).round()}%' : ''}',
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    color: s.color(context),
+                                  ),
                                 ),
-                              ),
-                              if (s.source != null)
-                                Row(
-                                  children: [
-                                    Icon(
-                                      switch (s.source) {
-                                        'voice' => Icons.graphic_eq,
-                                        'ai' => Icons.auto_awesome,
-                                        _ => Icons.check,
-                                      },
-                                      size: 13,
-                                      color: muted?.color,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(_sourceText(s), style: muted),
-                                  ],
-                                ),
-                            ],
+                                if (s.source != null)
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        switch (s.source) {
+                                          'voice' => Icons.graphic_eq,
+                                          'ai' => Icons.auto_awesome,
+                                          _ => Icons.check,
+                                        },
+                                        size: 13,
+                                        color: muted?.color,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(_sourceText(s), style: muted),
+                                    ],
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
-                        if (widget.play != null)
-                          IconButton(
-                            tooltip: t('play_from_here'),
-                            icon: const Icon(Icons.play_circle_outline),
-                            onPressed: () => widget.play!(_longestLine(m, s)),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Autocomplete<String>(
-                      initialValue: _names[s.label]!.value,
-                      optionsBuilder: (v) {
-                        final q = v.text.trim().toLowerCase();
-                        return _options.where(
-                          (o) => q.isEmpty || o.toLowerCase().contains(q),
-                        );
-                      },
-                      onSelected: (v) => _names[s.label]!.text = v,
-                      fieldViewBuilder: (context, c, focus, onSubmit) {
-                        if (_hooked.add(c)) {
-                          c.addListener(() => _names[s.label]!.text = c.text);
-                        }
-                        return TextField(
-                          controller: c,
-                          focusNode: focus,
-                          textCapitalization: TextCapitalization.words,
-                          decoration: InputDecoration(
-                            labelText: t('person_name'),
-                            isDense: true,
-                            prefixIcon: const Icon(Icons.person_outline),
-                          ),
-                        );
-                      },
-                    ),
-                    if (m.speakerPrints.containsKey(s.label))
-                      CheckboxListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        value: _saveVoice.contains(s.label),
-                        title: Text(t('save_voice_to_profile')),
-                        onChanged: (v) => setState(
-                          () => v == true
-                              ? _saveVoice.add(s.label)
-                              : _saveVoice.remove(s.label),
-                        ),
+                          if (widget.play != null)
+                            IconButton(
+                              tooltip: t('play_from_here'),
+                              icon: const Icon(Icons.play_circle_outline),
+                              onPressed: () => widget.play!(_longestLine(m, s)),
+                            ),
+                        ],
                       ),
-                  ],
+                      const SizedBox(height: 6),
+                      Autocomplete<String>(
+                        initialValue: _names[s.label]!.value,
+                        optionsBuilder: (v) {
+                          final q = v.text.trim().toLowerCase();
+                          return _options.where(
+                            (o) => q.isEmpty || o.toLowerCase().contains(q),
+                          );
+                        },
+                        onSelected: (v) => _names[s.label]!.text = v,
+                        fieldViewBuilder: (context, c, focus, onSubmit) {
+                          if (_hooked.add(c)) {
+                            c.addListener(() => _names[s.label]!.text = c.text);
+                          }
+                          return TextField(
+                            controller: c,
+                            focusNode: focus,
+                            textCapitalization: TextCapitalization.words,
+                            decoration: InputDecoration(
+                              labelText: t('person_name'),
+                              isDense: true,
+                              prefixIcon: const Icon(Icons.person_outline),
+                            ),
+                          );
+                        },
+                      ),
+                      if (m.speakerPrints.containsKey(s.label))
+                        CheckboxListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          value: _saveVoice.contains(s.label),
+                          title: Text(t('save_voice_to_profile')),
+                          onChanged: (v) => setState(
+                            () => v == true
+                                ? _saveVoice.add(s.label)
+                                : _saveVoice.remove(s.label),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton.icon(
+                icon: const Icon(Icons.groups_outlined),
+                label: Text(t('manage_people')),
+                onPressed: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const PeopleScreen())),
+              ),
             ),
-          const SizedBox(height: 8),
-          Center(
-            child: TextButton.icon(
-              icon: const Icon(Icons.groups_outlined),
-              label: Text(t('manage_people')),
-              onPressed: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const PeopleScreen())),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

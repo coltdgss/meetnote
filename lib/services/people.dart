@@ -5,9 +5,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 
 import 'voice_engine.dart';
+import '../platform.dart';
 
 /// One voice sample of a person: recorded in the app or taken from a
 /// meeting where the user confirmed who spoke.
@@ -108,9 +108,7 @@ class PeopleStore extends ChangeNotifier {
 
   Future<Directory> dir() async {
     if (_dir != null) return _dir!;
-    final d = Directory(
-      '${(await getApplicationDocumentsDirectory()).path}/people',
-    );
+    final d = Directory('${(await appDocumentsDir()).path}/people');
     await d.create(recursive: true);
     return _dir = d;
   }

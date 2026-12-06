@@ -50,38 +50,40 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: FutureBuilder<bool>(
-          future: _available,
-          builder: (context, snap) {
-            if (!snap.hasData) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snap.data != true) return _Unavailable();
-            return Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: TextField(
-                    controller: _c,
-                    autofocus: widget.initialQuery.isEmpty,
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: _search,
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.search),
-                      hintText: t('dict_search_hint'),
-                      border: const OutlineInputBorder(),
-                      suffixIcon: IconButton(
-                        icon: const Icon(Icons.arrow_forward),
-                        onPressed: () => _search(_c.text),
+      body: Readable(
+        child: SafeArea(
+          child: FutureBuilder<bool>(
+            future: _available,
+            builder: (context, snap) {
+              if (!snap.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snap.data != true) return _Unavailable();
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: TextField(
+                      controller: _c,
+                      autofocus: widget.initialQuery.isEmpty,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: _search,
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search),
+                        hintText: t('dict_search_hint'),
+                        border: const OutlineInputBorder(),
+                        suffixIcon: IconButton(
+                          icon: const Icon(Icons.arrow_forward),
+                          onPressed: () => _search(_c.text),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Expanded(child: _resultsView()),
-              ],
-            );
-          },
+                  Expanded(child: _resultsView()),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -489,40 +491,42 @@ class DictSourcesScreen extends StatelessWidget {
     final small = Theme.of(context).textTheme.bodySmall;
     return Scaffold(
       appBar: AppBar(title: Text(t('dict_sources'))),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            FutureBuilder(
-              future: Dictionary.instance.meta(),
-              builder: (context, snap) {
-                final m = snap.data ?? const <String, String>{};
-                if (m.isEmpty) return Text(t('dict_unavailable'));
-                return Text(
-                  '${t('dict_status')}: ${m['ja_entries']} 日本語 · '
-                  '${m['vi_entries']} tiếng Việt · ${m['han']} Hán Việt · '
-                  '${m['examples']} ví dụ\nJMdict ${m['jmdict']} · '
-                  'build ${m['version']}',
-                );
-              },
-            ),
-            const SizedBox(height: 8),
-            Text(t('dict_sources_desc'), style: small),
-            for (final (name, by, license, url) in sources) ...[
-              SectionTitle(name),
-              Text(by),
-              Text('${t('license')}: $license'),
-              SelectableText(url, style: small),
+      body: Readable(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              FutureBuilder(
+                future: Dictionary.instance.meta(),
+                builder: (context, snap) {
+                  final m = snap.data ?? const <String, String>{};
+                  if (m.isEmpty) return Text(t('dict_unavailable'));
+                  return Text(
+                    '${t('dict_status')}: ${m['ja_entries']} 日本語 · '
+                    '${m['vi_entries']} tiếng Việt · ${m['han']} Hán Việt · '
+                    '${m['examples']} ví dụ\nJMdict ${m['jmdict']} · '
+                    'build ${m['version']}',
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+              Text(t('dict_sources_desc'), style: small),
+              for (final (name, by, license, url) in sources) ...[
+                SectionTitle(name),
+                Text(by),
+                Text('${t('license')}: $license'),
+                SelectableText(url, style: small),
+              ],
+              const SizedBox(height: 16),
+              Text(
+                'This application uses the JMdict/EDICT dictionary files. These '
+                'files are the property of the Electronic Dictionary Research '
+                'and Development Group, and are used in conformance with the '
+                "Group's licence.",
+                style: small,
+              ),
             ],
-            const SizedBox(height: 16),
-            Text(
-              'This application uses the JMdict/EDICT dictionary files. These '
-              'files are the property of the Electronic Dictionary Research '
-              'and Development Group, and are used in conformance with the '
-              "Group's licence.",
-              style: small,
-            ),
-          ],
+          ),
         ),
       ),
     );

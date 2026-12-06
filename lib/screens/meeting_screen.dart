@@ -406,7 +406,9 @@ class _MeetingScreenState extends State<MeetingScreen> {
   Widget build(BuildContext context) {
     final m = _m;
     if (m == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(
+        body: Readable(child: Center(child: CircularProgressIndicator())),
+      );
     }
     final running = Pipeline.instance.running[m.id];
     return DefaultTabController(
@@ -481,54 +483,56 @@ class _MeetingScreenState extends State<MeetingScreen> {
             ],
           ),
         ),
-        body: SafeArea(
-          top: false,
-          child: Column(
-            children: [
-              if (_audioReady) _PlayerBar(player: _player),
-              if (running != null)
-                ListTile(
-                  leading: const CircularProgressIndicator(),
-                  title: Text(t('step_$running')),
-                )
-              else if (m.status == MeetingStatus.error)
-                _ErrorBanner(
-                  message: friendlyError(m.error),
-                  onRetry: () => Pipeline.instance.process(
-                    m.id,
-                    transcribe: m.segments.isEmpty,
-                  ),
-                )
-              else if (m.status == MeetingStatus.recorded)
-                ListTile(
-                  title: Text(
-                    m.error != null
-                        ? friendlyError(m.error)
-                        : t('status_recorded'),
-                  ),
-                  trailing: FilledButton(
-                    onPressed: () => _chooseModeAndRun(transcribe: true),
-                    child: Text(t('process_now')),
-                  ),
-                ),
-              Expanded(
-                child: TabBarView(
-                  children: [
-                    _SummaryTab(m: m, seek: _seek),
-                    _LogicTab(m: m, seek: _seek, feedback: _feedback),
-                    _TimelineTab(m: m, seek: _seek),
-                    _TranscriptTab(
-                      m: m,
-                      seek: _seek,
-                      renameSpeakers: _renameSpeakers,
-                      changeSpeaker: _changeSpeaker,
-                      edit: _editSegment,
-                      dismiss: _dismissDoubt,
+        body: Readable(
+          child: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                if (_audioReady) _PlayerBar(player: _player),
+                if (running != null)
+                  ListTile(
+                    leading: const CircularProgressIndicator(),
+                    title: Text(t('step_$running')),
+                  )
+                else if (m.status == MeetingStatus.error)
+                  _ErrorBanner(
+                    message: friendlyError(m.error),
+                    onRetry: () => Pipeline.instance.process(
+                      m.id,
+                      transcribe: m.segments.isEmpty,
                     ),
-                  ],
+                  )
+                else if (m.status == MeetingStatus.recorded)
+                  ListTile(
+                    title: Text(
+                      m.error != null
+                          ? friendlyError(m.error)
+                          : t('status_recorded'),
+                    ),
+                    trailing: FilledButton(
+                      onPressed: () => _chooseModeAndRun(transcribe: true),
+                      child: Text(t('process_now')),
+                    ),
+                  ),
+                Expanded(
+                  child: TabBarView(
+                    children: [
+                      _SummaryTab(m: m, seek: _seek),
+                      _LogicTab(m: m, seek: _seek, feedback: _feedback),
+                      _TimelineTab(m: m, seek: _seek),
+                      _TranscriptTab(
+                        m: m,
+                        seek: _seek,
+                        renameSpeakers: _renameSpeakers,
+                        changeSpeaker: _changeSpeaker,
+                        edit: _editSegment,
+                        dismiss: _dismissDoubt,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

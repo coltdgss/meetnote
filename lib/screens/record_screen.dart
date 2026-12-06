@@ -185,88 +185,90 @@ class _RecordScreenState extends State<RecordScreen> {
       },
       child: Scaffold(
         appBar: AppBar(title: Text(_paused ? t('paused') : t('recording'))),
-        body: SafeArea(
-          child: _error != null
-              ? Center(child: Text(_error!))
-              : Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    children: [
-                      const Spacer(),
-                      Text(
-                        fmtTime(_watch.elapsed.inSeconds),
-                        style: Theme.of(context).textTheme.displayLarge
-                            ?.copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                      ),
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        height: 80,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: _levels
-                              .map(
-                                (v) => Expanded(
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      horizontal: 1,
-                                    ),
-                                    height: math.max(3, v * 80),
-                                    decoration: BoxDecoration(
-                                      color: _paused
-                                          ? scheme.outline
-                                          : scheme.primary,
-                                      borderRadius: BorderRadius.circular(2),
+        body: Readable(
+          child: SafeArea(
+            child: _error != null
+                ? Center(child: Text(_error!))
+                : Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      children: [
+                        const Spacer(),
+                        Text(
+                          fmtTime(_watch.elapsed.inSeconds),
+                          style: Theme.of(context).textTheme.displayLarge
+                              ?.copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                        ),
+                        const SizedBox(height: 24),
+                        SizedBox(
+                          height: 80,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: _levels
+                                .map(
+                                  (v) => Expanded(
+                                    child: Container(
+                                      margin: const EdgeInsets.symmetric(
+                                        horizontal: 1,
+                                      ),
+                                      height: math.max(3, v * 80),
+                                      decoration: BoxDecoration(
+                                        color: _paused
+                                            ? scheme.outline
+                                            : scheme.primary,
+                                        borderRadius: BorderRadius.circular(2),
+                                      ),
                                     ),
                                   ),
-                                ),
-                              )
-                              .toList(),
+                                )
+                                .toList(),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        t('keep_screen'),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      const Spacer(),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          IconButton.outlined(
-                            iconSize: 32,
-                            tooltip: t('discard'),
-                            onPressed: _meeting == null ? null : _discard,
-                            icon: const Icon(Icons.delete_outline),
-                          ),
-                          IconButton.filled(
-                            iconSize: 48,
-                            tooltip: _paused ? t('resume') : t('pause'),
-                            onPressed: _meeting == null ? null : _togglePause,
-                            icon: Icon(_paused ? Icons.mic : Icons.pause),
-                          ),
-                          IconButton.filledTonal(
-                            iconSize: 32,
-                            tooltip: t('stop_and_process'),
-                            onPressed: _meeting == null || _stopping
-                                ? null
-                                : _stop,
-                            icon: const Icon(Icons.stop),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        t('stop_and_process'),
-                        style: Theme.of(context).textTheme.labelMedium,
-                      ),
-                      const SizedBox(height: 24),
-                    ],
+                        const SizedBox(height: 16),
+                        Text(
+                          t('keep_screen'),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        const Spacer(),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            IconButton.outlined(
+                              iconSize: 32,
+                              tooltip: t('discard'),
+                              onPressed: _meeting == null ? null : _discard,
+                              icon: const Icon(Icons.delete_outline),
+                            ),
+                            IconButton.filled(
+                              iconSize: 48,
+                              tooltip: _paused ? t('resume') : t('pause'),
+                              onPressed: _meeting == null ? null : _togglePause,
+                              icon: Icon(_paused ? Icons.mic : Icons.pause),
+                            ),
+                            IconButton.filledTonal(
+                              iconSize: 32,
+                              tooltip: t('stop_and_process'),
+                              onPressed: _meeting == null || _stopping
+                                  ? null
+                                  : _stop,
+                              icon: const Icon(Icons.stop),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          t('stop_and_process'),
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                        const SizedBox(height: 24),
+                      ],
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );

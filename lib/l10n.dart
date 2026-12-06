@@ -153,7 +153,7 @@ const Map<String, List<String>> _strings = {
     'Đặt tên thật cho từng người nói. Sau đó bấm Phân tích lại để AI dùng tên này.',
     '各話者に名前を付けます。その後「再分析」でAIに反映されます。',
   ],
-  // Samsung / battery / microphone
+  // Battery / microphone
   'status_recording': ['Đang ghi âm', '録音中'],
   'interrupted': [
     'Bản ghi bị gián đoạn (app bị tắt). Phần đã ghi vẫn được giữ.',
@@ -161,14 +161,22 @@ const Map<String, List<String>> _strings = {
   ],
   'battery_title': ['Giữ app ghi âm khi tắt màn hình', '画面オフでも録音を続ける'],
   'battery_body': [
-    'Samsung có thể cho app "ngủ" để tiết kiệm pin, làm dừng bản ghi dài.\n\n'
-        '1. Bấm "Cho phép" để bỏ tối ưu pin cho MeetNote.\n'
-        '2. Trên Samsung: Cài đặt → Pin → Giới hạn sử dụng nền → Ứng dụng không bao giờ ngủ → thêm MeetNote.\n'
-        '3. Nếu MeetNote nằm trong "Ứng dụng ngủ sâu", hãy gỡ ra.',
-    'Samsungは電池節約のためアプリをスリープさせ、長い録音が止まることがあります。\n\n'
-        '1.「許可」を押してMeetNoteの電池最適化を解除します。\n'
-        '2. Samsung：設定 → バッテリー → バックグラウンドでの使用制限 → スリープさせないアプリ → MeetNoteを追加。\n'
-        '3.「ディープスリープ中のアプリ」にある場合は外してください。',
+    'Nhiều hãng điện thoại cho app "ngủ" để tiết kiệm pin, làm dừng bản ghi dài.\n\n'
+        '1. Bấm "Cho phép" để bỏ tối ưu pin cho MeetNote (đủ cho Pixel, Sony, Motorola, Nokia).\n'
+        '2. Thêm một bước tùy hãng:\n'
+        '• Samsung: Cài đặt → Pin → Giới hạn sử dụng nền → Ứng dụng không bao giờ ngủ → thêm MeetNote. Gỡ MeetNote khỏi "Ứng dụng ngủ sâu" nếu có.\n'
+        '• Xiaomi / Redmi / POCO: Cài đặt → Ứng dụng → MeetNote → Tiết kiệm pin → Không hạn chế, và bật "Tự khởi động".\n'
+        '• OPPO / realme / OnePlus: Cài đặt → Pin → MeetNote → Cho phép hoạt động nền.\n'
+        '• vivo: Cài đặt → Pin → Mức tiêu thụ nền cao → bật cho MeetNote.\n'
+        '• Huawei / Honor: Cài đặt → Pin → Khởi chạy ứng dụng → MeetNote → Quản lý thủ công, bật cả 3 mục.',
+    '多くのメーカーは電池節約のためアプリをスリープさせ、長い録音が止まることがあります。\n\n'
+        '1.「許可」を押してMeetNoteの電池最適化を解除します（Pixel・Sony・Motorola・Nokiaはこれで十分）。\n'
+        '2. メーカーごとの追加手順：\n'
+        '• Samsung：設定 → バッテリー → バックグラウンドでの使用制限 → スリープさせないアプリ → MeetNoteを追加。「ディープスリープ中のアプリ」にある場合は外す。\n'
+        '• Xiaomi / Redmi / POCO：設定 → アプリ → MeetNote → バッテリーセーバー → 制限なし、「自動起動」をオン。\n'
+        '• OPPO / realme / OnePlus：設定 → バッテリー → MeetNote → バックグラウンド動作を許可。\n'
+        '• vivo：設定 → バッテリー → バックグラウンドでの高電力消費 → MeetNoteをオン。\n'
+        '• Huawei / Honor：設定 → バッテリー → アプリ起動 → MeetNote → 手動で管理、3項目すべてオン。',
   ],
   'allow': ['Cho phép', '許可'],
   'later': ['Để sau', '後で'],
@@ -426,6 +434,10 @@ const Map<String, List<String>> _strings = {
   'drive_not_setup': [
     'Google Drive chưa được thiết lập cho app này nên chưa kết nối được. Người build app cần tạo OAuth client trong Google Cloud (xem README, mục Cài đặt Google Drive). Mọi tính năng khác vẫn dùng bình thường, dữ liệu vẫn lưu trên điện thoại.',
     'このアプリでは Google ドライブがまだ設定されていないため接続できません。ビルド担当者が Google Cloud で OAuth クライアントを作成する必要があります（README の「Google ドライブの設定」）。他の機能は通常どおり使え、データは端末に保存されます。',
+  ],
+  'drive_desktop_later': [
+    'Bản Windows chưa kết nối được Google Drive (Google cần một loại đăng nhập riêng cho máy tính, sẽ thêm sau). Hiện tại dữ liệu trên máy tính nằm trong thư mục Tài liệu › MeetNote.',
+    'Windows 版はまだ Google ドライブに接続できません（パソコン用の別のログイン方式が必要で、後日追加します）。現在、パソコンのデータは「ドキュメント › MeetNote」フォルダーにあります。',
   ],
   'drive_disconnect': ['Ngắt kết nối', '接続を解除'],
   'drive_disconnect_desc': [

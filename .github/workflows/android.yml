@@ -1,4 +1,4 @@
-name: Android APK
+name: Android APK + Windows
 
 on:
   push:
@@ -88,22 +88,99 @@ jobs:
           python3 tool/build_dict.py assets/dict
           ls -la assets/dict
 
-      # arm64 only (Galaxy S25 Ultra and nearly all current phones): the voice
-      # library would otherwise add about 60 MB for old and x86 devices.
-      - run: flutter build apk --release --target-platform android-arm64
+      # Two APKs: arm64 for nearly every phone from the last 7 years
+      # (Samsung, Xiaomi, OPPO, Pixel...), and 32-bit ARM for older or
+      # low-cost phones. One APK with both would be about 60 MB bigger
+      # because of the voice library. x86 Android devices are not covered.
+      - run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
 
-      - run: mv build/app/outputs/flutter-apk/app-release.apk meetnote.apk
+      - run: |
+          mv build/app/outputs/flutter-apk/app-arm64-v8a-release.apk meetnote.apk
+          mv build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk meetnote-32bit.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: meetnote-apk
-          path: meetnote.apk
+          path: |
+            meetnote.apk
+            meetnote-32bit.apk
 
-      # A fixed "latest-build" release gives a direct .apk link that opens on a phone.
-      # Needs Settings → Actions → General → Workflow permissions: "Read and write".
-      # Kept non-fatal so a missing permission never hides a good build.
+  # The Windows app: a zip to unpack anywhere and an installer (setup.exe).
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build offline dictionary
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python tool/build_dict.py assets/dict
+
+      - run: flutter build windows --release
+
+      # The Microsoft C++ runtime the app needs, so it starts on a PC that
+      # has never installed it.
+      - name: Add the C++ runtime and pack
+        run: |
+          APP=build/windows/x64/runner/Release
+          for f in msvcp140.dll vcruntime140.dll vcruntime140_1.dll; do
+            cp "/c/Windows/System32/$f" "$APP/"
+          done
+          ls "$APP"
+          (cd "$APP" && 7z a -tzip "$GITHUB_WORKSPACE/meetnote-windows.zip" . >/dev/null)
+
+      - name: Build installer
+        continue-on-error: true
+        run: |
+          if ! command -v iscc >/dev/null && [ ! -f "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" ]; then
+            choco install innosetup -y --no-progress
+          fi
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          "$ISCC" //DAppVersion="$VERSION" windows/installer.iss
+          mv build/installer/meetnote-setup.exe meetnote-windows-setup.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meetnote-windows
+          path: |
+            meetnote-windows.zip
+            meetnote-windows-setup.exe
+          if-no-files-found: warn
+
+  # Puts the phone and Windows builds on the release page together.
+  publish:
+    needs: [build, windows]
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - run: ls -la out
+
+      # A fixed "latest-build" release gives direct links that open on a
+      # phone or PC. Needs Settings → Actions → General → Workflow
+      # permissions: "Read and write". Kept non-fatal so a missing
+      # permission never hides a good build.
       - name: Publish latest build
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        if: "!startsWith(github.ref, 'refs/tags/v')"
         continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
@@ -112,15 +189,16 @@ jobs:
           name: MeetNote – bản build mới nhất
           body: |
             Bản build tự động từ commit ${{ github.sha }}.
-            Tải file meetnote.apk bên dưới rồi mở trên điện thoại Android để cài.
+            • Điện thoại Android: tải meetnote.apk rồi mở trên điện thoại để cài. Máy đời cũ hoặc giá rẻ báo "không tương thích" thì dùng meetnote-32bit.apk.
+            • Máy tính Windows 10/11 (64-bit): tải meetnote-windows-setup.exe và chạy để cài. Hoặc tải meetnote-windows.zip, giải nén rồi mở meetnote.exe.
           prerelease: true
-          files: meetnote.apk
+          files: out/*
 
       - name: Publish release for version tags
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: meetnote.apk
+          files: out/*
 
   # Runs the whole app on an Android emulator: record with the microphone,
   # transcribe and analyse (network answered by a mock), then read every tab.

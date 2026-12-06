@@ -1,16 +1,18 @@
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'brand.dart';
 import 'l10n.dart';
+import 'platform.dart';
 import 'screens/home_screen.dart';
 import 'services/recorder.dart';
 import 'settings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Draw behind the status and gesture bars (Android 15+ default on S25).
+  // Draw behind the status and gesture bars (default on Android 15+).
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -24,8 +26,15 @@ Future<void> main() async {
 
 /// Shared start-up, also used by the integration test.
 Future<void> bootstrap() async {
-  FlutterForegroundTask.initCommunicationPort();
-  initForegroundService();
+  if (isAndroid) {
+    FlutterForegroundTask.initCommunicationPort();
+    initForegroundService();
+  }
+  if (isDesktop) {
+    // Android and iOS have SQLite built in; on a computer it comes with the app.
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  }
   await Settings.instance.load();
 }
 
@@ -46,7 +55,9 @@ class MeetNoteApp extends StatelessWidget {
         theme: Brand.theme(Brightness.light),
         darkTheme: Brand.theme(Brightness.dark),
         // Keeps the app alive with the recording notification when minimised.
-        home: const WithForegroundTask(child: HomeScreen()),
+        home: isAndroid
+            ? const WithForegroundTask(child: HomeScreen())
+            : const HomeScreen(),
       ),
     );
   }

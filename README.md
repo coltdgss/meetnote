@@ -1,8 +1,8 @@
 # MeetNote
 
-App Android ghi âm cuộc họp. App nhận diện giọng nói tiếng Việt, tiếng Nhật và cả hai thứ tiếng trộn lẫn, và tách người nói. Sau đó app tổng hợp nội dung, đánh giá logic và dựng timeline. Người dùng nhập **API key của chính mình**. App không cần máy chủ riêng, và dữ liệu được lưu trên điện thoại.
+App ghi âm cuộc họp cho điện thoại Android và máy tính Windows. App nhận diện giọng nói tiếng Việt, tiếng Nhật và cả hai thứ tiếng trộn lẫn, và tách người nói. Sau đó app tổng hợp nội dung, đánh giá logic và dựng timeline. Người dùng nhập **API key của chính mình**. App không cần máy chủ riêng, và dữ liệu được lưu trên điện thoại.
 
-会議を録音し、ベトナム語・日本語（混在も可）を話者分離付きで文字起こしし、要約・論理評価・タイムラインを作成する Android アプリです。各自の API キーを使います。
+会議を録音し、ベトナム語・日本語（混在も可）を話者分離付きで文字起こしし、要約・論理評価・タイムラインを作成する Android / Windows アプリです。各自の API キーを使います。
 
 ## Tính năng
 
@@ -21,8 +21,12 @@ App Android ghi âm cuộc họp. App nhận diện giọng nói tiếng Việt,
   - **Chuyên sâu:** kiểm tra căn cứ, lập luận và phản biện, giả định ẩn, rủi ro, kèm đề xuất. Chậm và tốn hơn.
 - **Loại cuộc họp** để AI chú ý đúng chỗ: Chung, Dự án, Bán hàng, Brainstorm, Phỏng vấn, Đào tạo, Đàm phán.
 - **Tự xử lý sau khi ghi âm** (bật hoặc tắt).
-- **Tối ưu cho Samsung (S25 Ultra, Android 15/16):**
-  - Hướng dẫn bỏ tối ưu pin và chế độ "ngủ sâu" của Samsung.
+- **Chạy trên nhiều thiết bị:**
+  - Điện thoại Android 64-bit (`meetnote.apk`) và máy 32-bit đời cũ hoặc giá rẻ (`meetnote-32bit.apk`).
+  - Máy tính bảng, điện thoại gập và cửa sổ máy tính: nội dung được giữ ở cột đọc vừa mắt, không bị kéo giãn.
+  - **Windows 10/11 (64-bit):** cài bằng `meetnote-windows-setup.exe` (không cần quyền quản trị) hoặc giải nén `meetnote-windows.zip`. Dữ liệu nằm trong *Tài liệu › MeetNote*. Ghi âm bằng micro của máy, file AAC (.m4a). Nhận diện giọng người quen chạy trên máy nhờ bộ giải mã Media Foundation của Windows. Bản Windows chưa có đồng bộ Google Drive.
+- **Ghi âm ổn định trên điện thoại (Android 15/16):**
+  - Hướng dẫn bỏ tối ưu pin cho Samsung, Xiaomi/Redmi/POCO, OPPO/realme/OnePlus, vivo, Huawei/Honor và Pixel.
   - Ghi âm bằng Opus/Ogg nên nếu app bị tắt giữa chừng vẫn giữ được phần đã ghi. Mở lại app sẽ thấy bản ghi được đánh dấu "bị gián đoạn".
   - Chế độ micro **Phòng họp** (thu xa, cả bàn) hoặc **Nói gần** (lọc ồn).
   - Chọn chất lượng Tiêu chuẩn hoặc Cao. Có tuỳ chọn dùng micro tai nghe Bluetooth.
@@ -78,7 +82,7 @@ Không cần sửa code hay thêm secret GitHub. Google nhận ra app qua tên g
 
 ## Cài file APK
 
-Mỗi lần đẩy code lên nhánh `main`, GitHub Actions sẽ build file APK. Tải file **meetnote-apk** trong tab *Actions*, hoặc tại *Releases* khi tạo tag dạng `v0.1.0`. Mở file trên điện thoại và cho phép cài từ nguồn ngoài.
+Mỗi lần đẩy code lên nhánh `main`, GitHub Actions build file APK cho điện thoại và bản Windows, rồi đưa lên release *latest-build*: `meetnote.apk` (điện thoại 64-bit), `meetnote-32bit.apk` (máy cũ hoặc giá rẻ), `meetnote-windows-setup.exe` và `meetnote-windows.zip` (Windows 10/11). Mở file APK trên điện thoại và cho phép cài từ nguồn ngoài.
 
 ### Ký APK cố định (nên làm)
 

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
+import '../platform.dart';
 import 'recorder.dart';
 
 /// What the notification service can do. Swapped for a fake in tests.
@@ -52,13 +53,34 @@ class ForegroundBackend implements ServiceBackend {
   }
 }
 
+/// Computers keep running while minimised, so there is nothing to start.
+class NoServiceBackend implements ServiceBackend {
+  @override
+  Future<bool> running() async => false;
+
+  @override
+  Future<void> start({
+    required bool microphone,
+    required String title,
+    required String text,
+  }) async {}
+
+  @override
+  Future<void> update({required String title, required String text}) async {}
+
+  @override
+  Future<void> stop() async {}
+}
+
 /// One notification service shared by recording and processing, so Android
 /// (and Samsung's app sleeping) keeps the app alive while either is running.
 /// The service stops only when neither needs it any more.
 class KeepAlive {
   KeepAlive(this._backend);
 
-  static KeepAlive instance = KeepAlive(ForegroundBackend());
+  static KeepAlive instance = KeepAlive(
+    isAndroid ? ForegroundBackend() : NoServiceBackend(),
+  );
 
   final ServiceBackend _backend;
   bool _recording = false;
