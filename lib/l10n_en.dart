@@ -203,6 +203,9 @@ const Map<String, String> enStrings = {
   'glossary_hint':
       'Company, project, participant names… help the AI understand',
   'key_saved': 'Saved',
+  'key_check': 'Check key',
+  'key_get': 'Get a {x} API key',
+  'key_ok': 'Key is valid and reachable',
   'stt_assemblyai_note':
       'AssemblyAI: good speaker separation, handles mixed Vietnamese-Japanese.',
   'stt_gemini_note': 'Gemini: one key for both transcription and summary.',

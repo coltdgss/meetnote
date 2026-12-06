@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../brand.dart';
 import '../l10n.dart';
 import '../platform.dart';
+import '../services/key_check.dart';
 import '../services/learning.dart';
 import '../services/recorder.dart';
 import '../services/sync.dart';
@@ -207,10 +211,26 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: s.setAutoProcess,
                 ),
                 SectionTitle(t('api_keys'), icon: Icons.key),
-                _KeyField(label: 'AssemblyAI', k: ApiKey.assemblyai),
-                _KeyField(label: 'Google Gemini', k: ApiKey.gemini),
-                _KeyField(label: 'Anthropic Claude', k: ApiKey.anthropic),
-                _KeyField(label: 'OpenAI', k: ApiKey.openai),
+                _KeyField(
+                  label: 'AssemblyAI',
+                  k: ApiKey.assemblyai,
+                  url: 'https://www.assemblyai.com/dashboard/api-keys',
+                ),
+                _KeyField(
+                  label: 'Google Gemini',
+                  k: ApiKey.gemini,
+                  url: 'https://aistudio.google.com/app/apikey',
+                ),
+                _KeyField(
+                  label: 'Anthropic Claude',
+                  k: ApiKey.anthropic,
+                  url: 'https://platform.claude.com/settings/keys',
+                ),
+                _KeyField(
+                  label: 'OpenAI',
+                  k: ApiKey.openai,
+                  url: 'https://platform.openai.com/api-keys',
+                ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.backup_outlined),
@@ -436,9 +456,12 @@ class _Choice extends StatelessWidget {
 }
 
 class _KeyField extends StatefulWidget {
-  const _KeyField({required this.label, required this.k});
+  const _KeyField({required this.label, required this.k, required this.url});
   final String label;
   final ApiKey k;
+
+  /// The provider's page where the user creates a key.
+  final String url;
 
   @override
   State<_KeyField> createState() => _KeyFieldState();
@@ -449,14 +472,24 @@ class _KeyFieldState extends State<_KeyField> {
     text: Settings.instance.key(widget.k) ?? '',
   );
   bool _hidden = true;
+  bool _checking = false;
+  Timer? _debounce;
+
+  bool get _changed => _c.text.trim() != (Settings.instance.key(widget.k) ?? '');
 
   @override
   void dispose() {
+    _debounce?.cancel();
+    // Leaving Settings (back button, another tab) right after pasting must
+    // not lose the key.
+    if (_changed) Settings.instance.setKey(widget.k, _c.text);
     _c.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
+    _debounce?.cancel();
+    if (!_changed) return;
     await Settings.instance.setKey(widget.k, _c.text);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -464,18 +497,77 @@ class _KeyFieldState extends State<_KeyField> {
     );
   }
 
+  /// Saves shortly after a paste or the last keystroke, with no button.
+  void _onChanged(String _) {
+    setState(() {}); // shows the check button once there is text
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 1200), _save);
+  }
+
+  Future<void> _check() async {
+    await _save();
+    final key = Settings.instance.key(widget.k);
+    if (key == null || !mounted) return;
+    setState(() => _checking = true);
+    String msg;
+    try {
+      await checkApiKey(
+        widget.k,
+        key,
+      ).timeout(const Duration(seconds: 20));
+      msg = '${widget.label}: ${t('key_ok')}';
+    } catch (e) {
+      msg = '${widget.label}: ${friendlyError('$e')}';
+    }
+    if (!mounted) return;
+    setState(() => _checking = false);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(msg), duration: const Duration(seconds: 8)),
+      );
+  }
+
+  Future<void> _openKeyPage() async {
+    final ok = await launchUrl(
+      Uri.parse(widget.url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(widget.url)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: TextField(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _field(),
+        TextButton.icon(
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+          ),
+          onPressed: _openKeyPage,
+          icon: const Icon(Icons.open_in_new, size: 16),
+          label: Text(t('key_get').replaceAll('{x}', widget.label)),
+        ),
+      ],
+    ),
+  );
+
+  Widget _field() => TextField(
       controller: _c,
       obscureText: _hidden,
       autocorrect: false,
       enableSuggestions: false,
+      onChanged: _onChanged,
       onSubmitted: (_) => _save(),
-      onTapOutside: (_) {
-        if (_c.text.trim() != (Settings.instance.key(widget.k) ?? '')) _save();
-      },
+      onTapOutside: (_) => _save(),
       decoration: InputDecoration(
         labelText: widget.label,
         border: const OutlineInputBorder(),
@@ -484,13 +576,32 @@ class _KeyFieldState extends State<_KeyField> {
               ? Icons.check_circle
               : Icons.radio_button_unchecked,
         ),
-        suffixIcon: IconButton(
-          icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
-          onPressed: () => setState(() => _hidden = !_hidden),
+        suffixIcon: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_c.text.trim().isNotEmpty)
+              _checking
+                  ? const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : IconButton(
+                      tooltip: t('key_check'),
+                      icon: const Icon(Icons.wifi_protected_setup),
+                      onPressed: _check,
+                    ),
+            IconButton(
+              icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
+              onPressed: () => setState(() => _hidden = !_hidden),
+            ),
+          ],
         ),
       ),
-    ),
-  );
+    );
 }
 
 class _TextSetting extends StatefulWidget {
