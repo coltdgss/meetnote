@@ -141,6 +141,7 @@ class GeminiStt implements SpeechToText {
     final lang = switch (language) {
       'vi' => 'The meeting is in Vietnamese.',
       'ja' => 'The meeting is in Japanese.',
+      'en' => 'The meeting is in English.',
       _ => 'The meeting may mix Vietnamese, Japanese and English, even inside one sentence.',
     };
     final vocab = keyterms.isEmpty

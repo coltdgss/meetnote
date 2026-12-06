@@ -1,10 +1,19 @@
+import 'l10n_en.dart';
 import 'settings.dart';
 
-/// Interface strings in Vietnamese and Japanese.
+/// Interface strings in Vietnamese, Japanese and English.
+/// English lives in l10n_en.dart; a key missing there falls back to Vietnamese.
 String t(String key) {
-  final lang = Settings.instance.uiLang;
+  final lang = Settings.instance.effectiveUiLang;
+  if (lang == 'en') {
+    final en = enStrings[key];
+    if (en != null) return en;
+  }
   return (_strings[key]?[lang == 'ja' ? 1 : 0]) ?? key;
 }
+
+/// Every key that has a Vietnamese/Japanese string (used by tests).
+Iterable<String> get l10nKeys => _strings.keys;
 
 const Map<String, List<String>> _strings = {
   'app_title': ['Ghi chú cuộc họp', '会議ノート'],
@@ -118,6 +127,8 @@ const Map<String, List<String>> _strings = {
   'lang_auto': ['Tự động / trộn Việt-Nhật', '自動 / 日越混在'],
   'lang_vi': ['Tiếng Việt', 'ベトナム語'],
   'lang_ja': ['Tiếng Nhật', '日本語'],
+  'lang_en': ['Tiếng Anh', '英語'],
+  'lang_system': ['Theo ngôn ngữ của máy', '端末の言語に合わせる'],
   'output_lang': ['Ngôn ngữ báo cáo', 'レポートの言語'],
   'lang_both': ['Song ngữ Việt + Nhật', 'ベトナム語＋日本語'],
   'stt_provider': ['Nhận diện giọng nói', '文字起こし'],
