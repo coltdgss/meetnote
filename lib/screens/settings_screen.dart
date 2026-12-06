@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../brand.dart';
 import '../l10n.dart';
@@ -210,10 +211,26 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: s.setAutoProcess,
                 ),
                 SectionTitle(t('api_keys'), icon: Icons.key),
-                _KeyField(label: 'AssemblyAI', k: ApiKey.assemblyai),
-                _KeyField(label: 'Google Gemini', k: ApiKey.gemini),
-                _KeyField(label: 'Anthropic Claude', k: ApiKey.anthropic),
-                _KeyField(label: 'OpenAI', k: ApiKey.openai),
+                _KeyField(
+                  label: 'AssemblyAI',
+                  k: ApiKey.assemblyai,
+                  url: 'https://www.assemblyai.com/dashboard/api-keys',
+                ),
+                _KeyField(
+                  label: 'Google Gemini',
+                  k: ApiKey.gemini,
+                  url: 'https://aistudio.google.com/app/apikey',
+                ),
+                _KeyField(
+                  label: 'Anthropic Claude',
+                  k: ApiKey.anthropic,
+                  url: 'https://platform.claude.com/settings/keys',
+                ),
+                _KeyField(
+                  label: 'OpenAI',
+                  k: ApiKey.openai,
+                  url: 'https://platform.openai.com/api-keys',
+                ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.backup_outlined),
@@ -439,9 +456,12 @@ class _Choice extends StatelessWidget {
 }
 
 class _KeyField extends StatefulWidget {
-  const _KeyField({required this.label, required this.k});
+  const _KeyField({required this.label, required this.k, required this.url});
   final String label;
   final ApiKey k;
+
+  /// The provider's page where the user creates a key.
+  final String url;
 
   @override
   State<_KeyField> createState() => _KeyFieldState();
@@ -479,6 +499,7 @@ class _KeyFieldState extends State<_KeyField> {
 
   /// Saves shortly after a paste or the last keystroke, with no button.
   void _onChanged(String _) {
+    setState(() {}); // shows the check button once there is text
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 1200), _save);
   }
@@ -507,10 +528,39 @@ class _KeyFieldState extends State<_KeyField> {
       );
   }
 
+  Future<void> _openKeyPage() async {
+    final ok = await launchUrl(
+      Uri.parse(widget.url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(widget.url)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: TextField(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _field(),
+        TextButton.icon(
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+          ),
+          onPressed: _openKeyPage,
+          icon: const Icon(Icons.open_in_new, size: 16),
+          label: Text(t('key_get').replaceAll('{x}', widget.label)),
+        ),
+      ],
+    ),
+  );
+
+  Widget _field() => TextField(
       controller: _c,
       obscureText: _hidden,
       autocorrect: false,
@@ -551,8 +601,7 @@ class _KeyFieldState extends State<_KeyField> {
           ],
         ),
       ),
-    ),
-  );
+    );
 }
 
 class _TextSetting extends StatefulWidget {

@@ -244,6 +244,7 @@ const Map<String, List<String>> _strings = {
   ],
   'key_saved': ['Đã lưu', '保存しました'],
   'key_check': ['Kiểm tra key', 'キーを確認'],
+  'key_get': ['Lấy API key {x}', '{x}のAPIキーを取得'],
   'key_ok': ['Key hợp lệ, kết nối được', 'キーは有効です（接続OK）'],
   'stt_assemblyai_note': [
     'AssemblyAI: tách người nói tốt, hỗ trợ trộn Việt-Nhật.',
