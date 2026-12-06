@@ -80,6 +80,9 @@ class FakeApis {
   int uploadedBytes = 0;
   Map<String, dynamic>? transcriptRequest;
   Map<String, dynamic>? claudeRequest;
+
+  /// Every analysis request: a fast report sends one per part.
+  final claudeRequests = <Map<String, dynamic>>[];
   Map<String, dynamic>? termsRequest;
 
   http.Client client() => MockClient((req) async {
@@ -139,6 +142,7 @@ class FakeApis {
         });
       }
       claudeRequest = body;
+      claudeRequests.add(body);
       return json({
         'stop_reason': 'end_turn',
         'content': [
@@ -148,6 +152,13 @@ class FakeApis {
     }
     return http.Response('unexpected ${req.url}', 404);
   });
+}
+
+/// All text the app sent as the user turn of a Claude request.
+String _userText(Map<String, dynamic> body) {
+  final c = body['messages'][0]['content'];
+  if (c is String) return c;
+  return [for (final b in c as List) '${(b as Map)['text'] ?? ''}'].join('\n');
 }
 
 /// Matches Text, SelectableText and RichText by exact or partial text.
@@ -312,28 +323,41 @@ void main() {
     expect(apis.transcriptRequest!['speaker_labels'], true);
     expect(apis.claudeRequest!['output_config']['effort'], 'high');
     expect(apis.claudeRequest!['system'], contains('EXPERT'));
-    expect(apis.claudeRequest!['messages'][0]['content'], contains('賛成です'));
+    // Fast report: three parts at once; only the logic part keeps the main
+    // model, and the transcript is cached for the other parts.
+    expect(apis.claudeRequests, hasLength(3));
+    expect(
+      {for (final r in apis.claudeRequests) r['model']},
+      {'claude-opus-5-5', 'claude-sonnet-5-5'},
+    );
+    expect(
+      apis.claudeRequests
+          .where((r) => _userText(r).contains('fields of the report: logic'))
+          .single['model'],
+      'claude-opus-5-5',
+    );
+    expect(apis.claudeRequest!['messages'][0]['content'][0]['cache_control'], {
+      'type': 'ephemeral',
+    });
+    expect(_userText(apis.claudeRequest!), contains('賛成です'));
     // Learned terms go to speech recognition; the term pass found new ones
     // and its correction reached the transcript sent for analysis.
     expect(apis.transcriptRequest!['keyterms_prompt'], contains('Sakura'));
     expect(apis.termsRequest, isNotNull);
     expect(
-      apis.claudeRequest!['messages'][0]['content'],
+      _userText(apis.claudeRequest!),
       allOf(contains('[#2 '), contains('sản phẩm PLX'), contains('PLX, Lan')),
     );
     expect(s.learnedTerms, containsAll(['PLX', 'Lan', 'Sakura']));
     // Self-learning: the learned fix was applied before analysis, known
     // people went to speech recognition and lessons to the analysis.
     expect(apis.transcriptRequest!['keyterms_prompt'], contains('Tanaka'));
-    expect(
-      apis.claudeRequest!['messages'][0]['content'],
-      contains('Doanh số tăng 20%'),
-    );
+    expect(_userText(apis.claudeRequest!), contains('Doanh số tăng 20%'));
     expect(
       apis.claudeRequest!['system'],
       contains('Không coi câu đùa là lập luận.'),
     );
-    expect(apis.termsRequest!['messages'][0]['content'], contains('Tanaka'));
+    expect(_userText(apis.termsRequest!), contains('Tanaka'));
 
     // Summary tab.
     _step('Summary tab.');
