@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'services/usage.dart';
+
 /// API key slots. Keys stay in Android's encrypted storage, never in plain files.
 enum ApiKey { assemblyai, gemini, anthropic, openai }
 
@@ -19,14 +21,38 @@ class Settings extends ChangeNotifier {
   late SharedPreferences _prefs;
   final Map<ApiKey, String> _keys = {};
 
-  /// Interface language: vi or ja.
+  /// Interface language chosen in Settings: system, vi, ja or en.
   String uiLang = 'vi';
 
-  /// Spoken language of meetings: auto (also mixed Vietnamese/Japanese), vi or ja.
+  /// Languages the interface is translated into.
+  static const uiLangs = ['vi', 'ja', 'en'];
+
+  /// The interface language in use: the phone's language when uiLang is
+  /// system (English if the phone uses a language the app does not have).
+  String get effectiveUiLang {
+    if (uiLang != 'system') return uiLang;
+    final code = PlatformDispatcher.instance.locale.languageCode;
+    return uiLangs.contains(code) ? code : 'en';
+  }
+
+  /// Spoken language of meetings: auto (also mixed Vietnamese/Japanese), vi, ja or en.
   String meetingLang = 'auto';
 
-  /// Language of the report: vi, ja or both.
+  /// Language of the report: vi, ja, en or both (Vietnamese + Japanese).
   String outputLang = 'vi';
+
+  /// free: only Gemini on a free AI Studio key. paid: any provider, with
+  /// spending limits. Until the user picks one, it follows the keys: a key
+  /// for a paid-only provider (AssemblyAI, Claude, OpenAI) means paid, so
+  /// earlier installs and someone who enters such a key keep using it.
+  String get plan =>
+      _plan ??
+      (hasKey(ApiKey.assemblyai) ||
+              hasKey(ApiKey.anthropic) ||
+              hasKey(ApiKey.openai)
+          ? 'paid'
+          : 'free');
+  String? _plan;
 
   /// Speech to text: assemblyai or gemini.
   String sttProvider = 'assemblyai';
@@ -96,6 +122,7 @@ class Settings extends ChangeNotifier {
     uiLang = _prefs.getString('uiLang') ?? uiLang;
     meetingLang = _prefs.getString('meetingLang') ?? meetingLang;
     outputLang = _prefs.getString('outputLang') ?? outputLang;
+    _plan = _prefs.getString('plan');
     sttProvider = _prefs.getString('sttProvider') ?? sttProvider;
     llmProvider = _prefs.getString('llmProvider') ?? llmProvider;
     claudeModel = _prefs.getString('claudeModel') ?? claudeModel;
@@ -133,6 +160,9 @@ class Settings extends ChangeNotifier {
       final v = await _secure.read(key: 'key_${k.name}');
       if (v != null && v.isNotEmpty) _keys[k] = v;
     }
+    final usage = Usage.instance;
+    usage.geminiIsFree = () => plan == 'free';
+    await usage.load();
     notifyListeners();
   }
 
@@ -159,6 +189,8 @@ class Settings extends ChangeNotifier {
         meetingLang = value;
       case 'outputLang':
         outputLang = value;
+      case 'plan':
+        _plan = value;
       case 'sttProvider':
         sttProvider = value;
       case 'llmProvider':
@@ -288,14 +320,65 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The key the chosen speech-to-text provider needs.
-  ApiKey get sttKey =>
-      sttProvider == 'gemini' ? ApiKey.gemini : ApiKey.assemblyai;
+  bool get isFree => plan == 'free';
 
-  /// The key the chosen language-model provider needs.
-  ApiKey get llmKey => switch (llmProvider) {
+  /// Speech-to-text provider actually used: Gemini in free mode; otherwise
+  /// the chosen one, or the other one when only its key was entered.
+  String get effectiveStt {
+    if (isFree) return 'gemini';
+    if (hasKey(keyFor(sttProvider))) return sttProvider;
+    for (final p in const ['assemblyai', 'gemini']) {
+      if (hasKey(keyFor(p))) return p;
+    }
+    return sttProvider;
+  }
+
+  /// Analysis provider actually used, picked the same way.
+  String get effectiveLlm {
+    if (isFree) return 'gemini';
+    if (hasKey(keyFor(llmProvider))) return llmProvider;
+    for (final p in const ['claude', 'gemini', 'openai']) {
+      if (hasKey(keyFor(p))) return p;
+    }
+    return llmProvider;
+  }
+
+  static ApiKey keyFor(String provider) => switch (provider) {
     'gemini' => ApiKey.gemini,
     'openai' => ApiKey.openai,
+    'assemblyai' => ApiKey.assemblyai,
     _ => ApiKey.anthropic,
   };
+
+  /// The key the speech-to-text provider in use needs.
+  ApiKey get sttKey => keyFor(effectiveStt);
+
+  /// The key the analysis provider in use needs.
+  ApiKey get llmKey => keyFor(effectiveLlm);
+
+  String modelFor(String provider) => switch (provider) {
+    'gemini' => geminiModel,
+    'openai' => openaiModel,
+    'claude' => claudeModel,
+    _ => '',
+  };
+
+  /// List-price cost of one hour of meeting for [provider] in the roles it
+  /// has now (speech to text, analysis or both).
+  double listCostPerHour(String provider) {
+    var c = 0.0;
+    if (effectiveStt == provider) {
+      c += defaultCostPerHour(provider, modelFor(provider), 'stt');
+    }
+    if (effectiveLlm == provider) {
+      c += defaultCostPerHour(provider, modelFor(provider), 'llm');
+    }
+    return c;
+  }
+
+  /// Estimated cost of one hour of meeting with the providers in use.
+  double costPerHour() => {
+    effectiveStt,
+    effectiveLlm,
+  }.fold(0.0, (a, p) => a + Usage.instance.costPerHour(p, listCostPerHour(p)));
 }

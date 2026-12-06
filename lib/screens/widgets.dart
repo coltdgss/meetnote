@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import '../services/http_util.dart';
 import '../services/pipeline.dart';
+import '../services/usage.dart';
 
 String fmtDate(DateTime d) {
   final l = d.toLocal();
@@ -17,6 +19,17 @@ String displayTitle(Meeting m) =>
 /// Translates known error keys, otherwise shows the raw message.
 String friendlyError(String? e) {
   if (e == null) return '';
+  final reset = nextFreeReset();
+  final resetAt =
+      '${reset.hour.toString().padLeft(2, '0')}:${reset.minute.toString().padLeft(2, '0')}';
+  if (e.contains(dailyQuotaTag) || e.contains('limit_free_day')) {
+    return t('limit_free_day').replaceAll('{time}', resetAt);
+  }
+  for (final k in ['limit_meetings_day', 'limit_budget', 'limit_credit']) {
+    if (e.startsWith(k)) {
+      return t(k).replaceAll('{x}', e.substring(k.length).trim());
+    }
+  }
   for (final k in [
     'missing_stt_key',
     'missing_llm_key',

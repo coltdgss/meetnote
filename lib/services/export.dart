@@ -1,6 +1,7 @@
 import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
+import 'verify.dart';
 
 List _list(Object? v) => v is List ? v : const [];
 String _s(Object? v) => v == null ? '' : '$v'.trim();
@@ -34,17 +35,39 @@ String meetingMarkdown(Meeting m) {
       ..writeln('## ${t('summary')}')
       ..writeln(_s(a['summary']))
       ..writeln();
+    if (_list(a['summary_unseen']).isNotEmpty) {
+      b
+        ..writeln(
+          '⚠ ${t('unseen_numbers')}: ${_list(a['summary_unseen']).join(', ')}',
+        )
+        ..writeln();
+    }
   }
-  section(t('key_points'), _list(a['key_points']).map(_s));
-  section(t('decisions'), _list(a['decisions']).map(_s));
+  // A point with the time it was said, and a warning when its quote or a
+  // number in it could not be found in the transcript.
+  String flags(Object? x) => x is! Map
+      ? ''
+      : [
+          if (x['verified'] == false) ' ⚠ ${t('unverified')}',
+          if (_list(x['unseen']).isNotEmpty)
+            ' ⚠ ${t('unseen_numbers')}: ${_list(x['unseen']).join(', ')}',
+        ].join();
+  String point(Object? x) {
+    final time = x is Map ? _s(x['time']) : '';
+    return '${time.isEmpty ? '' : '[$time] '}${pointText(x)}${flags(x)}';
+  }
+
+  section(t('key_points'), _list(a['key_points']).map(point));
+  section(t('decisions'), _list(a['decisions']).map(point));
   section(
     t('action_items'),
     _list(a['action_items']).map((e) {
       final x = e as Map;
       final owner = _s(x['owner']), due = _s(x['due']);
-      return '${_s(x['task'])}'
+      final time = _s(x['time']);
+      return '${time.isEmpty ? '' : '[$time] '}${_s(x['task'])}'
           '${owner.isNotEmpty ? ' — ${t('owner')}: $owner' : ''}'
-          '${due.isNotEmpty ? ' — ${t('due')}: $due' : ''}';
+          '${due.isNotEmpty ? ' — ${t('due')}: $due' : ''}${flags(x)}';
     }),
   );
 
@@ -54,10 +77,9 @@ String meetingMarkdown(Meeting m) {
       ..writeln(_s(logic['overall']))
       ..writeln();
     // Quote and a warning when the app could not find it in the transcript.
-    String cite(Map x) => [
-      if (_s(x['quote']).isNotEmpty) ' “${_s(x['quote'])}”',
-      if (x['verified'] == false) ' ⚠ ${t('unverified')}',
-    ].join();
+    String cite(Map x) =>
+        [if (_s(x['quote']).isNotEmpty) ' “${_s(x['quote'])}”'].join() +
+        flags(x);
     section(
       t('arguments'),
       _list(logic['arguments']).map((e) {

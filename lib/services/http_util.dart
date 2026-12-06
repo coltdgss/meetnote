@@ -23,7 +23,12 @@ const _timeout = Duration(minutes: 10);
 
 Map<String, dynamic> decodeJson(String provider, http.Response r) {
   if (r.statusCode < 200 || r.statusCode >= 300) {
-    throw ApiException(provider, _errorText(r.body), r.statusCode);
+    var text = _errorText(r.body);
+    // Google names the quota in the error details, not in the message.
+    if (r.statusCode == 429 && r.body.contains('PerDay')) {
+      text = '$text $dailyQuotaTag';
+    }
+    throw ApiException(provider, text, r.statusCode);
   }
   try {
     return jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
@@ -88,6 +93,13 @@ Future<http.Response> postFile(
   return http.Response.fromStream(streamed);
 }
 
+/// Marks an error for a quota that only resets the next day.
+const dailyQuotaTag = '[daily_quota]';
+
+/// A used-up daily quota: retrying today only fails again.
+bool isDailyQuota(Object e) =>
+    e is ApiException && e.message.contains(dailyQuotaTag);
+
 /// Whether [e] is a passing problem worth retrying: no network for a
 /// moment, a timeout, rate limiting or a server error.
 bool isTransient(Object e) =>
@@ -97,7 +109,8 @@ bool isTransient(Object e) =>
     e is HandshakeException ||
     (e is ApiException &&
         e.status != null &&
-        (e.status == 429 || e.status! >= 500));
+        (e.status == 429 || e.status! >= 500) &&
+        !isDailyQuota(e));
 
 /// Overloaded or rate-limited model APIs (HTTP 429, 5xx, e.g. 529) and a
 /// dropped connection; not a 10-minute timeout, which would only repeat.
@@ -107,7 +120,8 @@ bool isBusyOrOffline(Object e) =>
     (e is http.ClientException && e is! TimeoutException) ||
     (e is ApiException &&
         e.status != null &&
-        (e.status == 429 || e.status! >= 500));
+        (e.status == 429 || e.status! >= 500) &&
+        !isDailyQuota(e));
 
 /// Runs an idempotent request again after a short wait when it fails for a
 /// passing reason, so one dropped connection during a long wait does not

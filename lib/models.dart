@@ -129,6 +129,33 @@ class VoiceMatch {
   );
 }
 
+/// A stretch of a recording where the microphone delivered no sound, e.g.
+/// because a phone call or another app took the microphone, or the
+/// microphone privacy switch is off. Times are seconds in the audio file.
+class MicGap {
+  MicGap({required this.start, required this.end, required this.reason});
+
+  final double start;
+  final double end;
+
+  /// call: a phone or VoIP call was active; silenced: Android silenced this
+  /// app's recording (another app has the microphone); no_signal: the
+  /// microphone delivered pure digital silence for another reason.
+  final String reason;
+
+  Map<String, dynamic> toJson() => {
+    'start': start,
+    'end': end,
+    'reason': reason,
+  };
+
+  factory MicGap.fromJson(Map<String, dynamic> j) => MicGap(
+    start: (j['start'] as num?)?.toDouble() ?? 0,
+    end: (j['end'] as num?)?.toDouble() ?? 0,
+    reason: '${j['reason'] ?? 'no_signal'}',
+  );
+}
+
 class Meeting {
   Meeting({
     required this.id,
@@ -145,17 +172,20 @@ class Meeting {
     List<Doubt>? doubts,
     Map<String, VoiceMatch>? speakerVoice,
     Map<String, List<double>>? speakerPrints,
+    List<MicGap>? micGaps,
     this.analysis,
     this.sttProvider,
     this.llmProvider,
     this.analysisMode,
+    this.analysisStale = false,
   }) : segments = segments ?? [],
        speakerNames = speakerNames ?? {},
        terms = terms ?? [],
        speakerGuesses = speakerGuesses ?? {},
        doubts = doubts ?? [],
        speakerVoice = speakerVoice ?? {},
-       speakerPrints = speakerPrints ?? {};
+       speakerPrints = speakerPrints ?? {},
+       micGaps = micGaps ?? [];
 
   final String id;
   String title;
@@ -187,6 +217,9 @@ class Meeting {
   /// can be saved to a person's profile without decoding the audio again.
   Map<String, List<double>> speakerPrints;
 
+  /// Stretches where the microphone delivered no sound while recording.
+  List<MicGap> micGaps;
+
   /// Structured analysis returned by the language model (see prompts.dart).
   Map<String, dynamic>? analysis;
   String? sttProvider;
@@ -194,6 +227,10 @@ class Meeting {
 
   /// quick, deep or expert: the mode of the latest analysis.
   String? analysisMode;
+
+  /// The transcript was changed after the latest analysis, so the report may
+  /// not match it until the analysis is run again.
+  bool analysisStale;
 
   String speakerName(String raw) => speakerNames[raw] ?? raw;
 
@@ -213,10 +250,12 @@ class Meeting {
     if (speakerVoice.isNotEmpty)
       'speakerVoice': speakerVoice.map((k, v) => MapEntry(k, v.toJson())),
     if (speakerPrints.isNotEmpty) 'speakerPrints': speakerPrints,
+    if (micGaps.isNotEmpty) 'micGaps': micGaps.map((g) => g.toJson()).toList(),
     'analysis': analysis,
     'sttProvider': sttProvider,
     'llmProvider': llmProvider,
     'analysisMode': analysisMode,
+    if (analysisStale) 'stale': true,
   };
 
   factory Meeting.fromJson(Map<String, dynamic> j) => Meeting(
@@ -254,12 +293,17 @@ class Meeting {
         if (e.value is List)
           '${e.key}': [for (final x in e.value as List) (x as num).toDouble()],
     },
+    micGaps: [
+      for (final g in (j['micGaps'] as List?) ?? const [])
+        if (g is Map) MicGap.fromJson(Map<String, dynamic>.from(g)),
+    ],
     analysis: j['analysis'] == null
         ? null
         : Map<String, dynamic>.from(j['analysis'] as Map),
     sttProvider: j['sttProvider'] as String?,
     llmProvider: j['llmProvider'] as String?,
     analysisMode: j['analysisMode'] as String?,
+    analysisStale: j['stale'] == true,
   );
 }
 
