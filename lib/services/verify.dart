@@ -159,9 +159,17 @@ Map<String, dynamic> verifyAnalysis(
       if (x is Map) check(x) else if ('$x'.trim().isNotEmpty) '$x',
   ];
 
-  out['key_points'] = checkPoints(analysis['key_points']);
-  out['decisions'] = checkPoints(analysis['decisions']);
-  out['action_items'] = checkList(analysis['action_items']);
+  // Only the parts the report has: a fast report arrives part by part, and a
+  // part not written yet must stay missing rather than become empty.
+  bool has(String k) => analysis.containsKey(k);
+
+  if (has('key_points')) {
+    out['key_points'] = checkPoints(analysis['key_points']);
+  }
+  if (has('decisions')) out['decisions'] = checkPoints(analysis['decisions']);
+  if (has('action_items')) {
+    out['action_items'] = checkList(analysis['action_items']);
+  }
 
   final summaryUnseen = unseenNumbers('${analysis['summary'] ?? ''}', said);
   if (summaryUnseen.isEmpty) {
@@ -172,7 +180,7 @@ Map<String, dynamic> verifyAnalysis(
   }
 
   final logic = analysis['logic'] is Map ? analysis['logic'] : {};
-  if (logic is Map) {
+  if (has('logic') && logic is Map) {
     final l = Map<String, dynamic>.from(logic);
     for (final k in const ['arguments', 'contradictions', 'fallacies']) {
       l[k] = checkList(l[k]);
@@ -186,22 +194,24 @@ Map<String, dynamic> verifyAnalysis(
     return i.clamp(0, segments.length - 1);
   }
 
-  out['timeline'] = [
-    for (final raw in objects(analysis['timeline']))
-      if (raw is Map && raw.containsKey('start_seg'))
-        () {
-          final e = Map<String, dynamic>.from(raw);
-          final a = segIndex(e['start_seg']);
-          final b = segIndex(e['end_seg']) ?? a;
-          if (a != null && b != null) {
-            e['start'] = fmtTime(segments[a].start);
-            e['end'] = fmtTime(segments[b < a ? a : b].end);
-          }
-          return e;
-        }()
-      else
-        raw,
-  ];
+  if (has('timeline')) {
+    out['timeline'] = [
+      for (final raw in objects(analysis['timeline']))
+        if (raw is Map && raw.containsKey('start_seg'))
+          () {
+            final e = Map<String, dynamic>.from(raw);
+            final a = segIndex(e['start_seg']);
+            final b = segIndex(e['end_seg']) ?? a;
+            if (a != null && b != null) {
+              e['start'] = fmtTime(segments[a].start);
+              e['end'] = fmtTime(segments[b < a ? a : b].end);
+            }
+            return e;
+          }()
+        else
+          raw,
+    ];
+  }
 
   out['verification'] = {
     'checked': checked,

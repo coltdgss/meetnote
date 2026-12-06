@@ -398,4 +398,17 @@ const Map<String, String> enStrings = {
   'notif_retry_online':
       'The transcript is kept. The app retries by itself when back online.',
   'notif_tap_retry': 'The transcript is kept. Tap to open and press Retry.',
+  'fast_report': 'Fast report',
+  'fast_report_desc': 'Writes the report as 3 parts at the same time and shows each one as soon as it is ready. Summary, timeline and the term check use the fast model; the logic evaluation keeps the main model. The free plan still sends one request to save its quota.',
+  'fast_models': 'Fast model (blank = main model)',
+  'part_pending': 'Writing this part…',
+  'timings': 'Processing time',
+  'time_transcribe': 'Transcribe',
+  'time_voices': 'Voices',
+  'time_terms': 'Terms',
+  'time_summary': 'Summary',
+  'time_logic': 'Logic',
+  'time_timeline': 'Timeline',
+  'time_analysis': 'Analysis',
+  'time_total': 'Total',
 };

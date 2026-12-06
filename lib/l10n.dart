@@ -742,4 +742,23 @@ const Map<String, List<String>> _strings = {
     'Bản ghi lời không bị mất. Chạm để mở và bấm Thử lại.',
     '文字起こしは失われていません。タップして「再試行」を押してください。',
   ],
+  'fast_report': ['Báo cáo nhanh', '高速レポート'],
+  'fast_report_desc': [
+    'Chia báo cáo thành 3 phần chạy cùng lúc, phần nào xong hiện trước. Tóm tắt, timeline và rà thuật ngữ dùng model nhanh; đánh giá logic vẫn dùng model chính. Gói miễn phí vẫn gửi 1 yêu cầu để tiết kiệm lượt.',
+    'レポートを3つに分けて同時に作成し、できた部分から表示します。要約・タイムライン・用語確認は高速モデル、論理評価はメインモデルを使います。無料プランは回数節約のため1回のリクエストのままです。',
+  ],
+  'fast_models': [
+    'Model nhanh (để trống = dùng model chính)',
+    '高速モデル（空欄＝メインモデル）',
+  ],
+  'part_pending': ['Đang viết phần này…', 'この部分を作成中…'],
+  'timings': ['Thời gian xử lý', '処理時間'],
+  'time_transcribe': ['Chép lời', '文字起こし'],
+  'time_voices': ['Nhận giọng', '声の識別'],
+  'time_terms': ['Thuật ngữ', '用語'],
+  'time_summary': ['Tóm tắt', '要約'],
+  'time_logic': ['Logic', '論理'],
+  'time_timeline': ['Timeline', 'タイムライン'],
+  'time_analysis': ['Phân tích', '分析'],
+  'time_total': ['Tổng', '合計'],
 };
