@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../brand.dart';
 import '../l10n.dart';
 import '../platform.dart';
+import '../services/key_check.dart';
 import '../services/learning.dart';
 import '../services/recorder.dart';
 import '../services/sync.dart';
@@ -449,19 +452,59 @@ class _KeyFieldState extends State<_KeyField> {
     text: Settings.instance.key(widget.k) ?? '',
   );
   bool _hidden = true;
+  bool _checking = false;
+  Timer? _debounce;
+
+  bool get _changed => _c.text.trim() != (Settings.instance.key(widget.k) ?? '');
 
   @override
   void dispose() {
+    _debounce?.cancel();
+    // Leaving Settings (back button, another tab) right after pasting must
+    // not lose the key.
+    if (_changed) Settings.instance.setKey(widget.k, _c.text);
     _c.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
+    _debounce?.cancel();
+    if (!_changed) return;
     await Settings.instance.setKey(widget.k, _c.text);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('${widget.label}: ${t('key_saved')}')),
     );
+  }
+
+  /// Saves shortly after a paste or the last keystroke, with no button.
+  void _onChanged(String _) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 1200), _save);
+  }
+
+  Future<void> _check() async {
+    await _save();
+    final key = Settings.instance.key(widget.k);
+    if (key == null || !mounted) return;
+    setState(() => _checking = true);
+    String msg;
+    try {
+      await checkApiKey(
+        widget.k,
+        key,
+      ).timeout(const Duration(seconds: 20));
+      msg = '${widget.label}: ${t('key_ok')}';
+    } catch (e) {
+      msg = '${widget.label}: ${friendlyError('$e')}';
+    }
+    if (!mounted) return;
+    setState(() => _checking = false);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(msg), duration: const Duration(seconds: 8)),
+      );
   }
 
   @override
@@ -472,10 +515,9 @@ class _KeyFieldState extends State<_KeyField> {
       obscureText: _hidden,
       autocorrect: false,
       enableSuggestions: false,
+      onChanged: _onChanged,
       onSubmitted: (_) => _save(),
-      onTapOutside: (_) {
-        if (_c.text.trim() != (Settings.instance.key(widget.k) ?? '')) _save();
-      },
+      onTapOutside: (_) => _save(),
       decoration: InputDecoration(
         labelText: widget.label,
         border: const OutlineInputBorder(),
@@ -484,9 +526,29 @@ class _KeyFieldState extends State<_KeyField> {
               ? Icons.check_circle
               : Icons.radio_button_unchecked,
         ),
-        suffixIcon: IconButton(
-          icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
-          onPressed: () => setState(() => _hidden = !_hidden),
+        suffixIcon: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_c.text.trim().isNotEmpty)
+              _checking
+                  ? const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : IconButton(
+                      tooltip: t('key_check'),
+                      icon: const Icon(Icons.wifi_protected_setup),
+                      onPressed: _check,
+                    ),
+            IconButton(
+              icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
+              onPressed: () => setState(() => _hidden = !_hidden),
+            ),
+          ],
         ),
       ),
     ),

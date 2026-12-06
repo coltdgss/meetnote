@@ -243,6 +243,8 @@ const Map<String, List<String>> _strings = {
     '会社名・プロジェクト名・参加者など',
   ],
   'key_saved': ['Đã lưu', '保存しました'],
+  'key_check': ['Kiểm tra key', 'キーを確認'],
+  'key_ok': ['Key hợp lệ, kết nối được', 'キーは有効です（接続OK）'],
   'stt_assemblyai_note': [
     'AssemblyAI: tách người nói tốt, hỗ trợ trộn Việt-Nhật.',
     'AssemblyAI：話者分離に強く、日越混在に対応。',
