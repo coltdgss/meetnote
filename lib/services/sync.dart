@@ -241,6 +241,57 @@ Future<void> applyLearned(Settings s, Map<String, dynamic> j) async {
   await s.setTermMeanings(map('termMeanings'));
 }
 
+/// Writes the files that only exist for the backup: learned.json and a
+/// readable report.md next to each analysed meeting.
+Future<void> prepareBackupFiles(Directory docs) async {
+  // The file mirrors this phone's settings; the other phone's additions
+  // come in through the merge step.
+  final lf = File('${docs.path}/$learnedFile');
+  final text = jsonEncode(learnedFromSettings(Settings.instance));
+  if (!await lf.exists() || await lf.readAsString() != text) {
+    await lf.writeAsString(text);
+  }
+  final mdir = Directory('${docs.path}/meetings');
+  if (!await mdir.exists()) return;
+  await for (final d in mdir.list()) {
+    if (d is! Directory) continue;
+    final mj = File('${d.path}/meeting.json');
+    if (!await mj.exists()) continue;
+    final rep = File('${d.path}/report.md');
+    if (await rep.exists() &&
+        !(await rep.lastModified()).isBefore(await mj.lastModified())) {
+      continue;
+    }
+    try {
+      final m = Meeting.fromJson(
+        jsonDecode(await mj.readAsString()) as Map<String, dynamic>,
+      );
+      if (m.analysis == null && m.segments.isEmpty) continue;
+      await rep.writeAsString(meetingMarkdown(m));
+    } catch (_) {}
+  }
+}
+
+/// Meetings being recorded or processed, which a backup must leave alone.
+Set<String> busyMeetingIds() => {
+  ...Pipeline.instance.running.keys,
+  ?RecordScreen.activeId,
+};
+
+/// Every file of the app's data that belongs in a backup, by relative path.
+Future<Map<String, LocalInfo>> scanBackupFiles(Directory docs) async {
+  final busy = busyMeetingIds();
+  final out = <String, LocalInfo>{};
+  await for (final e in docs.list(recursive: true, followLinks: false)) {
+    if (e is! File) continue;
+    final rel = e.path.substring(docs.path.length + 1).replaceAll('\\', '/');
+    if (!shouldSync(rel, busyMeetings: busy)) continue;
+    final st = await e.stat();
+    out[rel] = LocalInfo(st.modified.millisecondsSinceEpoch, st.size);
+  }
+  return out;
+}
+
 class SyncService extends ChangeNotifier {
   SyncService._();
   static final SyncService instance = SyncService._();
@@ -435,50 +486,6 @@ class SyncService extends ChangeNotifier {
     );
   }
 
-  /// Writes the files that only exist for the backup: learned.json and a
-  /// readable report.md next to each analysed meeting.
-  Future<void> _prepare(Directory docs) async {
-    // The file mirrors this phone's settings; the other phone's additions
-    // come in through the merge step.
-    final lf = File('${docs.path}/$learnedFile');
-    final text = jsonEncode(learnedFromSettings(Settings.instance));
-    if (!await lf.exists() || await lf.readAsString() != text) {
-      await lf.writeAsString(text);
-    }
-    final mdir = Directory('${docs.path}/meetings');
-    if (!await mdir.exists()) return;
-    await for (final d in mdir.list()) {
-      if (d is! Directory) continue;
-      final mj = File('${d.path}/meeting.json');
-      if (!await mj.exists()) continue;
-      final rep = File('${d.path}/report.md');
-      if (await rep.exists() &&
-          !(await rep.lastModified()).isBefore(await mj.lastModified())) {
-        continue;
-      }
-      try {
-        final m = Meeting.fromJson(
-          jsonDecode(await mj.readAsString()) as Map<String, dynamic>,
-        );
-        if (m.analysis == null && m.segments.isEmpty) continue;
-        await rep.writeAsString(meetingMarkdown(m));
-      } catch (_) {}
-    }
-  }
-
-  Future<Map<String, LocalInfo>> _scanLocal(Directory docs) async {
-    final busy = {...Pipeline.instance.running.keys, ?RecordScreen.activeId};
-    final out = <String, LocalInfo>{};
-    await for (final e in docs.list(recursive: true, followLinks: false)) {
-      if (e is! File) continue;
-      final rel = e.path.substring(docs.path.length + 1).replaceAll('\\', '/');
-      if (!shouldSync(rel, busyMeetings: busy)) continue;
-      final st = await e.stat();
-      out[rel] = LocalInfo(st.modified.millisecondsSinceEpoch, st.size);
-    }
-    return out;
-  }
-
   /// Runs one full two-way sync. Safe to call again while running.
   Future<void> sync() async {
     await init();
@@ -511,7 +518,7 @@ class SyncService extends ChangeNotifier {
   Future<void> _syncOnce() async {
     final docs = await appDocumentsDir();
     final client = _client();
-    await _prepare(docs);
+    await prepareBackupFiles(docs);
 
     // Drive side: folders by path, files by path.
     final all = await client.listAll();
@@ -547,7 +554,7 @@ class SyncService extends ChangeNotifier {
       return folders[dir] = f.id;
     }
 
-    final local = await _scanLocal(docs);
+    final local = await scanBackupFiles(docs);
     final state = await _loadState();
     final plan = planSync(local: local, remote: remote, state: state);
     final work = plan.where((a) => a.op != SyncOp.forget).toList();

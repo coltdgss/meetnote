@@ -574,9 +574,49 @@ const Map<String, List<String>> _strings = {
   'search_hint': ['Tìm trong tiêu đề, tóm tắt, bản ghi…', 'タイトル・要約・文字起こしを検索…'],
   'no_results': ['Không có cuộc họp nào phù hợp.', '該当する会議はありません。'],
   // Google Drive
-  'drive_backup': ['Sao lưu Google Drive', 'Google ドライブにバックアップ'],
+  'drive_backup': ['Sao lưu & khôi phục', 'バックアップと復元'],
+  'drive_section': ['Google Drive', 'Google ドライブ'],
+  'drive_android_only': [
+    'Đồng bộ Google Drive hiện chỉ có trên điện thoại Android. Trên máy tính, hãy dùng sao lưu ra file ở trên.',
+    'Google ドライブ同期は現在 Android 版のみです。PC では上のファイルバックアップをご利用ください。',
+  ],
+  'backup_intro': [
+    'Dữ liệu được lưu trên điện thoại. Bạn có thể sao lưu ra một file ngay trên máy, không cần tài khoản nào, hoặc đồng bộ với Google Drive.',
+    'データは端末に保存されます。アカウント不要で端末にファイルとしてバックアップするか、Google ドライブと同期できます。',
+  ],
+  'local_backup': ['Sao lưu trên điện thoại', '端末にバックアップ'],
+  'local_backup_desc': [
+    'Gói mọi cuộc họp (ghi âm, bản ghi, phân tích, báo cáo), dự án, người tham gia và giọng mẫu, thuật ngữ thành một file .zip. Lưu vào thư mục Download/MeetNote, hoặc chia sẻ sang thẻ nhớ, USB, máy tính, Zalo… Khôi phục được trên máy này hoặc máy mới. API key không nằm trong file.',
+    '会議（録音・文字起こし・分析・レポート）、プロジェクト、参加者と声のサンプル、用語を1つの .zip にまとめます。Download/MeetNote に保存するか、SDカード・USB・PC などへ共有できます。この端末でも新しい端末でも復元できます。API キーは含まれません。',
+  ],
+  'backup_to_downloads': ['Sao lưu vào thư mục Download', 'Download フォルダに保存'],
+  'backup_share': ['Lưu / gửi đi…', '保存・共有…'],
+  'backup_working': ['Đang tạo file sao lưu', 'バックアップを作成中'],
+  'backup_saved': ['Đã lưu bản sao lưu: {p}', 'バックアップを保存しました: {p}'],
+  'backup_failed': ['Không tạo được bản sao lưu.', 'バックアップを作成できませんでした。'],
+  'backup_last': ['Lần sao lưu gần nhất', '最終バックアップ'],
+  'backup_daily': ['Tự sao lưu mỗi ngày', '毎日自動バックアップ'],
+  'backup_daily_desc': [
+    'Khi mở app, nếu đã qua một ngày, app lưu một bản vào Download/MeetNote và giữ 3 bản mới nhất. File có ghi âm nên có thể lớn.',
+    'アプリ起動時、前回から1日経っていれば Download/MeetNote に保存し、最新3件を残します。録音を含むため大きくなることがあります。',
+  ],
+  'restore': ['Khôi phục', '復元'],
+  'restore_q': ['Khôi phục từ file sao lưu?', 'バックアップから復元しますか？'],
+  'restore_desc': [
+    'App thêm cuộc họp chưa có trên máy và cập nhật những cuộc họp mà bản sao lưu mới hơn. Dự án và thuật ngữ được gộp lại. Không có gì trên máy bị xoá.',
+    '端末にない会議を追加し、バックアップの方が新しい会議を更新します。プロジェクトと用語は統合されます。端末のデータは削除されません。',
+  ],
+  'restore_done': [
+    'Đã khôi phục: thêm {a}, cập nhật {u}, giữ nguyên {k} file.',
+    '復元しました: 追加 {a}、更新 {u}、そのまま {k} ファイル。',
+  ],
+  'restore_not_backup': [
+    'File này không phải bản sao lưu của MeetNote.',
+    'MeetNote のバックアップファイルではありません。',
+  ],
+  'restore_failed': ['Không khôi phục được.', '復元できませんでした。'],
   'drive_intro': [
-    'Dữ liệu được lưu trên điện thoại. Kết nối Google Drive của bạn để sao lưu và đồng bộ, và để khôi phục khi đổi điện thoại: cài app, kết nối cùng tài khoản, mọi cuộc họp sẽ được tải về. App gửi thẳng lên Drive của bạn, không qua máy chủ nào khác.',
+    'Đồng bộ tự động với Google Drive của bạn, và khôi phục khi đổi điện thoại: cài app, kết nối cùng tài khoản, mọi cuộc họp sẽ được tải về. App gửi thẳng lên Drive của bạn, không qua máy chủ nào khác.',
     'データは端末に保存されます。Google ドライブに接続すると、バックアップ・同期ができ、機種変更時も同じアカウントで接続すれば会議がすべて復元されます。データはあなたのドライブに直接送られ、他のサーバーは経由しません。',
   ],
   'drive_account': ['Tài khoản', 'アカウント'],

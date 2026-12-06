@@ -383,7 +383,7 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.cloud_sync_outlined),
+                leading: const Icon(Icons.backup_outlined),
                 title: Text(t('drive_backup')),
                 onTap: () {
                   Navigator.of(context).pop();
