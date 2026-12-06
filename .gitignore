@@ -56,3 +56,4 @@ app.*.map.json
 /assets/dict/dict.db
 /assets/dict/dict.db.tmp
 /assets/dict/dict_version.txt
+tool/screenshots/shots/
