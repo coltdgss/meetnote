@@ -203,6 +203,9 @@ const Map<String, String> enStrings = {
   'glossary_hint':
       'Company, project, participant names… help the AI understand',
   'key_saved': 'Saved',
+  'key_check': 'Check key',
+  'key_get': 'Get a {x} API key',
+  'key_ok': 'Key is valid and reachable',
   'stt_assemblyai_note':
       'AssemblyAI: good speaker separation, handles mixed Vietnamese-Japanese.',
   'stt_gemini_note': 'Gemini: one key for both transcription and summary.',
@@ -375,4 +378,24 @@ const Map<String, String> enStrings = {
   'doubt_only': 'Only lines to check',
   'doubt_ok': 'Checked, this line is correct',
   'record_failed': 'Could not start recording. Check the microphone permission and try again.',
+  'live_stt': 'Live transcription during the meeting',
+  'live_off': 'Off (transcribe after recording)',
+  'live_off_desc': 'The whole file is transcribed after recording, as before.',
+  'live_gemini_desc': 'Uses your Gemini key. Text appears while people speak. Gemini does not separate speakers live, so after the meeting the app groups lines by voice on the phone (download the voice model under Participants). About \$0.7/hour (estimate).',
+  'live_assemblyai_desc': 'Uses your AssemblyAI key. Separates speakers during the meeting. About \$0.30/hour.',
+  'live_soniox_desc': 'Needs a Soniox key (soniox.com). Separates speakers, strong on mixed Vietnamese/Japanese. About \$0.12/hour.',
+  'live_no_key':
+      'No {p} key yet: meetings are transcribed after recording, as before.',
+  'live_on': 'Live transcription · {p}',
+  'live_offline': 'Connection lost, still recording. The missing part is transcribed after the meeting.',
+  'live_waiting': 'Text appears here when someone speaks.',
+  'live_notif_text': 'Recording and transcribing live. Tap to view.',
+  'step_gaps': 'Transcribing the parts the connection missed…',
+  'notif_step': 'Step {n}/{total}:',
+  'notif_done_title': 'Meeting report ready',
+  'notif_done_text': 'Tap to see the summary, logic and timeline.',
+  'notif_error_title': 'Meeting processing failed',
+  'notif_retry_online':
+      'The transcript is kept. The app retries by itself when back online.',
+  'notif_tap_retry': 'The transcript is kept. Tap to open and press Retry.',
 };

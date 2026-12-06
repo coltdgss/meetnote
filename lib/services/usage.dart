@@ -4,13 +4,14 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Providers whose use is counted: assemblyai, gemini, claude, openai.
-const usageProviders = ['assemblyai', 'gemini', 'claude', 'openai'];
+const usageProviders = ['assemblyai', 'gemini', 'claude', 'openai', 'soniox'];
 
 String providerLabel(String p) => switch (p) {
   'assemblyai' => 'AssemblyAI',
   'gemini' => 'Gemini',
   'claude' => 'Claude',
   'openai' => 'OpenAI',
+  'soniox' => 'Soniox',
   _ => p,
 };
 
@@ -374,6 +375,26 @@ class Usage extends ChangeNotifier {
     final today = _day(DateTime.now());
     for (final p in providers.toSet()) {
       days.putIfAbsent('$today|$p', DayUse.new).audioSec += audioSec;
+    }
+    await _save();
+  }
+
+  /// Live transcription of [audioSec] seconds at [perHour] list price
+  /// (Gemini on a free key costs nothing).
+  Future<void> recordLive(
+    String provider,
+    double audioSec,
+    double perHour,
+  ) async {
+    if (audioSec <= 0) return;
+    final d = days.putIfAbsent('${_day(DateTime.now())}|$provider', DayUse.new);
+    d.cost += provider == 'gemini' && geminiIsFree()
+        ? 0
+        : audioSec / 3600 * perHour;
+    d.requests += 1;
+    if (provider == 'gemini') {
+      _rollQuotaDay();
+      geminiQuotaUsed += 1;
     }
     await _save();
   }

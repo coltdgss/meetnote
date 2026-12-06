@@ -150,6 +150,19 @@ class KeepAlive {
     });
   }
 
+  /// Changes the processing notification, e.g. to name the current step.
+  Future<void> updateProcessing({required String title, required String text}) {
+    if (_processing == 0) return Future.value();
+    _procTitle = title;
+    _procText = text;
+    return _run(() async {
+      if (_recording) return;
+      if (await _backend.running()) {
+        await _backend.update(title: title, text: text);
+      }
+    });
+  }
+
   Future<void> endProcessing() {
     if (_processing > 0) _processing--;
     return _run(() async {

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: back up the app as usual, but not the encrypted
+     API keys. Their decryption key stays in this phone's keystore, so a
+     restored copy could not be read on another phone. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+</full-backup-content>
