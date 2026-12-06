@@ -1,6 +1,5 @@
 /// On-device voice prints: downloads the speaker model once, decodes meeting
-/// audio through the system's own decoder (Android MediaCodec, Windows
-/// Media Foundation) and turns speech into embeddings with
+/// audio through Android's own decoder and turns speech into embeddings with
 /// sherpa-onnx. Nothing is sent to any server.
 library;
 
@@ -121,7 +120,7 @@ class VoiceEngine extends ChangeNotifier {
     return embed(pcm);
   }
 
-  /// 16 kHz mono samples of the given time ranges of any audio file the system
+  /// 16 kHz mono samples of the given time ranges of any audio file Android
   /// can play (Ogg Opus, AAC, MP3, WAV...), joined together.
   Future<Float32List> decodeRanges(
     String path,

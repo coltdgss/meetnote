@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
-import '../platform.dart';
 import '../services/sync.dart';
 import 'widgets.dart';
 
@@ -78,129 +77,122 @@ class _SyncScreenState extends State<SyncScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(t('drive_backup'))),
-      body: Readable(
-        child: SafeArea(
-          top: false,
-          child: ListenableBuilder(
-            listenable: _sync,
-            builder: (context, _) => ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(t('drive_intro'), style: theme.textTheme.bodyMedium),
-                SectionTitle(t('drive_account'), icon: Icons.account_circle),
-                if (_sync.connected) ...[
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.cloud_done_outlined),
-                    title: Text(_sync.email),
-                    subtitle: Text(
-                      _sync.mode == 'hidden'
-                          ? t('drive_mode_hidden')
-                          : t('drive_mode_folder'),
-                    ),
-                    trailing: TextButton(
-                      onPressed: _sync.running ? null : _disconnect,
-                      child: Text(t('drive_disconnect')),
-                    ),
+      body: SafeArea(
+        top: false,
+        child: ListenableBuilder(
+          listenable: _sync,
+          builder: (context, _) => ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(t('drive_intro'), style: theme.textTheme.bodyMedium),
+              SectionTitle(t('drive_account'), icon: Icons.account_circle),
+              if (_sync.connected) ...[
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.cloud_done_outlined),
+                  title: Text(_sync.email),
+                  subtitle: Text(
+                    _sync.mode == 'hidden'
+                        ? t('drive_mode_hidden')
+                        : t('drive_mode_folder'),
                   ),
-                  const SizedBox(height: 8),
-                  FilledButton.icon(
-                    onPressed: _sync.running ? null : _sync.sync,
-                    icon: _sync.running
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.sync),
-                    label: Text(
-                      _sync.running
-                          ? '${t('drive_syncing')} ${_sync.progress}'
-                          : t('drive_sync_now'),
-                    ),
+                  trailing: TextButton(
+                    onPressed: _sync.running ? null : _disconnect,
+                    child: Text(t('drive_disconnect')),
                   ),
-                  const SizedBox(height: 8),
-                  if (_sync.lastSync != null)
-                    Text(
-                      '${t('drive_last_sync')}: ${fmtDate(_sync.lastSync!)}'
-                      '${_sync.running ? '' : ' · ↑${_sync.uploaded} ↓${_sync.downloaded}'}',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  if (_sync.lastError != null && !_sync.running)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        _sync.lastError!.contains('drive_signin_needed')
-                            ? t('drive_signin_needed')
-                            : '${t('drive_error')}\n${_sync.lastError}',
-                        style: TextStyle(color: theme.colorScheme.error),
-                      ),
-                    ),
-                  SectionTitle(t('drive_options'), icon: Icons.tune),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(t('drive_auto')),
-                    subtitle: Text(t('drive_auto_desc')),
-                    value: _sync.auto,
-                    onChanged: _sync.setAuto,
+                ),
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  onPressed: _sync.running ? null : _sync.sync,
+                  icon: _sync.running
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.sync),
+                  label: Text(
+                    _sync.running
+                        ? '${t('drive_syncing')} ${_sync.progress}'
+                        : t('drive_sync_now'),
                   ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(t('drive_wifi')),
-                    value: _sync.wifiOnly,
-                    onChanged: _sync.auto ? _sync.setWifiOnly : null,
-                  ),
-                ] else if (!isAndroid) ...[
+                ),
+                const SizedBox(height: 8),
+                if (_sync.lastSync != null)
                   Text(
-                    t('drive_desktop_later'),
-                    style: theme.textTheme.bodyMedium,
+                    '${t('drive_last_sync')}: ${fmtDate(_sync.lastSync!)}'
+                    '${_sync.running ? '' : ' · ↑${_sync.uploaded} ↓${_sync.downloaded}'}',
+                    style: theme.textTheme.bodySmall,
                   ),
-                ] else ...[
-                  RadioGroup<String>(
-                    groupValue: _mode,
-                    onChanged: (v) => setState(() => _mode = v ?? _mode),
-                    child: Column(
-                      children: [
-                        RadioListTile<String>(
-                          contentPadding: EdgeInsets.zero,
-                          value: 'folder',
-                          title: Text(t('drive_mode_folder')),
-                          subtitle: Text(t('drive_mode_folder_desc')),
-                        ),
-                        RadioListTile<String>(
-                          contentPadding: EdgeInsets.zero,
-                          value: 'hidden',
-                          title: Text(t('drive_mode_hidden')),
-                          subtitle: Text(t('drive_mode_hidden_desc')),
-                        ),
-                      ],
+                if (_sync.lastError != null && !_sync.running)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      _sync.lastError!.contains('drive_signin_needed')
+                          ? t('drive_signin_needed')
+                          : '${t('drive_error')}\n${_sync.lastError}',
+                      style: TextStyle(color: theme.colorScheme.error),
                     ),
                   ),
-                  if (_notSetUp)
-                    Card(
-                      color: theme.colorScheme.errorContainer,
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Text(
-                          t('drive_not_setup'),
-                          style: TextStyle(
-                            color: theme.colorScheme.onErrorContainer,
-                          ),
+                SectionTitle(t('drive_options'), icon: Icons.tune),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(t('drive_auto')),
+                  subtitle: Text(t('drive_auto_desc')),
+                  value: _sync.auto,
+                  onChanged: _sync.setAuto,
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(t('drive_wifi')),
+                  value: _sync.wifiOnly,
+                  onChanged: _sync.auto ? _sync.setWifiOnly : null,
+                ),
+              ] else ...[
+                RadioGroup<String>(
+                  groupValue: _mode,
+                  onChanged: (v) => setState(() => _mode = v ?? _mode),
+                  child: Column(
+                    children: [
+                      RadioListTile<String>(
+                        contentPadding: EdgeInsets.zero,
+                        value: 'folder',
+                        title: Text(t('drive_mode_folder')),
+                        subtitle: Text(t('drive_mode_folder_desc')),
+                      ),
+                      RadioListTile<String>(
+                        contentPadding: EdgeInsets.zero,
+                        value: 'hidden',
+                        title: Text(t('drive_mode_hidden')),
+                        subtitle: Text(t('drive_mode_hidden_desc')),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_notSetUp)
+                  Card(
+                    color: theme.colorScheme.errorContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(
+                        t('drive_not_setup'),
+                        style: TextStyle(
+                          color: theme.colorScheme.onErrorContainer,
                         ),
                       ),
                     ),
-                  const SizedBox(height: 8),
-                  FilledButton.icon(
-                    onPressed: _busy ? null : _connect,
-                    icon: const Icon(Icons.login),
-                    label: Text(t('drive_connect')),
                   ),
-                ],
-                SectionTitle(t('drive_what'), icon: Icons.inventory_2_outlined),
-                Text(t('drive_what_desc'), style: theme.textTheme.bodySmall),
-                const SizedBox(height: 32),
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  onPressed: _busy ? null : _connect,
+                  icon: const Icon(Icons.login),
+                  label: Text(t('drive_connect')),
+                ),
               ],
-            ),
+              SectionTitle(t('drive_what'), icon: Icons.inventory_2_outlined),
+              Text(t('drive_what_desc'), style: theme.textTheme.bodySmall),
+              const SizedBox(height: 32),
+            ],
           ),
         ),
       ),

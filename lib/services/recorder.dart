@@ -1,11 +1,9 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:record/record.dart';
 
-import '../platform.dart';
 import 'keep_alive.dart';
 
 /// Foreground service entry point. The service only keeps the app process
@@ -51,7 +49,6 @@ class MeetingRecorder {
 
   Future<bool> ensurePermissions() async {
     final mic = await _rec.hasPermission();
-    if (!isAndroid) return mic;
     if (await FlutterForegroundTask.checkNotificationPermission() !=
         NotificationPermission.granted) {
       await FlutterForegroundTask.requestNotificationPermission();
@@ -74,17 +71,10 @@ class MeetingRecorder {
     final high = quality == 'high';
     final opus = extension == 'ogg';
     final room = micMode == 'room';
-    // Windows records AAC with its own encoder, which only takes 44.1 or
-    // 48 kHz at 96 kbit/s or more.
-    final winAac = !opus && Platform.isWindows;
     return RecordConfig(
       encoder: opus ? AudioEncoder.opus : AudioEncoder.aacLc,
-      sampleRate: high || winAac ? 48000 : 16000,
-      bitRate: winAac
-          ? (high ? 160000 : 96000)
-          : opus
-          ? (high ? 64000 : 32000)
-          : (high ? 128000 : 48000),
+      sampleRate: high ? 48000 : 16000,
+      bitRate: opus ? (high ? 64000 : 32000) : (high ? 128000 : 48000),
       numChannels: 1,
       // Room: far-field voice-recognition input with gain control, so people
       // across the table are not filtered out. Near: phone-call style cleanup.
@@ -141,15 +131,12 @@ class MeetingRecorder {
 /// Battery optimisation: Android and phone makers' "sleeping apps" can stop a
 /// long recording when the screen is off.
 class BatteryHelper {
-  /// Always true on a computer, which has no such setting.
-  static Future<bool> isUnrestricted() async =>
-      !isAndroid || await FlutterForegroundTask.isIgnoringBatteryOptimizations;
+  static Future<bool> isUnrestricted() =>
+      FlutterForegroundTask.isIgnoringBatteryOptimizations;
 
-  static Future<bool> requestUnrestricted() async =>
-      !isAndroid ||
-      await FlutterForegroundTask.requestIgnoreBatteryOptimization();
+  static Future<bool> requestUnrestricted() =>
+      FlutterForegroundTask.requestIgnoreBatteryOptimization();
 
-  static Future<bool> openSettings() async =>
-      isAndroid &&
-      await FlutterForegroundTask.openIgnoreBatteryOptimizationSettings();
+  static Future<bool> openSettings() =>
+      FlutterForegroundTask.openIgnoreBatteryOptimizationSettings();
 }

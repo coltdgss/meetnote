@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:path_provider/path_provider.dart';
+
 import 'models.dart';
-import 'platform.dart';
 
 /// Keeps every meeting as a folder holding meeting.json and the audio file.
 class MeetingStore {
@@ -13,7 +14,7 @@ class MeetingStore {
 
   Future<Directory> root() async {
     if (_root != null) return _root!;
-    final docs = await appDocumentsDir();
+    final docs = await getApplicationDocumentsDirectory();
     _root = Directory('${docs.path}/meetings');
     await _root!.create(recursive: true);
     return _root!;

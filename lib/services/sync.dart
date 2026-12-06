@@ -28,7 +28,6 @@ import 'export.dart';
 import 'keep_alive.dart';
 import 'people.dart';
 import 'pipeline.dart';
-import '../platform.dart';
 
 /// Glossary and learned data, saved as a file so it travels with the rest.
 const learnedFile = 'learned.json';
@@ -509,7 +508,7 @@ class SyncService extends ChangeNotifier {
   }
 
   Future<void> _syncOnce() async {
-    final docs = await appDocumentsDir();
+    final docs = await getApplicationDocumentsDirectory();
     final client = _client();
     await _prepare(docs);
 
