@@ -1,0 +1,693 @@
+/// Backup and two-way sync of the app's data with the user's own Google
+/// Drive. No server: the phone talks to Drive directly with the user's
+/// Google account.
+///
+/// What is synced: everything in the app's documents folder (meetings with
+/// their audio, transcript and analysis, a readable report.md per meeting,
+/// the project tree, speaker data) plus the glossary and what the app
+/// learned. API keys are never uploaded.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../l10n.dart';
+import '../models.dart';
+import '../projects.dart';
+import '../screens/record_screen.dart';
+import '../settings.dart';
+import 'drive.dart';
+import 'export.dart';
+import 'keep_alive.dart';
+import 'people.dart';
+import 'pipeline.dart';
+
+/// Glossary and learned data, saved as a file so it travels with the rest.
+const learnedFile = 'learned.json';
+
+/// Files merged rather than replaced when both phones changed them.
+const mergedFiles = {ProjectStore.fileName, learnedFile};
+
+enum DriveSetupProblem { canceled, notSetUp }
+
+/// Connecting to Drive failed before any data moved.
+class DriveSetupException implements Exception {
+  const DriveSetupException(this.problem, [this.detail = '']);
+  final DriveSetupProblem problem;
+  final String detail;
+
+  @override
+  String toString() => 'drive_${problem.name}: $detail';
+}
+
+class LocalInfo {
+  const LocalInfo(this.mtime, this.size);
+  final int mtime;
+  final int size;
+}
+
+class SyncEntry {
+  const SyncEntry(this.id, this.mtime, this.remoteModified);
+
+  /// Drive file id.
+  final String id;
+
+  /// Local modification time (ms) when last synced.
+  final int mtime;
+
+  /// Drive modifiedTime when last synced.
+  final String remoteModified;
+
+  Map<String, dynamic> toJson() => {'id': id, 'm': mtime, 'r': remoteModified};
+
+  factory SyncEntry.fromJson(Map<String, dynamic> j) => SyncEntry(
+    '${j['id']}',
+    (j['m'] as num?)?.toInt() ?? 0,
+    '${j['r'] ?? ''}',
+  );
+}
+
+enum SyncOp {
+  upload,
+  download,
+  merge,
+  deleteLocal,
+  deleteRemote,
+  record,
+  forget,
+}
+
+class SyncAction {
+  const SyncAction(this.op, this.path, {this.remote});
+  final SyncOp op;
+  final String path;
+  final DriveFile? remote;
+
+  @override
+  String toString() => '${op.name} $path';
+}
+
+int _remoteMtime(DriveFile f) =>
+    int.tryParse(f.appProperties['mtime'] ?? '') ?? 0;
+
+/// Decides what to do with every file. [state] is what both sides looked
+/// like after the last sync; a file missing on one side that was synced
+/// before was deleted there, otherwise it is new on the other side.
+List<SyncAction> planSync({
+  required Map<String, LocalInfo> local,
+  required Map<String, DriveFile> remote,
+  required Map<String, SyncEntry> state,
+  Set<String> merged = mergedFiles,
+}) {
+  final out = <SyncAction>[];
+  final paths = {...local.keys, ...remote.keys, ...state.keys}.toList()..sort();
+  for (final p in paths) {
+    final l = local[p], r = remote[p], s = state[p];
+    final canMerge = merged.contains(p);
+    if (l != null && r == null) {
+      out.add(SyncAction(s != null ? SyncOp.deleteLocal : SyncOp.upload, p));
+    } else if (l == null && r != null) {
+      out.add(
+        SyncAction(
+          s != null ? SyncOp.deleteRemote : SyncOp.download,
+          p,
+          remote: r,
+        ),
+      );
+    } else if (l == null && r == null) {
+      out.add(SyncAction(SyncOp.forget, p));
+    } else {
+      final rm = _remoteMtime(r!);
+      final bool localChanged, remoteChanged;
+      if (s == null) {
+        final same = rm == l!.mtime && r.size == l.size;
+        localChanged = !same;
+        remoteChanged = !same;
+      } else {
+        localChanged = l!.mtime != s.mtime;
+        remoteChanged = r.modifiedTime != s.remoteModified;
+      }
+      if (!localChanged && !remoteChanged) {
+        // Same file on both sides; on a first sync, just remember it.
+        if (s == null) out.add(SyncAction(SyncOp.record, p, remote: r));
+        continue;
+      }
+      final SyncOp op;
+      if (canMerge && remoteChanged) {
+        op = SyncOp.merge;
+      } else if (localChanged && !remoteChanged) {
+        op = SyncOp.upload;
+      } else if (remoteChanged && !localChanged) {
+        op = SyncOp.download;
+      } else {
+        // Changed on both phones: the newer edit wins.
+        op = rm > l.mtime ? SyncOp.download : SyncOp.upload;
+      }
+      out.add(SyncAction(op, p, remote: r));
+    }
+  }
+  // Safety net: if Drive suddenly looks empty or very different (another
+  // account, the folder deleted by hand), never delete many local files;
+  // upload them again instead.
+  final deletes = out.where((a) => a.op == SyncOp.deleteLocal).length;
+  if (deletes > 3 && deletes * 4 > local.length) {
+    return [
+      for (final a in out)
+        a.op == SyncOp.deleteLocal ? SyncAction(SyncOp.upload, a.path) : a,
+    ];
+  }
+  return out;
+}
+
+/// Whether a file in the documents folder belongs in the backup.
+bool shouldSync(String relPath, {Set<String> busyMeetings = const {}}) {
+  final parts = relPath.split('/');
+  if (parts.any((p) => p.startsWith('.'))) return false;
+  final name = parts.last;
+  if (name.endsWith('.tmp') || name.endsWith('.part')) return false;
+  if (name.startsWith('sync_state')) return false;
+  if (parts.first == 'flutter_assets') return false;
+  if (parts.length > 2 &&
+      parts.first == 'meetings' &&
+      busyMeetings.contains(parts[1])) {
+    return false;
+  }
+  return true;
+}
+
+List<String> _dedupe(List<String> items) {
+  final seen = <String>{};
+  return [
+    for (final x in items)
+      if (x.trim().isNotEmpty && seen.add(x.trim().toLowerCase())) x,
+  ];
+}
+
+/// Combines two copies of learned.json; [mine] wins where both have a value.
+Map<String, dynamic> mergeLearned(
+  Map<String, dynamic> mine,
+  Map<String, dynamic> theirs,
+) {
+  List<String> list(Map j, String k) => [
+    for (final v in (j[k] as List?) ?? const []) '$v',
+  ];
+  Map<String, String> map(Map j, String k) => {
+    for (final e in ((j[k] as Map?) ?? const {}).entries)
+      '${e.key}': '${e.value}',
+  };
+  final g1 = '${mine['glossary'] ?? ''}'.trim();
+  final g2 = '${theirs['glossary'] ?? ''}'.trim();
+  return {
+    'glossary': g1.isEmpty ? g2 : g1,
+    for (final k in const ['learnedTerms', 'knownPeople', 'lessons'])
+      k: _dedupe([...list(mine, k), ...list(theirs, k)]),
+    for (final k in const ['learnedFixes', 'termMeanings'])
+      k: {...map(theirs, k), ...map(mine, k)},
+  };
+}
+
+Map<String, dynamic> learnedFromSettings(Settings s) => {
+  'glossary': s.glossary,
+  'learnedTerms': s.learnedTerms,
+  'knownPeople': s.knownPeople,
+  'lessons': s.lessons,
+  'learnedFixes': s.learnedFixes,
+  'termMeanings': s.termMeanings,
+};
+
+Future<void> applyLearned(Settings s, Map<String, dynamic> j) async {
+  List<String> list(String k) => [
+    for (final v in (j[k] as List?) ?? const []) '$v',
+  ];
+  Map<String, String> map(String k) => {
+    for (final e in ((j[k] as Map?) ?? const {}).entries)
+      '${e.key}': '${e.value}',
+  };
+  if ('${j['glossary'] ?? ''}' != s.glossary) {
+    await s.set('glossary', '${j['glossary'] ?? ''}');
+  }
+  await s.setLearnedTerms(list('learnedTerms'));
+  await s.setKnownPeople(list('knownPeople'));
+  await s.setLessons(list('lessons'));
+  await s.setLearnedFixes(map('learnedFixes'));
+  await s.setTermMeanings(map('termMeanings'));
+}
+
+class SyncService extends ChangeNotifier {
+  SyncService._();
+  static final SyncService instance = SyncService._();
+
+  static const _scopeFile = 'https://www.googleapis.com/auth/drive.file';
+  static const _scopeHidden = 'https://www.googleapis.com/auth/drive.appdata';
+
+  late SharedPreferences _prefs;
+  bool _ready = false;
+  bool _signInReady = false;
+
+  /// Signed-in Google account, or empty.
+  String email = '';
+
+  /// folder: a visible "MeetNote" folder in My Drive; hidden: the app's
+  /// private Drive space, which the user cannot browse.
+  String mode = 'folder';
+
+  /// Sync on app start and after each meeting is processed.
+  bool auto = true;
+
+  /// Sync automatically only on Wi-Fi (audio files are large).
+  bool wifiOnly = true;
+
+  DateTime? lastSync;
+  String? lastError;
+
+  bool running = false;
+
+  /// Progress text while running, e.g. "12/40".
+  String progress = '';
+
+  /// Counts of the last run.
+  int uploaded = 0, downloaded = 0, removed = 0;
+
+  String? _token;
+
+  bool get connected => email.isNotEmpty;
+  String get _scope => mode == 'hidden' ? _scopeHidden : _scopeFile;
+
+  Future<void> init() async {
+    if (_ready) return;
+    _prefs = await SharedPreferences.getInstance();
+    email = _prefs.getString('driveEmail') ?? '';
+    mode = _prefs.getString('driveMode') ?? mode;
+    auto = _prefs.getBool('driveAuto') ?? auto;
+    wifiOnly = _prefs.getBool('driveWifiOnly') ?? wifiOnly;
+    final ls = _prefs.getString('driveLastSync');
+    lastSync = ls == null ? null : DateTime.tryParse(ls);
+    lastError = _prefs.getString('driveLastError');
+    _ready = true;
+    Pipeline.instance.addListener(_onPipeline);
+    notifyListeners();
+  }
+
+  int _wasRunning = 0;
+  void _onPipeline() {
+    final n = Pipeline.instance.running.length;
+    // A meeting finished processing.
+    if (n < _wasRunning && n == 0) autoSync();
+    _wasRunning = n;
+  }
+
+  Future<void> _ensureSignIn() async {
+    if (_signInReady) return;
+    await GoogleSignIn.instance.initialize();
+    _signInReady = true;
+  }
+
+  /// Asks the user to pick a Google account and allow Drive access.
+  Future<void> connect(String newMode) async {
+    await init();
+    await _ensureSignIn();
+    mode = newMode;
+    final GoogleSignInClientAuthorization authz;
+    try {
+      authz = await GoogleSignIn.instance.authorizationClient.authorizeScopes([
+        _scope,
+      ]);
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        throw const DriveSetupException(DriveSetupProblem.canceled);
+      }
+      // Without an OAuth client for this app in Google Cloud, Google answers
+      // with a configuration error (often "10: DEVELOPER_ERROR").
+      throw DriveSetupException(DriveSetupProblem.notSetUp, '$e');
+    }
+    _token = authz.accessToken;
+    final client = _client();
+    final mail = await client.email();
+    email = mail;
+    await _prefs.setString('driveEmail', email);
+    await _prefs.setString('driveMode', mode);
+    notifyListeners();
+  }
+
+  Future<void> disconnect() async {
+    await init();
+    try {
+      await _ensureSignIn();
+      await GoogleSignIn.instance.disconnect();
+    } catch (_) {}
+    _token = null;
+    email = '';
+    await _prefs.remove('driveEmail');
+    notifyListeners();
+  }
+
+  Future<void> setAuto(bool v) async {
+    auto = v;
+    await _prefs.setBool('driveAuto', v);
+    notifyListeners();
+  }
+
+  Future<void> setWifiOnly(bool v) async {
+    wifiOnly = v;
+    await _prefs.setBool('driveWifiOnly', v);
+    notifyListeners();
+  }
+
+  Future<String> _getToken() async {
+    if (_token != null) return _token!;
+    await _ensureSignIn();
+    final a = await GoogleSignIn.instance.authorizationClient
+        .authorizationForScopes([_scope]);
+    if (a == null) throw Exception('drive_signin_needed');
+    return _token = a.accessToken;
+  }
+
+  Future<String?> _refreshToken() async {
+    final old = _token;
+    _token = null;
+    if (old != null) {
+      try {
+        await GoogleSignIn.instance.authorizationClient.clearAuthorizationToken(
+          accessToken: old,
+        );
+      } catch (_) {}
+    }
+    try {
+      return await _getToken();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  DriveClient _client() => DriveClient(
+    token: _getToken,
+    refresh: _refreshToken,
+    hidden: mode == 'hidden',
+  );
+
+  /// Syncs when automatic sync is on and the network allows it.
+  Future<void> autoSync() async {
+    await init();
+    if (!auto || !connected || running) return;
+    if (wifiOnly) {
+      final c = await Connectivity().checkConnectivity();
+      if (!c.contains(ConnectivityResult.wifi) &&
+          !c.contains(ConnectivityResult.ethernet)) {
+        return;
+      }
+    }
+    await sync();
+  }
+
+  Future<File> _stateFile() async {
+    final d = await getApplicationSupportDirectory();
+    return File('${d.path}/sync_state_$mode.json');
+  }
+
+  Future<Map<String, SyncEntry>> _loadState() async {
+    try {
+      final j = jsonDecode(await (await _stateFile()).readAsString()) as Map;
+      if (j['email'] != email) return {};
+      return {
+        for (final e in ((j['files'] as Map?) ?? const {}).entries)
+          '${e.key}': SyncEntry.fromJson(Map<String, dynamic>.from(e.value)),
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> _saveState(Map<String, SyncEntry> s) async {
+    final f = await _stateFile();
+    await f.writeAsString(
+      jsonEncode({
+        'email': email,
+        'files': {for (final e in s.entries) e.key: e.value.toJson()},
+      }),
+    );
+  }
+
+  /// Writes the files that only exist for the backup: learned.json and a
+  /// readable report.md next to each analysed meeting.
+  Future<void> _prepare(Directory docs) async {
+    // The file mirrors this phone's settings; the other phone's additions
+    // come in through the merge step.
+    final lf = File('${docs.path}/$learnedFile');
+    final text = jsonEncode(learnedFromSettings(Settings.instance));
+    if (!await lf.exists() || await lf.readAsString() != text) {
+      await lf.writeAsString(text);
+    }
+    final mdir = Directory('${docs.path}/meetings');
+    if (!await mdir.exists()) return;
+    await for (final d in mdir.list()) {
+      if (d is! Directory) continue;
+      final mj = File('${d.path}/meeting.json');
+      if (!await mj.exists()) continue;
+      final rep = File('${d.path}/report.md');
+      if (await rep.exists() &&
+          !(await rep.lastModified()).isBefore(await mj.lastModified())) {
+        continue;
+      }
+      try {
+        final m = Meeting.fromJson(
+          jsonDecode(await mj.readAsString()) as Map<String, dynamic>,
+        );
+        if (m.analysis == null && m.segments.isEmpty) continue;
+        await rep.writeAsString(meetingMarkdown(m));
+      } catch (_) {}
+    }
+  }
+
+  Future<Map<String, LocalInfo>> _scanLocal(Directory docs) async {
+    final busy = {...Pipeline.instance.running.keys, ?RecordScreen.activeId};
+    final out = <String, LocalInfo>{};
+    await for (final e in docs.list(recursive: true, followLinks: false)) {
+      if (e is! File) continue;
+      final rel = e.path.substring(docs.path.length + 1).replaceAll('\\', '/');
+      if (!shouldSync(rel, busyMeetings: busy)) continue;
+      final st = await e.stat();
+      out[rel] = LocalInfo(st.modified.millisecondsSinceEpoch, st.size);
+    }
+    return out;
+  }
+
+  /// Runs one full two-way sync. Safe to call again while running.
+  Future<void> sync() async {
+    await init();
+    if (running || !connected) return;
+    running = true;
+    progress = '';
+    uploaded = downloaded = removed = 0;
+    notifyListeners();
+    await KeepAlive.instance.beginProcessing(
+      title: t('drive_syncing'),
+      text: email,
+    );
+    try {
+      await _syncOnce();
+      lastSync = DateTime.now();
+      lastError = null;
+      await _prefs.setString('driveLastSync', lastSync!.toIso8601String());
+      await _prefs.remove('driveLastError');
+    } catch (e) {
+      lastError = '$e';
+      await _prefs.setString('driveLastError', lastError!);
+    } finally {
+      running = false;
+      progress = '';
+      notifyListeners();
+      await KeepAlive.instance.endProcessing();
+    }
+  }
+
+  Future<void> _syncOnce() async {
+    final docs = await getApplicationDocumentsDirectory();
+    final client = _client();
+    await _prepare(docs);
+
+    // Drive side: folders by path, files by path.
+    final all = await client.listAll();
+    final folders = <String, String>{};
+    final remote = <String, DriveFile>{};
+    for (final f in all) {
+      final p = f.path;
+      if (p == null) continue;
+      if (f.isFolder) {
+        folders[p] = f.id;
+      } else {
+        remote[p] = f;
+      }
+    }
+    if (mode == 'hidden') {
+      folders[''] = 'appDataFolder';
+    } else if (!folders.containsKey('')) {
+      final root = await client.createFolder('MeetNote', props: {'path': ''});
+      folders[''] = root.id;
+    }
+
+    Future<String> folderFor(String relPath) async {
+      final i = relPath.lastIndexOf('/');
+      final dir = i < 0 ? '' : relPath.substring(0, i);
+      if (folders.containsKey(dir)) return folders[dir]!;
+      final parent = await folderFor(dir);
+      final name = dir.substring(dir.lastIndexOf('/') + 1);
+      final f = await client.createFolder(
+        name,
+        parent: parent,
+        props: {'path': dir},
+      );
+      return folders[dir] = f.id;
+    }
+
+    final local = await _scanLocal(docs);
+    final state = await _loadState();
+    final plan = planSync(local: local, remote: remote, state: state);
+    final work = plan.where((a) => a.op != SyncOp.forget).toList();
+    var done = 0;
+    var projectsChanged = false, learnedChanged = false, peopleChanged = false;
+
+    Future<void> remember(String path, DriveFile r) async {
+      final f = File('${docs.path}/$path');
+      state[path] = SyncEntry(
+        r.id,
+        (await f.lastModified()).millisecondsSinceEpoch,
+        r.modifiedTime ?? '',
+      );
+    }
+
+    Future<DriveFile> push(String path, {String? id}) async {
+      final f = File('${docs.path}/$path');
+      final st = await f.stat();
+      final r = await client.upload(
+        f,
+        id: id,
+        name: path.substring(path.lastIndexOf('/') + 1),
+        parent: await folderFor(path),
+        props: {'path': path, 'mtime': '${st.modified.millisecondsSinceEpoch}'},
+      );
+      uploaded++;
+      return r;
+    }
+
+    Future<void> pull(String path, DriveFile r) async {
+      final f = File('${docs.path}/$path');
+      await client.download(r.id, f);
+      final m = _remoteMtime(r);
+      if (m > 0) {
+        try {
+          await f.setLastModified(DateTime.fromMillisecondsSinceEpoch(m));
+        } catch (_) {}
+      }
+      downloaded++;
+    }
+
+    for (final a in plan.where((a) => a.op == SyncOp.forget)) {
+      state.remove(a.path);
+    }
+    for (final a in work) {
+      done++;
+      progress = '$done/${work.length}';
+      notifyListeners();
+      final path = a.path;
+      switch (a.op) {
+        case SyncOp.upload:
+          final r = await push(path, id: a.remote?.id ?? state[path]?.id);
+          await remember(path, r);
+        case SyncOp.download:
+          await pull(path, a.remote!);
+          await remember(path, a.remote!);
+          if (path.startsWith('people/')) peopleChanged = true;
+          if (path == ProjectStore.fileName) projectsChanged = true;
+          if (path == learnedFile) learnedChanged = true;
+        case SyncOp.merge:
+          final mine = File('${docs.path}/$path');
+          final theirs = File('${docs.path}/$path.remote.tmp');
+          await client.download(a.remote!.id, theirs);
+          final a1 =
+              jsonDecode(await mine.readAsString()) as Map<String, dynamic>;
+          final b1 =
+              jsonDecode(await theirs.readAsString()) as Map<String, dynamic>;
+          await theirs.delete();
+          final merged = path == learnedFile
+              ? mergeLearned(a1, b1)
+              : ProjectTree.merge(
+                  ProjectTree.fromJson(a1),
+                  ProjectTree.fromJson(b1),
+                ).toJson();
+          await mine.writeAsString(jsonEncode(merged));
+          final r = await push(path, id: a.remote!.id);
+          await remember(path, r);
+          downloaded++;
+          if (path == ProjectStore.fileName) projectsChanged = true;
+          if (path == learnedFile) learnedChanged = true;
+        case SyncOp.deleteLocal:
+          final f = File('${docs.path}/$path');
+          if (await f.exists()) await f.delete();
+          await _pruneEmptyDirs(docs, f.parent);
+          state.remove(path);
+          removed++;
+          if (path.startsWith('people/')) peopleChanged = true;
+        case SyncOp.deleteRemote:
+          try {
+            await client.remove(a.remote!.id);
+          } on DriveException catch (e) {
+            if (e.status != 404) rethrow;
+          }
+          state.remove(path);
+          removed++;
+        case SyncOp.record:
+          await remember(path, a.remote!);
+        case SyncOp.forget:
+          break;
+      }
+      // Save progress, so a cut connection does not redo finished files.
+      if (done % 20 == 0) await _saveState(state);
+    }
+    await _saveState(state);
+
+    // Folders left empty on Drive (a deleted meeting).
+    final live = {for (final p in state.keys) p};
+    for (final e in folders.entries) {
+      if (e.key.isEmpty || e.value == 'appDataFolder') continue;
+      if (!live.any((p) => p.startsWith('${e.key}/'))) {
+        try {
+          await client.remove(e.value);
+        } catch (_) {}
+      }
+    }
+
+    if (projectsChanged) await ProjectStore.instance.load(force: true);
+    if (peopleChanged) await PeopleStore.instance.reload();
+    if (learnedChanged) {
+      final lf = File('${docs.path}/$learnedFile');
+      try {
+        await applyLearned(
+          Settings.instance,
+          mergeLearned(
+            jsonDecode(await lf.readAsString()) as Map<String, dynamic>,
+            learnedFromSettings(Settings.instance),
+          ),
+        );
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _pruneEmptyDirs(Directory root, Directory d) async {
+    var cur = d;
+    while (cur.path.length > root.path.length) {
+      if (await cur.exists() && await cur.list().isEmpty) {
+        await cur.delete();
+      } else {
+        break;
+      }
+      cur = cur.parent;
+    }
+  }
+}

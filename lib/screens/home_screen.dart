@@ -6,12 +6,15 @@ import 'package:material_ui/material_ui.dart';
 import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
+import '../projects.dart';
+import '../search.dart';
 import '../services/pipeline.dart';
+import '../services/sync.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'dictionary_screen.dart';
 import 'meeting_screen.dart';
-import 'people_screen.dart';
+import 'projects_ui.dart';
 import 'record_screen.dart';
 import 'settings_screen.dart';
 import 'widgets.dart';
@@ -24,20 +27,122 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  /// Meetings shown: the chosen project and search applied to [_all].
   List<Meeting> _meetings = [];
+  List<Meeting> _all = [];
   bool _loading = true;
+  bool _searching = false;
+  final _search = TextEditingController();
+  bool _wasSyncing = false;
+  final _scaffold = GlobalKey<ScaffoldState>();
 
   @override
   void initState() {
     super.initState();
     Pipeline.instance.addListener(_reload);
+    ProjectStore.instance.addListener(_applyFilter);
+    SyncService.instance.addListener(_onSync);
+    ProjectStore.instance.load();
     _reload();
+    // Picks up what another phone added, and backs up this one.
+    SyncService.instance.autoSync();
   }
 
   @override
   void dispose() {
     Pipeline.instance.removeListener(_reload);
+    ProjectStore.instance.removeListener(_applyFilter);
+    SyncService.instance.removeListener(_onSync);
+    _search.dispose();
     super.dispose();
+  }
+
+  void _onSync() {
+    final running = SyncService.instance.running;
+    if (_wasSyncing && !running) _reload();
+    _wasSyncing = running;
+  }
+
+  List<Meeting> _filtered(List<Meeting> all) {
+    final store = ProjectStore.instance;
+    return [
+      for (final m in all)
+        if (store.shows(m.id) && meetingMatches(m, _search.text)) m,
+    ];
+  }
+
+  void _applyFilter() {
+    if (mounted) setState(() => _meetings = _filtered(_all));
+  }
+
+  /// Which project is shown, and the search box, under the app bar.
+  PreferredSizeWidget? _filterBar() {
+    final store = ProjectStore.instance;
+    final label = store.unfiledOnly
+        ? t('project_none')
+        : store.tree.pathLabel(store.current);
+    if (label.isEmpty && !_searching) return null;
+    final empty = !_loading && _meetings.isEmpty && _all.isNotEmpty;
+    return PreferredSize(
+      preferredSize: Size.fromHeight(
+        (label.isEmpty ? 0 : 40) + (_searching ? 56 : 0) + (empty ? 28 : 0),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (_searching)
+              SizedBox(
+                height: 52,
+                child: TextField(
+                  controller: _search,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    hintText: t('search_hint'),
+                    prefixIcon: const Icon(Icons.search),
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () {
+                        _search.clear();
+                        setState(() => _searching = false);
+                        _applyFilter();
+                      },
+                    ),
+                  ),
+                  onChanged: (_) => _applyFilter(),
+                ),
+              ),
+            if (label.isNotEmpty)
+              SizedBox(
+                height: 40,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: InputChip(
+                    avatar: Icon(
+                      store.unfiledOnly ? Icons.inbox_outlined : Icons.folder,
+                      size: 18,
+                    ),
+                    label: Text(label, overflow: TextOverflow.ellipsis),
+                    onPressed: () => _scaffold.currentState?.openDrawer(),
+                    onDeleted: () => store.select(null),
+                  ),
+                ),
+              ),
+            if (empty)
+              SizedBox(
+                height: 28,
+                child: Text(
+                  t('no_results'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _reload() async {
@@ -54,7 +159,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     if (!mounted) return;
     setState(() {
-      _meetings = list;
+      _all = list;
+      _meetings = _filtered(list);
       _loading = false;
     });
   }
@@ -91,6 +197,9 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     await src.copy('${(await store.dirFor(id)).path}/${m.audioFile}');
     await store.save(m);
+    // Imported into the project being viewed.
+    final project = ProjectStore.instance.current;
+    if (project != null) await ProjectStore.instance.assign([id], project);
     if (Settings.instance.autoProcess) Pipeline.instance.process(id);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -101,14 +210,15 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      key: _scaffold,
+      drawer: ProjectDrawer(meetingIds: [for (final m in _all) m.id]),
       appBar: AppBar(
         title: const BrandTitle(),
         actions: [
           IconButton(
-            tooltip: t('people'),
-            icon: const Icon(Icons.groups_outlined),
-            onPressed: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const PeopleScreen())),
+            tooltip: t('search'),
+            icon: const Icon(Icons.search),
+            onPressed: () => setState(() => _searching = !_searching),
           ),
           IconButton(
             tooltip: t('dictionary'),
@@ -133,6 +243,7 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
         ],
+        bottom: _filterBar(),
       ),
       body: SafeArea(
         top: false,

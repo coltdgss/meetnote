@@ -7,6 +7,7 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  connectivity_plus: ^7.0.0
   file_picker: ^13.4.1
   flutter:
     sdk: flutter
@@ -14,6 +15,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_secure_storage: ^11.2.0
+  google_sign_in: ^7.2.0
   http: ^1.6.0
   intl: ^0.20.3
   just_audio: ^0.10.6

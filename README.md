@@ -40,6 +40,9 @@ App Android ghi âm cuộc họp. App nhận diện giọng nói tiếng Việt,
   - **Góp ý cho AI:** bấm 👎 ở một luận điểm, mâu thuẫn hoặc lỗi lập luận, hoặc chọn *Góp ý cho AI* trong menu. Góp ý được thêm vào lời dặn của mọi lần phân tích sau.
   - Mọi thứ đã học đều xem và sửa được trong Cài đặt, và chỉ lưu trên điện thoại.
 - **Sửa bản ghi:** bấm biểu tượng bút ở một câu để sửa chỗ nhận diện sai, rồi chọn *Phân tích lại*.
+- **Dự án nhiều cấp:** xếp cuộc họp vào cây dự án tối đa 3 cấp, ví dụ Công ty › Dự án › Hạng mục. Mở menu ☰ để tạo, đổi tên, chuyển hoặc xoá dự án (xoá dự án không xoá cuộc họp, chúng được chuyển lên dự án cha). Chọn một dự án để xem cuộc họp của nó và các dự án con. Cuộc họp ghi âm hoặc nhập khi đang xem một dự án sẽ tự vào dự án đó. Chuyển cuộc họp bằng menu ⋮ → *Chuyển vào dự án*.
+- **Tìm kiếm** trong tiêu đề, tóm tắt, ý chính và bản ghi, không phân biệt dấu tiếng Việt.
+- **Sao lưu và đồng bộ Google Drive** (☰ → *Sao lưu Google Drive*, hoặc trong Cài đặt): đồng bộ hai chiều thẳng với Drive của bạn, không qua máy chủ nào. Chọn thư mục "MeetNote" thấy được trong Drive hoặc vùng ẩn của app. Sao lưu file ghi âm, bản ghi, phân tích, báo cáo report.md, cây dự án, thuật ngữ và những gì app đã học. API key không được sao lưu. Đổi điện thoại: cài app, kết nối cùng tài khoản Google, mọi thứ được tải về.
 
 ## Lấy API key
 
@@ -57,6 +60,21 @@ Các cách kết hợp gợi ý:
 Key được lưu mã hoá trong Android Keystore (`flutter_secure_storage`). App chỉ gửi key tới đúng nhà cung cấp tương ứng.
 
 Model mặc định là `claude-opus-5-5`, `gemini-3.8-flash` và `gpt-6.2-astra`. Có thể đổi trong Cài đặt.
+
+## Cài đặt Google Drive (một lần, cho người build app)
+
+App dùng Google Sign-In trên Android, nên cần một OAuth client trong Google Cloud gắn với tên gói và chữ ký của APK. Không cần Firebase hay máy chủ.
+
+1. Vào https://console.cloud.google.com, tạo một project (ví dụ `meetnote`).
+2. *APIs & Services → Library*: bật **Google Drive API**.
+3. *Google Auth Platform → Branding / Audience*: điền tên app, email hỗ trợ, chọn **External**, giữ trạng thái **Testing** và thêm Gmail của bạn (và người dùng khác) vào **Test users**.
+4. *Data access*: thêm scope `.../auth/drive.file` và `.../auth/drive.appdata`. Cả hai đều là scope không nhạy cảm nên không cần Google xét duyệt.
+5. *Clients → Create client → Android*:
+   - Package name: `com.meetnote.app`
+   - SHA-1 của khoá ký release: `81:7A:B3:12:72:46:45:91:65:91:A0:11:C6:1D:DA:B1:2D:86:E7:27`
+   - Nếu cài bản build bằng khoá debug, tạo thêm một Android client với SHA-1 debug (`keytool -list -v -keystore ~/.android/debug.keystore -storepass android`).
+
+Không cần sửa code hay thêm secret GitHub. Google nhận ra app qua tên gói và SHA-1.
 
 ## Cài file APK
 

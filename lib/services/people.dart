@@ -132,6 +132,13 @@ class PeopleStore extends ChangeNotifier {
     return people;
   }
 
+  /// Reads people.json again on next use, e.g. after a Drive sync replaced it.
+  Future<void> reload() async {
+    _loaded = false;
+    await load();
+    notifyListeners();
+  }
+
   Future<void> _save() async {
     final d = await dir();
     final tmp = File('${d.path}/people.json.tmp');

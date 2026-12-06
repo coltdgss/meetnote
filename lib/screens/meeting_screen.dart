@@ -13,6 +13,7 @@ import '../services/pipeline.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'dictionary_screen.dart';
+import 'projects_ui.dart';
 import 'speakers_screen.dart';
 import 'widgets.dart';
 
@@ -436,6 +437,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
                     Pipeline.instance.process(m.id);
                   case 'rename':
                     _rename();
+                  case 'move':
+                    moveMeetingsToProject(context, [m.id]);
                   case 'delete':
                     _delete();
                 }
@@ -463,6 +466,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
                   child: Text(t('retranscribe')),
                 ),
                 PopupMenuItem(value: 'rename', child: Text(t('rename'))),
+                PopupMenuItem(value: 'move', child: Text(t('move_to_project'))),
                 PopupMenuItem(value: 'delete', child: Text(t('delete'))),
               ],
             ),
