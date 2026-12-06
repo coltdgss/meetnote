@@ -8,26 +8,32 @@ import 'usage.dart';
 abstract class Analyzer {
   /// One request that must return a JSON object matching [schema].
   /// [hint] describes the same shape in words, for providers that do not
-  /// enforce the schema.
+  /// enforce the schema. [task], when given, follows [user] as a separate
+  /// block, so requests that share the transcript share a cacheable prefix.
   Future<Map<String, dynamic>> requestJson({
     required String system,
     required String user,
     required Map<String, dynamic> schema,
     required String hint,
     String mode = 'deep',
+    String? task,
   });
 
+  /// The whole report in one request, or only one [part] of it
+  /// (see [reportParts]).
   Future<Map<String, dynamic>> analyze({
     required String system,
     required String transcript,
     String mode = 'deep',
+    ReportPart? part,
   }) => retryTransient(
     () => requestJson(
       system: system,
       user: transcript,
-      schema: analysisSchema,
-      hint: schemaHint(),
+      schema: part?.schema ?? analysisSchema,
+      hint: part?.hint ?? schemaHint(),
       mode: mode,
+      task: part?.task,
     ),
     attempts: 3,
     delay: const Duration(seconds: 10),
@@ -49,13 +55,17 @@ abstract class Analyzer {
         retryIf: isBusyOrOffline,
       );
 
-  static Analyzer fromSettings(Settings s) {
+  /// The analyzer for the provider in use. [fast] picks the faster model
+  /// for lighter jobs (see [Settings.fastModelFor]).
+  static Analyzer fromSettings(Settings s, {bool fast = false}) {
     final key = s.key(s.llmKey);
     if (key == null) throw ApiException('Settings', 'missing_llm_key');
-    return switch (s.effectiveLlm) {
-      'gemini' => GeminiAnalyzer(key, s.geminiModel),
-      'openai' => OpenAiAnalyzer(key, s.openaiModel),
-      _ => ClaudeAnalyzer(key, s.claudeModel),
+    final p = s.effectiveLlm;
+    final model = fast ? s.fastModelFor(p) : s.modelFor(p);
+    return switch (p) {
+      'gemini' => GeminiAnalyzer(key, model),
+      'openai' => OpenAiAnalyzer(key, model),
+      _ => ClaudeAnalyzer(key, model),
     };
   }
 }
@@ -84,6 +94,7 @@ class ClaudeAnalyzer extends Analyzer {
     required Map<String, dynamic> schema,
     required String hint,
     String mode = 'deep',
+    String? task,
   }) async {
     final budget = modeBudget(mode);
     final useFallback = _fallbackModels.contains(model);
@@ -105,7 +116,19 @@ class ClaudeAnalyzer extends Analyzer {
         },
         if (useFallback) 'fallbacks': 'default',
         'messages': [
-          {'role': 'user', 'content': user},
+          {
+            'role': 'user',
+            'content': [
+              // Cached, so the other parts of the same report and a later
+              // re-analysis read the transcript at a tenth of the price.
+              {
+                'type': 'text',
+                'text': user,
+                'cache_control': {'type': 'ephemeral'},
+              },
+              if (task != null) {'type': 'text', 'text': task},
+            ],
+          },
         ],
       },
     );
@@ -146,11 +169,13 @@ class GeminiAnalyzer extends Analyzer {
     required Map<String, dynamic> schema,
     required String hint,
     String mode = 'deep',
+    String? task,
   }) => GeminiClient(apiKey).generateJson(
     model: model,
     system: '$system\n\n$hint',
     parts: [
       {'text': user},
+      if (task != null) {'text': task},
     ],
   );
 }
@@ -168,6 +193,7 @@ class OpenAiAnalyzer extends Analyzer {
     required Map<String, dynamic> schema,
     required String hint,
     String mode = 'deep',
+    String? task,
   }) async {
     final res = await postJson(
       provider,
@@ -178,7 +204,7 @@ class OpenAiAnalyzer extends Analyzer {
         'response_format': {'type': 'json_object'},
         'messages': [
           {'role': 'system', 'content': '$system\n\n$hint'},
-          {'role': 'user', 'content': user},
+          {'role': 'user', 'content': task == null ? user : '$user\n\n$task'},
         ],
       },
     );

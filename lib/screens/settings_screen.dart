@@ -370,6 +370,38 @@ class SettingsScreen extends StatelessWidget {
                       name: 'openaiModel',
                       value: s.openaiModel,
                     ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: const Icon(Icons.bolt),
+                      title: Text(t('fast_report')),
+                      subtitle: Text(t('fast_report_desc')),
+                      value: s.fastReport,
+                      onChanged: (v) => s.setBool('fastReport', v),
+                    ),
+                    if (s.fastReport) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4, bottom: 4),
+                        child: Text(
+                          t('fast_models'),
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                      ),
+                      _TextSetting(
+                        label: 'Claude',
+                        name: 'claudeFastModel',
+                        value: s.claudeFastModel,
+                      ),
+                      _TextSetting(
+                        label: 'Gemini',
+                        name: 'geminiFastModel',
+                        value: s.geminiFastModel,
+                      ),
+                      _TextSetting(
+                        label: 'OpenAI',
+                        name: 'openaiFastModel',
+                        value: s.openaiFastModel,
+                      ),
+                    ],
                   ],
                 ),
                 _Group(
@@ -681,7 +713,8 @@ class _KeyFieldState extends State<_KeyField> {
   bool _checking = false;
   Timer? _debounce;
 
-  bool get _changed => _c.text.trim() != (Settings.instance.key(widget.k) ?? '');
+  bool get _changed =>
+      _c.text.trim() != (Settings.instance.key(widget.k) ?? '');
 
   @override
   void dispose() {
@@ -717,10 +750,7 @@ class _KeyFieldState extends State<_KeyField> {
     setState(() => _checking = true);
     String msg;
     try {
-      await checkApiKey(
-        widget.k,
-        key,
-      ).timeout(const Duration(seconds: 20));
+      await checkApiKey(widget.k, key).timeout(const Duration(seconds: 20));
       msg = '${widget.label}: ${t('key_ok')}';
     } catch (e) {
       msg = '${widget.label}: ${friendlyError('$e')}';
@@ -740,9 +770,8 @@ class _KeyFieldState extends State<_KeyField> {
       mode: LaunchMode.externalApplication,
     );
     if (!ok && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(widget.url)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(widget.url)));
     }
   }
 
@@ -767,47 +796,47 @@ class _KeyFieldState extends State<_KeyField> {
   );
 
   Widget _field() => TextField(
-      controller: _c,
-      obscureText: _hidden,
-      autocorrect: false,
-      enableSuggestions: false,
-      onChanged: _onChanged,
-      onSubmitted: (_) => _save(),
-      onTapOutside: (_) => _save(),
-      decoration: InputDecoration(
-        labelText: widget.label,
-        border: const OutlineInputBorder(),
-        prefixIcon: Icon(
-          Settings.instance.hasKey(widget.k)
-              ? Icons.check_circle
-              : Icons.radio_button_unchecked,
-        ),
-        suffixIcon: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_c.text.trim().isNotEmpty)
-              _checking
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : IconButton(
-                      tooltip: t('key_check'),
-                      icon: const Icon(Icons.wifi_protected_setup),
-                      onPressed: _check,
-                    ),
-            IconButton(
-              icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
-              onPressed: () => setState(() => _hidden = !_hidden),
-            ),
-          ],
-        ),
+    controller: _c,
+    obscureText: _hidden,
+    autocorrect: false,
+    enableSuggestions: false,
+    onChanged: _onChanged,
+    onSubmitted: (_) => _save(),
+    onTapOutside: (_) => _save(),
+    decoration: InputDecoration(
+      labelText: widget.label,
+      border: const OutlineInputBorder(),
+      prefixIcon: Icon(
+        Settings.instance.hasKey(widget.k)
+            ? Icons.check_circle
+            : Icons.radio_button_unchecked,
       ),
-    );
+      suffixIcon: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_c.text.trim().isNotEmpty)
+            _checking
+                ? const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                : IconButton(
+                    tooltip: t('key_check'),
+                    icon: const Icon(Icons.wifi_protected_setup),
+                    onPressed: _check,
+                  ),
+          IconButton(
+            icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
+            onPressed: () => setState(() => _hidden = !_hidden),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _TextSetting extends StatefulWidget {
