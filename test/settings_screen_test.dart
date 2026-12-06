@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meetnote/l10n.dart';
 import 'package:meetnote/screens/settings_screen.dart';
 import 'package:meetnote/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -35,6 +36,23 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
       await tester.pump();
+      // Which groups are open is kept while the app runs; start closed.
+      if (find.byTooltip(t('collapse_all')).evaluate().isNotEmpty) {
+        await tester.tap(find.byTooltip(t('collapse_all')));
+        await tester.pumpAndSettle();
+      }
+      // Categories start closed: the screen is short until one is opened.
+      expect(find.text(t('mic_mode')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('group_recording')));
+      await tester.pumpAndSettle();
+      expect(find.text(t('mic_mode')), findsOneWidget);
+      // With a group open the button closes all; then open everything so
+      // every setting is laid out and checked.
+      await tester.tap(find.byTooltip(t('collapse_all')));
+      await tester.pumpAndSettle();
+      expect(find.text(t('mic_mode')), findsNothing);
+      await tester.tap(find.byTooltip(t('expand_all')));
+      await tester.pumpAndSettle();
       final list = find.byType(Scrollable).first;
       for (var i = 0; i < 30; i++) {
         await tester.drag(list, const Offset(0, -300));

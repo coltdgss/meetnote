@@ -424,12 +424,22 @@ const Map<String, List<String>> _strings = {
   'sample_from_app': ['Thu trong app', 'アプリで録音'],
   'sample_from_meeting': ['Từ cuộc họp', '会議から'],
   'sample_read_hint': [
-    'Đọc to, tự nhiên trong khoảng 15 giây, ở nơi yên tĩnh. Có thể đọc đoạn sau, bằng tiếng Việt hoặc tiếng Nhật:',
-    '静かな場所で、約15秒自然に読み上げてください。ベトナム語でも日本語でも構いません：',
+    'Đọc to, tự nhiên khoảng 15–20 giây ở nơi yên tĩnh. Chọn ngôn ngữ bạn hay nói khi họp rồi đọc đoạn dưới đây (thay … bằng tên của bạn):',
+    '静かな場所で、15〜20秒ほど自然に読み上げてください。会議でよく話す言語を選び、下の文章を読みます（…はご自分の名前に）：',
   ],
-  'sample_text': [
-    'Xin chào, tôi tên là … Hôm nay chúng ta sẽ trao đổi về tiến độ dự án, ngân sách và kế hoạch tháng tới. Tôi sẽ trình bày ngắn gọn, sau đó mọi người cùng góp ý.',
-    'こんにちは、…です。本日はプロジェクトの進捗、予算、来月の計画について話し合います。まず私から簡単に説明し、その後皆さんのご意見をお聞きします。',
+  'sample_next': ['Đoạn khác', '別の文章'],
+  'sample_tips_title': ['Mẹo để app nhận giọng chính xác', '正しく識別するコツ'],
+  'sample_tips': [
+    'Cầm máy cách miệng khoảng 20–30 cm, như khi họp.\nNói bằng giọng bình thường, không cần đọc chậm hay to quá.\nTránh tiếng quạt, nhạc, người khác nói chen.\nNên thu 2–3 mẫu (mỗi lần một đoạn khác). Người nói cả hai thứ tiếng nên có thêm mẫu tiếng Nhật.\nSau cuộc họp, bấm “Đặt tên người nói” trong báo cáo để lưu giọng của một người trong cuộc họp làm mẫu.',
+    '会議のときのように、端末を口から20〜30 cmほど離します。\nいつもの声で話してください。ゆっくり・大声にする必要はありません。\n扇風機、音楽、他の人の声が入らないようにします。\n2〜3件（毎回違う文章で）録音するのがおすすめです。両方の言語を話す人はベトナム語のサンプルも追加しましょう。\n会議の後、レポートの「話者の名前を設定」からその人の声をサンプルとして保存することもできます。',
+  ],
+  'sample_more_hint': [
+    'Nên có 2–3 mẫu giọng cho mỗi người để nhận diện chính xác hơn.',
+    '識別精度を上げるため、1人につき2〜3件の声サンプルがおすすめです。',
+  ],
+  'voice_where': [
+    'Mở menu (nút 3 gạch, góc trái màn hình chính) › Người tham gia › chọn hoặc thêm người › Thu giọng mẫu. App có sẵn đoạn văn mẫu để đọc.',
+    'ホーム画面左上のメニュー（三本線）› 参加者 › 人を選ぶか追加 › 声を録音。読み上げ用の文章が用意されています。',
   ],
   'sample_start': ['Bắt đầu thu', '録音開始'],
   'sample_stop': ['Xong', '完了'],
@@ -468,6 +478,13 @@ const Map<String, List<String>> _strings = {
     '「?」付きの名前は内容からの推測です。名札アイコンで確認してください。',
   ],
   'play_from_here': ['Phát từ đây', 'ここから再生'],
+  'grp_language': ['Ngôn ngữ', '言語'],
+  'grp_ai': ['Gói & dịch vụ AI', 'プランとAIサービス'],
+  'grp_voice': ['Người tham gia & giọng nói', '参加者と声'],
+  'grp_keys': ['API key & sao lưu', 'APIキーとバックアップ'],
+  'grp_context': ['Ngữ cảnh & từ điển', '背景・辞書'],
+  'expand_all': ['Mở tất cả', 'すべて開く'],
+  'collapse_all': ['Đóng tất cả', 'すべて閉じる'],
   'about_section': ['Giới thiệu', 'このアプリについて'],
   'about_text': [
     'Ghi âm, chép lời, tách người nói, tổng hợp và đánh giá logic cuộc họp tiếng Việt và tiếng Nhật.',

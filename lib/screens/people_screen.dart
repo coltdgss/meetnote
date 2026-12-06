@@ -11,6 +11,7 @@ import '../services/people.dart';
 import '../services/recorder.dart';
 import '../services/voice_engine.dart';
 import '../settings.dart';
+import '../voice_scripts.dart';
 import 'widgets.dart';
 
 /// Saved people and their voice samples.
@@ -412,6 +413,14 @@ class _PersonScreenState extends State<PersonScreen> {
                       : const Icon(Icons.mic),
                   label: Text(t('record_sample')),
                 ),
+                if (p.prints.length < 2)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      t('sample_more_hint'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
                 const SizedBox(height: 12),
                 const VoiceModelCard(),
               ],
@@ -447,6 +456,12 @@ class _SampleDialogState extends State<_SampleDialog> {
   double _level = 0;
   String? _path;
   String? _error;
+  late String _lang = defaultScriptLang(
+    Settings.instance.meetingLang,
+    Settings.instance.effectiveUiLang,
+  );
+  int _idx = 0;
+  bool _tips = false;
 
   @override
   void dispose() {
@@ -518,20 +533,95 @@ class _SampleDialogState extends State<_SampleDialog> {
     final secs = _watch.elapsed.inSeconds;
     return AlertDialog(
       title: Text(t('record_sample')),
+      scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(t('sample_read_hint'), style: theme.textTheme.bodySmall),
           const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final (code, label) in const [
+                ('vi', 'Tiếng Việt'),
+                ('ja', '日本語'),
+                ('en', 'English'),
+              ])
+                ChoiceChip(
+                  label: Text(label),
+                  selected: _lang == code,
+                  onSelected: recording
+                      ? null
+                      : (_) => setState(() {
+                          _lang = code;
+                          _idx = 0;
+                        }),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
           Container(
+            key: const ValueKey('sample_passage'),
+            width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainerHigh,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Text(t('sample_text')),
+            child: Text(
+              voiceScripts[_lang]![_idx],
+              style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+            ),
           ),
+          Row(
+            children: [
+              Text(
+                '${_idx + 1}/${voiceScripts[_lang]!.length}',
+                style: theme.textTheme.bodySmall,
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () => setState(
+                  () => _idx = (_idx + 1) % voiceScripts[_lang]!.length,
+                ),
+                icon: const Icon(Icons.refresh, size: 18),
+                label: Text(t('sample_next')),
+              ),
+            ],
+          ),
+          InkWell(
+            onTap: () => setState(() => _tips = !_tips),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.lightbulb_outline,
+                    size: 18,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      t('sample_tips_title'),
+                      style: theme.textTheme.labelLarge,
+                    ),
+                  ),
+                  Icon(_tips ? Icons.expand_less : Icons.expand_more),
+                ],
+              ),
+            ),
+          ),
+          if (_tips)
+            DefaultTextStyle.merge(
+              style: theme.textTheme.bodySmall,
+              child: Column(
+                children: [
+                  for (final line in t('sample_tips').split('\n')) Bullet(line),
+                ],
+              ),
+            ),
           const SizedBox(height: 16),
           if (recording) ...[
             LinearProgressIndicator(value: secs / 15 > 1 ? 1 : secs / 15),
