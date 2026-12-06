@@ -125,6 +125,7 @@ String meetingMarkdown(Meeting m) {
   }
   b
     ..writeln('---')
-    ..writeln('_${Brand.name} · ${Brand.watermark}_');
+    ..writeln('_${Brand.name} · ${Brand.watermark}_  ')
+    ..writeln('_${Brand.credit}_');
   return b.toString();
 }

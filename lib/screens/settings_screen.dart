@@ -947,6 +947,8 @@ class _About extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  const SizedBox(height: 4),
+                  Text(Brand.credit, style: theme.textTheme.bodySmall),
                 ],
               ),
             ),

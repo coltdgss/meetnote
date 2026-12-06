@@ -14,6 +14,11 @@ class Brand {
   static const owner = 'coltdgss';
   static const watermark = '©$owner';
 
+  /// Developer credit shown under the watermark.
+  static const developer = 'Nguyễn Văn Trung';
+  static const developerEmail = 'decode9.0525@gmail.com';
+  static const credit = 'Phát triển bởi $developer / Email: $developerEmail';
+
   // The main brand colours follow the owner's feng shui (Canh Ngọ 1990,
   // Lộ Bàng Thổ): Hỏa colours (purple, red, orange) feed Thổ, and Thổ
   // colours (gold, earth brown) match it. Functional colours (speakers,
@@ -196,7 +201,8 @@ class BrandTitle extends StatelessWidget {
   );
 }
 
-/// The quiet ©coltdgss line shown at the bottom of screens.
+/// The quiet ©coltdgss line, plus the developer credit, shown at the bottom
+/// of screens.
 class Watermark extends StatelessWidget {
   const Watermark({super.key, this.withName = true});
   final bool withName;
@@ -204,14 +210,26 @@ class Watermark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Text(
-      withName ? '${Brand.name} · ${Brand.watermark}' : Brand.watermark,
-      style: TextStyle(
-        fontSize: 11,
-        letterSpacing: .4,
-        color: c.withValues(alpha: .55),
-        fontWeight: FontWeight.w500,
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          withName ? '${Brand.name} · ${Brand.watermark}' : Brand.watermark,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 11,
+            letterSpacing: .4,
+            color: c.withValues(alpha: .55),
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          Brand.credit,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 10, color: c.withValues(alpha: .5)),
+        ),
+      ],
     );
   }
 }
