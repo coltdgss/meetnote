@@ -671,4 +671,23 @@ const Map<String, List<String>> _strings = {
     '• File ghi âm, bản ghi lời, kết quả phân tích và báo cáo report.md của từng cuộc họp\n• Cây dự án và cuộc họp nào thuộc dự án nào\n• Thuật ngữ, chỗ hay nghe nhầm, tên người, góp ý cho AI, nghĩa thuật ngữ\n• Hồ sơ người nói, khi app có\n\nAPI key KHÔNG được sao lưu. Trên điện thoại mới bạn cần nhập lại key.\nCuộc họp xoá trên điện thoại cũng bị xoá trên Drive. Ở chế độ thư mục, file vào Thùng rác của Drive và được giữ 30 ngày.',
     '• 各会議の録音・文字起こし・分析結果・report.md\n• プロジェクトツリーと会議の所属\n• 用語・誤認識の修正・人名・AIへのフィードバック・用語の意味\n• 話者プロフィール（対応時）\n\nAPI キーはバックアップされません。新しい端末で再入力してください。\n端末で削除した会議はドライブからも削除されます。フォルダ方式ではドライブのゴミ箱に30日間残ります。',
   ],
+  'fast_report': ['Báo cáo nhanh', '高速レポート'],
+  'fast_report_desc': [
+    'Chia báo cáo thành 3 phần chạy cùng lúc, phần nào xong hiện trước. Tóm tắt, timeline và rà thuật ngữ dùng model nhanh; đánh giá logic vẫn dùng model chính. Gói miễn phí vẫn gửi 1 yêu cầu để tiết kiệm lượt.',
+    'レポートを3つに分けて同時に作成し、できた部分から表示します。要約・タイムライン・用語確認は高速モデル、論理評価はメインモデルを使います。無料プランは回数節約のため1回のリクエストのままです。',
+  ],
+  'fast_models': [
+    'Model nhanh (để trống = dùng model chính)',
+    '高速モデル（空欄＝メインモデル）',
+  ],
+  'part_pending': ['Đang viết phần này…', 'この部分を作成中…'],
+  'timings': ['Thời gian xử lý', '処理時間'],
+  'time_transcribe': ['Chép lời', '文字起こし'],
+  'time_voices': ['Nhận giọng', '声の識別'],
+  'time_terms': ['Thuật ngữ', '用語'],
+  'time_summary': ['Tóm tắt', '要約'],
+  'time_logic': ['Logic', '論理'],
+  'time_timeline': ['Timeline', 'タイムライン'],
+  'time_analysis': ['Phân tích', '分析'],
+  'time_total': ['Tổng', '合計'],
 };

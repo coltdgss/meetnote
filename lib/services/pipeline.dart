@@ -47,8 +47,23 @@ class Pipeline extends ChangeNotifier {
       title: t('processing_notif'),
       text: m.title.startsWith('#') ? t('processing_notif_text') : m.title,
     );
+    final total = Stopwatch()..start();
     try {
       final newTranscript = transcribe || m.segments.isEmpty;
+      // Timings of the steps run now replace those of the last run.
+      if (newTranscript) {
+        m.timings = {};
+      } else {
+        m.timings.removeWhere(
+          (k, _) => const {
+            'summary',
+            'logic',
+            'timeline',
+            'analysis',
+            'total',
+          }.contains(k),
+        );
+      }
       // Stop before anything is sent when a limit the user set (or the
       // free daily quota) would be passed.
       Usage.instance.check(
@@ -57,7 +72,7 @@ class Pipeline extends ChangeNotifier {
         requests:
             (newTranscript ? 1 : 0) +
             (transcribe && s.autoGlossary ? 1 : 0) +
-            1,
+            (s.splitReport ? reportParts.length : 1),
         providers: {if (newTranscript) s.effectiveStt, s.effectiveLlm},
       );
       if (newTranscript) {
@@ -66,6 +81,7 @@ class Pipeline extends ChangeNotifier {
         m.status = MeetingStatus.transcribing;
         m.error = null;
         await store.save(m);
+        final sttClock = Stopwatch()..start();
         final stt = SpeechToText.fromSettings(s);
         final audio = File(await store.audioPath(m));
         m.segments = await stt.transcribe(
@@ -92,6 +108,7 @@ class Pipeline extends ChangeNotifier {
           m.segments = applyLearnedFixes(m.segments, s.learnedFixes).segments;
         }
         m.sttProvider = s.effectiveStt;
+        m.timings['transcribe'] = sttClock.elapsedMilliseconds;
         if (m.durationSec == 0 && m.segments.isNotEmpty) {
           m.durationSec = m.segments.last.end.round();
         }
@@ -100,15 +117,23 @@ class Pipeline extends ChangeNotifier {
       if (m.segments.isEmpty) {
         throw Exception('no_speech');
       }
-      if (transcribe && s.voiceMatch) {
-        _step(id, 'voices');
-        await recognizeVoices(m, await store.audioPath(m));
-        await store.save(m);
-      }
-      final analyzer = Analyzer.fromSettings(s);
-      if (transcribe && s.autoGlossary) {
-        _step(id, 'terms');
-        await _learnTerms(m, analyzer, s);
+      // Voice matching runs on the phone and the term pass on the server,
+      // so they run at the same time. Neither changes segment times.
+      final side = <Future<void>>[
+        if (transcribe && s.voiceMatch)
+          _timed(m, 'voices', () async {
+            await recognizeVoices(m, await store.audioPath(m));
+          }),
+        if (transcribe && s.autoGlossary)
+          _timed(
+            m,
+            'terms',
+            () => _learnTerms(m, Analyzer.fromSettings(s, fast: true), s),
+          ),
+      ];
+      if (side.isNotEmpty) {
+        _step(id, transcribe && s.autoGlossary ? 'terms' : 'voices');
+        await Future.wait(side);
         await store.save(m);
       }
       if (transcribe) {
@@ -120,28 +145,38 @@ class Pipeline extends ChangeNotifier {
       m.status = MeetingStatus.analyzing;
       await store.save(m);
       final useMode = mode ?? s.analysisMode;
-      final result = await analyzer.analyze(
-        system:
-            analysisSystemPrompt(
-              s.outputLang,
-              mode: useMode,
-              meetingType: s.meetingType,
-            ) +
-            (s.autoGlossary ? lessonsPrompt(s.lessons) : ''),
-        transcript: transcriptForPrompt(
-          m,
-          glossary: s.glossary,
-          dictNotes: await _dictNotes(m, s),
-        ),
-        mode: useMode,
+      final system =
+          analysisSystemPrompt(
+            s.outputLang,
+            mode: useMode,
+            meetingType: s.meetingType,
+          ) +
+          (s.autoGlossary ? lessonsPrompt(s.lessons) : '');
+      final transcript = transcriptForPrompt(
+        m,
+        glossary: s.glossary,
+        dictNotes: await _dictNotes(m, s),
       );
-      // Check every quote and time against the transcript in code.
-      m.analysis = verifyAnalysis(result, m.segments);
+      void useTitle(Map<String, dynamic> r) {
+        final title = '${r['title'] ?? ''}'.trim();
+        if (title.isNotEmpty && m.title.startsWith('#')) m.title = title;
+      }
+
+      if (s.splitReport) {
+        await _analyzeInParts(m, s, system, transcript, useMode, useTitle);
+      } else {
+        final clock = Stopwatch()..start();
+        final result = await Analyzer.fromSettings(s)
+            .analyze(system: system, transcript: transcript, mode: useMode);
+        m.timings['analysis'] = clock.elapsedMilliseconds;
+        // Check every quote and time against the transcript in code.
+        m.analysis = verifyAnalysis(result, m.segments);
+        useTitle(result);
+      }
       m.analysisMode = useMode;
       m.analysisStale = false;
       m.llmProvider = s.effectiveLlm;
-      final title = '${result['title'] ?? ''}'.trim();
-      if (title.isNotEmpty && m.title.startsWith('#')) m.title = title;
+      m.timings['total'] = total.elapsedMilliseconds;
       m.status = MeetingStatus.done;
       m.error = null;
       await store.save(m);
@@ -160,6 +195,68 @@ class Pipeline extends ChangeNotifier {
       running.remove(id);
       notifyListeners();
       await KeepAlive.instance.endProcessing();
+    }
+  }
+
+  /// Writes the report as [reportParts] at the same time and shows each part
+  /// as soon as it arrives. A part that fails leaves the others in place and
+  /// fails the run, so the user can retry.
+  Future<void> _analyzeInParts(
+    Meeting m,
+    Settings s,
+    String system,
+    String transcript,
+    String mode,
+    void Function(Map<String, dynamic>) useTitle,
+  ) async {
+    final raw = <String, dynamic>{};
+    final errors = <Object>[];
+    Future<void> run(ReportPart part) async {
+      final clock = Stopwatch()..start();
+      try {
+        final r = await Analyzer.fromSettings(s, fast: part.fast).analyze(
+          system: system,
+          transcript: transcript,
+          mode: mode,
+          part: part,
+        );
+        for (final k in part.keys) {
+          raw[k] = r[k];
+        }
+        m.timings[part.id] = clock.elapsedMilliseconds;
+        // The old report stays until the first new part replaces it.
+        m.analysis = verifyAnalysis(raw, m.segments);
+        useTitle(r);
+        await _save(m);
+        notifyListeners();
+      } catch (e) {
+        errors.add(e);
+      }
+    }
+
+    await Future.wait([for (final p in reportParts) run(p)]);
+    if (errors.isNotEmpty) throw errors.first;
+  }
+
+  /// Saves one at a time: parts finishing together would otherwise write
+  /// the same file at once.
+  Future<void> _saving = Future.value();
+  Future<void> _save(Meeting m) {
+    final next = _saving.then((_) => MeetingStore.instance.save(m));
+    _saving = next.catchError((_) {});
+    return next;
+  }
+
+  Future<void> _timed(
+    Meeting m,
+    String key,
+    Future<void> Function() step,
+  ) async {
+    final clock = Stopwatch()..start();
+    try {
+      await step();
+    } finally {
+      m.timings[key] = clock.elapsedMilliseconds;
     }
   }
 

@@ -178,7 +178,9 @@ class Meeting {
     this.llmProvider,
     this.analysisMode,
     this.analysisStale = false,
-  }) : segments = segments ?? [],
+    Map<String, int>? timings,
+  }) : timings = timings ?? {},
+       segments = segments ?? [],
        speakerNames = speakerNames ?? {},
        terms = terms ?? [],
        speakerGuesses = speakerGuesses ?? {},
@@ -232,6 +234,10 @@ class Meeting {
   /// not match it until the analysis is run again.
   bool analysisStale;
 
+  /// How long each processing step took the last time, in milliseconds
+  /// (upload/transcribe, voices, terms, summary, logic, timeline, total).
+  Map<String, int> timings;
+
   String speakerName(String raw) => speakerNames[raw] ?? raw;
 
   Map<String, dynamic> toJson() => {
@@ -256,6 +262,7 @@ class Meeting {
     'llmProvider': llmProvider,
     'analysisMode': analysisMode,
     if (analysisStale) 'stale': true,
+    if (timings.isNotEmpty) 'timings': timings,
   };
 
   factory Meeting.fromJson(Map<String, dynamic> j) => Meeting(
@@ -304,6 +311,10 @@ class Meeting {
     llmProvider: j['llmProvider'] as String?,
     analysisMode: j['analysisMode'] as String?,
     analysisStale: j['stale'] == true,
+    timings: {
+      for (final e in ((j['timings'] as Map?) ?? const {}).entries)
+        if (e.value is num) '${e.key}': (e.value as num).toInt(),
+    },
   );
 }
 

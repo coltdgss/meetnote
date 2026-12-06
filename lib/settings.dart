@@ -17,6 +17,10 @@ class Settings extends ChangeNotifier {
   static const defaultGeminiModel = 'gemini-3.8-flash';
   static const defaultOpenaiModel = 'gpt-6.2-astra';
 
+  /// Faster model for the parts of a report that need less reasoning
+  /// (summary, timeline, term pass). Empty means the main model.
+  static const defaultClaudeFastModel = 'claude-sonnet-5-5';
+
   final _secure = const FlutterSecureStorage();
   late SharedPreferences _prefs;
   final Map<ApiKey, String> _keys = {};
@@ -63,6 +67,14 @@ class Settings extends ChangeNotifier {
   String claudeModel = defaultClaudeModel;
   String geminiModel = defaultGeminiModel;
   String openaiModel = defaultOpenaiModel;
+  String claudeFastModel = defaultClaudeFastModel;
+  String geminiFastModel = '';
+  String openaiFastModel = '';
+
+  /// Fast report: the analysis is split into parts that run at the same
+  /// time and show as each one finishes; the lighter parts use the fast
+  /// model. The free plan keeps one request to save its daily quota.
+  bool fastReport = true;
 
   /// Analysis depth: quick, deep or expert.
   String analysisMode = 'deep';
@@ -128,6 +140,10 @@ class Settings extends ChangeNotifier {
     claudeModel = _prefs.getString('claudeModel') ?? claudeModel;
     geminiModel = _prefs.getString('geminiModel') ?? geminiModel;
     openaiModel = _prefs.getString('openaiModel') ?? openaiModel;
+    claudeFastModel = _prefs.getString('claudeFastModel') ?? claudeFastModel;
+    geminiFastModel = _prefs.getString('geminiFastModel') ?? geminiFastModel;
+    openaiFastModel = _prefs.getString('openaiFastModel') ?? openaiFastModel;
+    fastReport = _prefs.getBool('fastReport') ?? fastReport;
     glossary = _prefs.getString('glossary') ?? glossary;
     autoGlossary = _prefs.getBool('autoGlossary') ?? autoGlossary;
     learnedTerms = _prefs.getStringList('learnedTerms') ?? learnedTerms;
@@ -201,6 +217,12 @@ class Settings extends ChangeNotifier {
         geminiModel = value.trim().isEmpty ? defaultGeminiModel : value.trim();
       case 'openaiModel':
         openaiModel = value.trim().isEmpty ? defaultOpenaiModel : value.trim();
+      case 'claudeFastModel':
+        claudeFastModel = value.trim();
+      case 'geminiFastModel':
+        geminiFastModel = value.trim();
+      case 'openaiFastModel':
+        openaiFastModel = value.trim();
       case 'glossary':
         glossary = value;
       case 'analysisMode':
@@ -313,6 +335,8 @@ class Settings extends ChangeNotifier {
         autoGlossary = v;
       case 'voiceMatch':
         voiceMatch = v;
+      case 'fastReport':
+        fastReport = v;
       default:
         throw ArgumentError('Unknown setting $name');
     }
@@ -362,6 +386,21 @@ class Settings extends ChangeNotifier {
     'claude' => claudeModel,
     _ => '',
   };
+
+  /// Model for the lighter jobs: the fast model when fast report is on and
+  /// one is set, otherwise the main model.
+  String fastModelFor(String provider) {
+    final fast = switch (provider) {
+      'gemini' => geminiFastModel,
+      'openai' => openaiFastModel,
+      'claude' => claudeFastModel,
+      _ => '',
+    };
+    return fastReport && fast.isNotEmpty ? fast : modelFor(provider);
+  }
+
+  /// Whether the report is written as parts running at the same time.
+  bool get splitReport => fastReport && !isFree;
 
   /// List-price cost of one hour of meeting for [provider] in the roles it
   /// has now (speech to text, analysis or both).

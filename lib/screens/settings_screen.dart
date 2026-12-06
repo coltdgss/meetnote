@@ -239,6 +239,38 @@ class SettingsScreen extends StatelessWidget {
                   name: 'openaiModel',
                   value: s.openaiModel,
                 ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.bolt),
+                  title: Text(t('fast_report')),
+                  subtitle: Text(t('fast_report_desc')),
+                  value: s.fastReport,
+                  onChanged: (v) => s.setBool('fastReport', v),
+                ),
+                if (s.fastReport) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, bottom: 4),
+                    child: Text(
+                      t('fast_models'),
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                  ),
+                  _TextSetting(
+                    label: 'Claude',
+                    name: 'claudeFastModel',
+                    value: s.claudeFastModel,
+                  ),
+                  _TextSetting(
+                    label: 'Gemini',
+                    name: 'geminiFastModel',
+                    value: s.geminiFastModel,
+                  ),
+                  _TextSetting(
+                    label: 'OpenAI',
+                    name: 'openaiFastModel',
+                    value: s.openaiFastModel,
+                  ),
+                ],
                 SectionTitle(t('glossary'), icon: Icons.menu_book),
                 _TextSetting(
                   label: t('glossary_hint'),

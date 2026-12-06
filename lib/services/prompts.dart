@@ -74,6 +74,68 @@ final Map<String, dynamic> analysisSchema = _obj({
   ),
 });
 
+/// One part of a fast report: the analysis split into requests that run at
+/// the same time, so the summary can show while the logic is still written.
+class ReportPart {
+  const ReportPart(this.id, this.keys, this.hintShape, {required this.fast});
+
+  /// summary, logic or timeline; also the progress step and timing key.
+  final String id;
+
+  /// Top-level keys of [analysisSchema] this part fills.
+  final List<String> keys;
+
+  /// The shape of this part in words, for providers without schemas.
+  final String hintShape;
+
+  /// Whether the faster model writes this part.
+  final bool fast;
+
+  Map<String, dynamic> get schema =>
+      _obj({for (final k in keys) k: (analysisSchema['properties'] as Map)[k]});
+
+  String get hint =>
+      'Reply with one JSON object only, with exactly these keys:\n$hintShape';
+
+  /// Follows the transcript in the request, so all parts share the same
+  /// system prompt and transcript (one cacheable prefix).
+  String get task =>
+      'TASK FOR THIS REQUEST: fill only these fields of the report: '
+      '${keys.join(', ')}. The other fields are written in separate requests; '
+      'do not write them.';
+}
+
+/// The three parts of a fast report. The logic evaluation needs the most
+/// reasoning and keeps the main model; the other parts use the fast one.
+const reportParts = [
+  ReportPart(
+    'summary',
+    ['title', 'summary', 'key_points', 'decisions', 'action_items'],
+    '''{"title":"","summary":"",
+ "key_points":[{"text":"","seg":0,"quote":""}],
+ "decisions":[{"text":"","seg":0,"quote":""}],
+ "action_items":[{"task":"","owner":"","due":"","seg":0,"quote":""}]}''',
+    fast: true,
+  ),
+  ReportPart(
+    'logic',
+    ['logic', 'recommendations'],
+    '''{"logic":{"score":0,"overall":"",
+   "arguments":[{"seg":0,"speaker":"","claim":"","quote":"","evidence":"","verdict":"strong|weak|unsupported","comment":""}],
+   "contradictions":[{"seg":0,"quote":"","description":""}],
+   "fallacies":[{"seg":0,"speaker":"","type":"","quote":"","explanation":""}],
+   "gaps":[""],"open_questions":[""]},
+ "recommendations":[""]}''',
+    fast: false,
+  ),
+  ReportPart(
+    'timeline',
+    ['timeline'],
+    '''{"timeline":[{"start_seg":0,"end_seg":0,"topic":"","summary":""}]}''',
+    fast: true,
+  ),
+];
+
 /// How much the model writes and checks in each analysis mode.
 const _modeRules = {
   'quick': '''

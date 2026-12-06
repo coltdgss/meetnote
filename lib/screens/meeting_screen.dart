@@ -789,10 +789,70 @@ class _PlayerBar extends StatelessWidget {
   }
 }
 
-Widget _empty() => Padding(
-  padding: const EdgeInsets.all(24),
-  child: Center(child: Text(t('not_analyzed'))),
-);
+/// What a report tab shows before it has content: a progress note while a
+/// fast report is still writing this part, otherwise "no summary yet".
+Widget _empty([Meeting? m]) {
+  final writing = m != null && Pipeline.instance.running[m.id] == 'analyze';
+  return Padding(
+    padding: const EdgeInsets.all(24),
+    child: Center(
+      child: writing
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(height: 12),
+                Text(t('part_pending')),
+              ],
+            )
+          : Text(t('not_analyzed')),
+    ),
+  );
+}
+
+/// One line with how long each processing step took, e.g.
+/// "Transcribe 1:12 · Terms 0:31 · Summary 0:24 · Total 2:40".
+class _TimingsLine extends StatelessWidget {
+  const _TimingsLine(this.timings);
+  final Map<String, int> timings;
+
+  static const _order = [
+    'transcribe',
+    'voices',
+    'terms',
+    'summary',
+    'logic',
+    'timeline',
+    'analysis',
+    'total',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = [
+      for (final k in _order)
+        if (timings[k] != null)
+          '${t('time_$k')} ${fmtTime(timings[k]! / 1000)}',
+    ];
+    if (parts.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.timer_outlined, size: 16),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              '${t('timings')}: ${parts.join(' · ')}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 Widget _bullets(Iterable<String> items) {
   final l = items.where((x) => x.isNotEmpty).toList();
@@ -857,7 +917,7 @@ class _SummaryTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = m.analysis;
-    if (a == null) return _empty();
+    if (a == null || !a.containsKey('summary')) return _empty(m);
     final actions = _list(a['action_items']);
     final speakers = meetingSpeakers(m);
     return ListView(
@@ -874,6 +934,7 @@ class _SummaryTab extends StatelessWidget {
             ),
           ),
         if (a['verification'] is Map) _VerificationLine(a['verification']),
+        if (Pipeline.instance.running[m.id] == null) _TimingsLine(m.timings),
         SectionTitle(t('summary'), icon: Icons.notes),
         SelectableText(_s(a['summary'])),
         _Unseen(a['summary_unseen']),
@@ -915,7 +976,11 @@ class _SummaryTab extends StatelessWidget {
             ),
           ),
         SectionTitle(t('recommendations'), icon: Icons.lightbulb_outline),
-        _bullets(_list(a['recommendations']).map(_s)),
+        if (!a.containsKey('recommendations') &&
+            Pipeline.instance.running[m.id] == 'analyze')
+          Text(t('part_pending'))
+        else
+          _bullets(_list(a['recommendations']).map(_s)),
         if (m.terms.isNotEmpty) ...[
           SectionTitle(t('terms_in_meeting'), icon: Icons.menu_book),
           Wrap(
@@ -955,7 +1020,7 @@ class _LogicTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final logic = m.analysis?['logic'];
-    if (logic is! Map) return _empty();
+    if (logic is! Map) return _empty(m);
     final speakers = meetingSpeakers(m);
     final scheme = Theme.of(context).colorScheme;
     final score = (num.tryParse(_s(logic['score'])) ?? 0).clamp(0, 10);
@@ -1249,7 +1314,7 @@ class _TimelineTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = _list(m.analysis?['timeline']);
-    if (items.isEmpty) return _empty();
+    if (items.isEmpty) return _empty(m);
     final scheme = Theme.of(context).colorScheme;
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 16),
