@@ -10,7 +10,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
+
+import 'platform.dart';
 
 class Project {
   Project({
@@ -229,7 +230,7 @@ class ProjectStore extends ChangeNotifier {
   Directory? dirOverride;
 
   Future<File> _file() async {
-    final dir = dirOverride ?? await getApplicationDocumentsDirectory();
+    final dir = dirOverride ?? await appDocumentsDir();
     return File('${dir.path}/$fileName');
   }
 

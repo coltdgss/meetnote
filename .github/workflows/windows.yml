@@ -1,0 +1,96 @@
+name: Windows
+
+# The Windows app is built and published on its own, with its own download
+# link (release "latest-windows"), separate from the phone APK.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build offline dictionary
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python tool/build_dict.py assets/dict
+
+      - run: flutter build windows --release
+
+      # The Microsoft C++ runtime the app needs, so it starts on a PC that
+      # has never installed it.
+      - name: Add the C++ runtime and pack
+        run: |
+          APP=build/windows/x64/runner/Release
+          for f in msvcp140.dll vcruntime140.dll vcruntime140_1.dll; do
+            cp "/c/Windows/System32/$f" "$APP/"
+          done
+          ls "$APP"
+          (cd "$APP" && 7z a -tzip "$GITHUB_WORKSPACE/meetnote-windows.zip" . >/dev/null)
+
+      - name: Build installer
+        continue-on-error: true
+        run: |
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          [ -f "$ISCC" ] || choco install innosetup -y --no-progress
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          "$ISCC" //DAppVersion="$VERSION" windows/installer.iss
+          mv build/installer/meetnote-setup.exe meetnote-windows-setup.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meetnote-windows
+          path: |
+            meetnote-windows.zip
+            meetnote-windows-setup.exe
+          if-no-files-found: warn
+
+      # Its own fixed release, so the PC link never mixes with the phone one.
+      # Kept non-fatal so a missing permission never hides a good build.
+      - name: Publish latest Windows build
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-windows
+          target_commitish: ${{ github.sha }}
+          name: MeetNote cho Windows – bản build mới nhất
+          body: |
+            Bản build tự động cho Windows 10/11 (64-bit) từ commit ${{ github.sha }}.
+            • Cài đặt: tải meetnote-windows-setup.exe rồi chạy (không cần quyền quản trị).
+            • Không cần cài: tải meetnote-windows.zip, giải nén rồi mở meetnote.exe.
+            Bản cho điện thoại nằm ở release "latest-build".
+          prerelease: true
+          files: |
+            meetnote-windows-setup.exe
+            meetnote-windows.zip
+
+      - name: Publish release for version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            meetnote-windows-setup.exe
+            meetnote-windows.zip

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 
 import '../models.dart';
@@ -77,8 +79,13 @@ class MicPlatform {
 
   /// Opens this app's page in Android Settings, where a microphone permission
   /// that was refused for good can be turned back on.
+  /// On Windows it opens the microphone privacy page instead.
   static Future<void> openAppSettings() async {
     try {
+      if (Platform.isWindows) {
+        await Process.run('explorer.exe', ['ms-settings:privacy-microphone']);
+        return;
+      }
       await _channel.invokeMethod('openSettings');
     } catch (_) {}
   }

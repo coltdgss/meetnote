@@ -158,6 +158,7 @@ const Map<String, String> enStrings = {
   'drive_connect': 'Connect Google Drive',
   'drive_connect_failed': 'Could not connect Google Drive.',
   'drive_not_setup': "Google Drive isn't set up for this build of the app, so it can't connect yet. Whoever builds the app needs to create an OAuth client in Google Cloud (see the README, Google Drive setup). Everything else works, and data stays on the phone.",
+  'drive_desktop_later': 'The Windows app cannot connect to Google Drive yet (Google needs a separate sign-in for computers, coming later). For now, data on this PC is in Documents › MeetNote.',
   'drive_disconnect': 'Disconnect',
   'drive_disconnect_desc': 'The app stops syncing. Data on the phone and the copy on Drive stay as they are.',
   'drive_mode_folder': '"MeetNote" folder in Drive',
