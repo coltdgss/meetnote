@@ -249,11 +249,16 @@ void main() {
     _step('Settings screen opens and shows the analysis section.');
     await tester.tap(find.byIcon(Icons.settings));
     await waitFor(tester, findText('Cài đặt'));
-    // The analysis section sits below the recording section: scroll to it.
-    _step(
-      'The analysis section sits below the recording section: scroll to it.',
-    );
+    // Settings are grouped and start closed: open the analysis group.
+    _step('Settings are grouped and start closed: open the analysis group.');
     final settingsList = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('group_analysis')),
+      200,
+      scrollable: settingsList,
+    );
+    await tester.tap(find.byKey(const ValueKey('group_analysis')));
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.scrollUntilVisible(
       findText('Chế độ phân tích'),
       200,
