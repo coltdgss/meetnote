@@ -161,8 +161,18 @@ class Settings extends ChangeNotifier {
     batteryGuideShown =
         _prefs.getBool('batteryGuideShown') ?? batteryGuideShown;
     for (final k in ApiKey.values) {
-      final v = await _secure.read(key: 'key_${k.name}');
-      if (v != null && v.isNotEmpty) _keys[k] = v;
+      try {
+        final v = await _secure.read(key: 'key_${k.name}');
+        if (v != null && v.isNotEmpty) _keys[k] = v;
+      } catch (e) {
+        // A key restored onto another phone (backup, Smart Switch) cannot be
+        // decrypted there. Drop it so the app still opens; the user enters
+        // the key again in Settings.
+        debugPrint('api key ${k.name} unreadable: $e');
+        try {
+          await _secure.delete(key: 'key_${k.name}');
+        } catch (_) {}
+      }
     }
     final usage = Usage.instance;
     usage.geminiIsFree = () => plan == 'free';

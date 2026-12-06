@@ -46,6 +46,10 @@ String friendlyError(String? e) {
 /// bad_key, quota, server, network, too_long, or null.
 String? errorKind(String e) {
   if (RegExp(r'\(HTTP 40[13]\)').hasMatch(e)) return 'bad_key';
+  // Gemini rejects a wrong key with HTTP 400.
+  if (e.contains('API key not valid') || e.contains('API_KEY_INVALID')) {
+    return 'bad_key';
+  }
   if (e.contains('(HTTP 429)')) return 'quota';
   if (RegExp(r'\(HTTP 5\d\d\)').hasMatch(e)) return 'server';
   if (RegExp(
