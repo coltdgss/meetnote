@@ -45,56 +45,59 @@ class _PeopleScreenState extends State<PeopleScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(t('people'))),
-      body: ListenableBuilder(
-        listenable: _store,
-        builder: (context, _) => _loading
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: EdgeInsets.fromLTRB(
-                  12,
-                  8,
-                  12,
-                  MediaQuery.paddingOf(context).bottom + 96,
-                ),
-                children: [
-                  const VoiceModelCard(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-                    child: Text(
-                      t('people_hint'),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
+      body: Readable(
+        child: ListenableBuilder(
+          listenable: _store,
+          builder: (context, _) => _loading
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    12,
+                    8,
+                    12,
+                    MediaQuery.paddingOf(context).bottom + 96,
                   ),
-                  for (final p in _store.people)
-                    Card(
-                      child: ListTile(
-                        leading: PersonAvatar(id: p.id, name: p.name),
-                        title: Text(p.name),
-                        subtitle: Text(
-                          [
-                            if (p.note.isNotEmpty) p.note,
-                            p.embeddings.isEmpty
-                                ? t('no_voice')
-                                : t(
-                                    'voice_count',
-                                  ).replaceAll('{n}', '${p.embeddings.length}'),
-                          ].join(' · '),
-                        ),
-                        trailing: Icon(
-                          p.embeddings.isEmpty
-                              ? Icons.mic_none
-                              : Icons.graphic_eq,
-                          color: p.embeddings.isEmpty
-                              ? Theme.of(context).colorScheme.outline
-                              : Theme.of(context).colorScheme.primary,
-                        ),
-                        onTap: () => openPerson(context, p),
+                  children: [
+                    const VoiceModelCard(),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+                      child: Text(
+                        t('people_hint'),
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
-                  const SizedBox(height: 16),
-                  const Center(child: Watermark()),
-                ],
-              ),
+                    for (final p in _store.people)
+                      Card(
+                        child: ListTile(
+                          leading: PersonAvatar(id: p.id, name: p.name),
+                          title: Text(p.name),
+                          subtitle: Text(
+                            [
+                              if (p.note.isNotEmpty) p.note,
+                              p.embeddings.isEmpty
+                                  ? t('no_voice')
+                                  : t('voice_count').replaceAll(
+                                      '{n}',
+                                      '${p.embeddings.length}',
+                                    ),
+                            ].join(' · '),
+                          ),
+                          trailing: Icon(
+                            p.embeddings.isEmpty
+                                ? Icons.mic_none
+                                : Icons.graphic_eq,
+                            color: p.embeddings.isEmpty
+                                ? Theme.of(context).colorScheme.outline
+                                : Theme.of(context).colorScheme.primary,
+                          ),
+                          onTap: () => openPerson(context, p),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+                    const Center(child: Watermark()),
+                  ],
+                ),
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _add,
@@ -350,65 +353,69 @@ class _PersonScreenState extends State<PersonScreen> {
             ),
           ],
         ),
-        body: ListenableBuilder(
-          listenable: _store,
-          builder: (context, _) => ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Center(
-                child: PersonAvatar(id: p.id, name: p.name, size: 72),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _name,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(labelText: t('person_name')),
-                onEditingComplete: _saveFields,
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _note,
-                decoration: InputDecoration(labelText: t('person_note')),
-                onEditingComplete: _saveFields,
-              ),
-              SectionTitle(t('voice_samples'), icon: Icons.graphic_eq),
-              if (p.prints.isEmpty)
-                Text(t('no_voice'), style: theme.textTheme.bodySmall),
-              for (final v in p.prints.reversed)
-                Card(
-                  child: ListTile(
-                    leading: Icon(
-                      v.source == 'sample' ? Icons.mic : Icons.groups_outlined,
-                    ),
-                    title: Text(
-                      v.source == 'sample'
-                          ? t('sample_from_app')
-                          : '${t('sample_from_meeting')}: ${v.note}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: Text(fmtDate(v.createdAt)),
-                    trailing: IconButton(
-                      tooltip: t('delete'),
-                      icon: const Icon(Icons.close),
-                      onPressed: () => _store.removePrint(p, v),
+        body: Readable(
+          child: ListenableBuilder(
+            listenable: _store,
+            builder: (context, _) => ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Center(
+                  child: PersonAvatar(id: p.id, name: p.name, size: 72),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _name,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(labelText: t('person_name')),
+                  onEditingComplete: _saveFields,
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _note,
+                  decoration: InputDecoration(labelText: t('person_note')),
+                  onEditingComplete: _saveFields,
+                ),
+                SectionTitle(t('voice_samples'), icon: Icons.graphic_eq),
+                if (p.prints.isEmpty)
+                  Text(t('no_voice'), style: theme.textTheme.bodySmall),
+                for (final v in p.prints.reversed)
+                  Card(
+                    child: ListTile(
+                      leading: Icon(
+                        v.source == 'sample'
+                            ? Icons.mic
+                            : Icons.groups_outlined,
+                      ),
+                      title: Text(
+                        v.source == 'sample'
+                            ? t('sample_from_app')
+                            : '${t('sample_from_meeting')}: ${v.note}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(fmtDate(v.createdAt)),
+                      trailing: IconButton(
+                        tooltip: t('delete'),
+                        icon: const Icon(Icons.close),
+                        onPressed: () => _store.removePrint(p, v),
+                      ),
                     ),
                   ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: _busy ? null : _record,
+                  icon: _busy
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.mic),
+                  label: Text(t('record_sample')),
                 ),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: _busy ? null : _record,
-                icon: _busy
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.mic),
-                label: Text(t('record_sample')),
-              ),
-              const SizedBox(height: 12),
-              const VoiceModelCard(),
-            ],
+                const SizedBox(height: 12),
+                const VoiceModelCard(),
+              ],
+            ),
           ),
         ),
       ),

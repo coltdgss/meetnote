@@ -233,10 +233,14 @@ const Map<String, String> enStrings = {
   'interrupted': 'The recording was interrupted (the app was closed). The part already recorded is kept.',
   'battery_title': 'Keep recording with the screen off',
   'battery_body':
-      'Samsung may put apps to sleep to save battery, which stops long recordings.\n\n'
-      '1. Tap "Allow" to turn off battery optimisation for MeetNote.\n'
-      '2. On Samsung: Settings → Battery → Background usage limits → Never sleeping apps → add MeetNote.\n'
-      '3. If MeetNote is in "Deep sleeping apps", remove it.',
+      'Many phone makers put apps to sleep to save battery, which stops long recordings.\n\n'
+      '1. Tap "Allow" to turn off battery optimisation for MeetNote (enough on Pixel, Sony, Motorola, Nokia).\n'
+      '2. One more step depending on the brand:\n'
+      '• Samsung: Settings → Battery → Background usage limits → Never sleeping apps → add MeetNote. Remove it from "Deep sleeping apps" if listed.\n'
+      '• Xiaomi / Redmi / POCO: Settings → Apps → MeetNote → Battery saver → No restrictions, and turn on "Autostart".\n'
+      '• OPPO / realme / OnePlus: Settings → Battery → MeetNote → Allow background activity.\n'
+      '• vivo: Settings → Battery → High background power consumption → turn on for MeetNote.\n'
+      '• Huawei / Honor: Settings → Battery → App launch → MeetNote → Manage manually, turn on all 3.',
   'allow': 'Allow',
   'later': 'Later',
   'battery_ok': 'No battery restriction',
