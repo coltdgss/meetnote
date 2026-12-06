@@ -26,6 +26,7 @@ void main() {
     expect(seen['api.assemblyai.com']!['authorization'], 'secret-assemblyai');
     expect(seen['api.anthropic.com']!['x-api-key'], 'secret-anthropic');
     expect(seen['api.openai.com']!['authorization'], 'Bearer secret-openai');
+    expect(seen['api.soniox.com']!['authorization'], 'Bearer secret-soniox');
   });
 
   test('a rejected key is reported as a bad key', () async {

@@ -1,5 +1,8 @@
 package com.meetnote.meetnote
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Intent
 import android.media.AudioManager
 import android.media.MediaCodec
@@ -8,6 +11,7 @@ import android.media.MediaFormat
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.app.Notification
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -17,8 +21,45 @@ import java.nio.ByteOrder
 import kotlin.concurrent.thread
 
 class MainActivity : FlutterActivity() {
+    private var notifyChannel: MethodChannel? = null
+
+    /** Meeting a tapped notification asked to open, until Dart takes it. */
+    private var launchMeeting: String? = null
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        launchMeeting = intent?.getStringExtra(EXTRA_MEETING)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val id = intent.getStringExtra(EXTRA_MEETING) ?: return
+        notifyChannel?.invokeMethod("open", id)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        notifyChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/notify")
+            .apply {
+                setMethodCallHandler { call, result ->
+                    when (call.method) {
+                        "show" -> {
+                            showResult(
+                                call.argument<Int>("id") ?: 1,
+                                call.argument<String>("title") ?: "",
+                                call.argument<String>("text") ?: "",
+                                call.argument<String>("meetingId"),
+                            )
+                            result.success(true)
+                        }
+                        "launchMeeting" -> {
+                            result.success(launchMeeting)
+                            launchMeeting = null
+                        }
+                        else -> result.notImplemented()
+                    }
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/audio")
             .setMethodCallHandler { call, result ->
                 if (call.method != "decodeRanges") {
@@ -52,6 +93,56 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /**
+     * A notification that a meeting finished processing or failed. Tapping it
+     * opens the app on that meeting. Separate from the ongoing service
+     * notification, which goes away when processing ends.
+     */
+    private fun showResult(id: Int, title: String, text: String, meetingId: String?) {
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    "results",
+                    "Meeting results",
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ),
+            )
+        }
+        val open = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        if (meetingId != null) open.putExtra(EXTRA_MEETING, meetingId)
+        val pi = PendingIntent.getActivity(
+            this,
+            id,
+            open,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        @Suppress("DEPRECATION")
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, "results")
+        } else {
+            Notification.Builder(this)
+        }
+        val n = builder
+            .setSmallIcon(applicationInfo.icon)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build()
+        try {
+            nm.notify(id, n)
+        } catch (e: SecurityException) {
+            // Notifications turned off for the app: nothing to show.
+        }
+    }
+
+    companion object {
+        const val EXTRA_MEETING = "meetingId"
     }
 
     /**
