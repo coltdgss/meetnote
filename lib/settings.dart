@@ -315,9 +315,9 @@ class Settings extends ChangeNotifier {
   /// the chosen one, or the other one when only its key was entered.
   String get effectiveStt {
     if (isFree) return 'gemini';
-    if (hasKey(_keyFor(sttProvider))) return sttProvider;
+    if (hasKey(keyFor(sttProvider))) return sttProvider;
     for (final p in const ['assemblyai', 'gemini']) {
-      if (hasKey(_keyFor(p))) return p;
+      if (hasKey(keyFor(p))) return p;
     }
     return sttProvider;
   }
@@ -325,14 +325,14 @@ class Settings extends ChangeNotifier {
   /// Analysis provider actually used, picked the same way.
   String get effectiveLlm {
     if (isFree) return 'gemini';
-    if (hasKey(_keyFor(llmProvider))) return llmProvider;
+    if (hasKey(keyFor(llmProvider))) return llmProvider;
     for (final p in const ['claude', 'gemini', 'openai']) {
-      if (hasKey(_keyFor(p))) return p;
+      if (hasKey(keyFor(p))) return p;
     }
     return llmProvider;
   }
 
-  static ApiKey _keyFor(String provider) => switch (provider) {
+  static ApiKey keyFor(String provider) => switch (provider) {
     'gemini' => ApiKey.gemini,
     'openai' => ApiKey.openai,
     'assemblyai' => ApiKey.assemblyai,
@@ -340,10 +340,10 @@ class Settings extends ChangeNotifier {
   };
 
   /// The key the speech-to-text provider in use needs.
-  ApiKey get sttKey => _keyFor(effectiveStt);
+  ApiKey get sttKey => keyFor(effectiveStt);
 
   /// The key the analysis provider in use needs.
-  ApiKey get llmKey => _keyFor(effectiveLlm);
+  ApiKey get llmKey => keyFor(effectiveLlm);
 
   String modelFor(String provider) => switch (provider) {
     'gemini' => geminiModel,

@@ -113,6 +113,35 @@ const Map<String, List<String>> _strings = {
     'Hãng đã chọn chưa có key nên app đang dùng {p}.',
     '選択したAIのキーがないため{p}を使用中です。',
   ],
+  'presets': ['Gợi ý kết hợp AI (chạm để chọn)', 'おすすめの組み合わせ（タップで選択）'],
+  'preset_balanced': [
+    'Cân bằng: AssemblyAI + Gemini',
+    'バランス：AssemblyAI + Gemini',
+  ],
+  'preset_balanced_desc': [
+    'Tách người nói Việt-Nhật tốt, tổng hợp rẻ. Hợp dùng hằng ngày; AssemblyAI tặng \$50 cho tài khoản mới.',
+    '日越の話者分離に強く、要約は安価。日常向け。AssemblyAIは新規に\$50付与。',
+  ],
+  'preset_quality': [
+    'Chất lượng cao: AssemblyAI + Claude',
+    '高品質：AssemblyAI + Claude',
+  ],
+  'preset_quality_desc': [
+    'Đánh giá logic kỹ nhất. Hợp cuộc họp quan trọng, đàm phán.',
+    '論理分析が最も丁寧。重要な会議・交渉向け。',
+  ],
+  'preset_gemini': ['Một key: Gemini trả phí', 'キー1つ：Gemini有料'],
+  'preset_gemini_desc': [
+    'Gemini vừa nghe vừa tổng hợp, không giới hạn lượt/ngày như gói miễn phí. Rẻ và dễ cài nhất.',
+    'Geminiが文字起こしと要約の両方。無料枠の回数制限なし。最も安く簡単。',
+  ],
+  'preset_openai': ['AssemblyAI + OpenAI', 'AssemblyAI + OpenAI'],
+  'preset_openai_desc': [
+    'Dùng khi bạn đã có tài khoản OpenAI. Đắt nhất trong các gợi ý.',
+    'OpenAIのアカウントがある場合に。最も高価。',
+  ],
+  'cost_per_hour_short': ['≈ {cost}/giờ họp', '≈ 会議1時間 {cost}'],
+  'preset_needs_key': ['cần key {p}', '{p}のキーが必要'],
   'cost_section': ['Chi phí & giới hạn', '費用と上限'],
   'free_today': [
     'Hôm nay đã dùng {used}/{limit} lượt Gemini miễn phí. Còn khoảng {meetings} cuộc họp. Lượt mới lúc {time}.',
