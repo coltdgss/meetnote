@@ -1469,183 +1469,204 @@ class _TranscriptTabState extends State<_TranscriptTab> {
       color: scheme.onSurfaceVariant,
       fontWeight: FontWeight.w400,
     );
-    return Column(
-      children: [
-        _SpeakerPanel(
-          speakers: speakers,
-          selected: _only,
-          onToggle: (l) => setState(
-            () => _only.contains(l) ? _only.remove(l) : _only.add(l),
-          ),
-          onRename: widget.renameSpeakers,
-        ),
-        if (byLine.isNotEmpty)
-          Material(
-            color: scheme.tertiaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 2, 8, 2),
-              child: Row(
+    // With the keyboard open the tab can get very short: the panel and
+    // banners then scroll on their own instead of overflowing the screen.
+    return LayoutBuilder(
+      builder: (context, box) => Column(
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: box.maxHeight * .6),
+            child: SingleChildScrollView(
+              child: Column(
                 children: [
-                  Icon(
-                    Icons.hearing,
-                    size: 18,
-                    color: scheme.onTertiaryContainer,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      t('doubt_count').replaceAll('{n}', '${byLine.length}'),
-                      style: TextStyle(color: scheme.onTertiaryContainer),
+                  _SpeakerPanel(
+                    speakers: speakers,
+                    selected: _only,
+                    onToggle: (l) => setState(
+                      () => _only.contains(l) ? _only.remove(l) : _only.add(l),
                     ),
+                    onRename: widget.renameSpeakers,
                   ),
-                  FilterChip(
-                    visualDensity: VisualDensity.compact,
-                    label: Text(t('doubt_only')),
-                    selected: _onlyDoubts,
-                    onSelected: (v) => setState(() => _onlyDoubts = v),
-                  ),
+                  if (byLine.isNotEmpty)
+                    Material(
+                      color: scheme.tertiaryContainer,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 2, 8, 2),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.hearing,
+                              size: 18,
+                              color: scheme.onTertiaryContainer,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                t('doubt_count')
+                                    .replaceAll('{n}', '${byLine.length}'),
+                                style: TextStyle(
+                                  color: scheme.onTertiaryContainer,
+                                ),
+                              ),
+                            ),
+                            FilterChip(
+                              visualDensity: VisualDensity.compact,
+                              label: Text(t('doubt_only')),
+                              selected: _onlyDoubts,
+                              onSelected: (v) =>
+                                  setState(() => _onlyDoubts = v),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
           ),
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(8, 8, 12, 24),
-            itemCount: lines.length + 1,
-            itemBuilder: (_, k) {
-              if (k == lines.length) {
-                return const Padding(
-                  padding: EdgeInsets.only(top: 16),
-                  child: Center(child: Watermark()),
-                );
-              }
-              final i = lines[k];
-              final s = m.segments[i];
-              final who = byLabel[s.speaker]!;
-              final color = who.color(context);
-              // A new block starts when the speaker changes or lines were
-              // skipped by a filter; the name is shown once per block.
-              final first =
-                  k == 0 ||
-                  m.segments[lines[k - 1]].speaker != s.speaker ||
-                  lines[k - 1] != i - 1;
-              final doubts = byLine[i] ?? const <Doubt>[];
-              return InkWell(
-                borderRadius: BorderRadius.circular(10),
-                onTap: () => widget.seek(s.start),
-                onLongPress: () => _lineActions(i, who),
-                child: Padding(
-                  padding: EdgeInsets.only(top: first ? 10 : 0, bottom: 2),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Gutter: avatar at the start of a block, time after.
-                      SizedBox(
-                        width: 44,
-                        child: first
-                            ? Padding(
-                                padding: const EdgeInsets.only(left: 4, top: 2),
-                                child: Align(
-                                  alignment: Alignment.topLeft,
-                                  child: SpeakerAvatar(who, size: 30),
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(8, 8, 12, 24),
+              itemCount: lines.length + 1,
+              itemBuilder: (_, k) {
+                if (k == lines.length) {
+                  return const Padding(
+                    padding: EdgeInsets.only(top: 16),
+                    child: Center(child: Watermark()),
+                  );
+                }
+                final i = lines[k];
+                final s = m.segments[i];
+                final who = byLabel[s.speaker]!;
+                final color = who.color(context);
+                // A new block starts when the speaker changes or lines were
+                // skipped by a filter; the name is shown once per block.
+                final first =
+                    k == 0 ||
+                    m.segments[lines[k - 1]].speaker != s.speaker ||
+                    lines[k - 1] != i - 1;
+                final doubts = byLine[i] ?? const <Doubt>[];
+                return InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => widget.seek(s.start),
+                  onLongPress: () => _lineActions(i, who),
+                  child: Padding(
+                    padding: EdgeInsets.only(top: first ? 10 : 0, bottom: 2),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Gutter: avatar at the start of a block, time after.
+                        SizedBox(
+                          width: 44,
+                          child: first
+                              ? Padding(
+                                  padding: const EdgeInsets.only(
+                                    left: 4,
+                                    top: 2,
+                                  ),
+                                  child: Align(
+                                    alignment: Alignment.topLeft,
+                                    child: SpeakerAvatar(who, size: 30),
+                                  ),
+                                )
+                              : Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Text(
+                                    fmtTime(s.start),
+                                    textAlign: TextAlign.center,
+                                    style: muted?.copyWith(fontSize: 10),
+                                  ),
                                 ),
-                              )
-                            : Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Text(
-                                  fmtTime(s.start),
-                                  textAlign: TextAlign.center,
-                                  style: muted?.copyWith(fontSize: 10),
+                        ),
+                        Expanded(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              border: Border(
+                                left: BorderSide(
+                                  color: doubts.isEmpty
+                                      ? color.withValues(alpha: .35)
+                                      : scheme.tertiary,
+                                  width: doubts.isEmpty ? 2 : 3,
                                 ),
-                              ),
-                      ),
-                      Expanded(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            border: Border(
-                              left: BorderSide(
-                                color: doubts.isEmpty
-                                    ? color.withValues(alpha: .35)
-                                    : scheme.tertiary,
-                                width: doubts.isEmpty ? 2 : 3,
                               ),
                             ),
-                          ),
-                          padding: const EdgeInsets.fromLTRB(10, 2, 0, 4),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (first)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 2),
-                                  child: Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        TextSpan(
-                                          text: who.display,
-                                          style: TextStyle(
-                                            color: color,
-                                            fontWeight: FontWeight.w700,
+                            padding: const EdgeInsets.fromLTRB(10, 2, 0, 4),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (first)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 2),
+                                    child: Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text: who.display,
+                                            style: TextStyle(
+                                              color: color,
+                                              fontWeight: FontWeight.w700,
+                                            ),
                                           ),
-                                        ),
-                                        TextSpan(
-                                          text:
-                                              '   ${fmtTime(s.start)} · #${i + 1}',
-                                          style: muted,
-                                        ),
+                                          TextSpan(
+                                            text:
+                                                '   ${fmtTime(s.start)} · #${i + 1}',
+                                            style: muted,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                Text(s.text, style: theme.textTheme.bodyMedium),
+                                if (s.original != null)
+                                  Text(
+                                    '${t('original_text')}: ${s.original}',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      decoration: TextDecoration.lineThrough,
+                                    ),
+                                  ),
+                                if (doubts.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Wrap(
+                                      spacing: 4,
+                                      runSpacing: 4,
+                                      children: [
+                                        for (final d in doubts)
+                                          InputChip(
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            avatar: Icon(
+                                              d.kind == 'unsure'
+                                                  ? Icons.hearing
+                                                  : Icons.help_outline,
+                                              size: 16,
+                                            ),
+                                            label: Text(
+                                              _doubtLabel(d),
+                                              style: theme.textTheme.bodySmall,
+                                            ),
+                                            onPressed: () => widget.edit(i),
+                                            deleteButtonTooltipMessage: t(
+                                              'doubt_ok',
+                                            ),
+                                            onDeleted: () => widget.dismiss(d),
+                                          ),
                                       ],
                                     ),
                                   ),
-                                ),
-                              Text(s.text, style: theme.textTheme.bodyMedium),
-                              if (s.original != null)
-                                Text(
-                                  '${t('original_text')}: ${s.original}',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    decoration: TextDecoration.lineThrough,
-                                  ),
-                                ),
-                              if (doubts.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Wrap(
-                                    spacing: 4,
-                                    runSpacing: 4,
-                                    children: [
-                                      for (final d in doubts)
-                                        InputChip(
-                                          visualDensity: VisualDensity.compact,
-                                          avatar: Icon(
-                                            d.kind == 'unsure'
-                                                ? Icons.hearing
-                                                : Icons.help_outline,
-                                            size: 16,
-                                          ),
-                                          label: Text(
-                                            _doubtLabel(d),
-                                            style: theme.textTheme.bodySmall,
-                                          ),
-                                          onPressed: () => widget.edit(i),
-                                          deleteButtonTooltipMessage: t(
-                                            'doubt_ok',
-                                          ),
-                                          onDeleted: () => widget.dismiss(d),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
