@@ -17,7 +17,10 @@ http.Response _json(Object body, {Map<String, String> headers = const {}}) =>
 
 /// A Gemini server that uploads the file and answers each transcription
 /// request with the next entry of [answers].
-MockClient _gemini(List<List<Map<String, Object>>> answers, List<String> asked) {
+MockClient _gemini(
+  List<List<Map<String, Object>>> answers,
+  List<String> asked,
+) {
   var n = 0;
   return MockClient((req) async {
     if (req.url.path == '/upload/v1beta/files') {

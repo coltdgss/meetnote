@@ -132,6 +132,134 @@ class VoiceMatch {
 /// A stretch of a recording where the microphone delivered no sound, e.g.
 /// because a phone call or another app took the microphone, or the
 /// microphone privacy switch is off. Times are seconds in the audio file.
+/// What the app learned from one stretch of a meeting while it was still
+/// being recorded: terms, likely mishearings, names and short notes. Times
+/// are seconds in the recording, so they survive later changes to the line
+/// order or speaker labels.
+class LiveChunk {
+  LiveChunk({
+    required this.start,
+    required this.end,
+    this.notes = '',
+    List<LiveTopic>? topics,
+    List<String>? terms,
+    List<LiveFix>? fixes,
+    List<LiveName>? names,
+    Map<String, String>? meanings,
+  }) : topics = topics ?? [],
+       terms = terms ?? [],
+       fixes = fixes ?? [],
+       names = names ?? [],
+       meanings = meanings ?? {};
+
+  final double start;
+  final double end;
+
+  /// 2-4 sentences on what this stretch discussed.
+  final String notes;
+  final List<LiveTopic> topics;
+  final List<String> terms;
+  final List<LiveFix> fixes;
+  final List<LiveName> names;
+
+  /// Term -> "【reading】 meaning", as the term pass gives them.
+  final Map<String, String> meanings;
+
+  Map<String, dynamic> toJson() => {
+    'start': start,
+    'end': end,
+    if (notes.isNotEmpty) 'notes': notes,
+    if (topics.isNotEmpty) 'topics': [for (final x in topics) x.toJson()],
+    if (terms.isNotEmpty) 'terms': terms,
+    if (fixes.isNotEmpty) 'fixes': [for (final x in fixes) x.toJson()],
+    if (names.isNotEmpty) 'names': [for (final x in names) x.toJson()],
+    if (meanings.isNotEmpty) 'meanings': meanings,
+  };
+
+  factory LiveChunk.fromJson(Map<String, dynamic> j) {
+    List<Map<String, dynamic>> maps(Object? v) => [
+      for (final x in (v is List ? v : const []))
+        if (x is Map) Map<String, dynamic>.from(x),
+    ];
+    double n(Object? v) => (v as num?)?.toDouble() ?? 0;
+    return LiveChunk(
+      start: n(j['start']),
+      end: n(j['end']),
+      notes: '${j['notes'] ?? ''}',
+      topics: [for (final x in maps(j['topics'])) LiveTopic.fromJson(x)],
+      terms: [for (final x in (j['terms'] as List?) ?? const []) '$x'],
+      fixes: [for (final x in maps(j['fixes'])) LiveFix.fromJson(x)],
+      names: [for (final x in maps(j['names'])) LiveName.fromJson(x)],
+      meanings: {
+        for (final e in ((j['meanings'] as Map?) ?? const {}).entries)
+          '${e.key}': '${e.value}',
+      },
+    );
+  }
+}
+
+/// One topic of a stretch of a meeting, with its time in the recording.
+class LiveTopic {
+  LiveTopic({
+    required this.start,
+    required this.end,
+    required this.topic,
+    this.summary = '',
+  });
+  final double start;
+  final double end;
+  final String topic;
+  final String summary;
+
+  Map<String, dynamic> toJson() => {
+    'start': start,
+    'end': end,
+    'topic': topic,
+    if (summary.isNotEmpty) 'summary': summary,
+  };
+
+  factory LiveTopic.fromJson(Map<String, dynamic> j) => LiveTopic(
+    start: (j['start'] as num?)?.toDouble() ?? 0,
+    end: (j['end'] as num?)?.toDouble() ?? 0,
+    topic: '${j['topic'] ?? ''}',
+    summary: '${j['summary'] ?? ''}',
+  );
+}
+
+/// A likely mishearing in the line spoken at [time].
+class LiveFix {
+  LiveFix({required this.time, required this.wrong, required this.right});
+  final double time;
+  final String wrong;
+  final String right;
+
+  Map<String, dynamic> toJson() => {
+    'time': time,
+    'wrong': wrong,
+    'right': right,
+  };
+
+  factory LiveFix.fromJson(Map<String, dynamic> j) => LiveFix(
+    time: (j['time'] as num?)?.toDouble() ?? 0,
+    wrong: '${j['wrong'] ?? ''}',
+    right: '${j['right'] ?? ''}',
+  );
+}
+
+/// The name of whoever spoke the line at [time].
+class LiveName {
+  LiveName({required this.time, required this.name});
+  final double time;
+  final String name;
+
+  Map<String, dynamic> toJson() => {'time': time, 'name': name};
+
+  factory LiveName.fromJson(Map<String, dynamic> j) => LiveName(
+    time: (j['time'] as num?)?.toDouble() ?? 0,
+    name: '${j['name'] ?? ''}',
+  );
+}
+
 class MicGap {
   MicGap({required this.start, required this.end, required this.reason});
 
@@ -174,6 +302,7 @@ class Meeting {
     Map<String, List<double>>? speakerPrints,
     List<MicGap>? micGaps,
     List<MicGap>? liveGaps,
+    List<LiveChunk>? liveChunks,
     this.liveStt,
     this.livePending = false,
     this.analysis,
@@ -194,7 +323,8 @@ class Meeting {
        speakerVoice = speakerVoice ?? {},
        speakerPrints = speakerPrints ?? {},
        micGaps = micGaps ?? [],
-       liveGaps = liveGaps ?? [];
+       liveGaps = liveGaps ?? [],
+       liveChunks = liveChunks ?? [];
 
   final String id;
   String title;
@@ -239,6 +369,9 @@ class Meeting {
 
   /// Parts of the recording live transcription did not cover.
   List<MicGap> liveGaps;
+
+  /// Notes the app made while the meeting was recorded, oldest first.
+  List<LiveChunk> liveChunks;
 
   /// Structured analysis returned by the language model (see prompts.dart).
   Map<String, dynamic>? analysis;
@@ -287,6 +420,8 @@ class Meeting {
     if (livePending) 'livePending': true,
     if (liveGaps.isNotEmpty)
       'liveGaps': liveGaps.map((g) => g.toJson()).toList(),
+    if (liveChunks.isNotEmpty)
+      'liveChunks': [for (final c in liveChunks) c.toJson()],
     'analysis': analysis,
     'sttProvider': sttProvider,
     'llmProvider': llmProvider,
@@ -341,6 +476,10 @@ class Meeting {
     liveGaps: [
       for (final g in (j['liveGaps'] as List?) ?? const [])
         if (g is Map) MicGap.fromJson(Map<String, dynamic>.from(g)),
+    ],
+    liveChunks: [
+      for (final c in (j['liveChunks'] as List?) ?? const [])
+        if (c is Map) LiveChunk.fromJson(Map<String, dynamic>.from(c)),
     ],
     analysis: j['analysis'] == null
         ? null

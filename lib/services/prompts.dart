@@ -266,6 +266,35 @@ You read a meeting transcript made by speech recognition. It may be in Vietnames
 3. speakers: for a speaker label (A, B, ...) whose name the transcript makes clear, give the name and the line number seg that shows it, for example a self-introduction ("I am Lan", "田中です") or someone answering when called by name. Prefer the spelling of a known participant. Leave out labels you are not sure about.
 4. meanings: for each Japanese item in terms that is not a person's name, its reading in hiragana and a short Vietnamese meaning as used in this meeting (at most 12 words). At most 30 items. Leave reading empty when unsure.''';
 
+/// Schema of the notes made while a meeting is recorded: the term pass for
+/// one stretch, plus short notes and topics for the draft summary.
+final Map<String, dynamic> chunkSchema = _obj({
+  ...(termsSchema['properties'] as Map<String, dynamic>),
+  'notes': _str,
+  'topics': _arr(
+    _obj({'start_seg': _int, 'end_seg': _int, 'topic': _str, 'summary': _str}),
+  ),
+});
+
+const chunkSchemaHint = '''
+Reply with one JSON object only:
+{"terms":[""],"corrections":[{"seg":0,"wrong":"","right":""}],"speakers":[{"label":"","name":"","seg":0}],"meanings":[{"term":"","reading":"","vi":""}],"notes":"","topics":[{"start_seg":0,"end_seg":0,"topic":"","summary":""}]}''';
+
+/// The term pass instructions, plus notes and topics, for one stretch of a
+/// meeting that is still being recorded.
+String chunkSystemPrompt(String outputLang) {
+  final lang = switch (outputLang) {
+    'ja' => 'Japanese',
+    'en' => 'English',
+    _ => 'Vietnamese',
+  };
+  return '''$termsSystemPrompt
+
+The transcript is one stretch of a meeting that is still going on. Summaries of the earlier stretches, if any, come first and are context only: line numbers refer to this stretch.
+5. notes: 2-4 sentences in $lang on what this stretch discussed, decided or assigned. Use only what was said.
+6. topics: this stretch in order, one item per topic, with start_seg and end_seg (first and last line of the topic), a short topic and a one-sentence summary, both in $lang.''';
+}
+
 /// The term pass's Vietnamese meanings: term -> "【reading】 meaning".
 Map<String, String> parseMeanings(Object? raw) => {
   for (final m in (raw is List ? raw : const []))

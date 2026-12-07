@@ -451,4 +451,13 @@ const Map<String, String> enStrings = {
   'time_timeline': 'Timeline',
   'time_analysis': 'Analysis',
   'time_total': 'Total',
+  'draft_summary': 'Draft summary',
+  'draft_summary_desc': 'Notes the AI made during the meeting, about every 10 minutes. The full report comes right after you stop recording.',
+  'live_notes': 'Notes during the meeting',
+  'live_notes_desc': 'With live transcription, the fast model checks terms and names and writes a draft summary about every 10 minutes, so only the last stretch is left when the meeting ends. About 6 requests an hour; paid plan only.',
+  'analyse_when': 'When to analyse',
+  'analyse_live': 'Bit by bit during the meeting (about every 10 min)',
+  'analyse_after': 'After the meeting',
+  'analyse_after_desc': 'Nothing is sent to the AI during the meeting. After you stop recording, the app checks terms for the whole meeting and writes the report: a little slower, but no requests while the meeting runs.',
+  'analyse_live_needs': 'Analysing during the meeting needs "Live transcription" above; while it is off, the app analyses after the meeting.',
 };

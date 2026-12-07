@@ -27,16 +27,18 @@ Future<void> main() async {
   // A tapped "report ready" or "failed" notification opens that meeting.
   Notify.onOpen = openMeeting;
   WidgetsBinding.instance.addPostFrameCallback((_) async {
-    final id = await Notify.launchMeeting();
-    if (id != null) openMeeting(id);
+    final r = await Notify.launchMeeting();
+    if (r != null) openMeeting(r.id, share: r.share);
   });
 }
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
-void openMeeting(String id) {
+void openMeeting(String id, {bool share = false}) {
   navigatorKey.currentState?.push(
-    MaterialPageRoute(builder: (_) => MeetingScreen(meetingId: id)),
+    MaterialPageRoute(
+      builder: (_) => MeetingScreen(meetingId: id, shareOnOpen: share),
+    ),
   );
 }
 

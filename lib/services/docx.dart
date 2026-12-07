@@ -65,7 +65,9 @@ String _para(String text, {String? style}) {
     final bold = i.isOdd;
     b.write('<w:r>');
     if (bold || italic) {
-      b.write('<w:rPr>${bold ? '<w:b/>' : ''}${italic ? '<w:i/>' : ''}</w:rPr>');
+      b.write(
+        '<w:rPr>${bold ? '<w:b/>' : ''}${italic ? '<w:i/>' : ''}</w:rPr>',
+      );
     }
     b.write('<w:t xml:space="preserve">${_esc(part)}</w:t></w:r>');
   }

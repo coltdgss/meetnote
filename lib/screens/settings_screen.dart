@@ -242,6 +242,25 @@ class SettingsScreen extends StatelessWidget {
                                 ),
                             ].join('\n'),
                     ),
+                    if (!s.isFree)
+                      _Choice(
+                        label: t('analyse_when'),
+                        value: s.liveNotes ? 'live' : 'after',
+                        options: {
+                          'live': t('analyse_live'),
+                          'after': t('analyse_after'),
+                        },
+                        onChanged: (v) => s.setBool('liveNotes', v == 'live'),
+                        help: [
+                          t(
+                            s.liveNotes
+                                ? 'live_notes_desc'
+                                : 'analyse_after_desc',
+                          ),
+                          if (s.liveNotes && s.liveStt == 'off')
+                            t('analyse_live_needs'),
+                        ].join('\n'),
+                      ),
                     const _SoundSourceChoice(),
                     _Choice(
                       label: t('mic_mode'),
