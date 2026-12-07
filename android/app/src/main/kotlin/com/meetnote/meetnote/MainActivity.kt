@@ -161,6 +161,22 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/files")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "saveDownload") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val name = call.argument<String>("name")!!
+                val bytes = call.argument<ByteArray>("bytes")!!
+                result.success(
+                    try {
+                        saveDownload(name, bytes)
+                    } catch (e: Exception) {
+                        null
+                    },
+                )
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/mic")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -304,6 +320,29 @@ class MainActivity : FlutterActivity() {
      * microphone (Android 10+). Used only as a hint for why the recording
      * level dropped to digital silence.
      */
+    /**
+     * Writes a file to Download/MeetNote, where the user finds it in the
+     * Files app (Android 10+ needs no permission for this). Returns the
+     * folder path shown to the user, or null on older Android.
+     */
+    private fun saveDownload(name: String, bytes: ByteArray): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+            put(
+                android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                android.os.Environment.DIRECTORY_DOWNLOADS + "/MeetNote",
+            )
+        }
+        val uri = contentResolver.insert(
+            android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            values,
+        ) ?: return null
+        contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: return null
+        return "Download/MeetNote/$name"
+    }
+
     private fun micStatus(): Map<String, Any> {
         val am = getSystemService(AUDIO_SERVICE) as AudioManager
         val inCall = am.mode == AudioManager.MODE_IN_CALL ||

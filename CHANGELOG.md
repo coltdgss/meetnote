@@ -26,6 +26,12 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Mục mới trong menu cuộc họp: *Phân tích bằng app Claude / Gemini*. App gửi file bản chép lời kèm sẵn lời nhắc phân tích (tóm tắt, logic, timeline, trích dẫn [#N]) sang app Claude hoặc Gemini, và chép lời nhắc vào bộ nhớ tạm. Gói Claude Max, Gemini Plus không kèm key API, nên đây là cách phân tích bằng gói đó mà không tốn tiền API.
 - Hỏi các cuộc họp: ngoài báo cáo, app tìm trên máy các đoạn bản chép lời khớp nhất với câu hỏi (không dấu vẫn tìm được, tiếng Nhật tìm theo cặp chữ) và gửi kèm cho AI, nên câu trả lời có chi tiết thật và trích được nguồn.
 
+### Báo cáo giữ trọn bối cảnh, gửi báo lỗi
+- Báo cáo vẫn đọc toàn bộ bản chép lời trong một lần. Trước tiên AI viết *Bức tranh toàn cảnh* (mục đích, diễn biến, kết quả, các kết luận chính, mỗi kết luận có trích dẫn dòng gốc). Sau đó tóm tắt, phân tích logic và timeline được viết theo đúng bức tranh đó, nên các phần không mâu thuẫn nhau.
+- Quyết định bị đổi hoặc chỉ tạm thời được đánh dấu rõ, kèm điều đã thay thế nó.
+- Bản chép lời quá dài so với giới hạn của AI: app ghi chú từng phần (mỗi phần được đọc cùng ghi chú của các phần trước, giữ số dòng và trích dẫn), rồi viết báo cáo từ các ghi chú đó.
+- Cài đặt → Giới thiệu → *Gửi báo lỗi*: gom nhật ký lỗi, phiên bản, máy, các bước xử lý và AI đã dùng vào một file (không có key, âm thanh, tiêu đề hay nội dung họp), lưu vào Download/MeetNote và mở bảng chia sẻ.
+
 ## 0.2.0
 
 ### Độ tin cậy

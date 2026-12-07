@@ -922,6 +922,7 @@ class _TimingsLine extends StatelessWidget {
     'transcribe',
     'voices',
     'terms',
+    'overview',
     'summary',
     'logic',
     'timeline',
@@ -991,6 +992,22 @@ class _Point extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SelectableText(pointText(e)),
+                // A decision changed later in the meeting, or only
+                // provisional: said plainly, with what replaced it.
+                if (e['status'] == 'changed' || e['status'] == 'tentative')
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      [
+                        t('decision_${e['status']}'),
+                        if (_s(e['note']).isNotEmpty) _s(e['note']),
+                      ].join(': '),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.tertiary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 _Quote(e, open: open),
               ],
             ),
@@ -998,6 +1015,42 @@ class _Point extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// The big picture: what the meeting was for, how it went, where it ended
+/// and its main conclusions, each with its source line.
+extension on _SummaryTab {
+  List<Widget> _overview(Map o) {
+    Widget line(String key) => _s(o[key]).isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: SelectableText.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '${t('overview_$key')}: ',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  TextSpan(text: _s(o[key])),
+                ],
+              ),
+            ),
+          );
+    return [
+      SectionTitle(t('overview'), icon: Icons.map_outlined),
+      line('goal'),
+      line('flow'),
+      line('outcome'),
+      if (_list(o['conclusions']).isNotEmpty) ...[
+        Text(
+          t('overview_conclusions'),
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        _points(_list(o['conclusions']), this),
+      ],
+    ];
   }
 }
 
@@ -1084,6 +1137,7 @@ class _SummaryTab extends StatelessWidget {
           ),
         if (a['verification'] is Map) _VerificationLine(a['verification']),
         if (Pipeline.instance.running[m.id] == null) _TimingsLine(m.timings),
+        if (a['overview'] is Map) ..._overview(a['overview'] as Map),
         SectionTitle(t('summary'), icon: Icons.notes),
         SelectableText(_s(a['summary'])),
         _Unseen(a['summary_unseen']),

@@ -11,6 +11,7 @@ import '../screens/widgets.dart' show errorKind, friendlyError;
 import '../settings.dart';
 import '../storage.dart';
 import 'compress.dart';
+import 'condense.dart';
 import 'dictionary.dart';
 import 'keep_alive.dart';
 import 'live_stt.dart';
@@ -86,6 +87,7 @@ class Pipeline extends ChangeNotifier {
       } else {
         m.timings.removeWhere(
           (k, _) => const {
+            'overview',
             'summary',
             'logic',
             'timeline',
@@ -205,11 +207,28 @@ class Pipeline extends ChangeNotifier {
             meetingType: s.meetingType,
           ) +
           (s.autoGlossary ? lessonsPrompt(s.lessons) : '');
-      final transcript = transcriptForPrompt(
+      final dictNotes = await _dictNotes(m, s);
+      var transcript = transcriptForPrompt(
         m,
         glossary: s.glossary,
-        dictNotes: await _dictNotes(m, s),
+        dictNotes: dictNotes,
       );
+      // The final report reads the whole transcript in one request. Only
+      // when it is longer than the model can take is it replaced by notes
+      // taken part by part (each part read with the notes before it).
+      final limit = contextLimit(s.llmChain);
+      if (transcript.length > limit) {
+        _step(id, 'condense');
+        final at = transcript.indexOf('Meeting recorded ');
+        final header = at > 0 ? transcript.substring(0, at) : '';
+        transcript = await condenseTranscript(
+          m,
+          Analyzer.fromSettings(s, fast: true),
+          limit: limit,
+          header: header,
+        );
+        _step(id, 'analyze');
+      }
       void useTitle(Map<String, dynamic> r) {
         final title = '${r['title'] ?? ''}'.trim();
         if (title.isNotEmpty && m.title.startsWith('#')) m.title = title;
@@ -325,6 +344,7 @@ class Pipeline extends ChangeNotifier {
   ) async {
     final raw = <String, dynamic>{};
     final errors = <Object>[];
+    String? context;
     Future<void> run(ReportPart part) async {
       final clock = Stopwatch()..start();
       try {
@@ -334,6 +354,7 @@ class Pipeline extends ChangeNotifier {
           transcript: transcript,
           mode: mode,
           part: part,
+          context: context,
         );
         used.add(ai.used!);
         skipped.addAll(ai.failed.keys);
@@ -351,6 +372,15 @@ class Pipeline extends ChangeNotifier {
       }
     }
 
+    // First pass: the big picture from the whole transcript. The parts run
+    // at the same time after it, each told that picture, so a summary,
+    // a logic evaluation and a timeline written separately still tell one
+    // story. Without it (first pass failed) they are written as before.
+    _step(m.id, 'overview');
+    await run(overviewPart);
+    if (raw['overview'] is Map) context = overviewContext(raw['overview']);
+    errors.clear();
+    _step(m.id, 'analyze');
     await Future.wait([for (final p in reportParts) run(p)]);
     if (errors.isNotEmpty) throw errors.first;
   }

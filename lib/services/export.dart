@@ -30,6 +30,16 @@ String meetingMarkdown(Meeting m) {
     b.writeln();
   }
 
+  final o = a['overview'] is Map ? a['overview'] as Map : const {};
+  if (o.isNotEmpty) {
+    b.writeln('## ${t('overview')}');
+    for (final k in const ['goal', 'flow', 'outcome']) {
+      if (_s(o[k]).isNotEmpty) {
+        b.writeln('**${t('overview_$k')}:** ${_s(o[k])}  ');
+      }
+    }
+    b.writeln();
+  }
   if (_s(a['summary']).isNotEmpty) {
     b
       ..writeln('## ${t('summary')}')
@@ -57,8 +67,17 @@ String meetingMarkdown(Meeting m) {
     return '${time.isEmpty ? '' : '[$time] '}${pointText(x)}${flags(x)}';
   }
 
+  section(t('overview_conclusions'), _list(o['conclusions']).map(point));
   section(t('key_points'), _list(a['key_points']).map(point));
-  section(t('decisions'), _list(a['decisions']).map(point));
+  section(
+    t('decisions'),
+    _list(a['decisions']).map((x) {
+      final st = x is Map ? '${x['status'] ?? ''}' : '';
+      if (st != 'changed' && st != 'tentative') return point(x);
+      final note = _s((x as Map)['note']);
+      return '${point(x)} — ${t('decision_$st')}${note.isEmpty ? '' : ': $note'}';
+    }),
+  );
   section(
     t('action_items'),
     _list(a['action_items']).map((e) {

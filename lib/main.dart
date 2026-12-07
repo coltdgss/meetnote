@@ -8,6 +8,7 @@ import 'l10n.dart';
 import 'platform.dart';
 import 'screens/home_screen.dart';
 import 'screens/meeting_screen.dart';
+import 'services/app_log.dart';
 import 'services/notify.dart';
 import 'services/recorder.dart';
 import 'settings.dart';
@@ -44,6 +45,8 @@ void openMeeting(String id, {bool share = false}) {
 
 /// Shared start-up, also used by the integration test.
 Future<void> bootstrap() async {
+  // The app's own log, for bug reports (Settings > About).
+  await AppLog.instance.start();
   if (isAndroid) {
     FlutterForegroundTask.initCommunicationPort();
     initForegroundService();

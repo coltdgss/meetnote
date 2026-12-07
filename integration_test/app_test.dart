@@ -328,9 +328,14 @@ void main() {
     expect(apis.transcriptRequest!['speaker_labels'], true);
     expect(apis.claudeRequest!['output_config']['effort'], 'high');
     expect(apis.claudeRequest!['system'], contains('EXPERT'));
-    // Fast report: three parts at once; only the logic part keeps the main
-    // model, and the transcript is cached for the other parts.
-    expect(apis.claudeRequests, hasLength(3));
+    // Fast report: the big picture first, then three parts at once; only
+    // the logic part keeps the main model, and the transcript is cached for
+    // the other parts.
+    expect(apis.claudeRequests, hasLength(4));
+    expect(
+      _userText(apis.claudeRequests.first),
+      contains('fields of the report: overview'),
+    );
     expect(
       {for (final r in apis.claudeRequests) r['model']},
       {'claude-opus-5-5', 'claude-sonnet-5-5'},

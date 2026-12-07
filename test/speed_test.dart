@@ -6,7 +6,11 @@ import 'package:meetnote/services/verify.dart';
 void main() {
   test('report parts cover every report field exactly once', () {
     final all = (analysisSchema['properties'] as Map).keys.toList()..sort();
-    final fromParts = [for (final p in reportParts) ...p.keys]..sort();
+    // The big picture is written first, then the parts.
+    final fromParts = [
+      ...overviewPart.keys,
+      for (final p in reportParts) ...p.keys,
+    ]..sort();
     expect(fromParts, all);
     // Only the logic evaluation keeps the main model.
     expect(

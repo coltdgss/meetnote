@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../models.dart';
 
 /// JSON schema of the meeting analysis. Every object lists all of its keys as
@@ -22,11 +24,35 @@ final Map<String, dynamic> _point = _obj({
   'quote': _str,
 });
 
+/// A decision, and whether it still stands at the end of the meeting.
+final Map<String, dynamic> _decision = _obj({
+  'text': _str,
+  'seg': _int,
+  'quote': _str,
+  'status': {
+    'type': 'string',
+    'enum': ['final', 'changed', 'tentative'],
+  },
+  'note': _str,
+});
+
+/// The big picture of the whole meeting, written first: every other part
+/// of the report is written to agree with it.
+final Map<String, dynamic> overviewSchema = _obj({
+  'goal': _str,
+  'flow': _str,
+  'outcome': _str,
+  'conclusions': _arr(_point),
+});
+
 final Map<String, dynamic> analysisSchema = _obj({
+  // First, so a model writing the report in one answer settles the big
+  // picture before the details.
+  'overview': overviewSchema,
   'title': _str,
   'summary': _str,
   'key_points': _arr(_point),
-  'decisions': _arr(_point),
+  'decisions': _arr(_decision),
   'action_items': _arr(
     _obj({
       'task': _str,
@@ -105,6 +131,26 @@ class ReportPart {
       'do not write them.';
 }
 
+/// The big picture, written in a first pass over the whole transcript
+/// before the other parts (see [overviewContext]).
+const overviewPart = ReportPart(
+  'overview',
+  ['overview'],
+  '''{"overview":{"goal":"","flow":"","outcome":"",
+   "conclusions":[{"text":"","seg":0,"quote":""}]}}''',
+  fast: false,
+);
+
+/// Added to every second-pass request: the big picture the first pass
+/// wrote from the whole transcript, so the parts, written at the same time,
+/// all tell the same story.
+String overviewContext(Object? overview) =>
+    'BIG PICTURE of this meeting, written in an earlier pass from the whole '
+    'transcript. Keep every field you write consistent with it: the same '
+    'goal, the same conclusions, the same final decisions. Depart from it '
+    'only where the transcript clearly says otherwise.\n'
+    '${const JsonEncoder.withIndent(' ').convert(overview)}';
+
 /// The three parts of a fast report. The logic evaluation needs the most
 /// reasoning and keeps the main model; the other parts use the fast one.
 const reportParts = [
@@ -113,7 +159,7 @@ const reportParts = [
     ['title', 'summary', 'key_points', 'decisions', 'action_items'],
     '''{"title":"","summary":"",
  "key_points":[{"text":"","seg":0,"quote":""}],
- "decisions":[{"text":"","seg":0,"quote":""}],
+ "decisions":[{"text":"","seg":0,"quote":"","status":"final|changed|tentative","note":""}],
  "action_items":[{"task":"","owner":"","due":"","seg":0,"quote":""}]}''',
     fast: true,
   ),
@@ -184,11 +230,18 @@ NUMBERS. Use only numbers, amounts, dates and percentages that someone said; do 
 CITATIONS. Every transcript line starts with [#N time], where N is the line number. Wherever a field asks for seg, give the N of the line where the point is said. Wherever a field asks for quote, copy 5-25 consecutive words from that same line exactly as written, in the original language, without translating, correcting or shortening inside the quote. The app checks every quote against the transcript and flags those it cannot find, so never paraphrase inside quote.
 The transcript comes from speech recognition and may contain misheard words. If a word does not make sense, interpret it from context and mention the doubt in comment; do not build a claim, contradiction or fallacy on a likely recognition error.
 
+WHOLE PICTURE FIRST. Read the whole transcript before writing anything. Work out what the meeting was for, how the discussion developed and where it ended; a point made early may be changed, answered or dropped later. Judge every statement in the light of the whole meeting, not on its own.
+
 Fill the JSON fields as follows:
+- overview: the big picture, settled before everything else and agreed with by every other field.
+  - goal: what the meeting was for, in 1-2 sentences.
+  - flow: how the discussion developed from start to end, in 2-4 sentences (the main turns, not every topic).
+  - outcome: where the meeting ended: what was settled, what stays open.
+  - conclusions: the 3-7 main conclusions a participant should take away, each with seg and quote of the line that supports it best.
 - title: a short title for the meeting.
 - summary: 5-10 sentences covering purpose, main discussion and outcome.
 - key_points: the most important points. text is one sentence; seg and quote point to the line where the point is made.
-- decisions: what was decided, with text, and seg and quote of the line where the decision is stated or agreed. Empty if nothing was decided.
+- decisions: what was decided, with text, and seg and quote of the line where the decision is stated or agreed. status: final (stands at the end of the meeting), changed (decided, then changed or reversed later in the meeting: note says what replaced it, with the line number like [#N]), or tentative (agreed only provisionally or pending a check: note says on what). note is "" for a plain final decision. Empty if nothing was decided.
 - action_items: concrete tasks, with seg and quote of the line where the task is assigned or agreed. owner is the person responsible (use the speaker label or name used in the meeting, or "" if unknown); due is the deadline as spoken, or "".
 - logic: a structured evaluation of the reasoning in the meeting.
   - arguments: each important claim or proposal, with who said it, seg and quote where it is said, the evidence given for it, and a verdict: strong (claim backed by data, examples or sound reasoning), weak (some support but gaps or assumptions), unsupported (no support given).
