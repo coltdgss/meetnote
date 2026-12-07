@@ -42,6 +42,9 @@ void initForegroundService() {
     foregroundTaskOptions: ForegroundTaskOptions(
       eventAction: ForegroundTaskEventAction.nothing(),
       allowWakeLock: true,
+      // Keeps Wi-Fi at full speed with the screen off, so live
+      // transcription of a long meeting is not cut off by Wi-Fi sleep.
+      allowWifiLock: true,
     ),
   );
 }
