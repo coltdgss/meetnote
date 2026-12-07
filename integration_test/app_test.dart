@@ -375,7 +375,8 @@ void main() {
       tester,
       findText('Nhóm thống nhất tăng ngân sách marketing.'),
     );
-    expect(findText('Chuyên sâu', partial: true), findsWidgets);
+    // Parts show as they finish; the mode chip comes once all are done.
+    await waitFor(tester, findText('Chuyên sâu', partial: true));
 
     // Logic tab.
     _step('Logic tab.');
