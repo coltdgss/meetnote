@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
@@ -66,11 +67,35 @@ abstract class LiveConnection {
   /// Seconds after which the provider ends a session by itself; the
   /// transcriber opens a new connection just before.
   double get maxSessionSec => 0;
+
+  /// Called when the provider says it will close this connection soon, so a
+  /// new one can be opened before it does.
+  void Function()? onGoAway;
+}
+
+/// What the transcriber knows about one connection. Times are seconds of
+/// the recording.
+class _ConnInfo {
+  double? start; // first audio sent
+  double sentTo = 0; // end of the last audio sent
+  double finalTo = -1; // audio sent when the last final line arrived
+  double speechAfterHeard = -1; // first loud audio since the last result
+  double lastSpeech = -1; // last loud audio sent
+  double interimAt = -1; // audio sent when the current interim began
+  String interim = '';
+  bool heardAny = false;
+  bool ending = false; // asked to end (rotation or finish)
+  bool abandoned = false; // stuck: its audio is listed as a gap instead
+  final Stopwatch age = Stopwatch()..start();
 }
 
 /// Turns microphone audio into transcript lines while the meeting goes on.
 /// Lost connections are opened again; audio that could not be sent within
 /// 30 seconds is listed in [gaps] so it can be transcribed after the meeting.
+///
+/// Long meetings: a connection that stays open but stops answering while
+/// people speak is replaced, and audio that a dropped or stuck connection
+/// never transcribed is listed in [gaps] too, so nothing is silently lost.
 class LiveTranscriber extends ChangeNotifier {
   LiveTranscriber(this.provider, this._connect);
 
@@ -93,9 +118,11 @@ class LiveTranscriber extends ChangeNotifier {
   /// wrong, so the rest is transcribed after the meeting.
   bool get failing => _failures >= 3;
 
+  /// Times a connection was opened again because it dropped or got stuck.
+  int reconnects = 0;
+
   double _clock = 0; // seconds of audio received
   LiveConnection? _conn;
-  double _connSent = 0;
   bool _connecting = false;
   bool _finished = false;
   int _failures = 0;
@@ -103,10 +130,20 @@ class LiveTranscriber extends ChangeNotifier {
   final List<(double, Uint8List)> _pending = [];
   final BytesBuilder _frame = BytesBuilder(copy: false);
   double _frameAt = 0;
+  final Map<LiveConnection, _ConnInfo> _info = {};
   static const _frameBytes = liveSampleRate * 2 ~/ 10; // 100 ms
   static const _maxPendingSec = 30.0;
 
+  /// Peak level (dBFS) above which a frame counts as someone speaking.
+  static const speechDb = -40.0;
+
+  /// Seconds of speech with no answer at all before a connection counts as
+  /// stuck and is replaced.
+  static const stuckSec = 40.0;
+
   double get seconds => _clock;
+
+  _ConnInfo _of(LiveConnection c) => _info.putIfAbsent(c, _ConnInfo.new);
 
   /// Adds microphone audio as it is recorded.
   void add(Uint8List pcm) {
@@ -128,8 +165,18 @@ class LiveTranscriber extends ChangeNotifier {
     final c = _conn;
     if (c != null && connected) {
       _sendNow(c, at, chunk);
-      if (c.maxSessionSec > 0 && _connSent >= c.maxSessionSec - 20) {
-        _rotate();
+      final info = _of(c);
+      final max = c.maxSessionSec;
+      if (max > 0 &&
+          (info.sentTo - (info.start ?? at) >= max - 20 ||
+              info.age.elapsed.inSeconds >= max - 20)) {
+        _rotate(c);
+      } else if (info.speechAfterHeard >= 0 &&
+          info.sentTo - info.speechAfterHeard >= stuckSec) {
+        _stuck(c);
+      } else if (!info.heardAny && info.age.elapsed.inSeconds >= 60) {
+        // Open for a minute without trouble: the key and network are fine.
+        _failures = 0;
       }
       return;
     }
@@ -143,25 +190,52 @@ class LiveTranscriber extends ChangeNotifier {
   }
 
   void _sendNow(LiveConnection c, double at, Uint8List chunk) {
-    final start = _starts[c] ??= at;
-    _connSent = at + chunk.length / (liveSampleRate * 2) - start;
+    final info = _of(c);
+    info.start ??= at;
+    info.sentTo = at + chunk.length / (liveSampleRate * 2);
+    if (pcmDb(chunk) >= speechDb) {
+      info.lastSpeech = at;
+      if (info.speechAfterHeard < 0) info.speechAfterHeard = at;
+    }
     c.send(chunk);
   }
 
   void _addGap(double start, double end) {
+    if (end - start <= 0) return;
     if (gaps.isNotEmpty && start - gaps.last.end < 0.5) {
       final g = gaps.removeLast();
-      gaps.add(MicGap(start: g.start, end: end, reason: 'live'));
+      gaps.add(
+        MicGap(
+          start: math.min(g.start, start),
+          end: math.max(g.end, end),
+          reason: 'live',
+        ),
+      );
     } else {
       gaps.add(MicGap(start: start, end: end, reason: 'live'));
     }
+    gaps.sort((a, b) => a.start.compareTo(b.start));
+  }
+
+  /// Audio a connection received but never turned into final lines, when it
+  /// dropped or got stuck: listed as a gap if anyone spoke in it.
+  void _gapForUnheard(_ConnInfo info) {
+    final start = info.start;
+    if (start == null) return;
+    final from = info.finalTo < 0
+        ? start
+        : (info.finalTo - 2).clamp(start, info.sentTo);
+    if (info.lastSpeech < from) return;
+    _addGap(from, info.sentTo);
   }
 
   Future<void> _open() async {
     _connecting = true;
     final c = _connect();
+    final info = _of(c);
     c.onFinal = (list) {
-      final off = _connStartFor(c);
+      if (info.abandoned) return;
+      final off = info.start ?? _clock;
       for (final s in list) {
         if (s.text.trim().isEmpty) continue;
         lines.add(
@@ -173,12 +247,35 @@ class LiveTranscriber extends ChangeNotifier {
           ),
         );
       }
-      interim = '';
+      info
+        ..heardAny = true
+        ..finalTo = info.sentTo
+        ..speechAfterHeard = -1
+        ..interim = ''
+        ..interimAt = -1;
+      if (_conn == c) {
+        interim = '';
+        _failures = 0;
+      }
       notifyListeners();
     };
     c.onInterim = (text) {
-      interim = text;
+      if (info.abandoned) return;
+      info
+        ..heardAny = true
+        ..speechAfterHeard = -1;
+      if (info.interim.isEmpty && text.trim().isNotEmpty) {
+        info.interimAt = info.sentTo;
+      }
+      info.interim = text;
+      if (_conn == c) {
+        interim = text;
+        _failures = 0;
+      }
       notifyListeners();
+    };
+    c.onGoAway = () {
+      if (_conn == c && !_finished) _rotate(c);
     };
     try {
       await c.open().timeout(const Duration(seconds: 15));
@@ -187,10 +284,8 @@ class LiveTranscriber extends ChangeNotifier {
         return;
       }
       _conn = c;
-      _connSent = 0;
       connected = true;
       error = null;
-      _failures = 0;
       notifyListeners();
       // Audio that waited while connecting goes first, in order.
       final waiting = List.of(_pending);
@@ -198,46 +293,103 @@ class LiveTranscriber extends ChangeNotifier {
       for (final (at, b) in waiting) {
         _sendNow(c, at, b);
       }
-      unawaited(
-        c.done.whenComplete(() {
-          if (_conn != c) return;
-          _conn = null;
-          connected = false;
-          if (!_finished) {
-            _retryAt = DateTime.now().add(const Duration(seconds: 2));
-          }
-          notifyListeners();
-        }),
-      );
+      unawaited(c.done.whenComplete(() => _closed(c)));
     } catch (e) {
       debugPrint('live: connect failed: $e');
       c.close();
-      _failures++;
-      error = '$e';
-      connected = false;
-      // 2 s, 4 s, 8 s ... up to 30 s between attempts.
-      final wait = Duration(seconds: (1 << _failures.clamp(1, 5)).clamp(2, 30));
-      _retryAt = DateTime.now().add(wait);
-      notifyListeners();
+      _info.remove(c);
+      _failed('$e');
     } finally {
       _connecting = false;
     }
   }
 
-  // Recording time of each connection's first audio: its results are
-  // relative to that.
-  final Map<LiveConnection, double> _starts = {};
-  double _connStartFor(LiveConnection c) => _starts[c] ?? _clock;
+  void _failed(String why) {
+    _failures++;
+    error = why;
+    connected = false;
+    // 2 s, 4 s, 8 s ... up to 30 s between attempts.
+    final wait = Duration(seconds: (1 << _failures.clamp(1, 5)).clamp(2, 30));
+    _retryAt = DateTime.now().add(wait);
+    notifyListeners();
+  }
+
+  /// A connection ended: by our asking (rotation, finish) or by itself.
+  void _closed(LiveConnection c) {
+    final info = _info[c];
+    if (info == null) return; // already handled
+    if (info.ending) {
+      // Words still being heard when it ended are kept as a line.
+      final text = info.interim.trim();
+      if (text.isNotEmpty && !info.abandoned) {
+        final off = info.interimAt >= 0 ? info.interimAt : info.sentTo;
+        lines.add(
+          Segment(
+            speaker: 'A',
+            text: text,
+            start: (off - 2).clamp(info.start ?? 0, off),
+            end: info.sentTo,
+          ),
+        );
+        info.interim = '';
+        notifyListeners();
+      }
+    }
+    if (_conn != c) {
+      _info.remove(c);
+      return;
+    }
+    // Dropped by the server or the network.
+    _conn = null;
+    connected = false;
+    interim = '';
+    reconnects++;
+    _gapForUnheard(info);
+    _info.remove(c);
+    if (_finished) {
+      notifyListeners();
+      return;
+    }
+    if (!info.heardAny && info.age.elapsed.inSeconds < 30) {
+      // Opened, then closed without a word: count it as a failed attempt
+      // so a refused key or a used-up quota shows as offline.
+      _failed('closed');
+    } else {
+      _retryAt = DateTime.now().add(const Duration(seconds: 2));
+      notifyListeners();
+    }
+  }
+
+  /// The connection is open but has not answered for [stuckSec] seconds of
+  /// speech: its audio since the last line becomes a gap and a new
+  /// connection takes over.
+  void _stuck(LiveConnection c) {
+    final info = _of(c);
+    debugPrint('live: no answer for ${stuckSec}s of speech, reconnecting');
+    _gapForUnheard(info);
+    info
+      ..abandoned = true
+      ..ending = true;
+    _conn = null;
+    connected = false;
+    interim = '';
+    reconnects++;
+    c.close();
+    // Counts as a failed attempt: if it keeps happening the screen says
+    // live transcription is offline instead of looking fine.
+    _failed('no answer');
+  }
 
   /// Ends the current session before the provider's limit and opens the next
   /// one; audio in between waits in the queue.
-  void _rotate() {
-    final old = _conn;
-    if (old == null) return;
+  void _rotate(LiveConnection old) {
+    if (_conn != old) return;
+    _of(old).ending = true;
     _conn = null;
     connected = false;
+    interim = '';
     unawaited(old.end());
-    _open();
+    if (!_connecting) _open();
   }
 
   /// Sends what is left, waits for the last words, then closes. Audio still
@@ -258,14 +410,19 @@ class LiveTranscriber extends ChangeNotifier {
     }
     _pending.clear();
     final c = _conn;
-    if (c != null) {
-      await c.end().timeout(const Duration(seconds: 8), onTimeout: c.close);
-    }
     _conn = null;
     connected = false;
+    if (c != null) {
+      _of(c).ending = true;
+      await c.end().timeout(const Duration(seconds: 8), onTimeout: c.close);
+      _closed(c);
+    }
     lines.sort((a, b) => a.start.compareTo(b.start));
     notifyListeners();
   }
+
+  @visibleForTesting
+  void debugRetryNow() => _retryAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   /// Stops without waiting for anything (the recording was discarded).
   void cancel() {
@@ -429,6 +586,8 @@ class GeminiLive extends _SocketConnection {
   void handle(Map<String, dynamic> msg) {
     if (msg.containsKey('setupComplete')) ready();
     if (msg['error'] != null) fail(msg['error']);
+    // The server will close this connection soon (about every 10 minutes).
+    if (msg['goAway'] != null) onGoAway?.call();
     final c = msg['serverContent'];
     if (c is! Map) return;
     final interim = c['interimInputTranscription'];

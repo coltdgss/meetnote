@@ -410,12 +410,18 @@ class _RecordScreenState extends State<RecordScreen> {
       );
     }
     setState(() {});
-    if (_scroll.hasClients) {
+    // One callback per frame at most: with the screen off no frame is drawn,
+    // and an hour of updates must not pile up waiting for one.
+    if (_scroll.hasClients && !_scrollQueued) {
+      _scrollQueued = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        _scrollQueued = false;
         if (_scroll.hasClients) _scroll.jumpTo(0);
       });
     }
   }
+
+  bool _scrollQueued = false;
 
   /// Shows the sound level [db]. The "microphone lost" warning watches
   /// [micDb] (the microphone alone) when the sound is mixed, and is off when

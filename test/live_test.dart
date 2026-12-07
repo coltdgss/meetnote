@@ -11,9 +11,22 @@ import 'package:meetnote/services/wav_writer.dart';
 /// 100 ms of silence at 16 kHz.
 Uint8List frame() => Uint8List(3200);
 
+/// 100 ms of loud sound, like someone speaking.
+Uint8List loud() {
+  final b = ByteData(3200);
+  for (var k = 0; k < 1600; k++) {
+    b.setInt16(k * 2, k.isEven ? 8000 : -8000, Endian.little);
+  }
+  return b.buffer.asUint8List();
+}
+
 class FakeConn extends LiveConnection {
-  FakeConn({this.failOpen = false});
+  FakeConn({this.failOpen = false, this.maxSec = 0});
   final bool failOpen;
+  final double maxSec;
+
+  @override
+  double get maxSessionSec => maxSec;
   final sent = <Uint8List>[];
   final _done = Completer<void>();
   bool ended = false;
@@ -133,6 +146,137 @@ void main() {
       expect(live.gaps.length, 1);
       expect(live.gaps.single.start, 0);
       expect(live.gaps.single.end, closeTo(5, 1e-6));
+    });
+  });
+
+  group('LiveTranscriber on long meetings', () {
+    LiveTranscriber make(List<FakeConn> conns, {double maxSec = 0}) =>
+        LiveTranscriber('gemini', () {
+          final c = FakeConn(maxSec: maxSec);
+          conns.add(c);
+          return c;
+        });
+
+    Future<void> feed(
+      LiveTranscriber live,
+      int frames,
+      Uint8List Function() f,
+    ) async {
+      for (var i = 0; i < frames; i++) {
+        live.add(f());
+        if (i % 50 == 0) await Future<void>.delayed(Duration.zero);
+      }
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    test(
+      'a connection that stops answering is replaced, its audio a gap',
+      () async {
+        final conns = <FakeConn>[];
+        final live = make(conns);
+        await feed(live, 100, loud); // 10 s
+        conns.first.onFinal!([
+          Segment(speaker: 'A', text: 'một', start: 1, end: 3),
+        ]);
+        // 45 s of speech with no answer at all.
+        await feed(live, 450, loud);
+        expect(live.reconnects, 1);
+        expect(live.connected, isFalse);
+        // A new connection opens after a short wait.
+        live.debugRetryNow();
+        await feed(live, 5, loud);
+        expect(conns.length, 2);
+        expect(live.connected, isTrue);
+        expect(live.gaps, isNotEmpty);
+        // The gap starts near the last line and covers the unanswered speech.
+        expect(live.gaps.first.start, closeTo(8, 0.2));
+        expect(live.gaps.first.end, greaterThan(45));
+        // Late words from the stuck connection are not added twice.
+        conns.first.onFinal!([
+          Segment(speaker: 'A', text: 'muộn', start: 0, end: 1),
+        ]);
+        expect(live.lines.map((l) => l.text), ['một']);
+        await live.finish();
+      },
+    );
+
+    test('silence is not mistaken for a stuck connection', () async {
+      final conns = <FakeConn>[];
+      final live = make(conns);
+      await feed(live, 900, frame); // 90 s of silence
+      expect(conns.length, 1);
+      expect(live.connected, isTrue);
+      await live.finish();
+      expect(live.gaps, isEmpty);
+    });
+
+    test('a dropped connection lists the speech it never answered', () async {
+      final conns = <FakeConn>[];
+      final live = make(conns);
+      await feed(live, 100, loud);
+      conns.first.onFinal!([
+        Segment(speaker: 'A', text: 'một', start: 1, end: 9),
+      ]);
+      await feed(live, 100, loud);
+      conns.first.drop();
+      await Future<void>.delayed(Duration.zero);
+      expect(live.connected, isFalse);
+      expect(live.gaps.single.start, closeTo(8, 0.2));
+      expect(live.gaps.single.end, closeTo(20, 0.2));
+      await live.finish();
+    });
+
+    test('session renewal keeps the words still being heard', () async {
+      final conns = <FakeConn>[];
+      final live = make(conns, maxSec: 60);
+      await feed(live, 100, frame);
+      conns.first.onInterim!('đang nói dở');
+      await feed(live, 400, frame); // passes 40 s: renewed
+      expect(conns.length, 2);
+      expect(conns.first.ended, isTrue);
+      await Future<void>.delayed(Duration.zero);
+      expect(live.lines.single.text, 'đang nói dở');
+      expect(live.gaps, isEmpty);
+      await live.finish();
+    });
+
+    test('a goAway from the server opens the next connection', () async {
+      final conns = <FakeConn>[];
+      final live = make(conns);
+      await feed(live, 10, frame);
+      conns.first.onGoAway!();
+      await Future<void>.delayed(Duration.zero);
+      expect(conns.length, 2);
+      expect(conns.first.ended, isTrue);
+      await feed(live, 10, frame);
+      expect(live.connected, isTrue);
+      expect(conns[1].sent, isNotEmpty);
+      await live.finish();
+    });
+
+    test('connections that close at once count as failures', () async {
+      final conns = <FakeConn>[];
+      final live = make(conns);
+      for (var i = 0; i < 3; i++) {
+        live.add(frame());
+        await Future<void>.delayed(Duration.zero);
+        conns.last.drop();
+        await Future<void>.delayed(Duration.zero);
+        // Skip the wait between attempts.
+        live.debugRetryNow();
+      }
+      expect(live.failing, isTrue);
+      await live.finish();
+    });
+
+    test('Gemini goAway message asks for a new connection', () {
+      final c = GeminiLive('k');
+      var asked = false;
+      c.onGoAway = () => asked = true;
+      c.handle({
+        'goAway': {'timeLeft': '10s'},
+      });
+      expect(asked, isTrue);
     });
   });
 
