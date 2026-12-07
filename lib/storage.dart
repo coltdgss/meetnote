@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import 'models.dart';
 import 'platform.dart';
 
@@ -10,6 +12,13 @@ class MeetingStore {
   static final MeetingStore instance = MeetingStore._();
 
   Directory? _root;
+
+  /// Keeps meetings in [dir] instead of the documents folder (tests).
+  @visibleForTesting
+  void useRoot(Directory dir) {
+    _root = dir;
+    _cache.clear();
+  }
 
   Future<Directory> root() async {
     if (_root != null) return _root!;
@@ -34,8 +43,16 @@ class MeetingStore {
 
   String newId() => DateTime.now().millisecondsSinceEpoch.toString();
 
+  /// Meetings read by [list], with the size and time of the file they
+  /// came from, so the next list reads only files that changed. The list is
+  /// read again on every processing step, which with hundreds of meetings
+  /// meant decoding every transcript each time.
+  final Map<String, ({DateTime modified, int size, Meeting meeting})> _cache =
+      {};
+
   Future<void> save(Meeting m) async {
     if (_deleted.contains(m.id)) return;
+    _cache.remove(m.id);
     final d = await dirFor(m.id);
     final f = File('${d.path}/meeting.json');
     final tmp = File('${d.path}/meeting.json.tmp');
@@ -49,17 +66,29 @@ class MeetingStore {
     await for (final e in r.list()) {
       if (e is! Directory) continue;
       final f = File('${e.path}/meeting.json');
-      if (!await f.exists()) continue;
+      final stat = await f.stat();
+      if (stat.type == FileSystemEntityType.notFound) continue;
+      final id = e.uri.pathSegments.where((p) => p.isNotEmpty).last;
+      final hit = _cache[id];
+      if (hit != null &&
+          hit.modified == stat.modified &&
+          hit.size == stat.size) {
+        out.add(hit.meeting);
+        continue;
+      }
       try {
-        out.add(
-          Meeting.fromJson(
-            jsonDecode(await f.readAsString()) as Map<String, dynamic>,
-          ),
+        final m = Meeting.fromJson(
+          jsonDecode(await f.readAsString()) as Map<String, dynamic>,
         );
+        _cache[id] = (modified: stat.modified, size: stat.size, meeting: m);
+        out.add(m);
       } catch (_) {
         // Skip a damaged file rather than hiding every meeting.
       }
     }
+    // Forget meetings whose folder is gone (deleted, or replaced by a sync).
+    final ids = {for (final m in out) m.id};
+    _cache.removeWhere((k, v) => !ids.contains(v.meeting.id));
     out.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return out;
   }
@@ -74,6 +103,7 @@ class MeetingStore {
 
   Future<void> delete(String id) async {
     _deleted.add(id);
+    _cache.remove(id);
     final d = Directory('${(await root()).path}/$id');
     if (await d.exists()) await d.delete(recursive: true);
   }
