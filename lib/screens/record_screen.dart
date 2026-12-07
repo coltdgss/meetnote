@@ -10,7 +10,9 @@ import '../projects.dart';
 import '../services/live_stt.dart';
 import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
+import '../services/notify.dart';
 import '../services/recorder.dart';
+import '../services/storage_guard.dart';
 import '../services/system_audio.dart';
 import '../services/wav_writer.dart';
 import '../settings.dart';
@@ -53,6 +55,16 @@ class _RecordScreenState extends State<RecordScreen> {
   final _scroll = ScrollController();
   final List<double> _levels = List.filled(48, 0, growable: true);
 
+  /// Minutes of recording the free storage still holds (null: unknown).
+  int? _minutesLeft;
+  double _bytesPerSec = 32000;
+  Timer? _storageTimer;
+  bool _storageWarned = false;
+
+  /// When the microphone was last opened again after it went quiet.
+  DateTime _lastRestart = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _restarting = false;
+
   @override
   void initState() {
     super.initState();
@@ -83,6 +95,21 @@ class _RecordScreenState extends State<RecordScreen> {
     // is written to a WAV file as it comes.
     final raw = liveProvider != null || source.usesSystem;
     final ext = raw ? 'wav' : await _rec.fileExtension();
+    _bytesPerSec = recordingBytesPerSecond(ext, high: s.audioQuality == 'high');
+    final free = await MicPlatform.freeBytes();
+    if (free != null) {
+      _minutesLeft = minutesLeft(free, _bytesPerSec);
+      if (_minutesLeft! < minStartMinutes) {
+        if (mounted) {
+          setState(
+            () =>
+                _error = t('storage_full_start')
+                    .replaceAll('{min}', '$_minutesLeft'),
+          );
+        }
+        return;
+      }
+    }
     final m = Meeting(
       id: store.newId(),
       title: '# ${t('meetings')} ${fmtDate(now)}',
@@ -150,13 +177,20 @@ class _RecordScreenState extends State<RecordScreen> {
           m.segments = List.of(live.lines);
           m.liveGaps = List.of(live.gaps);
         }
-        store.save(m);
+        // A full storage is handled by the storage check; a failed save
+        // must not stop the recording.
+        store.save(m).catchError((Object e) => debugPrint('save failed: $e'));
       }
     });
+    _storageTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _checkStorage(),
+    );
     // Android's own view of the microphone: a call, or this recording
     // being silenced because another app took the microphone.
     _micPoll = Timer.periodic(const Duration(seconds: 1), (_) async {
       if (!_paused) _micHint = await MicPlatform.status();
+      _watchMicStream();
     });
     if (!raw) {
       _ampSub = _rec.amplitude().listen((a) => _onLevel(a.current));
@@ -174,6 +208,10 @@ class _RecordScreenState extends State<RecordScreen> {
     final s = Settings.instance;
     final wav = WavWriter(await MeetingStore.instance.audioPath(m));
     await wav.open();
+    wav.onError = (e) {
+      debugPrint('recording write failed: $e');
+      _stopForStorage();
+    };
     _wav = wav;
     LiveTranscriber? live;
     if (provider != null) {
@@ -229,11 +267,8 @@ class _RecordScreenState extends State<RecordScreen> {
             text: text,
           )
           .timeout(const Duration(seconds: 15));
-      _pcmSub = stream.listen((pcm) {
-        if (_paused || _stopping) return;
-        final out = _source.usesSystem ? _mixer.mixMic(pcm) : pcm;
-        emit(out, pcmDb(pcm));
-      });
+      _emit = emit;
+      _listenMic(stream);
     } else {
       // No microphone to set the pace: a clock takes the device sound
       // in real time, with silence where nothing played.
@@ -254,6 +289,108 @@ class _RecordScreenState extends State<RecordScreen> {
   }
 
   double _peakMicDb = -160;
+
+  void Function(Uint8List pcm, double? micDb)? _emit;
+
+  void _listenMic(Stream<Uint8List> stream) {
+    _pcmSub = stream.listen(
+      (pcm) {
+        final emit = _emit;
+        if (_paused || _stopping || emit == null) return;
+        // Sound the microphone did not send (it was taken away, or opened
+        // again) is filled with silence, so the file, the live transcript
+        // and the meeting clock keep the same times.
+        final behind = _micBehindSec();
+        if (behind > 1.5) {
+          var n = ((behind - .2) * liveSampleRate).round() * 2;
+          while (n > 0) {
+            final piece = math.min(n, liveSampleRate * 2);
+            emit(Uint8List(piece), -160);
+            n -= piece;
+          }
+        }
+        final out = _source.usesSystem ? _mixer.mixMic(pcm) : pcm;
+        emit(out, pcmDb(pcm));
+      },
+      onError: (Object e) => debugPrint('microphone stream error: $e'),
+      onDone: () => debugPrint('microphone stream ended'),
+    );
+  }
+
+  /// Seconds the microphone's sound is behind the meeting clock.
+  double _micBehindSec() {
+    final wav = _wav;
+    if (wav == null) return 0;
+    return _watch.elapsedMicroseconds / 1e6 - wav.seconds;
+  }
+
+  /// Once a second: when the microphone sends nothing at all (another app
+  /// took it, or its stream ended), the level reads as silence so the
+  /// "microphone lost" warning shows, and after a few seconds the
+  /// microphone is opened again.
+  void _watchMicStream() {
+    if (_wav == null || !_source.usesMic || _paused || _stopping) return;
+    final behind = _micBehindSec();
+    if (behind < 3) return;
+    _onLevel(-160, micDb: -160);
+    if (behind > 6 &&
+        !_restarting &&
+        DateTime.now().difference(_lastRestart).inSeconds > 15) {
+      _restartMic();
+    }
+  }
+
+  Future<void> _restartMic() async {
+    _restarting = true;
+    _lastRestart = DateTime.now();
+    try {
+      await _pcmSub?.cancel();
+      final stream = await _rec.restartStream().timeout(
+        const Duration(seconds: 15),
+      );
+      if (_stopping) return;
+      _listenMic(stream);
+      debugPrint('microphone opened again');
+    } catch (e) {
+      debugPrint('microphone restart failed: $e');
+    } finally {
+      _restarting = false;
+    }
+  }
+
+  /// Every 30 seconds: warns when the storage holds less than half an hour
+  /// more, and stops and saves the meeting before it is completely full.
+  Future<void> _checkStorage() async {
+    if (_stopping) return;
+    final free = await MicPlatform.freeBytes();
+    if (free == null || !mounted) return;
+    final left = minutesLeft(free, _bytesPerSec);
+    setState(() => _minutesLeft = left);
+    if (left < stopMinutes) {
+      await _stopForStorage();
+      return;
+    }
+    if (left < warnMinutes && !_storageWarned && !_alerting) {
+      _storageWarned = true;
+      await _rec.notify(
+        title: t('storage_low_title'),
+        text: t('storage_low').replaceAll('{min}', '$left'),
+      );
+    }
+  }
+
+  /// The storage is (almost) full: stops recording, keeps everything
+  /// recorded so far and processes it as usual.
+  Future<void> _stopForStorage() async {
+    final m = _meeting;
+    if (m == null || _stopping) return;
+    await Notify.show(
+      meetingId: m.id,
+      title: t('storage_stopped_title'),
+      text: t('storage_stopped'),
+    );
+    await _stop();
+  }
 
   void _onLive() {
     final live = _live;
@@ -333,6 +470,7 @@ class _RecordScreenState extends State<RecordScreen> {
     _watch.stop();
     _ticker?.cancel();
     _micPoll?.cancel();
+    _storageTimer?.cancel();
     _silence.finish(_watch.elapsed.inMilliseconds / 1000);
     try {
       await _rec.stop().timeout(const Duration(seconds: 15));
@@ -390,6 +528,7 @@ class _RecordScreenState extends State<RecordScreen> {
     await _rec.cancel();
     _ticker?.cancel();
     _micPoll?.cancel();
+    _storageTimer?.cancel();
     RecordScreen.activeId = null;
     if (_meeting != null) await MeetingStore.instance.delete(_meeting!.id);
     _meeting = null;
@@ -400,6 +539,7 @@ class _RecordScreenState extends State<RecordScreen> {
   void dispose() {
     _ticker?.cancel();
     _micPoll?.cancel();
+    _storageTimer?.cancel();
     _ampSub?.cancel();
     _pcmSub?.cancel();
     _clock?.cancel();
@@ -505,6 +645,33 @@ class _RecordScreenState extends State<RecordScreen> {
                                 Expanded(
                                   child: Text(
                                     t('mic_lost_${_silence.reason}'),
+                                    style: TextStyle(
+                                      color: scheme.onErrorContainer,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (_minutesLeft != null &&
+                            _minutesLeft! < warnMinutes)
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: scheme.errorContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.sd_card_alert,
+                                  color: scheme.onErrorContainer,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    t('storage_low')
+                                        .replaceAll('{min}', '$_minutesLeft'),
                                     style: TextStyle(
                                       color: scheme.onErrorContainer,
                                     ),

@@ -14,6 +14,7 @@ import android.provider.Settings
 import android.app.Notification
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
@@ -27,6 +28,21 @@ class MainActivity : FlutterActivity() {
 
     /** Meeting a tapped notification asked to open, until Dart takes it. */
     private var launchMeeting: String? = null
+
+    /**
+     * The app's Flutter engine outlives this screen. Recording runs in that
+     * engine, and the foreground service keeps the process alive, so when
+     * the app is swiped away from Recents during a meeting the recording
+     * goes on, and opening the app again shows it still running. By default
+     * Flutter destroys the engine with the screen, which stopped recording.
+     */
+    override fun provideFlutterEngine(context: android.content.Context): FlutterEngine {
+        val cache = FlutterEngineCache.getInstance()
+        cache.get(ENGINE_ID)?.let { return it }
+        return FlutterEngine(context.applicationContext).also { cache.put(ENGINE_ID, it) }
+    }
+
+    override fun shouldDestroyEngineWithHost(): Boolean = false
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         launchMeeting = intent?.getStringExtra(EXTRA_MEETING)
@@ -62,6 +78,13 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
+        // The engine kept running while the app was closed: it will not ask
+        // for the meeting to open, so tell it now.
+        val pending = launchMeeting
+        if (pending != null && flutterEngine.dartExecutor.isExecutingDart) {
+            launchMeeting = null
+            notifyChannel?.invokeMethod("open", pending)
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/audio")
             .setMethodCallHandler { call, result ->
                 if (call.method != "decodeRanges") {
@@ -97,6 +120,10 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "status" -> result.success(micStatus())
+                    // Space left where meetings are stored, in bytes.
+                    "freeBytes" -> result.success(
+                        try { android.os.StatFs(filesDir.path).availableBytes } catch (e: Exception) { null },
+                    )
                     "openSettings" -> {
                         startActivity(
                             Intent(
@@ -159,6 +186,7 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         const val EXTRA_MEETING = "meetingId"
+        private const val ENGINE_ID = "meetnote"
         private const val REQ_SYSTEM_AUDIO = 7301
     }
 

@@ -81,9 +81,13 @@ Use only what the reports say. When they do not answer the question, say so plai
       for (final e in (a[key] is List ? a[key] as List : const []))
         if (e is Map) '- ${f(e)}' else if ('$e'.trim().isNotEmpty) '- $e',
     ].join('\n');
-    final title = m.title.startsWith('#') ? m.title.substring(1).trim() : m.title;
+    final title = m.title.startsWith('#')
+        ? m.title.substring(1).trim()
+        : m.title;
     b
-      ..writeln('[M${i + 1}] $title — ${m.createdAt.toIso8601String().substring(0, 10)}')
+      ..writeln(
+        '[M${i + 1}] $title — ${m.createdAt.toIso8601String().substring(0, 10)}',
+      )
       ..writeln('Summary: ${a['summary'] ?? ''}');
     final decisions = items('decisions', (e) => '${e['text'] ?? ''}');
     if (decisions.isNotEmpty) b.writeln('Decisions:\n$decisions');

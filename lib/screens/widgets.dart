@@ -44,7 +44,7 @@ String friendlyError(String? e) {
 }
 
 /// The kind of a stored error message, for a plain-language explanation:
-/// bad_key, quota, server, network, too_long, or null.
+/// bad_key, quota, server, network, timeout, too_long, or null.
 String? errorKind(String e) {
   if (RegExp(r'\(HTTP 40[13]\)').hasMatch(e)) return 'bad_key';
   // Gemini rejects a wrong key with HTTP 400.
@@ -53,8 +53,11 @@ String? errorKind(String e) {
   }
   if (e.contains('(HTTP 429)')) return 'quota';
   if (RegExp(r'\(HTTP 5\d\d\)').hasMatch(e)) return 'server';
+  // Waited too long for an answer: not a lost connection, and trying the
+  // same request again by itself would most likely wait just as long.
+  if (e.contains('TimeoutException')) return 'timeout';
   if (RegExp(
-    r'SocketException|ClientException|HandshakeException|TimeoutException|Failed host lookup|Connection (reset|refused|closed)',
+    r'SocketException|ClientException|HandshakeException|Failed host lookup|Connection (reset|refused|closed)',
   ).hasMatch(e)) {
     return 'network';
   }

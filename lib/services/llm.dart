@@ -59,6 +59,10 @@ abstract class Analyzer {
         (budget * 2).clamp(budget, maxAnswerTokens),
         [?part?.task, briefAnswerNote].join('\n\n'),
       );
+    } on TimeoutException {
+      // The answer took too long to write: ask once for a shorter one,
+      // which takes less time, instead of the same long answer again.
+      return ask(budget, [?part?.task, briefAnswerNote].join('\n\n'));
     }
   }
 

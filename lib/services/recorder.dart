@@ -154,15 +154,30 @@ class MeetingRecorder {
     required String text,
   }) async {
     await KeepAlive.instance.startRecording(title: title, text: text);
-    return _rec.startStream(
-      _withMic(
-        micMode: micMode,
-        bluetooth: bluetooth,
-        encoder: AudioEncoder.pcm16bits,
-        sampleRate: 16000,
-        bitRate: 256000,
-      ),
+    _streamConfig = _withMic(
+      micMode: micMode,
+      bluetooth: bluetooth,
+      encoder: AudioEncoder.pcm16bits,
+      sampleRate: 16000,
+      bitRate: 256000,
     );
+    return _rec.startStream(_streamConfig!);
+  }
+
+  RecordConfig? _streamConfig;
+
+  /// Opens the microphone again after it stopped sending sound (taken by
+  /// another app, or the stream ended by itself). The notification service
+  /// keeps running, so the meeting is never left unprotected.
+  Future<Stream<Uint8List>> restartStream() async {
+    final config = _streamConfig;
+    if (config == null) throw StateError('not streaming');
+    try {
+      await _rec.stop().timeout(const Duration(seconds: 5));
+    } catch (e) {
+      debugPrint('recorder: stop before restart failed: $e');
+    }
+    return _rec.startStream(config);
   }
 
   /// Keeps the app alive with the recording notification when nothing is

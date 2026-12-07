@@ -45,7 +45,10 @@ void main() {
       final u = await UpdateCheck.instance.check(build: 57);
       expect(u?.build, 60);
       expect(u?.url, contains('/releases/tag/'));
-      expect(asked.single.path, startsWith('/repos/coltdgss/meetnote/releases'));
+      expect(
+        asked.single.path,
+        startsWith('/repos/coltdgss/meetnote/releases'),
+      );
     });
 
     test('says nothing for the same build or on failure', () async {

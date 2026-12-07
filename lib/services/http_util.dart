@@ -75,23 +75,33 @@ Future<Map<String, dynamic>> getJson(
   return decodeJson(provider, r);
 }
 
-/// Streams a file as the request body so long recordings are not held in memory.
+/// Streams a file (or bytes [start]..[end] of it) as the request body so
+/// long recordings are not held in memory. The wait grows with the size,
+/// so a big file on a slow mobile connection is not cut off at 10 minutes.
 Future<http.Response> postFile(
   Uri url,
   Map<String, String> headers,
-  File file,
-) async {
+  File file, {
+  int? start,
+  int? end,
+}) async {
+  final from = start ?? 0;
+  final to = end ?? await file.length();
   final req = http.StreamedRequest('POST', url)
     ..headers.addAll(headers)
-    ..contentLength = await file.length();
-  file.openRead().listen(
-    req.sink.add,
-    onDone: req.sink.close,
-    onError: req.sink.addError,
-  );
-  final streamed = await httpClient.send(req).timeout(_timeout);
-  return http.Response.fromStream(streamed);
+    ..contentLength = to - from;
+  file
+      .openRead(from, to)
+      .listen(req.sink.add, onDone: req.sink.close, onError: req.sink.addError);
+  final wait = uploadTimeout(to - from);
+  final streamed = await httpClient.send(req).timeout(wait);
+  return http.Response.fromStream(streamed).timeout(wait);
 }
+
+/// How long sending [bytes] may take: ten minutes, plus one second for
+/// every 100 kB (a slow 0.8 Mbit/s upload).
+Duration uploadTimeout(int bytes) =>
+    _timeout + Duration(seconds: bytes ~/ 100000);
 
 /// Marks an error for a quota that only resets the next day.
 const dailyQuotaTag = '[daily_quota]';

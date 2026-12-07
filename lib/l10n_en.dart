@@ -451,4 +451,10 @@ const Map<String, String> enStrings = {
   'time_timeline': 'Timeline',
   'time_analysis': 'Analysis',
   'time_total': 'Total',
+  'storage_full_start': 'The phone only has room for about {min} minutes of recording. Delete some files or photos and try again.',
+  'storage_low_title': 'Storage almost full',
+  'storage_low': 'Room for about {min} more minutes. Before it is full, recording stops by itself and keeps what was recorded.',
+  'storage_stopped_title': 'Recording stopped: storage full',
+  'storage_stopped': 'What was recorded is kept and being processed. Free up space before the next meeting.',
+  'err_timeout': 'The AI took too long to answer. The recording is kept. Tap Retry, use Quick mode or pick another model.',
 };

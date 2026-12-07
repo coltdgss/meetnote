@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import '../models.dart';
@@ -64,12 +65,17 @@ class AssemblyAiStt implements SpeechToText {
       }
     }
     onProgress?.call('upload');
-    final up = decodeJson(
-      provider,
-      await postFile(Uri.parse('$_base/v2/upload'), {
-        ..._auth,
-        'content-type': 'application/octet-stream',
-      }, audio),
+    // A dropped connection or a timeout sends the file again (AssemblyAI
+    // cannot continue an upload part-way).
+    final up = await retryTransient(
+      () async => decodeJson(
+        provider,
+        await postFile(Uri.parse('$_base/v2/upload'), {
+          ..._auth,
+          'content-type': 'application/octet-stream',
+        }, audio),
+      ),
+      attempts: 3,
     );
     final audioUrl = up['upload_url'] as String;
 
@@ -118,9 +124,10 @@ class AssemblyAiStt implements SpeechToText {
   /// is unknown or failed, so it is never waited for again.
   Future<List<Segment>> _poll(String id, void Function(String?)? onJob) async {
     // Long meetings take a while; give up after about 3 hours.
-    final maxPolls = (const Duration(hours: 3).inMilliseconds /
-            (pollEvery.inMilliseconds == 0 ? 1 : pollEvery.inMilliseconds))
-        .ceil();
+    final maxPolls =
+        (const Duration(hours: 3).inMilliseconds /
+                (pollEvery.inMilliseconds == 0 ? 1 : pollEvery.inMilliseconds))
+            .ceil();
     for (var polls = 0; ; polls++) {
       if (polls > maxPolls) {
         throw ApiException(provider, 'Transcription is taking too long');
@@ -182,9 +189,16 @@ class _JobGone implements Exception {
 
 /// Gemini: one model listens to the audio and writes a diarized transcript.
 class GeminiStt implements SpeechToText {
-  GeminiStt(this.apiKey, this.model);
+  GeminiStt(
+    this.apiKey,
+    this.model, {
+    this.retryWait = const Duration(seconds: 10),
+  });
   final String apiKey;
   final String model;
+
+  /// Pause before asking a busy model again (shorter in tests).
+  final Duration retryWait;
 
   @override
   Future<List<Segment>> transcribe(
@@ -197,27 +211,39 @@ class GeminiStt implements SpeechToText {
     double durationSec = 0,
   }) async {
     final g = GeminiClient(apiKey);
+    final windows = geminiWindows(durationSec);
+    // Parts finished by an earlier run that was cut off are not paid for
+    // again.
+    final saved = GeminiProgress.parse(resumeJob, windows.length);
+    final out = <Segment>[...?saved?.segments];
+    final first = saved?.done ?? 0;
     onProgress?.call('upload');
     final file = await g.uploadFile(audio);
     onProgress?.call('transcribe');
-    final windows = geminiWindows(durationSec);
-    final out = <Segment>[];
     for (final (i, w) in windows.indexed) {
-      final res = await g.generateJson(
-        model: model,
-        parts: [
-          {
-            'file_data': {'mime_type': file.mimeType, 'file_uri': file.uri},
-          },
-          {
-            'text': geminiSttPrompt(
-              language,
-              keyterms,
-              window: windows.length > 1 ? w : null,
-              speakers: speakerSamples(out),
-            ),
-          },
-        ],
+      if (i < first) continue;
+      // A busy or rate-limited model is asked again after a pause; the
+      // parts already done stay.
+      final res = await retryTransient(
+        () => g.generateJson(
+          model: model,
+          parts: [
+            {
+              'file_data': {'mime_type': file.mimeType, 'file_uri': file.uri},
+            },
+            {
+              'text': geminiSttPrompt(
+                language,
+                keyterms,
+                window: windows.length > 1 ? w : null,
+                speakers: speakerSamples(out),
+              ),
+            },
+          ],
+        ),
+        attempts: 4,
+        delay: retryWait,
+        retryIf: isBusyOrOffline,
       );
       final last = i == windows.length - 1;
       // Lines the part before already wrote.
@@ -252,8 +278,60 @@ class GeminiStt implements SpeechToText {
         if (i > 0 && start <= before) continue;
         out.add(seg);
       }
+      if (windows.length > 1 && i < windows.length - 1) {
+        onJob?.call(
+          GeminiProgress(
+            parts: windows.length,
+            done: i + 1,
+            segments: out,
+          ).encode(),
+        );
+      }
     }
+    onJob?.call(null);
     return out;
+  }
+}
+
+/// The parts of a long recording Gemini has already transcribed, saved
+/// with the meeting so a run that was cut off goes on from there.
+class GeminiProgress {
+  GeminiProgress({
+    required this.parts,
+    required this.done,
+    required this.segments,
+  });
+
+  final int parts;
+  final int done;
+  final List<Segment> segments;
+
+  String encode() => jsonEncode({
+    'gemini_parts': parts,
+    'done': done,
+    'segments': [for (final s in segments) s.toJson()],
+  });
+
+  /// The saved progress in [job], if it belongs to a recording split into
+  /// [parts] parts; null otherwise.
+  static GeminiProgress? parse(String? job, int parts) {
+    if (job == null || !job.startsWith('{')) return null;
+    try {
+      final j = jsonDecode(job) as Map<String, dynamic>;
+      if (j['gemini_parts'] != parts) return null;
+      final done = (j['done'] as num).toInt();
+      if (done <= 0 || done >= parts) return null;
+      return GeminiProgress(
+        parts: parts,
+        done: done,
+        segments: [
+          for (final e in j['segments'] as List)
+            Segment.fromJson(e as Map<String, dynamic>),
+        ],
+      );
+    } catch (_) {
+      return null;
+    }
   }
 }
 
@@ -288,7 +366,8 @@ String speakerSamples(List<Segment> segs, {int max = 8}) {
     if (text.length < 8) continue;
     seen.putIfAbsent(
       s.speaker,
-      () => '${s.speaker} at ${fmtTime(s.start)}: "${text.length > 80 ? '${text.substring(0, 80)}…' : text}"',
+      () =>
+          '${s.speaker} at ${fmtTime(s.start)}: "${text.length > 80 ? '${text.substring(0, 80)}…' : text}"',
     );
   }
   return seen.values.join('\n');
@@ -306,8 +385,7 @@ String geminiSttPrompt(
     'vi' => 'The meeting is in Vietnamese.',
     'ja' => 'The meeting is in Japanese.',
     'en' => 'The meeting is in English.',
-    _ =>
-      'The meeting may mix Vietnamese, Japanese and English, even inside one sentence.',
+    _ => 'The meeting may mix Vietnamese, Japanese and English, even inside one sentence.',
   };
   final vocab = keyterms.isEmpty
       ? ''

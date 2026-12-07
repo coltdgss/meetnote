@@ -70,9 +70,8 @@ class _AskScreenState extends State<AskScreen> {
     }
   }
 
-  void _open(Meeting m) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => MeetingScreen(meetingId: m.id)));
+  void _open(Meeting m) => Navigator.of(context)
+      .push(MaterialPageRoute(builder: (_) => MeetingScreen(meetingId: m.id)));
 
   Widget _refs(String title, List<AskRef> refs) {
     if (refs.isEmpty) return const SizedBox.shrink();
