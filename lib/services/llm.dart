@@ -17,28 +17,45 @@ abstract class Analyzer {
     required String hint,
     String mode = 'deep',
     String? task,
+    int? maxTokens,
   });
 
   /// The whole report in one request, or only one [part] of it
-  /// (see [reportParts]).
+  /// (see [reportParts]). A long transcript gets a larger answer budget,
+  /// and an answer that is still cut off is asked for once more, shorter
+  /// and with twice the budget, instead of failing the meeting.
   Future<Map<String, dynamic>> analyze({
     required String system,
     required String transcript,
     String mode = 'deep',
     ReportPart? part,
-  }) => retryTransient(
-    () => requestJson(
-      system: system,
-      user: transcript,
-      schema: part?.schema ?? analysisSchema,
-      hint: part?.hint ?? schemaHint(),
-      mode: mode,
-      task: part?.task,
-    ),
-    attempts: 3,
-    delay: const Duration(seconds: 10),
-    retryIf: isBusyOrOffline,
-  );
+  }) async {
+    final budget = answerBudget(mode, transcript.length);
+    Future<Map<String, dynamic>> ask(int tokens, String? task) =>
+        retryTransient(
+          () => requestJson(
+            system: system,
+            user: transcript,
+            schema: part?.schema ?? analysisSchema,
+            hint: part?.hint ?? schemaHint(),
+            mode: mode,
+            task: task,
+            maxTokens: tokens,
+          ),
+          attempts: 3,
+          delay: const Duration(seconds: 10),
+          retryIf: isBusyOrOffline,
+        );
+    try {
+      return await ask(budget, part?.task);
+    } on ApiException catch (e) {
+      if (!isCutOff(e)) rethrow;
+      return ask(
+        (budget * 2).clamp(budget, maxAnswerTokens),
+        [?part?.task, briefAnswerNote].join('\n\n'),
+      );
+    }
+  }
 
   /// Finds names and terms in a transcript, and likely mishearings of them.
   Future<Map<String, dynamic>> extractTerms(String transcript) =>
@@ -95,6 +112,7 @@ class ClaudeAnalyzer extends Analyzer {
     required String hint,
     String mode = 'deep',
     String? task,
+    int? maxTokens,
   }) async {
     final budget = modeBudget(mode);
     final useFallback = _fallbackModels.contains(model);
@@ -108,7 +126,7 @@ class ClaudeAnalyzer extends Analyzer {
       },
       {
         'model': model,
-        'max_tokens': budget.maxTokens,
+        'max_tokens': maxTokens ?? budget.maxTokens,
         'system': system,
         'output_config': {
           'effort': budget.effort,
@@ -170,6 +188,7 @@ class GeminiAnalyzer extends Analyzer {
     required String hint,
     String mode = 'deep',
     String? task,
+    int? maxTokens,
   }) => GeminiClient(apiKey).generateJson(
     model: model,
     system: '$system\n\n$hint',
@@ -194,6 +213,7 @@ class OpenAiAnalyzer extends Analyzer {
     required String hint,
     String mode = 'deep',
     String? task,
+    int? maxTokens,
   }) async {
     final res = await postJson(
       provider,
@@ -245,6 +265,27 @@ Future<void> _recordUsage(
     outTok: n(u[outKey]),
   );
 }
+
+/// The most answer tokens ever asked for.
+const maxAnswerTokens = 64000;
+
+/// Answer budget for [mode], grown for long transcripts: the mode's own
+/// budget up to about an hour of talk (60,000 characters), then more in
+/// step with the length, up to twice as much.
+int answerBudget(String mode, int transcriptChars) {
+  final base = modeBudget(mode).maxTokens;
+  final grow = ((transcriptChars - 60000) / 180000).clamp(0.0, 1.0);
+  return (base * (1 + grow)).round().clamp(base, maxAnswerTokens);
+}
+
+/// An answer stopped by the output limit.
+bool isCutOff(ApiException e) => e.message.contains('cut off');
+
+/// Added to the request when the first answer was cut off.
+const briefAnswerNote =
+    'Your previous answer to this was cut off because it was too long. '
+    'Answer again, complete and valid, but shorter: merge related items, '
+    'keep each text to one or two sentences, and give at most 12 items in any list.';
 
 /// For providers without schema enforcement here, describe the shape in words.
 String schemaHint() => '''
