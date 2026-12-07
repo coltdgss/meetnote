@@ -98,7 +98,11 @@ class Pipeline extends ChangeNotifier {
         free: s.isFree,
         newMeeting: newTranscript && resumeJob == null,
         requests:
-            (newTranscript && needsStt ? 1 : 0) +
+            (newTranscript && needsStt
+                ? (s.effectiveStt == 'gemini'
+                      ? geminiWindows(m.durationSec.toDouble()).length
+                      : 1)
+                : 0) +
             (fresh && s.autoGlossary ? 1 : 0) +
             (s.splitReport ? reportParts.length : 1),
         providers: {
@@ -135,6 +139,7 @@ class Pipeline extends ChangeNotifier {
             keyterms: keyterms,
             onProgress: (p) => _step(id, p),
             resumeJob: resumeJob,
+            durationSec: m.durationSec.toDouble(),
             onJob: (job) {
               m.sttJob = job == null
                   ? null
@@ -363,6 +368,7 @@ class Pipeline extends ChangeNotifier {
         language: s.meetingLang,
         keyterms: keyterms,
         onProgress: (p) => _step(id, p),
+        durationSec: total,
       );
       m.sttProvider = s.effectiveStt;
       m.liveGaps = [];

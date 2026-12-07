@@ -8,6 +8,7 @@ import '../l10n.dart';
 import '../models.dart';
 import '../projects.dart';
 import '../search.dart';
+import '../services/audio_info.dart';
 import '../services/local_backup.dart';
 import '../services/pipeline.dart';
 import '../services/sync.dart';
@@ -225,7 +226,9 @@ class _HomeScreenState extends State<HomeScreen> {
       createdAt: DateTime.now(),
       audioFile: 'audio.$ext',
     );
-    await src.copy('${(await store.dirFor(id)).path}/${m.audioFile}');
+    final dest = '${(await store.dirFor(id)).path}/${m.audioFile}';
+    await src.copy(dest);
+    m.durationSec = await audioDurationSec(dest);
     await store.save(m);
     // Imported into the project being viewed.
     final project = ProjectStore.instance.current;
