@@ -129,6 +129,27 @@ class SettingsScreen extends StatelessWidget {
                         },
                         onChanged: (v) => s.set('llmProvider', v),
                       ),
+                      if (!s.isFree) ...[
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          secondary: const Icon(Icons.swap_horiz),
+                          title: Text(t('llm_auto_switch')),
+                          subtitle: Text(t('llm_auto_switch_desc')),
+                          value: s.llmAutoSwitch,
+                          onChanged: (v) => s.setBool('llmAutoSwitch', v),
+                        ),
+                        if (s.llmChain.length > 1)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Text(
+                              t('llm_order_note').replaceAll(
+                                '{list}',
+                                s.llmChain.map(providerLabel).join(' → '),
+                              ),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                      ],
                       for (final (chosen, used) in [
                         (s.sttProvider, s.effectiveStt),
                         (s.llmProvider, s.effectiveLlm),
@@ -1051,10 +1072,8 @@ SnackBar updateSnackBar(AppUpdate u) => SnackBar(
   duration: const Duration(seconds: 12),
   action: SnackBarAction(
     label: t('update_download'),
-    onPressed: () => launchUrl(
-      Uri.parse(u.url),
-      mode: LaunchMode.externalApplication,
-    ),
+    onPressed: () =>
+        launchUrl(Uri.parse(u.url), mode: LaunchMode.externalApplication),
   ),
 );
 

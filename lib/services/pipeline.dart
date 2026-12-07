@@ -213,12 +213,30 @@ class Pipeline extends ChangeNotifier {
         if (title.isNotEmpty && m.title.startsWith('#')) m.title = title;
       }
 
+      // Which AIs wrote the report, and which failed and were skipped.
+      final llmUsed = <String>{};
+      final llmSkipped = <String>{};
       if (s.splitReport) {
-        await _analyzeInParts(m, s, system, transcript, useMode, useTitle);
+        await _analyzeInParts(
+          m,
+          s,
+          system,
+          transcript,
+          useMode,
+          useTitle,
+          llmUsed,
+          llmSkipped,
+        );
       } else {
         final clock = Stopwatch()..start();
-        final result = await Analyzer.fromSettings(s)
-            .analyze(system: system, transcript: transcript, mode: useMode);
+        final ai = Analyzer.fromSettings(s);
+        final result = await ai.analyze(
+          system: system,
+          transcript: transcript,
+          mode: useMode,
+        );
+        llmUsed.add(ai.used!);
+        llmSkipped.addAll(ai.failed.keys);
         m.timings['analysis'] = clock.elapsedMilliseconds;
         // Check every quote and time against the transcript in code.
         m.analysis = verifyAnalysis(result, m.segments);
@@ -226,7 +244,8 @@ class Pipeline extends ChangeNotifier {
       }
       m.analysisMode = useMode;
       m.analysisStale = false;
-      m.llmProvider = s.effectiveLlm;
+      m.llmProvider = llmUsed.firstOrNull ?? s.effectiveLlm;
+      m.llmSkipped = llmSkipped.difference(llmUsed).toList();
       m.timings['total'] = total.elapsedMilliseconds;
       m.status = MeetingStatus.done;
       m.error = null;
@@ -236,7 +255,7 @@ class Pipeline extends ChangeNotifier {
           : (m.segments.isEmpty ? 0.0 : m.segments.last.end);
       await Usage.instance.recordMeeting({
         if (newTranscript) m.sttProvider ?? s.effectiveStt,
-        s.effectiveLlm,
+        ...llmUsed.isEmpty ? {s.effectiveLlm} : llmUsed,
       }, secs);
       if (useLive && m.liveStt != null) {
         await Usage.instance.recordLive(
@@ -292,18 +311,23 @@ class Pipeline extends ChangeNotifier {
     String transcript,
     String mode,
     void Function(Map<String, dynamic>) useTitle,
+    Set<String> used,
+    Set<String> skipped,
   ) async {
     final raw = <String, dynamic>{};
     final errors = <Object>[];
     Future<void> run(ReportPart part) async {
       final clock = Stopwatch()..start();
       try {
-        final r = await Analyzer.fromSettings(s, fast: part.fast).analyze(
+        final ai = Analyzer.fromSettings(s, fast: part.fast);
+        final r = await ai.analyze(
           system: system,
           transcript: transcript,
           mode: mode,
           part: part,
         );
+        used.add(ai.used!);
+        skipped.addAll(ai.failed.keys);
         for (final k in part.keys) {
           raw[k] = r[k];
         }

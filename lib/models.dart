@@ -179,11 +179,13 @@ class Meeting {
     this.analysis,
     this.sttProvider,
     this.llmProvider,
+    List<String>? llmSkipped,
     this.analysisMode,
     this.analysisStale = false,
     Map<String, int>? timings,
     this.sttJob,
   }) : timings = timings ?? {},
+       llmSkipped = llmSkipped ?? [],
        segments = segments ?? [],
        speakerNames = speakerNames ?? {},
        terms = terms ?? [],
@@ -243,6 +245,9 @@ class Meeting {
   String? sttProvider;
   String? llmProvider;
 
+  /// Analysis providers that failed before [llmProvider] wrote the report.
+  List<String> llmSkipped;
+
   /// quick, deep or expert: the mode of the latest analysis.
   String? analysisMode;
 
@@ -285,6 +290,7 @@ class Meeting {
     'analysis': analysis,
     'sttProvider': sttProvider,
     'llmProvider': llmProvider,
+    if (llmSkipped.isNotEmpty) 'llmSkipped': llmSkipped,
     'analysisMode': analysisMode,
     if (analysisStale) 'stale': true,
     if (timings.isNotEmpty) 'timings': timings,
@@ -341,6 +347,7 @@ class Meeting {
         : Map<String, dynamic>.from(j['analysis'] as Map),
     sttProvider: j['sttProvider'] as String?,
     llmProvider: j['llmProvider'] as String?,
+    llmSkipped: (j['llmSkipped'] as List?)?.cast<String>(),
     analysisMode: j['analysisMode'] as String?,
     analysisStale: j['stale'] == true,
     timings: {

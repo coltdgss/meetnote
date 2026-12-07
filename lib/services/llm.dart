@@ -1,3 +1,8 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+
 import '../settings.dart';
 import 'gemini.dart';
 import 'http_util.dart';
@@ -72,19 +77,160 @@ abstract class Analyzer {
         retryIf: isBusyOrOffline,
       );
 
-  /// The analyzer for the provider in use. [fast] picks the faster model
-  /// for lighter jobs (see [Settings.fastModelFor]).
-  static Analyzer fromSettings(Settings s, {bool fast = false}) {
-    final key = s.key(s.llmKey);
-    if (key == null) throw ApiException('Settings', 'missing_llm_key');
-    final p = s.effectiveLlm;
-    final model = fast ? s.fastModelFor(p) : s.modelFor(p);
-    return switch (p) {
-      'gemini' => GeminiAnalyzer(key, model),
-      'openai' => OpenAiAnalyzer(key, model),
-      _ => ClaudeAnalyzer(key, model),
-    };
+  /// The analyzer for the providers in use: the chosen one first, then
+  /// every other provider that has a key, so a provider that fails (no
+  /// credit, wrong key, quota, overloaded) does not stop the meeting.
+  /// [fast] picks the faster model for lighter jobs
+  /// (see [Settings.fastModelFor]).
+  static FallbackAnalyzer fromSettings(Settings s, {bool fast = false}) {
+    final chain = <(String, Analyzer)>[
+      for (final p in s.llmChain)
+        (
+          p,
+          forProvider(
+            p,
+            s.key(Settings.keyFor(p))!,
+            fast ? s.fastModelFor(p) : s.modelFor(p),
+          ),
+        ),
+    ];
+    if (chain.isEmpty) throw ApiException('Settings', 'missing_llm_key');
+    return FallbackAnalyzer(chain);
   }
+
+  static Analyzer forProvider(String p, String key, String model) =>
+      switch (p) {
+        'gemini' => GeminiAnalyzer(key, model),
+        'openai' => OpenAiAnalyzer(key, model),
+        _ => ClaudeAnalyzer(key, model),
+      };
+}
+
+/// Tries each analysis provider in turn until one answers. A provider that
+/// just failed for a lasting reason (credit, key, daily quota) is tried last
+/// for a while, so the next meeting starts with one that works.
+class FallbackAnalyzer extends Analyzer {
+  FallbackAnalyzer(List<(String, Analyzer)> chain)
+    : chain = _healthyFirst(chain);
+
+  /// (provider id, analyzer), in the order they are tried.
+  final List<(String, Analyzer)> chain;
+
+  /// The provider that gave the last answer.
+  String? used;
+
+  /// Providers that failed before [used] answered, with their errors.
+  final failed = <String, Object>{};
+
+  /// When each provider last failed for a lasting reason.
+  static final failedAt = <String, DateTime>{};
+
+  /// How long a failed provider waits at the end of the line.
+  static const penalty = Duration(minutes: 30);
+
+  static List<(String, Analyzer)> _healthyFirst(List<(String, Analyzer)> c) {
+    bool bad((String, Analyzer) e) {
+      final at = failedAt[e.$1];
+      return at != null && DateTime.now().difference(at) < penalty;
+    }
+
+    return [...c.where((e) => !bad(e)), ...c.where(bad)];
+  }
+
+  Future<T> _run<T>(Future<T> Function(Analyzer a) call) async {
+    failed.clear();
+    for (final (i, (p, a)) in chain.indexed) {
+      try {
+        final r = await call(a);
+        used = p;
+        failedAt.remove(p);
+        return r;
+      } catch (e) {
+        // No network: every provider would fail the same way, and the
+        // meeting is retried by itself once the phone is back online.
+        if (isOffline(e)) rethrow;
+        failed[p] = e;
+        if (isLasting(e)) failedAt[p] = DateTime.now();
+        if (i == chain.length - 1) {
+          if (failed.length == 1) rethrow;
+          throw AllProvidersFailed(Map.of(failed));
+        }
+      }
+    }
+    throw ApiException('Settings', 'missing_llm_key');
+  }
+
+  @override
+  Future<Map<String, dynamic>> requestJson({
+    required String system,
+    required String user,
+    required Map<String, dynamic> schema,
+    required String hint,
+    String mode = 'deep',
+    String? task,
+    int? maxTokens,
+  }) => _run(
+    (a) => a.requestJson(
+      system: system,
+      user: user,
+      schema: schema,
+      hint: hint,
+      mode: mode,
+      task: task,
+      maxTokens: maxTokens,
+    ),
+  );
+
+  @override
+  Future<Map<String, dynamic>> analyze({
+    required String system,
+    required String transcript,
+    String mode = 'deep',
+    ReportPart? part,
+  }) => _run(
+    (a) => a.analyze(
+      system: system,
+      transcript: transcript,
+      mode: mode,
+      part: part,
+    ),
+  );
+
+  @override
+  Future<Map<String, dynamic>> extractTerms(String transcript) =>
+      _run((a) => a.extractTerms(transcript));
+}
+
+/// Every analysis provider with a key failed; [errors] in the order tried.
+class AllProvidersFailed implements Exception {
+  AllProvidersFailed(this.errors);
+  final Map<String, Object> errors;
+
+  @override
+  String toString() => errors.values.join('\n');
+}
+
+/// No connection at all (not a slow or busy server).
+bool isOffline(Object e) =>
+    e is SocketException ||
+    e is HandshakeException ||
+    (e is http.ClientException && e is! TimeoutException);
+
+/// A failure that will repeat for a while: wrong key, no credit or a used-up
+/// daily quota.
+bool isLasting(Object e) {
+  if (e is! ApiException) return false;
+  if (isDailyQuota(e)) return true;
+  final s = e.status;
+  if (s == 401 || s == 402 || s == 403) return true;
+  final m = e.message.toLowerCase();
+  return m.contains('credit') ||
+      m.contains('balance') ||
+      m.contains('billing') ||
+      m.contains('insufficient_quota') ||
+      m.contains('exceeded your current quota') ||
+      m.contains('api key not valid') ||
+      m.contains('api_key_invalid');
 }
 
 /// Claude Messages API (raw HTTP: there is no official Dart SDK) with
