@@ -62,6 +62,13 @@ class Pipeline extends ChangeNotifier {
       final newTranscript = useLive || transcribe || m.segments.isEmpty;
       final needsStt = !useLive || m.liveGaps.isNotEmpty || m.segments.isEmpty;
       final fresh = transcribe || useLive;
+      // A job the provider is still working on from a run that was cut off
+      // (app closed): wait for it rather than upload and pay again.
+      final resumeJob =
+          !useLive && newTranscript && m.sttJob?['provider'] == s.effectiveStt
+          ? m.sttJob!['id']
+          : null;
+      if (resumeJob == null) m.sttJob = null;
       _titles[id] = m.title.startsWith('#') ? '' : m.title;
       _plans[id] = [
         if (newTranscript && needsStt) 'transcribe',
@@ -89,9 +96,13 @@ class Pipeline extends ChangeNotifier {
       // free daily quota) would be passed.
       Usage.instance.check(
         free: s.isFree,
-        newMeeting: newTranscript,
+        newMeeting: newTranscript && resumeJob == null,
         requests:
-            (newTranscript && needsStt ? 1 : 0) +
+            (newTranscript && needsStt
+                ? (s.effectiveStt == 'gemini'
+                      ? geminiWindows(m.durationSec.toDouble()).length
+                      : 1)
+                : 0) +
             (fresh && s.autoGlossary ? 1 : 0) +
             (s.splitReport ? reportParts.length : 1),
         providers: {
@@ -100,7 +111,7 @@ class Pipeline extends ChangeNotifier {
         },
       );
       if (newTranscript) {
-        await Usage.instance.countMeeting();
+        if (resumeJob == null) await Usage.instance.countMeeting();
         _step(id, 'upload');
         m.status = MeetingStatus.transcribing;
         m.error = null;
@@ -127,7 +138,18 @@ class Pipeline extends ChangeNotifier {
             language: s.meetingLang,
             keyterms: keyterms,
             onProgress: (p) => _step(id, p),
+            resumeJob: resumeJob,
+            durationSec: m.durationSec.toDouble(),
+            onJob: (job) {
+              m.sttJob = job == null
+                  ? null
+                  : {'provider': s.effectiveStt, 'id': job};
+              _save(m);
+            },
           );
+          // The job's own saves finish before the next one starts.
+          await _saving;
+          m.sttJob = null;
           m.sttProvider = s.effectiveStt;
         }
         m.terms = [];
@@ -346,6 +368,7 @@ class Pipeline extends ChangeNotifier {
         language: s.meetingLang,
         keyterms: keyterms,
         onProgress: (p) => _step(id, p),
+        durationSec: total,
       );
       m.sttProvider = s.effectiveStt;
       m.liveGaps = [];

@@ -8,6 +8,7 @@ import '../l10n.dart';
 import '../models.dart';
 import '../projects.dart';
 import '../search.dart';
+import '../services/audio_info.dart';
 import '../services/local_backup.dart';
 import '../services/pipeline.dart';
 import '../services/sync.dart';
@@ -171,6 +172,21 @@ class _HomeScreenState extends State<HomeScreen> {
         }
         await MeetingStore.instance.save(m);
       }
+      // Processing cut off by the app being closed: a transcription job the
+      // provider still holds is picked up again; anything else waits for the
+      // user to retry instead of showing "processing" for ever.
+      final stuck =
+          m.status == MeetingStatus.transcribing ||
+          m.status == MeetingStatus.analyzing;
+      if (stuck && !Pipeline.instance.isRunning(m.id)) {
+        if (m.status == MeetingStatus.transcribing && m.sttJob != null) {
+          Pipeline.instance.process(m.id);
+        } else {
+          m.status = MeetingStatus.error;
+          m.error = 'processing_interrupted';
+          await MeetingStore.instance.save(m);
+        }
+      }
     }
     if (!mounted) return;
     setState(() {
@@ -210,7 +226,9 @@ class _HomeScreenState extends State<HomeScreen> {
       createdAt: DateTime.now(),
       audioFile: 'audio.$ext',
     );
-    await src.copy('${(await store.dirFor(id)).path}/${m.audioFile}');
+    final dest = '${(await store.dirFor(id)).path}/${m.audioFile}';
+    await src.copy(dest);
+    m.durationSec = await audioDurationSec(dest);
     await store.save(m);
     // Imported into the project being viewed.
     final project = ProjectStore.instance.current;

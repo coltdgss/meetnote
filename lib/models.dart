@@ -182,6 +182,7 @@ class Meeting {
     this.analysisMode,
     this.analysisStale = false,
     Map<String, int>? timings,
+    this.sttJob,
   }) : timings = timings ?? {},
        segments = segments ?? [],
        speakerNames = speakerNames ?? {},
@@ -253,6 +254,11 @@ class Meeting {
   /// (upload/transcribe, voices, terms, summary, logic, timeline, total).
   Map<String, int> timings;
 
+  /// A transcription job still running at the provider, saved as soon as it
+  /// is submitted ({provider, id}), so a run cut off by the app being closed
+  /// picks up the same job instead of uploading and paying again.
+  Map<String, String>? sttJob;
+
   String speakerName(String raw) => speakerNames[raw] ?? raw;
 
   Map<String, dynamic> toJson() => {
@@ -282,6 +288,7 @@ class Meeting {
     'analysisMode': analysisMode,
     if (analysisStale) 'stale': true,
     if (timings.isNotEmpty) 'timings': timings,
+    if (sttJob != null) 'sttJob': sttJob,
   };
 
   factory Meeting.fromJson(Map<String, dynamic> j) => Meeting(
@@ -340,6 +347,9 @@ class Meeting {
       for (final e in ((j['timings'] as Map?) ?? const {}).entries)
         if (e.value is num) '${e.key}': (e.value as num).toInt(),
     },
+    sttJob: j['sttJob'] is Map
+        ? (j['sttJob'] as Map).map((k, v) => MapEntry('$k', '$v'))
+        : null,
   );
 }
 
