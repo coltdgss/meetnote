@@ -136,9 +136,9 @@ class GeminiClient {
   }) async {
     final Map<String, dynamic> res;
     try {
-      res = await postJson(
+      res = await postJsonStreamed(
         provider,
-        Uri.parse('$_base/v1beta/models/$model:generateContent'),
+        Uri.parse('$_base/v1beta/models/$model:streamGenerateContent?alt=sse'),
         _auth,
         {
           if (system != null)
@@ -155,6 +155,7 @@ class GeminiClient {
             'maxOutputTokens': maxOutputTokens,
           },
         },
+        assemble: assembleGeminiStream,
       );
     } on ApiException catch (e) {
       if (isDailyQuota(e)) await Usage.instance.markFreeQuotaUsed();
@@ -193,4 +194,55 @@ class GeminiClient {
     }
     return extractJsonObject(provider, text);
   }
+}
+
+/// The generateContent answer rebuilt from its streamed pieces.
+Map<String, dynamic> assembleGeminiStream(List<Map<String, dynamic>> events) {
+  final text = StringBuffer();
+  Object? finish;
+  Object? usage;
+  Object? feedback;
+  var any = false;
+  for (final e in events) {
+    if (e['error'] is Map) {
+      final err = e['error'] as Map;
+      throw ApiException(
+        GeminiClient.provider,
+        '${err['message']}',
+        (err['code'] as num?)?.toInt() ?? 500,
+      );
+    }
+    if (e['usageMetadata'] is Map) usage = e['usageMetadata'];
+    if (e['promptFeedback'] is Map) feedback = e['promptFeedback'];
+    final c = ((e['candidates'] as List?) ?? const []).firstOrNull;
+    if (c is! Map) continue;
+    any = true;
+    for (final p in (c['content']?['parts'] as List?) ?? const []) {
+      // Thought summaries are not part of the answer.
+      if (p is Map && p['thought'] != true) text.write(p['text'] ?? '');
+    }
+    if (c['finishReason'] != null) finish = c['finishReason'];
+  }
+  if (any && finish == null) {
+    throw ApiException(
+      GeminiClient.provider,
+      'The answer stopped before it was finished',
+      503,
+    );
+  }
+  return {
+    'candidates': [
+      if (any)
+        {
+          'content': {
+            'parts': [
+              {'text': text.toString()},
+            ],
+          },
+          'finishReason': finish,
+        },
+    ],
+    'usageMetadata': ?usage,
+    'promptFeedback': ?feedback,
+  };
 }

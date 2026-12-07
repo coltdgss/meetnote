@@ -87,6 +87,21 @@ class MainActivity : FlutterActivity() {
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/audio")
             .setMethodCallHandler { call, result ->
+                if (call.method == "clip") {
+                    val path = call.argument<String>("path")!!
+                    val out = call.argument<String>("out")!!
+                    val start = call.argument<Double>("start")!!
+                    val end = call.argument<Double>("end")!!
+                    thread {
+                        val ok = try {
+                            AudioClipper.clip(path, out, start, end)
+                        } catch (e: Exception) {
+                            false
+                        }
+                        runOnUiThread { result.success(ok) }
+                    }
+                    return@setMethodCallHandler
+                }
                 if (call.method != "decodeRanges") {
                     result.notImplemented()
                     return@setMethodCallHandler
@@ -239,6 +254,79 @@ class MainActivity : FlutterActivity() {
         val silenced = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
             am.activeRecordingConfigurations.any { it.isClientSilenced }
         return mapOf("inCall" to inCall, "silenced" to silenced)
+    }
+}
+
+/**
+ * Copies part of an Opus (Ogg) or AAC (MP4) recording into a new file of
+ * the same kind without re-encoding it, so a long meeting can be sent to a
+ * speech model part by part. Returns false for any other format.
+ */
+object AudioClipper {
+    fun clip(path: String, out: String, startSec: Double, endSec: Double): Boolean {
+        val ex = MediaExtractor()
+        ex.setDataSource(path)
+        var muxer: android.media.MediaMuxer? = null
+        try {
+            val track = (0 until ex.trackCount).firstOrNull {
+                ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+            } ?: return false
+            val format = ex.getTrackFormat(track)
+            val mime = format.getString(MediaFormat.KEY_MIME)
+            val kind = when {
+                mime == MediaFormat.MIMETYPE_AUDIO_OPUS &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ->
+                    android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_OGG
+                mime == MediaFormat.MIMETYPE_AUDIO_AAC ->
+                    android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4
+                else -> return false
+            }
+            ex.selectTrack(track)
+            val startUs = (startSec * 1e6).toLong()
+            val endUs = (endSec * 1e6).toLong()
+            ex.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            val m = android.media.MediaMuxer(out, kind)
+            muxer = m
+            val t = m.addTrack(format)
+            m.start()
+            val size = if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
+                format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)
+            } else {
+                1 shl 16
+            }
+            val buf = ByteBuffer.allocate(maxOf(size, 1 shl 16))
+            val info = MediaCodec.BufferInfo()
+            var first = -1L
+            var written = 0
+            while (true) {
+                val n = ex.readSampleData(buf, 0)
+                if (n < 0) break
+                val ts = ex.sampleTime
+                if (ts > endUs) break
+                // Packets before the start (from the sync point) are left
+                // out; the part starts at time zero.
+                if (ts >= startUs) {
+                    if (first < 0) first = ts
+                    val flags = if (ex.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+                        MediaCodec.BUFFER_FLAG_KEY_FRAME
+                    } else {
+                        0
+                    }
+                    info.set(0, n, ts - first, flags)
+                    m.writeSampleData(t, buf, info)
+                    written++
+                }
+                ex.advance()
+            }
+            m.stop()
+            return written > 0
+        } finally {
+            try {
+                muxer?.release()
+            } catch (_: Exception) {
+            }
+            ex.release()
+        }
     }
 }
 

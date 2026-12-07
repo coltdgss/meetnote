@@ -12,6 +12,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Gemini chép lời họp dài: phần bị quá tải (429/503) được hỏi lại; các phần đã xong được lưu, chạy lại chỉ làm phần còn thiếu.
 - Hết giờ chờ AI không còn bị coi là mất mạng (không tự chạy lại 3 lần, tốn tiền 3 lần); phân tích hết giờ được hỏi lại một lần với câu trả lời ngắn hơn.
 
+### Họp dài: rẻ hơn, nhanh hơn
+- Gemini chép lời họp dài: mỗi phần 30 phút được cắt ra trên máy (không mã hoá lại) và gửi riêng, thay vì gửi cả file cho mỗi phần. Họp 3 giờ giảm khoảng 6 lần token âm thanh, ít gặp lỗi 429, giờ giấc ở chỗ nối chính xác hơn. Nếu không cắt được (file nhập dạng khác, máy tính) thì gửi cả file một lần như trước.
+- Claude, Gemini và OpenAI trả lời theo kiểu nhận dần (streaming): kết nối không bị bỏ trống nhiều phút nên mạng di động không ngắt; không còn giới hạn 10 phút cho cả câu trả lời, chỉ giới hạn khoảng lặng.
+- Gom giọng trên máy: nạp mô hình giọng một lần cho mỗi 100 câu thay vì mỗi câu một lần.
+
 ## 0.2.0
 
 ### Độ tin cậy

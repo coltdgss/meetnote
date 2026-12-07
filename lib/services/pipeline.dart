@@ -582,20 +582,37 @@ Future<List<Segment>> groupByVoice(List<Segment> segs, String wavPath) async {
   try {
     final engine = VoiceEngine.instance;
     if (!await engine.ready()) return segs;
-    final prints = <List<double>?>[];
-    for (final x in segs) {
-      // Under 1.5 seconds says too little about a voice.
-      if (x.end - x.start < 1.5) {
-        prints.add(null);
-        continue;
+    final prints = List<List<double>?>.filled(segs.length, null);
+    // Lines are read and embedded in batches: one background task per
+    // batch loads the model once, and a batch (at most about 50 MB of
+    // sound) never holds a whole long meeting in memory.
+    const batch = 100;
+    final idx = <int>[];
+    final pieces = <Float32List>[];
+    Future<void> flush() async {
+      if (pieces.isEmpty) return;
+      final out = await engine.embedMany(List.of(pieces));
+      for (final (k, i) in idx.indexed) {
+        prints[i] = out[k];
       }
+      idx.clear();
+      pieces.clear();
+    }
+
+    for (final (i, x) in segs.indexed) {
+      // Under 1.5 seconds says too little about a voice.
+      if (x.end - x.start < 1.5) continue;
       final pcm = await readWavRange(
         wavPath,
         x.start + .2,
         (x.end - .2).clamp(x.start + 1, x.start + 8),
       );
-      prints.add(pcm.length < 16000 ? null : await engine.embed(pcm));
+      if (pcm.length < 16000) continue;
+      idx.add(i);
+      pieces.add(pcm);
+      if (pieces.length >= batch) await flush();
     }
+    await flush();
     if (prints.every((p) => p == null)) return segs;
     final labels = groupVoices(prints);
     return [for (final (i, x) in segs.indexed) x.withSpeaker(labels[i])];
