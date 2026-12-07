@@ -31,6 +31,19 @@ adb shell input keyevent 82 || true
 adb logcat -c || true
 timeout 20m flutter test integration_test/app_test.dart -d emulator-5554 --reporter expanded
 STATUS=$?
+# 124: the run hung (the emulator stopped answering), not a failed check.
+# Keep what it showed, then try once more on a woken emulator.
+if [ $STATUS -eq 124 ]; then
+  mkdir -p e2e-debug/hang
+  adb exec-out screencap -p > e2e-debug/hang/screen.png || true
+  adb logcat -d -t 3000 > e2e-debug/hang/logcat.txt || true
+  echo "::warning::e2e hung after 20 minutes; trying once more"
+  adb shell input keyevent KEYCODE_WAKEUP || true
+  adb shell wm dismiss-keyguard || true
+  adb logcat -c || true
+  timeout 15m flutter test integration_test/app_test.dart -d emulator-5554 --reporter expanded
+  STATUS=$?
+fi
 if [ $STATUS -ne 0 ]; then
   mkdir -p e2e-debug
   adb exec-out screencap -p > e2e-debug/screen.png || true

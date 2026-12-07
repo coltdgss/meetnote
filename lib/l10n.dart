@@ -526,6 +526,18 @@ const Map<String, List<String>> _strings = {
   'expand_all': ['Mở tất cả', 'すべて開く'],
   'collapse_all': ['Đóng tất cả', 'すべて閉じる'],
   'about_section': ['Giới thiệu', 'このアプリについて'],
+  'version': ['Phiên bản', 'バージョン'],
+  'update_check': ['Kiểm tra bản mới', '更新を確認'],
+  'update_latest': ['Bạn đang dùng bản mới nhất.', '最新版を使用しています。'],
+  'update_available': [
+    'Đã có bản MeetNote mới (build {n}).',
+    'MeetNote の新しい版があります（build {n}）。',
+  ],
+  'update_download': ['Tải về', 'ダウンロード'],
+  'update_manual': [
+    'Bản này được build thủ công nên không tự kiểm tra bản mới.',
+    '手動ビルドのため更新は確認できません。',
+  ],
   'about_text': [
     'Ghi âm, chép lời, tách người nói, tổng hợp và đánh giá logic cuộc họp tiếng Việt và tiếng Nhật.',
     'ベトナム語・日本語の会議を録音し、文字起こし・話者分離・要約・論理評価を行います。',

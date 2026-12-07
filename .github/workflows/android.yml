@@ -10,15 +10,21 @@ on:
 permissions:
   contents: write
 
+# A newer push to the same pull request stops the older run; runs on main
+# and on tags always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
     env:
       KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -92,13 +98,19 @@ jobs:
       # (Samsung, Xiaomi, OPPO, Pixel...), and 32-bit ARM for older or
       # low-cost phones. One APK with both would be about 60 MB bigger
       # because of the voice library. x86 Android devices are not covered.
-      - run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+      # The CI run number is the build number, so the app can tell a newer
+      # build in the latest-build release (Settings → About → Check for updates).
+      - run: >-
+          flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+          --build-number=${{ github.run_number }}
+          --dart-define=MEETNOTE_BUILD=${{ github.run_number }}
+          --dart-define=MEETNOTE_COMMIT=${{ github.sha }}
 
       - run: |
           mv build/app/outputs/flutter-apk/app-arm64-v8a-release.apk meetnote.apk
           mv build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk meetnote-32bit.apk
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: meetnote-apk
           path: |
@@ -111,13 +123,14 @@ jobs:
       - name: Publish latest build
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         continue-on-error: true
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest-build
           target_commitish: ${{ github.sha }}
           name: MeetNote – bản build mới nhất
           body: |
             Bản build tự động từ commit ${{ github.sha }}.
+            Build: ${{ github.run_number }}
             Tải file meetnote.apk bên dưới rồi mở trên điện thoại Android để cài.
             Máy đời cũ hoặc giá rẻ báo "không tương thích" thì dùng meetnote-32bit.apk.
           prerelease: true
@@ -127,7 +140,7 @@ jobs:
 
       - name: Publish release for version tags
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             meetnote.apk
@@ -137,7 +150,7 @@ jobs:
   # transcribe and analyse (network answered by a mock), then read every tab.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
     steps:
       # The emulator image plus the Flutter/Gradle build do not fit on a
       # stock runner disk ("No space left on device"), so drop unused tools.
@@ -148,7 +161,7 @@ jobs:
           sudo docker image prune --all --force || true
           df -h /
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Enable KVM
         run: |
@@ -156,7 +169,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -183,7 +196,7 @@ jobs:
 
       - name: Upload e2e diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-debug
           path: e2e-debug/

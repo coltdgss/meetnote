@@ -11,8 +11,10 @@ import '../services/learning.dart';
 import '../services/recorder.dart';
 import '../services/system_audio.dart';
 import '../services/sync.dart';
+import '../services/update_check.dart';
 import '../services/usage.dart';
 import '../settings.dart';
+import '../version.dart';
 import 'battery_guide.dart';
 import 'dictionary_screen.dart';
 import 'people_screen.dart';
@@ -980,6 +982,12 @@ class _About extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(Brand.credit, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${t('version')} ${versionLabel()}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  const _UpdateButton(),
                 ],
               ),
             ),
@@ -989,6 +997,66 @@ class _About extends StatelessWidget {
     );
   }
 }
+
+/// Looks for a newer app on GitHub and offers its download page.
+class _UpdateButton extends StatefulWidget {
+  const _UpdateButton();
+
+  @override
+  State<_UpdateButton> createState() => _UpdateButtonState();
+}
+
+class _UpdateButtonState extends State<_UpdateButton> {
+  bool _checking = false;
+
+  Future<void> _check() async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (appBuild <= 0) {
+      messenger.showSnackBar(SnackBar(content: Text(t('update_manual'))));
+      return;
+    }
+    setState(() => _checking = true);
+    final u = await UpdateCheck.instance.check();
+    if (!mounted) return;
+    setState(() => _checking = false);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        u == null
+            ? SnackBar(content: Text(t('update_latest')))
+            : updateSnackBar(u),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: TextButton.icon(
+      onPressed: _checking ? null : _check,
+      icon: _checking
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.system_update_outlined, size: 18),
+      label: Text(t('update_check')),
+    ),
+  );
+}
+
+/// "A new MeetNote is out" with a button that opens its download page.
+SnackBar updateSnackBar(AppUpdate u) => SnackBar(
+  content: Text(t('update_available').replaceAll('{n}', '${u.build}')),
+  duration: const Duration(seconds: 12),
+  action: SnackBarAction(
+    label: t('update_download'),
+    onPressed: () => launchUrl(
+      Uri.parse(u.url),
+      mode: LaunchMode.externalApplication,
+    ),
+  ),
+);
 
 String fmtUsd(double v) {
   if (v > 0 && v < 0.01) return '<\$0.01';
