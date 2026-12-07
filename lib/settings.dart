@@ -79,6 +79,10 @@ class Settings extends ChangeNotifier {
   /// model. The free plan keeps one request to save its daily quota.
   bool fastReport = true;
 
+  /// When the analysis AI fails (no credit, wrong key, quota, overloaded),
+  /// try the other AIs that have a key instead of stopping.
+  bool llmAutoSwitch = true;
+
   /// Analysis depth: quick, deep or expert.
   String analysisMode = 'deep';
 
@@ -152,6 +156,7 @@ class Settings extends ChangeNotifier {
     geminiFastModel = _prefs.getString('geminiFastModel') ?? geminiFastModel;
     openaiFastModel = _prefs.getString('openaiFastModel') ?? openaiFastModel;
     fastReport = _prefs.getBool('fastReport') ?? fastReport;
+    llmAutoSwitch = _prefs.getBool('llmAutoSwitch') ?? llmAutoSwitch;
     glossary = _prefs.getString('glossary') ?? glossary;
     autoGlossary = _prefs.getBool('autoGlossary') ?? autoGlossary;
     learnedTerms = _prefs.getStringList('learnedTerms') ?? learnedTerms;
@@ -360,6 +365,8 @@ class Settings extends ChangeNotifier {
         voiceMatch = v;
       case 'fastReport':
         fastReport = v;
+      case 'llmAutoSwitch':
+        llmAutoSwitch = v;
       default:
         throw ArgumentError('Unknown setting $name');
     }
@@ -389,14 +396,24 @@ class Settings extends ChangeNotifier {
     return hasKey(keyFor(p)) ? p : null;
   }
 
-  /// Analysis provider actually used, picked the same way.
-  String get effectiveLlm {
-    if (isFree) return 'gemini';
-    if (hasKey(keyFor(llmProvider))) return llmProvider;
-    for (final p in const ['claude', 'gemini', 'openai']) {
-      if (hasKey(keyFor(p))) return p;
-    }
-    return llmProvider;
+  /// Order in which the other analysis providers are tried: the free and
+  /// cheaper ones first.
+  static const llmOrder = ['gemini', 'openai', 'claude'];
+
+  /// Analysis provider actually used first, picked the same way.
+  String get effectiveLlm =>
+      llmChain.firstOrNull ?? (isFree ? 'gemini' : llmProvider);
+
+  /// Analysis providers to try, in order: the chosen one, then (with
+  /// [llmAutoSwitch]) every other one that has a key. Free mode only has
+  /// Gemini.
+  List<String> get llmChain {
+    if (isFree) return [if (hasKey(ApiKey.gemini)) 'gemini'];
+    final withKey = <String>{
+      for (final p in [llmProvider, ...llmOrder])
+        if (hasKey(keyFor(p))) p,
+    }.toList();
+    return llmAutoSwitch ? withKey : withKey.take(1).toList();
   }
 
   static ApiKey keyFor(String provider) => switch (provider) {

@@ -817,6 +817,16 @@ const Map<String, List<String>> _strings = {
     'Bản ghi lời không bị mất. Chạm để mở và bấm Thử lại.',
     '文字起こしは失われていません。タップして「再試行」を押してください。',
   ],
+  'llm_auto_switch': ['Tự chuyển AI khi lỗi', 'エラー時にAIを自動切替'],
+  'llm_auto_switch_desc': [
+    'Nếu AI đã chọn lỗi (hết tiền, key sai, hết lượt, quá tải), app tự thử AI khác có key theo thứ tự Gemini → OpenAI → Claude thay vì dừng. AI vừa lỗi được để cuối hàng trong 30 phút.',
+    '選択したAIがエラー（残高不足・キー誤り・上限・混雑）の場合、停止せずにキーのある別のAIを Gemini → OpenAI → Claude の順に試します。エラーになったAIは30分間、最後に回します。',
+  ],
+  'llm_order_note': ['Thứ tự thử: {list}', '試す順番: {list}'],
+  'llm_switched': [
+    '{x} bị lỗi nên app đã tự chuyển sang {p}.',
+    '{x}がエラーのため、{p}に自動で切り替えました。',
+  ],
   'fast_report': ['Báo cáo nhanh', '高速レポート'],
   'fast_report_desc': [
     'Chia báo cáo thành 3 phần chạy cùng lúc, phần nào xong hiện trước. Tóm tắt, timeline và rà thuật ngữ dùng model nhanh; đánh giá logic vẫn dùng model chính. Gói miễn phí vẫn gửi 1 yêu cầu để tiết kiệm lượt.',

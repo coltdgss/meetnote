@@ -15,6 +15,7 @@ import '../services/ics.dart';
 import '../services/learning.dart';
 import '../services/pipeline.dart';
 import '../services/transcript_edit.dart';
+import '../services/usage.dart';
 import '../services/verify.dart';
 import '../settings.dart';
 import '../storage.dart';
@@ -558,9 +559,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
     final m = _m!;
     final ics = actionItemsIcs(m);
     if (ics == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(t('ics_none'))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t('ics_none'))));
       return;
     }
     await _shareFile('${_fileName(m)}.ics', utf8Bytes(ics));
@@ -986,8 +986,33 @@ class _SummaryTab extends StatelessWidget {
             child: Chip(
               avatar: const Icon(Icons.psychology, size: 18),
               label: Text(
-                '${t('analysis_mode')}: ${t('mode_${m.analysisMode}')}',
+                [
+                  '${t('analysis_mode')}: ${t('mode_${m.analysisMode}')}',
+                  if (m.llmProvider != null) providerLabel(m.llmProvider!),
+                ].join(' · '),
               ),
+            ),
+          ),
+        if (m.llmSkipped.isNotEmpty && m.llmProvider != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.swap_horiz, size: 16),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    t('llm_switched')
+                        .replaceAll(
+                          '{x}',
+                          m.llmSkipped.map(providerLabel).join(', '),
+                        )
+                        .replaceAll('{p}', providerLabel(m.llmProvider!)),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
             ),
           ),
         if (a['verification'] is Map) _VerificationLine(a['verification']),
