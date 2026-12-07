@@ -14,8 +14,7 @@ Uint8List pcm(List<int> samples) {
 List<int> samples(Uint8List bytes) {
   final d = ByteData.sublistView(bytes);
   return [
-    for (var i = 0; i + 1 < bytes.length; i += 2)
-      d.getInt16(i, Endian.little),
+    for (var i = 0; i + 1 < bytes.length; i += 2) d.getInt16(i, Endian.little),
   ];
 }
 

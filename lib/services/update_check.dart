@@ -27,8 +27,7 @@ class UpdateCheck {
 
   String get releaseTag => isDesktop ? 'latest-windows' : 'latest-build';
 
-  String get releaseUrl =>
-      'https://github.com/$_repo/releases/tag/$releaseTag';
+  String get releaseUrl => 'https://github.com/$_repo/releases/tag/$releaseTag';
 
   /// The newer build, or null when this one is the latest, when this app
   /// was built by hand, or when the check fails (it never shows an error).

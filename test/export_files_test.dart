@@ -29,7 +29,10 @@ void main() {
     expect(doc, contains('Họp &lt;giá&gt; &amp; tiến độ'));
     expect(doc, contains('<w:pStyle w:val="Heading1"/>'));
     expect(doc, contains('• Gửi báo giá'));
-    expect(doc, contains('<w:rPr><w:b/></w:rPr><w:t xml:space="preserve">Lan</w:t>'));
+    expect(
+      doc,
+      contains('<w:rPr><w:b/></w:rPr><w:t xml:space="preserve">Lan</w:t>'),
+    );
     expect(doc, contains('<w:i/>'));
     expect(doc, isNot(contains('**')));
   });

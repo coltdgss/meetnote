@@ -17,7 +17,9 @@ String? actionItemsIcs(Meeting m, {DateTime? now}) {
     final due = parseDue('${e['due'] ?? ''}', after: m.createdAt);
     if (task.isEmpty || due == null) continue;
     final owner = '${e['owner'] ?? ''}'.trim();
-    final title = m.title.startsWith('#') ? m.title.substring(1).trim() : m.title;
+    final title = m.title.startsWith('#')
+        ? m.title.substring(1).trim()
+        : m.title;
     n++;
     events
       ..write('BEGIN:VEVENT\r\n')
@@ -25,7 +27,9 @@ String? actionItemsIcs(Meeting m, {DateTime? now}) {
       ..write('DTSTAMP:$stamp\r\n')
       ..write('DTSTART;VALUE=DATE:${_day(due)}\r\n')
       ..write('DTEND;VALUE=DATE:${_day(due.add(const Duration(days: 1)))}\r\n')
-      ..write(_fold('SUMMARY:${_text(owner.isEmpty ? task : '$task ($owner)')}'))
+      ..write(
+        _fold('SUMMARY:${_text(owner.isEmpty ? task : '$task ($owner)')}'),
+      )
       ..write(_fold('DESCRIPTION:${_text('MeetNote: $title')}'))
       ..write('END:VEVENT\r\n');
   }

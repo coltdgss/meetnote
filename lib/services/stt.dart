@@ -118,9 +118,10 @@ class AssemblyAiStt implements SpeechToText {
   /// is unknown or failed, so it is never waited for again.
   Future<List<Segment>> _poll(String id, void Function(String?)? onJob) async {
     // Long meetings take a while; give up after about 3 hours.
-    final maxPolls = (const Duration(hours: 3).inMilliseconds /
-            (pollEvery.inMilliseconds == 0 ? 1 : pollEvery.inMilliseconds))
-        .ceil();
+    final maxPolls =
+        (const Duration(hours: 3).inMilliseconds /
+                (pollEvery.inMilliseconds == 0 ? 1 : pollEvery.inMilliseconds))
+            .ceil();
     for (var polls = 0; ; polls++) {
       if (polls > maxPolls) {
         throw ApiException(provider, 'Transcription is taking too long');
@@ -288,7 +289,8 @@ String speakerSamples(List<Segment> segs, {int max = 8}) {
     if (text.length < 8) continue;
     seen.putIfAbsent(
       s.speaker,
-      () => '${s.speaker} at ${fmtTime(s.start)}: "${text.length > 80 ? '${text.substring(0, 80)}…' : text}"',
+      () =>
+          '${s.speaker} at ${fmtTime(s.start)}: "${text.length > 80 ? '${text.substring(0, 80)}…' : text}"',
     );
   }
   return seen.values.join('\n');
@@ -306,8 +308,7 @@ String geminiSttPrompt(
     'vi' => 'The meeting is in Vietnamese.',
     'ja' => 'The meeting is in Japanese.',
     'en' => 'The meeting is in English.',
-    _ =>
-      'The meeting may mix Vietnamese, Japanese and English, even inside one sentence.',
+    _ => 'The meeting may mix Vietnamese, Japanese and English, even inside one sentence.',
   };
   final vocab = keyterms.isEmpty
       ? ''

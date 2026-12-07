@@ -9,23 +9,33 @@ class Notify {
   static const _ch = MethodChannel('meetnote/notify');
   static int _next = 1000;
 
-  /// Called with a meeting id when a notification is tapped.
-  static void Function(String meetingId)? onOpen;
+  /// Called with a meeting id when a notification is tapped; [share] when
+  /// its Share button was pressed.
+  static void Function(String meetingId, {bool share})? onOpen;
 
   static void init() {
     if (!isAndroid) return;
     _ch.setMethodCallHandler((call) async {
-      if (call.method == 'open' && call.arguments is String) {
-        onOpen?.call(call.arguments as String);
-      }
+      if (call.method != 'open') return;
+      final r = parseOpen(call.arguments);
+      if (r != null) onOpen?.call(r.id, share: r.share);
     });
   }
 
+  /// What a notification asked for: a meeting id, and whether to share it.
+  static ({String id, bool share})? parseOpen(Object? args) {
+    if (args is String) return (id: args, share: false);
+    if (args is Map && args['id'] is String) {
+      return (id: args['id'] as String, share: args['action'] == 'share');
+    }
+    return null;
+  }
+
   /// The meeting whose notification started the app, once.
-  static Future<String?> launchMeeting() async {
+  static Future<({String id, bool share})?> launchMeeting() async {
     if (!isAndroid) return null;
     try {
-      return await _ch.invokeMethod<String>('launchMeeting');
+      return parseOpen(await _ch.invokeMethod<Object?>('launchMeeting'));
     } catch (_) {
       return null;
     }
@@ -39,6 +49,7 @@ class Notify {
     required String meetingId,
     required String title,
     required String text,
+    String? shareLabel,
   }) async {
     if (!isAndroid) return;
     try {
@@ -48,6 +59,7 @@ class Notify {
         'title': title,
         'text': text,
         'meetingId': meetingId,
+        'shareLabel': ?shareLabel,
       });
     } catch (e) {
       debugPrint('notify: $e');

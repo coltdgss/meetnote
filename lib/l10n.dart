@@ -846,4 +846,14 @@ const Map<String, List<String>> _strings = {
   'time_timeline': ['Timeline', 'タイムライン'],
   'time_analysis': ['Phân tích', '分析'],
   'time_total': ['Tổng', '合計'],
+  'draft_summary': ['Tóm tắt tạm', '暫定要約'],
+  'draft_summary_desc': [
+    'AI ghi chú trong lúc họp, khoảng 10 phút một lần. Báo cáo đầy đủ có ngay sau khi dừng ghi.',
+    '会議中に約10分ごとにAIが作成したメモです。完全なレポートは録音停止後すぐに作成されます。',
+  ],
+  'live_notes': ['Ghi chú dần trong lúc họp', '会議中に少しずつメモ'],
+  'live_notes_desc': [
+    'Khi chép lời trực tiếp, cứ ~10 phút model nhanh rà thuật ngữ, tên người và ghi tóm tắt tạm. Họp xong chỉ còn đoạn cuối phải rà. Khoảng 6 yêu cầu mỗi giờ; chỉ ở gói trả phí.',
+    'リアルタイム文字起こし中、約10分ごとに高速モデルが用語・人名を確認し暫定要約を作成します。会議後は最後の部分だけ確認します。1時間に約6リクエスト。有料プランのみ。',
+  ],
 };

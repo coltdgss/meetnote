@@ -79,6 +79,11 @@ class Settings extends ChangeNotifier {
   /// model. The free plan keeps one request to save its daily quota.
   bool fastReport = true;
 
+  /// While a meeting is transcribed live, let the fast model go through it
+  /// every 10 minutes: terms, mishearings, names and a draft summary, so
+  /// little is left to do when the meeting ends.
+  bool liveNotes = true;
+
   /// When the analysis AI fails (no credit, wrong key, quota, overloaded),
   /// try the other AIs that have a key instead of stopping.
   bool llmAutoSwitch = true;
@@ -156,6 +161,7 @@ class Settings extends ChangeNotifier {
     geminiFastModel = _prefs.getString('geminiFastModel') ?? geminiFastModel;
     openaiFastModel = _prefs.getString('openaiFastModel') ?? openaiFastModel;
     fastReport = _prefs.getBool('fastReport') ?? fastReport;
+    liveNotes = _prefs.getBool('liveNotes') ?? liveNotes;
     llmAutoSwitch = _prefs.getBool('llmAutoSwitch') ?? llmAutoSwitch;
     glossary = _prefs.getString('glossary') ?? glossary;
     autoGlossary = _prefs.getBool('autoGlossary') ?? autoGlossary;
@@ -365,6 +371,8 @@ class Settings extends ChangeNotifier {
         voiceMatch = v;
       case 'fastReport':
         fastReport = v;
+      case 'liveNotes':
+        liveNotes = v;
       case 'llmAutoSwitch':
         llmAutoSwitch = v;
       default:
@@ -448,6 +456,10 @@ class Settings extends ChangeNotifier {
     };
     return fastReport && fast.isNotEmpty ? fast : modelFor(provider);
   }
+
+  /// Whether notes are made while recording: on the paid plan only, since
+  /// they take about 6 requests an hour, and only with an analysis key.
+  bool get liveNotesOn => liveNotes && !isFree && llmChain.isNotEmpty;
 
   /// Whether the report is written as parts running at the same time.
   bool get splitReport => fastReport && !isFree;

@@ -18,6 +18,7 @@ import 'llm.dart';
 import 'notify.dart';
 import 'people.dart';
 import 'prompts.dart';
+import 'rolling.dart';
 import 'stt.dart';
 import 'usage.dart';
 import 'verify.dart';
@@ -270,6 +271,7 @@ class Pipeline extends ChangeNotifier {
           meetingId: id,
           title: t('notif_done_title'),
           text: m.title.startsWith('#') ? t('notif_done_text') : m.title,
+          shareLabel: t('share'),
         );
       }
     } catch (e) {
@@ -457,33 +459,73 @@ class Pipeline extends ChangeNotifier {
   /// failure here never stops the analysis.
   Future<void> _learnTerms(Meeting m, Analyzer analyzer, Settings s) async {
     try {
-      final known = sttKeyterms(s.glossary, s.learnedTerms);
-      final res = await analyzer.extractTerms(
-        '${known.isEmpty ? '' : 'Known terms: ${known.join(', ')}\n'}'
-        '${s.knownPeople.isEmpty ? '' : 'Known participants: ${s.knownPeople.join(', ')}\n'}'
-        '${s.learnedFixes.isEmpty ? '' : 'Known mishearings (wrong -> right): ${s.learnedFixes.entries.map((e) => '${e.key} -> ${e.value}').join('; ')}\n'}'
-        '${await _dictHints(m, s)}'
-        '\n${transcriptForPrompt(m)}',
-      );
-      final fixed = applyCorrections(m.segments, res['corrections']);
-      m.segments = fixed.segments;
-      m.terms = [
-        for (final t in (res['terms'] as List?) ?? const [])
-          if ('$t'.trim().isNotEmpty) '$t'.trim(),
-      ].take(60).toList();
-      await s.learnTerms(m.terms);
-      await s.learnMeanings(parseMeanings(res['meanings']));
-      final labels = m.segments.map((x) => x.speaker).toSet();
-      m.speakerGuesses = {
-        for (final g in (res['speakers'] as List?) ?? const [])
-          if (g is Map &&
-              labels.contains('${g['label']}') &&
-              '${g['name'] ?? ''}'.trim().isNotEmpty)
-            '${g['label']}': '${g['name']}'.trim(),
-      };
+      await _termPass(m, analyzer, s);
     } catch (e) {
       debugPrint('term pass skipped: $e');
     }
+  }
+
+  Future<void> _termPass(Meeting m, Analyzer analyzer, Settings s) async {
+    var terms = <String>[];
+    var guesses = <String, String>{};
+    var from = 0;
+    // Notes made while recording already cover most of the meeting: use
+    // them, and send only the lines after them.
+    if (m.liveChunks.isNotEmpty) {
+      final merged = mergeChunks(m.segments, m.liveChunks);
+      m.segments = merged.segments;
+      terms = [...merged.terms];
+      guesses = {...merged.guesses};
+      await s.learnMeanings(merged.meanings);
+      from = m.segments.indexWhere((x) => x.start >= merged.coveredUntil - 1);
+      if (from < 0) from = m.segments.length;
+    }
+    if (from < m.segments.length) {
+      try {
+        final view = from == 0
+            ? m
+            : Meeting(
+                id: m.id,
+                title: m.title,
+                createdAt: m.createdAt,
+                audioFile: m.audioFile,
+                durationSec: m.durationSec,
+                segments: m.segments.sublist(from),
+                speakerNames: m.speakerNames,
+              );
+        final res = await analyzer.extractTerms(
+          '${knownTermsHeader(s, terms)}'
+          '${await _dictHints(view, s)}'
+          '\n${transcriptForPrompt(view)}',
+        );
+        // Line numbers of a tail count from its first line.
+        final corrections = [
+          for (final c in (res['corrections'] as List?) ?? const [])
+            if (c is Map)
+              {...c, 'seg': ((c['seg'] as num?)?.toInt() ?? 0) + from},
+        ];
+        m.segments = applyCorrections(m.segments, corrections).segments;
+        for (final t in (res['terms'] as List?) ?? const []) {
+          final term = '$t'.trim();
+          if (term.isNotEmpty && !terms.contains(term)) terms.add(term);
+        }
+        await s.learnMeanings(parseMeanings(res['meanings']));
+        for (final g in (res['speakers'] as List?) ?? const []) {
+          if (g is Map && '${g['name'] ?? ''}'.trim().isNotEmpty) {
+            guesses.putIfAbsent('${g['label']}', () => '${g['name']}'.trim());
+          }
+        }
+      } catch (e) {
+        debugPrint('term pass skipped: $e');
+      }
+    }
+    m.terms = terms.take(60).toList();
+    await s.learnTerms(m.terms);
+    final labels = m.segments.map((x) => x.speaker).toSet();
+    m.speakerGuesses = {
+      for (final e in guesses.entries)
+        if (labels.contains(e.key)) e.key: e.value,
+    };
   }
 
   /// Dictionary hints for the term pass: likely mishearings of known terms,
