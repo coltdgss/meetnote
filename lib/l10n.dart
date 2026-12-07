@@ -864,4 +864,5 @@ const Map<String, List<String>> _strings = {
     'AI trả lời quá lâu nên bị hết giờ chờ. Bản ghi vẫn được giữ. Hãy bấm Thử lại, chọn chế độ Nhanh hoặc đổi mô hình.',
     'AIの応答に時間がかかりすぎてタイムアウトしました。録音は保存されています。再試行するか、「クイック」モードや別のモデルをお試しください。',
   ],
+  'step_compress': ['Đang nén file ghi âm cho nhẹ…', '録音ファイルを圧縮中…'],
 };

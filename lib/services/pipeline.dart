@@ -10,6 +10,7 @@ import '../models.dart';
 import '../screens/widgets.dart' show errorKind, friendlyError;
 import '../settings.dart';
 import '../storage.dart';
+import 'compress.dart';
 import 'dictionary.dart';
 import 'keep_alive.dart';
 import 'live_stt.dart';
@@ -265,6 +266,12 @@ class Pipeline extends ChangeNotifier {
         );
       }
       _autoRetries.remove(id);
+      // The raw sound kept for live transcription is not needed any more:
+      // about a tenth of the size as Opus.
+      if (shouldCompress(m)) {
+        _step(id, 'compress');
+        await compressMeetingAudio(m);
+      }
       if (!Notify.appVisible) {
         await Notify.show(
           meetingId: id,

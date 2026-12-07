@@ -16,6 +16,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Gemini chép lời họp dài: mỗi phần 30 phút được cắt ra trên máy (không mã hoá lại) và gửi riêng, thay vì gửi cả file cho mỗi phần. Họp 3 giờ giảm khoảng 6 lần token âm thanh, ít gặp lỗi 429, giờ giấc ở chỗ nối chính xác hơn. Nếu không cắt được (file nhập dạng khác, máy tính) thì gửi cả file một lần như trước.
 - Claude, Gemini và OpenAI trả lời theo kiểu nhận dần (streaming): kết nối không bị bỏ trống nhiều phút nên mạng di động không ngắt; không còn giới hạn 10 phút cho cả câu trả lời, chỉ giới hạn khoảng lặng.
 - Gom giọng trên máy: nạp mô hình giọng một lần cho mỗi 100 câu thay vì mỗi câu một lần.
+- Sau khi xử lý xong, file WAV của chép trực tiếp (khoảng 115 MB mỗi giờ) được nén sang Opus 24 kbit/s (khoảng 11 MB mỗi giờ) ngay trên máy; nếu máy không có bộ mã Opus thì dùng AAC. Chỉ nén khi không còn đoạn nào cần chép bù, và chỉ thay file khi bản nén đủ độ dài.
+
+### Họp dài: tiết kiệm chi phí
+- Gemini dùng mô hình rẻ `gemini-3.5-flash-lite` cho việc nhẹ (dò thuật ngữ, các phần báo cáo nhanh); nếu Google không còn mô hình đó thì tự quay về mô hình chính.
+- Chép trực tiếp: nếu dịch vụ đã chọn chưa có key, app dùng dịch vụ rẻ nhất đã có key (Soniox, rồi AssemblyAI, rồi Gemini).
 
 ## 0.2.0
 

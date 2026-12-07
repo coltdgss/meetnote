@@ -154,4 +154,61 @@ void main() {
       expect(s.llmChain, ['gemini']);
     },
   );
+
+  test(
+    'live transcription: the cheapest service with a key stands in',
+    () async {
+      await loadWith(
+        {'plan': 'paid', 'liveStt': 'gemini'},
+        {'key_soniox': 's', 'key_assemblyai': 'a'},
+      );
+      final s = Settings.instance;
+      // Keys from earlier tests stay in the shared settings.
+      await s.setKey(ApiKey.gemini, '');
+      await s.setKey(ApiKey.anthropic, '');
+      // Gemini was chosen but has no key: Soniox is the cheapest with one.
+      expect(s.effectiveLive, 'soniox');
+      await s.set('liveStt', 'assemblyai');
+      expect(s.effectiveLive, 'assemblyai');
+      await s.set('liveStt', 'off');
+      expect(s.effectiveLive, isNull);
+      await s.set('liveStt', 'gemini');
+      await s.set('plan', 'free');
+      expect(s.effectiveLive, isNull);
+    },
+  );
+
+  test('a cheaper Gemini model Google does not know falls back', () async {
+    final models = <String>[];
+    httpClient = MockClient((req) async {
+      final m = RegExp(r'models/([^:]+):').firstMatch(req.url.path)!.group(1)!;
+      models.add(m);
+      if (m == 'gone-lite') {
+        return http.Response('{"error":{"message":"not found"}}', 404);
+      }
+      return http.Response(
+        jsonEncode({
+          'candidates': [
+            {
+              'content': {
+                'parts': [
+                  {'text': '{"ok":true}'},
+                ],
+              },
+              'finishReason': 'STOP',
+            },
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final r = await GeminiAnalyzer(
+      'k',
+      'gone-lite',
+      fallbackModel: 'gemini-3.8-flash',
+    ).requestJson(system: 's', user: 'u', schema: const {}, hint: '');
+    expect(r['ok'], true);
+    expect(models, ['gone-lite', 'gemini-3.8-flash']);
+  });
 }

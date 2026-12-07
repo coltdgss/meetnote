@@ -87,6 +87,19 @@ class MainActivity : FlutterActivity() {
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/audio")
             .setMethodCallHandler { call, result ->
+                if (call.method == "compress") {
+                    val path = call.argument<String>("path")!!
+                    val outBase = call.argument<String>("outBase")!!
+                    thread {
+                        val ext = try {
+                            WavCompressor.compress(path, outBase)
+                        } catch (e: Exception) {
+                            null
+                        }
+                        runOnUiThread { result.success(ext) }
+                    }
+                    return@setMethodCallHandler
+                }
                 if (call.method == "clip") {
                     val path = call.argument<String>("path")!!
                     val out = call.argument<String>("out")!!
@@ -254,6 +267,158 @@ class MainActivity : FlutterActivity() {
         val silenced = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
             am.activeRecordingConfigurations.any { it.isClientSilenced }
         return mapOf("inCall" to inCall, "silenced" to silenced)
+    }
+}
+
+/**
+ * Re-encodes the app's 16 kHz mono WAV (kept raw while a meeting is
+ * transcribed live) as Opus in Ogg, or AAC in MP4 where the phone has no
+ * Opus encoder: about a tenth of the size, still clear enough to listen to
+ * and to transcribe again. Returns the new file's extension, or null when
+ * nothing usable was written.
+ */
+object WavCompressor {
+    private const val RATE = 16000
+    private const val BYTES_PER_SEC = RATE * 2
+
+    fun compress(inPath: String, outBase: String): String? {
+        val tries = mutableListOf<Triple<String, String, Int>>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            tries.add(
+                Triple(
+                    MediaFormat.MIMETYPE_AUDIO_OPUS,
+                    "ogg",
+                    android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_OGG,
+                ),
+            )
+        }
+        tries.add(
+            Triple(
+                MediaFormat.MIMETYPE_AUDIO_AAC,
+                "m4a",
+                android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4,
+            ),
+        )
+        val seconds = (java.io.File(inPath).length() - 44) / BYTES_PER_SEC.toDouble()
+        for ((mime, ext, kind) in tries) {
+            val out = "$outBase.$ext"
+            try {
+                encode(inPath, out, mime, kind)
+                // Kept only when it holds (nearly) the whole meeting.
+                if (durationSec(out) >= seconds - maxOf(3.0, seconds * 0.01)) return ext
+            } catch (e: Exception) {
+                android.util.Log.w("meetnote", "compress $mime failed: $e")
+            }
+            java.io.File(out).delete()
+        }
+        return null
+    }
+
+    private fun durationSec(path: String): Double {
+        val ex = MediaExtractor()
+        try {
+            ex.setDataSource(path)
+            val f = ex.getTrackFormat(0)
+            return if (f.containsKey(MediaFormat.KEY_DURATION)) {
+                f.getLong(MediaFormat.KEY_DURATION) / 1e6
+            } else {
+                // No duration in the header: read to the last packet.
+                ex.selectTrack(0)
+                var last = 0L
+                while (ex.sampleTime >= 0) {
+                    last = ex.sampleTime
+                    ex.advance()
+                }
+                last / 1e6
+            }
+        } finally {
+            ex.release()
+        }
+    }
+
+    private fun encode(inPath: String, out: String, mime: String, kind: Int) {
+        val input = java.io.RandomAccessFile(inPath, "r")
+        val format = MediaFormat.createAudioFormat(mime, RATE, 1).apply {
+            // Speech: 24 kbit/s Opus, 32 kbit/s AAC.
+            setInteger(
+                MediaFormat.KEY_BIT_RATE,
+                if (mime == MediaFormat.MIMETYPE_AUDIO_OPUS) 24000 else 32000,
+            )
+            if (mime == MediaFormat.MIMETYPE_AUDIO_AAC) {
+                setInteger(
+                    MediaFormat.KEY_AAC_PROFILE,
+                    android.media.MediaCodecInfo.CodecProfileLevel.AACObjectLC,
+                )
+            }
+            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384)
+        }
+        val codec = MediaCodec.createEncoderByType(mime)
+        val muxer = android.media.MediaMuxer(out, kind)
+        var started = false
+        try {
+            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            codec.start()
+            input.seek(44)
+            val buf = ByteArray(8192)
+            var read = 0L
+            var inputDone = false
+            var track = -1
+            val info = MediaCodec.BufferInfo()
+            var idle = 0
+            while (idle < 2000) {
+                if (!inputDone) {
+                    val i = codec.dequeueInputBuffer(10000)
+                    if (i >= 0) {
+                        val ib = codec.getInputBuffer(i)!!
+                        ib.clear()
+                        val n = input.read(buf, 0, minOf(buf.size, ib.remaining()) and 1.inv())
+                        val pts = read * 1_000_000L / BYTES_PER_SEC
+                        if (n <= 0) {
+                            codec.queueInputBuffer(i, 0, 0, pts, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            inputDone = true
+                        } else {
+                            ib.put(buf, 0, n)
+                            codec.queueInputBuffer(i, 0, n, pts, 0)
+                            read += n
+                        }
+                    }
+                }
+                val o = codec.dequeueOutputBuffer(info, 10000)
+                when {
+                    o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                        track = muxer.addTrack(codec.outputFormat)
+                        muxer.start()
+                        started = true
+                    }
+                    o >= 0 -> {
+                        idle = 0
+                        val ob = codec.getOutputBuffer(o)!!
+                        val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
+                        if (!config && info.size > 0 && started) {
+                            ob.position(info.offset)
+                            ob.limit(info.offset + info.size)
+                            muxer.writeSampleData(track, ob, info)
+                        }
+                        codec.releaseOutputBuffer(o, false)
+                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
+                    }
+                    else -> if (inputDone) idle++
+                }
+            }
+            if (!started) throw IllegalStateException("encoder wrote nothing")
+        } finally {
+            try {
+                codec.stop()
+            } catch (_: Exception) {
+            }
+            codec.release()
+            try {
+                if (started) muxer.stop()
+            } catch (_: Exception) {
+            }
+            muxer.release()
+            input.close()
+        }
     }
 }
 

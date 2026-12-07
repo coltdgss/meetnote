@@ -5,7 +5,9 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:meetnote/models.dart';
 import 'package:meetnote/services/audio_clip.dart';
+import 'package:meetnote/services/compress.dart';
 import 'package:meetnote/services/http_util.dart';
 import 'package:meetnote/services/stt.dart';
 import 'package:meetnote/services/wav_writer.dart';
@@ -125,4 +127,28 @@ void main() {
       expect(File('${dir.path}/part_0.ogg').existsSync(), isFalse);
     },
   );
+
+  test('only a live WAV with nothing left to transcribe is compressed', () {
+    Meeting m({
+      String file = 'audio.wav',
+      bool pending = false,
+      int gaps = 0,
+    }) =>
+        Meeting(
+            id: '1',
+            title: 't',
+            createdAt: DateTime(2026),
+            audioFile: file,
+            livePending: pending,
+          )
+          ..liveGaps = [
+            for (var i = 0; i < gaps; i++)
+              MicGap(start: 0, end: 1, reason: 'live'),
+          ];
+    expect(shouldCompress(m()), isTrue);
+    expect(shouldCompress(m(file: 'audio.ogg')), isFalse);
+    // Still needed as WAV: live parts to finish or gaps to transcribe.
+    expect(shouldCompress(m(pending: true)), isFalse);
+    expect(shouldCompress(m(gaps: 1)), isFalse);
+  });
 }

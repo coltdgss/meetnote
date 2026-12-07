@@ -457,4 +457,5 @@ const Map<String, String> enStrings = {
   'storage_stopped_title': 'Recording stopped: storage full',
   'storage_stopped': 'What was recorded is kept and being processed. Free up space before the next meeting.',
   'err_timeout': 'The AI took too long to answer. The recording is kept. Tap Retry, use Quick mode or pick another model.',
+  'step_compress': 'Compressing the recording…',
 };

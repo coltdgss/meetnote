@@ -201,7 +201,7 @@ class Meeting {
   final DateTime createdAt;
 
   /// File name of the audio inside the meeting folder.
-  final String audioFile;
+  String audioFile;
   int durationSec;
   MeetingStatus status;
   String? error;

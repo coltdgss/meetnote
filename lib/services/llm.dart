@@ -95,6 +95,7 @@ abstract class Analyzer {
             p,
             s.key(Settings.keyFor(p))!,
             fast ? s.fastModelFor(p) : s.modelFor(p),
+            fallbackModel: s.modelFor(p),
           ),
         ),
     ];
@@ -102,12 +103,16 @@ abstract class Analyzer {
     return FallbackAnalyzer(chain);
   }
 
-  static Analyzer forProvider(String p, String key, String model) =>
-      switch (p) {
-        'gemini' => GeminiAnalyzer(key, model),
-        'openai' => OpenAiAnalyzer(key, model),
-        _ => ClaudeAnalyzer(key, model),
-      };
+  static Analyzer forProvider(
+    String p,
+    String key,
+    String model, {
+    String? fallbackModel,
+  }) => switch (p) {
+    'gemini' => GeminiAnalyzer(key, model, fallbackModel: fallbackModel),
+    'openai' => OpenAiAnalyzer(key, model),
+    _ => ClaudeAnalyzer(key, model),
+  };
 }
 
 /// Tries each analysis provider in turn until one answers. A provider that
@@ -328,9 +333,13 @@ class ClaudeAnalyzer extends Analyzer {
 }
 
 class GeminiAnalyzer extends Analyzer {
-  GeminiAnalyzer(this.apiKey, this.model);
+  GeminiAnalyzer(this.apiKey, this.model, {this.fallbackModel});
   final String apiKey;
   final String model;
+
+  /// Used instead when Google does not know [model] (a cheaper model id
+  /// that was renamed or retired), so a light job never fails for it.
+  final String? fallbackModel;
 
   @override
   Future<Map<String, dynamic>> requestJson({
@@ -341,14 +350,25 @@ class GeminiAnalyzer extends Analyzer {
     String mode = 'deep',
     String? task,
     int? maxTokens,
-  }) => GeminiClient(apiKey).generateJson(
-    model: model,
-    system: '$system\n\n$hint',
-    parts: [
-      {'text': user},
-      if (task != null) {'text': task},
-    ],
-  );
+  }) async {
+    Future<Map<String, dynamic>> ask(String m) => GeminiClient(apiKey)
+        .generateJson(
+          model: m,
+          system: '$system\n\n$hint',
+          parts: [
+            {'text': user},
+            if (task != null) {'text': task},
+          ],
+        );
+    final other = fallbackModel;
+    if (other == null || other.isEmpty || other == model) return ask(model);
+    try {
+      return await ask(model);
+    } on ApiException catch (e) {
+      if (e.status != 404) rethrow;
+      return ask(other);
+    }
+  }
 }
 
 class OpenAiAnalyzer extends Analyzer {
