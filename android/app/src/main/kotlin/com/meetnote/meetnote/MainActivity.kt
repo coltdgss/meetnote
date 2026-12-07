@@ -14,6 +14,7 @@ import android.provider.Settings
 import android.app.Notification
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
@@ -27,6 +28,21 @@ class MainActivity : FlutterActivity() {
 
     /** Meeting a tapped notification asked to open, until Dart takes it. */
     private var launchMeeting: String? = null
+
+    /**
+     * The app's Flutter engine outlives this screen. Recording runs in that
+     * engine, and the foreground service keeps the process alive, so when
+     * the app is swiped away from Recents during a meeting the recording
+     * goes on, and opening the app again shows it still running. By default
+     * Flutter destroys the engine with the screen, which stopped recording.
+     */
+    override fun provideFlutterEngine(context: android.content.Context): FlutterEngine {
+        val cache = FlutterEngineCache.getInstance()
+        cache.get(ENGINE_ID)?.let { return it }
+        return FlutterEngine(context.applicationContext).also { cache.put(ENGINE_ID, it) }
+    }
+
+    override fun shouldDestroyEngineWithHost(): Boolean = false
 
     /** What the notification asked for: null to open, "share" to share. */
     private var launchAction: String? = null
@@ -75,8 +91,47 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
+        // The engine kept running while the app was closed: it will not ask
+        // for the meeting to open, so tell it now.
+        val pending = launchMeeting
+        if (pending != null && flutterEngine.dartExecutor.isExecutingDart) {
+            notifyChannel?.invokeMethod(
+                "open",
+                mapOf("id" to pending, "action" to launchAction),
+            )
+            launchMeeting = null
+            launchAction = null
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/audio")
             .setMethodCallHandler { call, result ->
+                if (call.method == "compress") {
+                    val path = call.argument<String>("path")!!
+                    val outBase = call.argument<String>("outBase")!!
+                    thread {
+                        val ext = try {
+                            WavCompressor.compress(path, outBase)
+                        } catch (e: Exception) {
+                            null
+                        }
+                        runOnUiThread { result.success(ext) }
+                    }
+                    return@setMethodCallHandler
+                }
+                if (call.method == "clip") {
+                    val path = call.argument<String>("path")!!
+                    val out = call.argument<String>("out")!!
+                    val start = call.argument<Double>("start")!!
+                    val end = call.argument<Double>("end")!!
+                    thread {
+                        val ok = try {
+                            AudioClipper.clip(path, out, start, end)
+                        } catch (e: Exception) {
+                            false
+                        }
+                        runOnUiThread { result.success(ok) }
+                    }
+                    return@setMethodCallHandler
+                }
                 if (call.method != "decodeRanges") {
                     result.notImplemented()
                     return@setMethodCallHandler
@@ -110,6 +165,10 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "status" -> result.success(micStatus())
+                    // Space left where meetings are stored, in bytes.
+                    "freeBytes" -> result.success(
+                        try { android.os.StatFs(filesDir.path).availableBytes } catch (e: Exception) { null },
+                    )
                     "openSettings" -> {
                         startActivity(
                             Intent(
@@ -198,6 +257,8 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         const val EXTRA_MEETING = "meetingId"
+        private const val ENGINE_ID = "meetnote"
+
         const val EXTRA_ACTION = "meetnoteAction"
         private const val REQ_SYSTEM_AUDIO = 7301
     }
@@ -251,6 +312,231 @@ class MainActivity : FlutterActivity() {
         val silenced = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
             am.activeRecordingConfigurations.any { it.isClientSilenced }
         return mapOf("inCall" to inCall, "silenced" to silenced)
+    }
+}
+
+/**
+ * Re-encodes the app's 16 kHz mono WAV (kept raw while a meeting is
+ * transcribed live) as Opus in Ogg, or AAC in MP4 where the phone has no
+ * Opus encoder: about a tenth of the size, still clear enough to listen to
+ * and to transcribe again. Returns the new file's extension, or null when
+ * nothing usable was written.
+ */
+object WavCompressor {
+    private const val RATE = 16000
+    private const val BYTES_PER_SEC = RATE * 2
+
+    fun compress(inPath: String, outBase: String): String? {
+        val tries = mutableListOf<Triple<String, String, Int>>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            tries.add(
+                Triple(
+                    MediaFormat.MIMETYPE_AUDIO_OPUS,
+                    "ogg",
+                    android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_OGG,
+                ),
+            )
+        }
+        tries.add(
+            Triple(
+                MediaFormat.MIMETYPE_AUDIO_AAC,
+                "m4a",
+                android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4,
+            ),
+        )
+        val seconds = (java.io.File(inPath).length() - 44) / BYTES_PER_SEC.toDouble()
+        for ((mime, ext, kind) in tries) {
+            val out = "$outBase.$ext"
+            try {
+                encode(inPath, out, mime, kind)
+                // Kept only when it holds (nearly) the whole meeting.
+                if (durationSec(out) >= seconds - maxOf(3.0, seconds * 0.01)) return ext
+            } catch (e: Exception) {
+                android.util.Log.w("meetnote", "compress $mime failed: $e")
+            }
+            java.io.File(out).delete()
+        }
+        return null
+    }
+
+    private fun durationSec(path: String): Double {
+        val ex = MediaExtractor()
+        try {
+            ex.setDataSource(path)
+            val f = ex.getTrackFormat(0)
+            return if (f.containsKey(MediaFormat.KEY_DURATION)) {
+                f.getLong(MediaFormat.KEY_DURATION) / 1e6
+            } else {
+                // No duration in the header: read to the last packet.
+                ex.selectTrack(0)
+                var last = 0L
+                while (ex.sampleTime >= 0) {
+                    last = ex.sampleTime
+                    ex.advance()
+                }
+                last / 1e6
+            }
+        } finally {
+            ex.release()
+        }
+    }
+
+    private fun encode(inPath: String, out: String, mime: String, kind: Int) {
+        val input = java.io.RandomAccessFile(inPath, "r")
+        val format = MediaFormat.createAudioFormat(mime, RATE, 1).apply {
+            // Speech: 24 kbit/s Opus, 32 kbit/s AAC.
+            setInteger(
+                MediaFormat.KEY_BIT_RATE,
+                if (mime == MediaFormat.MIMETYPE_AUDIO_OPUS) 24000 else 32000,
+            )
+            if (mime == MediaFormat.MIMETYPE_AUDIO_AAC) {
+                setInteger(
+                    MediaFormat.KEY_AAC_PROFILE,
+                    android.media.MediaCodecInfo.CodecProfileLevel.AACObjectLC,
+                )
+            }
+            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384)
+        }
+        val codec = MediaCodec.createEncoderByType(mime)
+        val muxer = android.media.MediaMuxer(out, kind)
+        var started = false
+        try {
+            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            codec.start()
+            input.seek(44)
+            val buf = ByteArray(8192)
+            var read = 0L
+            var inputDone = false
+            var track = -1
+            val info = MediaCodec.BufferInfo()
+            var idle = 0
+            while (idle < 2000) {
+                if (!inputDone) {
+                    val i = codec.dequeueInputBuffer(10000)
+                    if (i >= 0) {
+                        val ib = codec.getInputBuffer(i)!!
+                        ib.clear()
+                        val n = input.read(buf, 0, minOf(buf.size, ib.remaining()) and 1.inv())
+                        val pts = read * 1_000_000L / BYTES_PER_SEC
+                        if (n <= 0) {
+                            codec.queueInputBuffer(i, 0, 0, pts, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            inputDone = true
+                        } else {
+                            ib.put(buf, 0, n)
+                            codec.queueInputBuffer(i, 0, n, pts, 0)
+                            read += n
+                        }
+                    }
+                }
+                val o = codec.dequeueOutputBuffer(info, 10000)
+                when {
+                    o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                        track = muxer.addTrack(codec.outputFormat)
+                        muxer.start()
+                        started = true
+                    }
+                    o >= 0 -> {
+                        idle = 0
+                        val ob = codec.getOutputBuffer(o)!!
+                        val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
+                        if (!config && info.size > 0 && started) {
+                            ob.position(info.offset)
+                            ob.limit(info.offset + info.size)
+                            muxer.writeSampleData(track, ob, info)
+                        }
+                        codec.releaseOutputBuffer(o, false)
+                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
+                    }
+                    else -> if (inputDone) idle++
+                }
+            }
+            if (!started) throw IllegalStateException("encoder wrote nothing")
+        } finally {
+            try {
+                codec.stop()
+            } catch (_: Exception) {
+            }
+            codec.release()
+            try {
+                if (started) muxer.stop()
+            } catch (_: Exception) {
+            }
+            muxer.release()
+            input.close()
+        }
+    }
+}
+
+/**
+ * Copies part of an Opus (Ogg) or AAC (MP4) recording into a new file of
+ * the same kind without re-encoding it, so a long meeting can be sent to a
+ * speech model part by part. Returns false for any other format.
+ */
+object AudioClipper {
+    fun clip(path: String, out: String, startSec: Double, endSec: Double): Boolean {
+        val ex = MediaExtractor()
+        ex.setDataSource(path)
+        var muxer: android.media.MediaMuxer? = null
+        try {
+            val track = (0 until ex.trackCount).firstOrNull {
+                ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+            } ?: return false
+            val format = ex.getTrackFormat(track)
+            val mime = format.getString(MediaFormat.KEY_MIME)
+            val kind = when {
+                mime == MediaFormat.MIMETYPE_AUDIO_OPUS &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ->
+                    android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_OGG
+                mime == MediaFormat.MIMETYPE_AUDIO_AAC ->
+                    android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4
+                else -> return false
+            }
+            ex.selectTrack(track)
+            val startUs = (startSec * 1e6).toLong()
+            val endUs = (endSec * 1e6).toLong()
+            ex.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            val m = android.media.MediaMuxer(out, kind)
+            muxer = m
+            val t = m.addTrack(format)
+            m.start()
+            val size = if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
+                format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)
+            } else {
+                1 shl 16
+            }
+            val buf = ByteBuffer.allocate(maxOf(size, 1 shl 16))
+            val info = MediaCodec.BufferInfo()
+            var first = -1L
+            var written = 0
+            while (true) {
+                val n = ex.readSampleData(buf, 0)
+                if (n < 0) break
+                val ts = ex.sampleTime
+                if (ts > endUs) break
+                // Packets before the start (from the sync point) are left
+                // out; the part starts at time zero.
+                if (ts >= startUs) {
+                    if (first < 0) first = ts
+                    val flags = if (ex.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+                        MediaCodec.BUFFER_FLAG_KEY_FRAME
+                    } else {
+                        0
+                    }
+                    info.set(0, n, ts - first, flags)
+                    m.writeSampleData(t, buf, info)
+                    written++
+                }
+                ex.advance()
+            }
+            m.stop()
+            return written > 0
+        } finally {
+            try {
+                muxer?.release()
+            } catch (_: Exception) {
+            }
+            ex.release()
+        }
     }
 }
 

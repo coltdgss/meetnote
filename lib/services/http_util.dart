@@ -75,23 +75,33 @@ Future<Map<String, dynamic>> getJson(
   return decodeJson(provider, r);
 }
 
-/// Streams a file as the request body so long recordings are not held in memory.
+/// Streams a file (or bytes [start]..[end] of it) as the request body so
+/// long recordings are not held in memory. The wait grows with the size,
+/// so a big file on a slow mobile connection is not cut off at 10 minutes.
 Future<http.Response> postFile(
   Uri url,
   Map<String, String> headers,
-  File file,
-) async {
+  File file, {
+  int? start,
+  int? end,
+}) async {
+  final from = start ?? 0;
+  final to = end ?? await file.length();
   final req = http.StreamedRequest('POST', url)
     ..headers.addAll(headers)
-    ..contentLength = await file.length();
-  file.openRead().listen(
-    req.sink.add,
-    onDone: req.sink.close,
-    onError: req.sink.addError,
-  );
-  final streamed = await httpClient.send(req).timeout(_timeout);
-  return http.Response.fromStream(streamed);
+    ..contentLength = to - from;
+  file
+      .openRead(from, to)
+      .listen(req.sink.add, onDone: req.sink.close, onError: req.sink.addError);
+  final wait = uploadTimeout(to - from);
+  final streamed = await httpClient.send(req).timeout(wait);
+  return http.Response.fromStream(streamed).timeout(wait);
 }
+
+/// How long sending [bytes] may take: ten minutes, plus one second for
+/// every 100 kB (a slow 0.8 Mbit/s upload).
+Duration uploadTimeout(int bytes) =>
+    _timeout + Duration(seconds: bytes ~/ 100000);
 
 /// Marks an error for a quota that only resets the next day.
 const dailyQuotaTag = '[daily_quota]';
@@ -173,4 +183,69 @@ String mimeForPath(String path) {
     'webm' => 'audio/webm',
     _ => 'audio/mp4', // m4a and mp4
   };
+}
+
+/// Longest wait for the first piece of a streamed answer (a model may think
+/// for a while before it writes anything).
+const streamFirstByte = Duration(minutes: 10);
+
+/// Longest pause between two pieces of a streamed answer.
+const streamIdle = Duration(minutes: 3);
+
+/// Posts [body] asking for a streamed (server-sent events) answer and
+/// returns the same object the provider would send without streaming,
+/// built by [assemble] from the events.
+///
+/// A long answer arrives piece by piece, so the connection is never idle
+/// for minutes: mobile networks drop idle connections, and a report for a
+/// long meeting can take longer than any single wait. There is no limit on
+/// the total time, only on silence. A server that answers with plain JSON
+/// is read as before.
+Future<Map<String, dynamic>> postJsonStreamed(
+  String provider,
+  Uri url,
+  Map<String, String> headers,
+  Object body, {
+  required Map<String, dynamic> Function(List<Map<String, dynamic>> events)
+  assemble,
+}) async {
+  final req = http.Request('POST', url)
+    ..headers.addAll({'content-type': 'application/json', ...headers})
+    ..body = jsonEncode(body);
+  final res = await httpClient.send(req).timeout(streamFirstByte);
+  final type = res.headers['content-type'] ?? '';
+  if (res.statusCode < 200 ||
+      res.statusCode >= 300 ||
+      !type.contains('text/event-stream')) {
+    final r = await http.Response.fromStream(res).timeout(streamIdle);
+    return decodeJson(provider, r);
+  }
+  final events = <Map<String, dynamic>>[];
+  final data = StringBuffer();
+  void dispatch() {
+    final d = data.toString().trim();
+    data.clear();
+    if (d.isEmpty || d == '[DONE]') return;
+    try {
+      final j = jsonDecode(d);
+      if (j is Map<String, dynamic>) events.add(j);
+    } catch (_) {
+      throw ApiException(provider, 'Invalid streamed response');
+    }
+  }
+
+  await for (final line
+      in res.stream
+          .timeout(streamIdle)
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())) {
+    if (line.isEmpty) {
+      dispatch();
+    } else if (line.startsWith('data:')) {
+      if (data.isNotEmpty) data.write('\n');
+      data.write(line.substring(5).trimLeft());
+    }
+  }
+  dispatch();
+  return assemble(events);
 }

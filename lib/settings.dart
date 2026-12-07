@@ -21,6 +21,11 @@ class Settings extends ChangeNotifier {
   /// (summary, timeline, term pass). Empty means the main model.
   static const defaultClaudeFastModel = 'claude-sonnet-5-5';
 
+  /// Gemini's cheaper model for light jobs (term pass, report parts): a
+  /// fraction of Flash's price and a larger free daily quota. A model id
+  /// Google no longer knows falls back to the main model by itself.
+  static const defaultGeminiFastModel = 'gemini-3.5-flash-lite';
+
   final _secure = const FlutterSecureStorage();
   late SharedPreferences _prefs;
   final Map<ApiKey, String> _keys = {};
@@ -71,7 +76,7 @@ class Settings extends ChangeNotifier {
   String geminiModel = defaultGeminiModel;
   String openaiModel = defaultOpenaiModel;
   String claudeFastModel = defaultClaudeFastModel;
-  String geminiFastModel = '';
+  String geminiFastModel = defaultGeminiFastModel;
   String openaiFastModel = '';
 
   /// Fast report: the analysis is split into parts that run at the same
@@ -400,8 +405,14 @@ class Settings extends ChangeNotifier {
   /// Free mode only has Gemini.
   String? get effectiveLive {
     if (liveStt == 'off') return null;
-    final p = isFree ? 'gemini' : liveStt;
-    return hasKey(keyFor(p)) ? p : null;
+    if (isFree) return hasKey(ApiKey.gemini) ? 'gemini' : null;
+    if (hasKey(keyFor(liveStt))) return liveStt;
+    // The chosen service has no key: the cheapest one that has a key
+    // (Soniox ~\$0.12/h, AssemblyAI ~\$0.30/h, Gemini ~\$0.70/h).
+    for (final p in const ['soniox', 'assemblyai', 'gemini']) {
+      if (hasKey(keyFor(p))) return p;
+    }
+    return null;
   }
 
   /// Order in which the other analysis providers are tried: the free and

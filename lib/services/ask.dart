@@ -1,5 +1,6 @@
 import '../models.dart';
 import 'llm.dart';
+import 'retrieve.dart';
 
 /// Questions across many meetings ("What did project X decide about Y?").
 /// The model gets each meeting's report (summary, decisions, action items,
@@ -58,8 +59,8 @@ String askSystemPrompt(String outputLang) {
     _ => 'Answer in Vietnamese.',
   };
   return '''
-You answer questions about a series of meetings from their reports. Each report starts with [M<number>], its title and date. $lang
-Use only what the reports say. When they do not answer the question, say so plainly; never guess.
+You answer questions about a series of meetings from their reports. Each report starts with [M<number>], its title and date. After the reports may come transcript excerpts picked for the question, each headed [M<number> lines a-b]: they are what was actually said, so use them for details the reports leave out, and prefer them when they disagree with a report. $lang
+Use only what the reports and excerpts say. When they do not answer the question, say so plainly; never guess.
 - answer: a direct answer in a few sentences or a short list. When decisions changed over time, give the latest one and say what it replaced, with dates.
 - sources: for each fact in the answer, the meeting number it comes from and the point, copied closely from that report.
 - open_items: action items from these reports that relate to the question and that no later report shows as done. Empty when none relate.''';
@@ -67,7 +68,10 @@ Use only what the reports say. When they do not answer the question, say so plai
 
 /// The reports of [meetings] (newest first) as numbered text for the model.
 /// Meetings without a report are left out.
-({String text, List<Meeting> used}) askContext(List<Meeting> meetings) {
+({String text, List<Meeting> used}) askContext(
+  List<Meeting> meetings, {
+  String question = '',
+}) {
   final used = [
     for (final m in meetings)
       if (m.analysis != null) m,
@@ -102,6 +106,21 @@ Use only what the reports say. When they do not answer the question, say so plai
     final points = items('key_points', (e) => '${e['text'] ?? ''}');
     if (points.isNotEmpty) b.writeln('Key points:\n$points');
     b.writeln();
+  }
+  // The transcript passages that best match the question (found on the
+  // phone, no AI call), so the answer can rest on what was said.
+  final passages = question.trim().isEmpty
+      ? const <Passage>[]
+      : retrieve(question, ordered);
+  if (passages.isNotEmpty) {
+    b.writeln('Transcript excerpts:');
+    for (final p in passages) {
+      b
+        ..writeln(
+          '[M${ordered.indexOf(p.meeting) + 1} lines ${p.first}-${p.last}]',
+        )
+        ..writeln(p.text);
+    }
   }
   return (text: b.toString(), used: ordered);
 }
@@ -156,7 +175,7 @@ Future<AskAnswer> askMeetings(
   List<Meeting> meetings, {
   String outputLang = 'vi',
 }) async {
-  final ctx = askContext(meetings);
+  final ctx = askContext(meetings, question: question);
   if (ctx.used.isEmpty) throw StateError('no_reports');
   final r = await analyzer.requestJson(
     system: askSystemPrompt(outputLang),

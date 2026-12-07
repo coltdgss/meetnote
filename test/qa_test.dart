@@ -23,7 +23,7 @@ void main() {
       errorKind('ClientException with SocketException: Failed host lookup'),
       'network',
     );
-    expect(errorKind('TimeoutException after 0:10:00.000000'), 'network');
+    expect(errorKind('TimeoutException after 0:10:00.000000'), 'timeout');
     expect(
       errorKind('Claude: The answer was cut off (max_tokens)'),
       'too_long',

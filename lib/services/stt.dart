@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 
 import '../models.dart';
 import '../settings.dart';
+import 'audio_clip.dart';
 import 'gemini.dart';
 import 'http_util.dart';
 import 'usage.dart';
@@ -64,12 +66,17 @@ class AssemblyAiStt implements SpeechToText {
       }
     }
     onProgress?.call('upload');
-    final up = decodeJson(
-      provider,
-      await postFile(Uri.parse('$_base/v2/upload'), {
-        ..._auth,
-        'content-type': 'application/octet-stream',
-      }, audio),
+    // A dropped connection or a timeout sends the file again (AssemblyAI
+    // cannot continue an upload part-way).
+    final up = await retryTransient(
+      () async => decodeJson(
+        provider,
+        await postFile(Uri.parse('$_base/v2/upload'), {
+          ..._auth,
+          'content-type': 'application/octet-stream',
+        }, audio),
+      ),
+      attempts: 3,
     );
     final audioUrl = up['upload_url'] as String;
 
@@ -183,9 +190,23 @@ class _JobGone implements Exception {
 
 /// Gemini: one model listens to the audio and writes a diarized transcript.
 class GeminiStt implements SpeechToText {
-  GeminiStt(this.apiKey, this.model);
+  GeminiStt(
+    this.apiKey,
+    this.model, {
+    this.retryWait = const Duration(seconds: 10),
+    this.clip = clipAudio,
+  });
   final String apiKey;
   final String model;
+
+  /// Pause before asking a busy model again (shorter in tests).
+  final Duration retryWait;
+
+  /// Cuts a part of a recording into its own file (see [clipAudio]).
+  final ClipAudio clip;
+
+  /// Seconds each cut part runs past its end.
+  static const clipOverlap = 15.0;
 
   @override
   Future<List<Segment>> transcribe(
@@ -198,63 +219,179 @@ class GeminiStt implements SpeechToText {
     double durationSec = 0,
   }) async {
     final g = GeminiClient(apiKey);
-    onProgress?.call('upload');
-    final file = await g.uploadFile(audio);
-    onProgress?.call('transcribe');
     final windows = geminiWindows(durationSec);
-    final out = <Segment>[];
+    // Parts finished by an earlier run that was cut off are not paid for
+    // again.
+    final saved = GeminiProgress.parse(resumeJob, windows.length);
+    final out = <Segment>[...?saved?.segments];
+    final first = saved?.done ?? 0;
+    // A long recording is cut on the phone and each part sent on its own:
+    // Gemini counts every second of audio it is given, so sending the
+    // whole file for every 30-minute part cost several times more and hit
+    // the per-minute token limit. Where cutting is not possible the whole
+    // file is sent once and each request names its part.
+    var canClip = windows.length > 1;
+    ({String uri, String mimeType})? whole;
     for (final (i, w) in windows.indexed) {
-      final res = await g.generateJson(
-        model: model,
-        parts: [
-          {
-            'file_data': {'mime_type': file.mimeType, 'file_uri': file.uri},
-          },
-          {
-            'text': geminiSttPrompt(
-              language,
-              keyterms,
-              window: windows.length > 1 ? w : null,
-              speakers: speakerSamples(out),
-            ),
-          },
-        ],
-      );
+      if (i < first) continue;
       final last = i == windows.length - 1;
-      // Lines the part before already wrote.
-      final before = out.isEmpty ? -1.0 : out.last.start;
+      // A little more than the part, so a sentence on the border is heard
+      // to its end.
+      final from = w.$1;
+      final to = last ? w.$2 : w.$2 + clipOverlap;
+      File? piece;
+      if (canClip) {
+        piece = await clip(
+          audio.path,
+          from,
+          to,
+          '${audio.parent.path}/part_$i',
+        );
+        canClip = piece != null;
+      }
+      final ({String uri, String mimeType}) file;
+      try {
+        onProgress?.call('upload');
+        file = piece != null
+            ? await g.uploadFile(piece)
+            : (whole ??= await g.uploadFile(audio));
+      } finally {
+        if (piece != null) {
+          try {
+            await piece.delete();
+          } catch (_) {}
+        }
+      }
+      onProgress?.call('transcribe');
+      // A busy or rate-limited model is asked again after a pause; the
+      // parts already done stay.
+      final res = await retryTransient(
+        () => g.generateJson(
+          model: model,
+          parts: [
+            {
+              'file_data': {'mime_type': file.mimeType, 'file_uri': file.uri},
+            },
+            {
+              'text': geminiSttPrompt(
+                language,
+                keyterms,
+                window: windows.length > 1 && piece == null ? w : null,
+                speakers: speakerSamples(out),
+              ),
+            },
+          ],
+        ),
+        attempts: 4,
+        delay: retryWait,
+        retryIf: isBusyOrOffline,
+      );
       final lines = [
         for (final e in (res['segments'] as List?) ?? const [])
           if (e is Map) e,
       ];
-      // A part answered with times from its own start (none of them falls
-      // inside the part) is moved to where the part begins.
-      final shift =
-          i > 0 &&
-              lines.isNotEmpty &&
-              lines.every((e) => (parseTime(e['start']) ?? 0) < w.$1 - 2)
-          ? w.$1
-          : 0.0;
-      for (final e in lines) {
-        final start = (parseTime(e['start']) ?? 0) + shift;
-        final seg = Segment(
-          speaker: '${e['speaker'] ?? 'A'}',
-          text: '${e['text'] ?? ''}',
-          start: start,
-          end: (parseTime(e['end']) ?? parseTime(e['start']) ?? 0) + shift,
-        );
-        if (seg.text.trim().isEmpty) continue;
-        // Each part keeps only lines that begin inside it, so a line on the
-        // border is neither lost nor written twice.
-        if (windows.length > 1 &&
-            (start < w.$1 - 2 || (!last && start >= w.$2))) {
-          continue;
+      if (piece != null) {
+        // Times in a cut part count from where it was cut. A line is kept
+        // when it begins inside the part and after the last line already
+        // written, so the overlap gives no doubles.
+        final after = out.isEmpty ? -1.0 : out.last.end - .5;
+        for (final e in lines) {
+          final start = (parseTime(e['start']) ?? 0) + from;
+          final seg = Segment(
+            speaker: '${e['speaker'] ?? 'A'}',
+            text: '${e['text'] ?? ''}',
+            start: start,
+            end: (parseTime(e['end']) ?? parseTime(e['start']) ?? 0) + from,
+          );
+          if (seg.text.trim().isEmpty) continue;
+          if (!last && start >= w.$2) continue;
+          if (start < after) continue;
+          out.add(seg);
         }
-        if (i > 0 && start <= before) continue;
-        out.add(seg);
+      } else {
+        // Lines the part before already wrote.
+        final before = out.isEmpty ? -1.0 : out.last.start;
+        // A part answered with times from its own start (none of them falls
+        // inside the part) is moved to where the part begins.
+        final shift =
+            i > 0 &&
+                lines.isNotEmpty &&
+                lines.every((e) => (parseTime(e['start']) ?? 0) < w.$1 - 2)
+            ? w.$1
+            : 0.0;
+        for (final e in lines) {
+          final start = (parseTime(e['start']) ?? 0) + shift;
+          final seg = Segment(
+            speaker: '${e['speaker'] ?? 'A'}',
+            text: '${e['text'] ?? ''}',
+            start: start,
+            end: (parseTime(e['end']) ?? parseTime(e['start']) ?? 0) + shift,
+          );
+          if (seg.text.trim().isEmpty) continue;
+          // Each part keeps only lines that begin inside it, so a line on
+          // the border is neither lost nor written twice.
+          if (windows.length > 1 &&
+              (start < w.$1 - 2 || (!last && start >= w.$2))) {
+            continue;
+          }
+          if (i > 0 && start <= before) continue;
+          out.add(seg);
+        }
+      }
+      if (windows.length > 1 && i < windows.length - 1) {
+        onJob?.call(
+          GeminiProgress(
+            parts: windows.length,
+            done: i + 1,
+            segments: out,
+          ).encode(),
+        );
       }
     }
+    onJob?.call(null);
     return out;
+  }
+}
+
+/// The parts of a long recording Gemini has already transcribed, saved
+/// with the meeting so a run that was cut off goes on from there.
+class GeminiProgress {
+  GeminiProgress({
+    required this.parts,
+    required this.done,
+    required this.segments,
+  });
+
+  final int parts;
+  final int done;
+  final List<Segment> segments;
+
+  String encode() => jsonEncode({
+    'gemini_parts': parts,
+    'done': done,
+    'segments': [for (final s in segments) s.toJson()],
+  });
+
+  /// The saved progress in [job], if it belongs to a recording split into
+  /// [parts] parts; null otherwise.
+  static GeminiProgress? parse(String? job, int parts) {
+    if (job == null || !job.startsWith('{')) return null;
+    try {
+      final j = jsonDecode(job) as Map<String, dynamic>;
+      if (j['gemini_parts'] != parts) return null;
+      final done = (j['done'] as num).toInt();
+      if (done <= 0 || done >= parts) return null;
+      return GeminiProgress(
+        parts: parts,
+        done: done,
+        segments: [
+          for (final e in j['segments'] as List)
+            Segment.fromJson(e as Map<String, dynamic>),
+        ],
+      );
+    } catch (_) {
+      return null;
+    }
   }
 }
 

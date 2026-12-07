@@ -2,6 +2,8 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 /// 16 kHz mono 16-bit audio, the format live transcription streams.
 const liveSampleRate = 16000;
 const _bytesPerSecond = liveSampleRate * 2;
@@ -42,6 +44,13 @@ class WavWriter {
   int _sinceHeader = 0;
   Future<void> _queue = Future.value();
 
+  /// The first write that failed (usually a full storage). Nothing more is
+  /// written after it, so what is already in the file stays playable.
+  Object? error;
+
+  /// Called once when a write fails.
+  void Function(Object error)? onError;
+
   /// Seconds of sound written so far.
   double get seconds => _bytes / _bytesPerSecond;
 
@@ -53,16 +62,27 @@ class WavWriter {
   /// Adds little-endian 16-bit samples. Calls are written in order.
   Future<void> add(Uint8List pcm) {
     final f = _f;
-    if (f == null || pcm.isEmpty) return _queue;
+    if (f == null || pcm.isEmpty || error != null) return _queue;
     _bytes += pcm.length;
     _sinceHeader += pcm.length;
     final fixHeader = _sinceHeader >= _bytesPerSecond * 5;
     if (fixHeader) _sinceHeader = 0;
     final size = _bytes;
     return _queue = _queue.then((_) async {
-      await f.writeFrom(pcm);
-      if (fixHeader) await _writeHeader(f, size);
+      if (error != null) return;
+      try {
+        await f.writeFrom(pcm);
+        if (fixHeader) await _writeHeader(f, size);
+      } catch (e) {
+        _fail(e);
+      }
     });
+  }
+
+  void _fail(Object e) {
+    if (error != null) return;
+    error = e;
+    onError?.call(e);
   }
 
   Future<void> _writeHeader(RandomAccessFile f, int size) async {
@@ -72,12 +92,24 @@ class WavWriter {
     await f.setPosition(pos);
   }
 
+  /// Closes the file behind the writer's back, so the next write fails.
+  @visibleForTesting
+  Future<void> debugBreakFile() async {
+    await _queue;
+    await _f?.close();
+  }
+
   Future<void> close() async {
     final f = _f;
     if (f == null) return;
     _f = null;
     await _queue;
-    await _writeHeader(f, _bytes);
+    try {
+      // After a failed write the file holds less than was counted: the
+      // header gives what is really there.
+      final size = error == null ? _bytes : await f.length() - 44;
+      await _writeHeader(f, size < 0 ? 0 : size);
+    } catch (_) {}
     await f.close();
   }
 }

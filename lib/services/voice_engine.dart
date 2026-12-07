@@ -47,6 +47,40 @@ List<double> computeEmbedding(String modelPath, Float32List samples) {
   }
 }
 
+/// Embeddings of many pieces of speech with the model loaded once; null
+/// for a piece too short to say anything about the voice.
+List<List<double>?> computeEmbeddings(
+  String modelPath,
+  List<Float32List> pieces,
+) {
+  sherpa.initBindings();
+  final ex = sherpa.SpeakerEmbeddingExtractor(
+    config: sherpa.SpeakerEmbeddingExtractorConfig(
+      model: modelPath,
+      numThreads: 2,
+      debug: false,
+    ),
+  );
+  try {
+    return [
+      for (final samples in pieces)
+        () {
+          final stream = ex.createStream();
+          try {
+            stream.acceptWaveform(samples: samples, sampleRate: 16000);
+            stream.inputFinished();
+            if (!ex.isReady(stream)) return null;
+            return ex.compute(stream).toList();
+          } finally {
+            stream.free();
+          }
+        }(),
+    ];
+  } finally {
+    ex.free();
+  }
+}
+
 class VoiceEngine extends ChangeNotifier {
   VoiceEngine._();
   static final VoiceEngine instance = VoiceEngine._();
@@ -109,6 +143,13 @@ class VoiceEngine extends ChangeNotifier {
   Future<List<double>> embed(Float32List samples) async {
     final path = (await modelFile()).path;
     return Isolate.run(() => computeEmbedding(path, samples));
+  }
+
+  /// Embeddings of many pieces at once, in one background task that loads
+  /// the model once (a long meeting has well over a thousand lines).
+  Future<List<List<double>?>> embedMany(List<Float32List> pieces) async {
+    final path = (await modelFile()).path;
+    return Isolate.run(() => computeEmbeddings(path, pieces));
   }
 
   /// Embedding of a 16-bit WAV file (voice samples recorded in the app).

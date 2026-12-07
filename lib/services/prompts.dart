@@ -331,3 +331,31 @@ List<String> sttKeyterms(
   learned.forEach(add);
   return out.take(max).toList();
 }
+
+/// Instructions for analysing a meeting in a chat app (Claude, Gemini,
+/// ChatGPT) the user already pays for, which has no API key MeetNote could
+/// use. Same analysis as the app's own, written as a readable report.
+String chatAppAnalysisPrompt(
+  String outputLang, {
+  String meetingType = 'general',
+}) {
+  final lang = switch (outputLang) {
+    'ja' => 'Write the report in Japanese.',
+    'en' => 'Write the report in English.',
+    'both' => 'Write the report in Vietnamese, with each paragraph followed by the same text in Japanese.',
+    _ => 'Write the report in Vietnamese.',
+  };
+  return '''
+Analyse the meeting transcript below (or attached). It may be in Vietnamese, Japanese, English or a mix, and comes from speech recognition, so some words may be misheard: interpret them from context and do not build conclusions on a likely recognition error. $lang
+Keep names, numbers and product names exactly as spoken. Use only numbers someone said; never invent facts. Every transcript line starts with [#N time]: after each point, cite the line as [#N] with a short exact quote in the original language.
+
+Write these sections, with headings:
+1. Title and summary (5-10 sentences: purpose, main discussion, outcome).
+2. Key points.
+3. Decisions.
+4. Action items: task, owner, deadline as spoken.
+5. Logic evaluation: each important claim or proposal with who said it, the evidence given and a verdict (strong / weak / unsupported); contradictions; clear logical fallacies; missing information and unaddressed risks; open questions; an overall score 0-10 with 2-4 sentences explaining it.
+6. Recommendations.
+7. Timeline: the meeting in order, one line per topic or phase with its time range and a 1-2 sentence summary.
+${_typeRules[meetingType] ?? ''}''';
+}

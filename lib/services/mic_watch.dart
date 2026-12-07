@@ -77,6 +77,16 @@ class MicPlatform {
     }
   }
 
+  /// Free space where meetings are stored, in bytes; null when unknown.
+  static Future<int?> freeBytes() async {
+    if (!Platform.isAndroid) return null;
+    try {
+      return await _channel.invokeMethod<int>('freeBytes');
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Opens this app's page in Android Settings, where a microphone permission
   /// that was refused for good can be turned back on.
   /// On Windows it opens the microphone privacy page instead.

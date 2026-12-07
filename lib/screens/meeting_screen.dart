@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -14,6 +15,7 @@ import '../services/export.dart';
 import '../services/ics.dart';
 import '../services/learning.dart';
 import '../services/pipeline.dart';
+import '../services/prompts.dart';
 import '../services/transcript_edit.dart';
 import '../services/usage.dart';
 import '../services/verify.dart';
@@ -564,6 +566,25 @@ class _MeetingScreenState extends State<MeetingScreen> {
     );
   }
 
+  /// Sends the transcript with analysis instructions to a chat app the
+  /// user already pays for (Claude, Gemini, ChatGPT): their subscriptions
+  /// come without an API key, so this is how they analyse at no API cost.
+  Future<void> _shareToChatApp() async {
+    final m = _m!;
+    final s = Settings.instance;
+    final prompt = chatAppAnalysisPrompt(
+      s.outputLang,
+      meetingType: s.meetingType,
+    );
+    final text = '$prompt\n\n${transcriptForPrompt(m, glossary: s.glossary)}';
+    await Clipboard.setData(ClipboardData(text: prompt));
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t('chat_app_hint'))));
+    }
+    await _shareFile('${_fileName(m)} - transcript.txt', utf8Bytes(text));
+  }
+
   /// Shares the report as a Word file.
   Future<void> _shareDocx() async {
     final m = _m!;
@@ -633,6 +654,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
                     _shareDocx();
                   case 'share_ics':
                     _shareIcs();
+                  case 'chat_app':
+                    _shareToChatApp();
                   case 'speakers':
                     _renameSpeakers();
                   case 'reanalyze':
@@ -660,6 +683,11 @@ class _MeetingScreenState extends State<MeetingScreen> {
                   value: 'share_ics',
                   enabled: m.analysis != null,
                   child: Text(t('share_ics')),
+                ),
+                PopupMenuItem(
+                  value: 'chat_app',
+                  enabled: m.segments.isNotEmpty,
+                  child: Text(t('chat_app')),
                 ),
                 PopupMenuItem(
                   value: 'speakers',

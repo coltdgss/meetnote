@@ -846,6 +846,30 @@ const Map<String, List<String>> _strings = {
   'time_timeline': ['Timeline', 'タイムライン'],
   'time_analysis': ['Phân tích', '分析'],
   'time_total': ['Tổng', '合計'],
+  'storage_full_start': [
+    'Bộ nhớ máy chỉ còn đủ ghi khoảng {min} phút. Hãy xoá bớt file hoặc ảnh rồi thử lại.',
+    '端末の空き容量では約{min}分しか録音できません。ファイルや写真を削除してから再試行してください。',
+  ],
+  'storage_low_title': ['Bộ nhớ máy sắp đầy', '端末の空き容量が少なくなっています'],
+  'storage_low': [
+    'Bộ nhớ chỉ đủ ghi thêm khoảng {min} phút. Khi gần đầy, app sẽ tự dừng và giữ phần đã ghi.',
+    'あと約{min}分で容量がいっぱいになります。その前に録音を自動で止め、録音済みの部分を保存します。',
+  ],
+  'storage_stopped_title': ['Đã dừng ghi vì bộ nhớ đầy', '容量不足のため録音を停止しました'],
+  'storage_stopped': [
+    'Phần đã ghi được giữ lại và đang được xử lý. Hãy giải phóng bộ nhớ trước cuộc họp sau.',
+    '録音済みの部分は保存され、処理を続けています。次の会議の前に空き容量を増やしてください。',
+  ],
+  'err_timeout': [
+    'AI trả lời quá lâu nên bị hết giờ chờ. Bản ghi vẫn được giữ. Hãy bấm Thử lại, chọn chế độ Nhanh hoặc đổi mô hình.',
+    'AIの応答に時間がかかりすぎてタイムアウトしました。録音は保存されています。再試行するか、「クイック」モードや別のモデルをお試しください。',
+  ],
+  'step_compress': ['Đang nén file ghi âm cho nhẹ…', '録音ファイルを圧縮中…'],
+  'chat_app': ['Phân tích bằng app Claude / Gemini', 'Claude / Gemini アプリで分析'],
+  'chat_app_hint': [
+    'Đã chép lời nhắc phân tích. Hãy chọn app Claude hoặc Gemini. File bản ghi đã kèm sẵn lời nhắc; nếu app không tự phân tích, dán lời nhắc vào ô chat.',
+    '分析の指示をコピーしました。Claude か Gemini アプリを選び、ファイルを添付して、必要なら指示を貼り付けてください。',
+  ],
   'draft_summary': ['Tóm tắt tạm', '暫定要約'],
   'draft_summary_desc': [
     'AI ghi chú trong lúc họp, khoảng 10 phút một lần. Báo cáo đầy đủ có ngay sau khi dừng ghi.',

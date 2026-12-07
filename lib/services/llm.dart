@@ -59,6 +59,10 @@ abstract class Analyzer {
         (budget * 2).clamp(budget, maxAnswerTokens),
         [?part?.task, briefAnswerNote].join('\n\n'),
       );
+    } on TimeoutException {
+      // The answer took too long to write: ask once for a shorter one,
+      // which takes less time, instead of the same long answer again.
+      return ask(budget, [?part?.task, briefAnswerNote].join('\n\n'));
     }
   }
 
@@ -107,6 +111,7 @@ abstract class Analyzer {
             p,
             s.key(Settings.keyFor(p))!,
             fast ? s.fastModelFor(p) : s.modelFor(p),
+            fallbackModel: s.modelFor(p),
           ),
         ),
     ];
@@ -114,12 +119,16 @@ abstract class Analyzer {
     return FallbackAnalyzer(chain);
   }
 
-  static Analyzer forProvider(String p, String key, String model) =>
-      switch (p) {
-        'gemini' => GeminiAnalyzer(key, model),
-        'openai' => OpenAiAnalyzer(key, model),
-        _ => ClaudeAnalyzer(key, model),
-      };
+  static Analyzer forProvider(
+    String p,
+    String key,
+    String model, {
+    String? fallbackModel,
+  }) => switch (p) {
+    'gemini' => GeminiAnalyzer(key, model, fallbackModel: fallbackModel),
+    'openai' => OpenAiAnalyzer(key, model),
+    _ => ClaudeAnalyzer(key, model),
+  };
 }
 
 /// Tries each analysis provider in turn until one answers. A provider that
@@ -282,7 +291,7 @@ class ClaudeAnalyzer extends Analyzer {
   }) async {
     final budget = modeBudget(mode);
     final useFallback = _fallbackModels.contains(model);
-    final res = await postJson(
+    final res = await postJsonStreamed(
       provider,
       Uri.parse('https://api.anthropic.com/v1/messages'),
       {
@@ -292,6 +301,7 @@ class ClaudeAnalyzer extends Analyzer {
       },
       {
         'model': model,
+        'stream': true,
         'max_tokens': maxTokens ?? budget.maxTokens,
         'system': system,
         'output_config': {
@@ -315,6 +325,7 @@ class ClaudeAnalyzer extends Analyzer {
           },
         ],
       },
+      assemble: assembleClaudeStream,
     );
     await _recordUsage(
       'claude',
@@ -342,9 +353,13 @@ class ClaudeAnalyzer extends Analyzer {
 }
 
 class GeminiAnalyzer extends Analyzer {
-  GeminiAnalyzer(this.apiKey, this.model);
+  GeminiAnalyzer(this.apiKey, this.model, {this.fallbackModel});
   final String apiKey;
   final String model;
+
+  /// Used instead when Google does not know [model] (a cheaper model id
+  /// that was renamed or retired), so a light job never fails for it.
+  final String? fallbackModel;
 
   @override
   Future<Map<String, dynamic>> requestJson({
@@ -355,14 +370,25 @@ class GeminiAnalyzer extends Analyzer {
     String mode = 'deep',
     String? task,
     int? maxTokens,
-  }) => GeminiClient(apiKey).generateJson(
-    model: model,
-    system: '$system\n\n$hint',
-    parts: [
-      {'text': user},
-      if (task != null) {'text': task},
-    ],
-  );
+  }) async {
+    Future<Map<String, dynamic>> ask(String m) => GeminiClient(apiKey)
+        .generateJson(
+          model: m,
+          system: '$system\n\n$hint',
+          parts: [
+            {'text': user},
+            if (task != null) {'text': task},
+          ],
+        );
+    final other = fallbackModel;
+    if (other == null || other.isEmpty || other == model) return ask(model);
+    try {
+      return await ask(model);
+    } on ApiException catch (e) {
+      if (e.status != 404) rethrow;
+      return ask(other);
+    }
+  }
 }
 
 class OpenAiAnalyzer extends Analyzer {
@@ -381,18 +407,21 @@ class OpenAiAnalyzer extends Analyzer {
     String? task,
     int? maxTokens,
   }) async {
-    final res = await postJson(
+    final res = await postJsonStreamed(
       provider,
       Uri.parse('https://api.openai.com/v1/chat/completions'),
       {'authorization': 'Bearer $apiKey'},
       {
         'model': model,
+        'stream': true,
+        'stream_options': {'include_usage': true},
         'response_format': {'type': 'json_object'},
         'messages': [
           {'role': 'system', 'content': '$system\n\n$hint'},
           {'role': 'user', 'content': task == null ? user : '$user\n\n$task'},
         ],
       },
+      assemble: assembleOpenAiStream,
     );
     await _recordUsage(
       'openai',
@@ -408,6 +437,89 @@ class OpenAiAnalyzer extends Analyzer {
     }
     return extractJsonObject(provider, text);
   }
+}
+
+/// The Messages API answer rebuilt from its streamed events.
+Map<String, dynamic> assembleClaudeStream(List<Map<String, dynamic>> events) {
+  final text = StringBuffer();
+  final usage = <String, dynamic>{};
+  Object? stop;
+  for (final e in events) {
+    switch (e['type']) {
+      case 'message_start':
+        final u = (e['message'] as Map?)?['usage'];
+        if (u is Map) usage.addAll(u.cast<String, dynamic>());
+      case 'content_block_delta':
+        final d = e['delta'];
+        if (d is Map && d['type'] == 'text_delta') text.write(d['text'] ?? '');
+      case 'message_delta':
+        final d = e['delta'];
+        if (d is Map && d['stop_reason'] != null) stop = d['stop_reason'];
+        final u = e['usage'];
+        if (u is Map) usage.addAll(u.cast<String, dynamic>());
+      case 'error':
+        final err = e['error'] is Map ? e['error'] as Map : const {};
+        // An overload that arrives mid-answer is retried like an HTTP 529.
+        final busy = '${err['type']}' == 'overloaded_error';
+        throw ApiException(
+          ClaudeAnalyzer.provider,
+          '${err['message'] ?? 'Stream error'}',
+          busy ? 529 : 500,
+        );
+    }
+  }
+  if (stop == null) {
+    throw ApiException(
+      ClaudeAnalyzer.provider,
+      'The answer stopped before it was finished',
+      503,
+    );
+  }
+  return {
+    'stop_reason': stop,
+    'content': [
+      {'type': 'text', 'text': text.toString()},
+    ],
+    'usage': usage,
+  };
+}
+
+/// The Chat Completions answer rebuilt from its streamed chunks.
+Map<String, dynamic> assembleOpenAiStream(List<Map<String, dynamic>> events) {
+  final text = StringBuffer();
+  Object? finish;
+  Object? usage;
+  for (final e in events) {
+    if (e['error'] is Map) {
+      throw ApiException(
+        OpenAiAnalyzer.provider,
+        '${(e['error'] as Map)['message']}',
+        500,
+      );
+    }
+    if (e['usage'] is Map) usage = e['usage'];
+    final c = ((e['choices'] as List?) ?? const []).firstOrNull;
+    if (c is! Map) continue;
+    final d = c['delta'];
+    if (d is Map && d['content'] is String) text.write(d['content']);
+    if (c['finish_reason'] != null) finish = c['finish_reason'];
+  }
+  if (finish == null) {
+    throw ApiException(
+      OpenAiAnalyzer.provider,
+      'The answer stopped before it was finished',
+      503,
+    );
+  }
+  return {
+    'choices': [
+      {
+        'message': {'content': text.toString()},
+        'finish_reason': finish,
+      },
+    ],
+    'usage': ?usage,
+  };
 }
 
 Future<void> _recordUsage(
