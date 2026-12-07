@@ -103,6 +103,12 @@ const Map<String, List<String>> _strings = {
   'rename_speakers': ['Đặt tên người nói', '話者の名前を設定'],
   'rename': ['Đổi tên cuộc họp', '会議名を変更'],
   'share': ['Chia sẻ báo cáo', 'レポートを共有'],
+  'share_docx': ['Xuất file Word (.docx)', 'Word ファイル (.docx) で共有'],
+  'share_ics': ['Đưa việc cần làm vào lịch (.ics)', 'タスクをカレンダーへ (.ics)'],
+  'ics_none': [
+    'Chưa có việc cần làm nào có ngày hạn rõ ràng (ví dụ 15/12/2026).',
+    '期限日が明確なタスクがありません（例: 2026/12/15）。',
+  ],
   'delete': ['Xoá', '削除'],
   'delete_confirm': ['Xoá cuộc họp này và file ghi âm?', 'この会議と音声ファイルを削除しますか？'],
   'cancel': ['Huỷ', 'キャンセル'],

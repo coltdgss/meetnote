@@ -1,13 +1,17 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
+import '../services/docx.dart';
 import '../services/export.dart';
+import '../services/ics.dart';
 import '../services/learning.dart';
 import '../services/pipeline.dart';
 import '../services/transcript_edit.dart';
@@ -542,6 +546,45 @@ class _MeetingScreenState extends State<MeetingScreen> {
     );
   }
 
+  /// Shares the report as a Word file.
+  Future<void> _shareDocx() async {
+    final m = _m!;
+    final bytes = markdownToDocx(meetingMarkdown(m), title: displayTitle(m));
+    await _shareFile('${_fileName(m)}.docx', bytes);
+  }
+
+  /// Shares the dated action items as a calendar file.
+  Future<void> _shareIcs() async {
+    final m = _m!;
+    final ics = actionItemsIcs(m);
+    if (ics == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(t('ics_none'))));
+      return;
+    }
+    await _shareFile('${_fileName(m)}.ics', utf8Bytes(ics));
+  }
+
+  Future<void> _shareFile(String name, List<int> bytes) async {
+    final dir = await getTemporaryDirectory();
+    final f = File('${dir.path}${Platform.pathSeparator}$name');
+    await f.writeAsBytes(bytes, flush: true);
+    await SharePlus.instance.share(
+      ShareParams(files: [XFile(f.path)], subject: displayTitle(_m!)),
+    );
+  }
+
+  /// A file name from the meeting title, safe on every system.
+  String _fileName(Meeting m) {
+    final n = displayTitle(m)
+        .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final short = n.length > 60 ? n.substring(0, 60).trim() : n;
+    return short.isEmpty ? 'MeetNote' : short;
+  }
+
   @override
   Widget build(BuildContext context) {
     final m = _m;
@@ -569,6 +612,10 @@ class _MeetingScreenState extends State<MeetingScreen> {
                 switch (v) {
                   case 'share':
                     _share();
+                  case 'share_docx':
+                    _shareDocx();
+                  case 'share_ics':
+                    _shareIcs();
                   case 'speakers':
                     _renameSpeakers();
                   case 'reanalyze':
@@ -587,6 +634,16 @@ class _MeetingScreenState extends State<MeetingScreen> {
               },
               itemBuilder: (_) => [
                 PopupMenuItem(value: 'share', child: Text(t('share'))),
+                PopupMenuItem(
+                  value: 'share_docx',
+                  enabled: m.analysis != null || m.segments.isNotEmpty,
+                  child: Text(t('share_docx')),
+                ),
+                PopupMenuItem(
+                  value: 'share_ics',
+                  enabled: m.analysis != null,
+                  child: Text(t('share_ics')),
+                ),
                 PopupMenuItem(
                   value: 'speakers',
                   enabled: m.segments.isNotEmpty,
