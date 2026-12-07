@@ -8,6 +8,7 @@ import '../l10n.dart';
 import '../models.dart';
 import '../projects.dart';
 import '../services/live_stt.dart';
+import '../services/rolling.dart';
 import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/notify.dart';
@@ -46,6 +47,7 @@ class _RecordScreenState extends State<RecordScreen> {
   Timer? _ticker;
   StreamSubscription? _ampSub;
   LiveTranscriber? _live;
+  RollingNotes? _notes;
   WavWriter? _wav;
   SoundSource _source = SoundSource.mic;
   final _mixer = PcmMixer();
@@ -177,6 +179,7 @@ class _RecordScreenState extends State<RecordScreen> {
           m.segments = List.of(live.lines);
           m.liveGaps = List.of(live.gaps);
         }
+        if (_notes case final n?) m.liveChunks = List.of(n.chunks);
         // A full storage is handled by the storage check; a failed save
         // must not stop the recording.
         store.save(m).catchError((Object e) => debugPrint('save failed: $e'));
@@ -226,6 +229,7 @@ class _RecordScreenState extends State<RecordScreen> {
       );
       live.addListener(_onLive);
       _live = live;
+      _notes = RollingNotes.forLive(live, s);
     }
     final title = t('recording');
     final text = t(provider != null ? 'live_notif_text' : 'notif_text');
@@ -483,6 +487,13 @@ class _RecordScreenState extends State<RecordScreen> {
     await SystemAudio.instance.stop();
     await _pcmSub?.cancel();
     await _wav?.close().catchError((_) {});
+    final notes = _notes;
+    if (notes != null) {
+      // What was noted so far; the last stretch is done after the meeting.
+      notes.close();
+      m.liveChunks = List.of(notes.chunks);
+      _notes = null;
+    }
     final live = _live;
     if (live != null) {
       // The last words arrive a moment after the sound.
@@ -519,6 +530,7 @@ class _RecordScreenState extends State<RecordScreen> {
       ),
     );
     if (ok != true) return;
+    _notes?.close();
     _live?.cancel();
     _clock?.cancel();
     await _sysSub?.cancel();
@@ -545,6 +557,7 @@ class _RecordScreenState extends State<RecordScreen> {
     _clock?.cancel();
     _sysSub?.cancel();
     SystemAudio.instance.stop();
+    _notes?.close();
     _live?.removeListener(_onLive);
     _live?.cancel();
     _scroll.dispose();
@@ -690,6 +703,7 @@ class _RecordScreenState extends State<RecordScreen> {
                             child: LiveTranscriptView(
                               live: _live!,
                               scroll: _scroll,
+                              notes: _notes,
                             ),
                           )
                         else
@@ -786,9 +800,13 @@ class LiveTranscriptView extends StatelessWidget {
     super.key,
     required this.live,
     required this.scroll,
+    this.notes,
   });
   final LiveTranscriber live;
   final ScrollController scroll;
+
+  /// Notes made while recording, shown as a draft summary on demand.
+  final RollingNotes? notes;
 
   @override
   Widget build(BuildContext context) {
@@ -826,6 +844,26 @@ class LiveTranscriptView extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (notes case final n?)
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: n.chunks.isEmpty
+                        ? null
+                        : () => showDraftSummary(context, n.chunks),
+                    icon: n.busy
+                        ? const SizedBox.square(
+                            dimension: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.notes, size: 18),
+                    label: Text(
+                      n.chunks.isEmpty
+                          ? t('draft_summary')
+                          : '${t('draft_summary')} (${n.chunks.length})',
+                    ),
+                  ),
               ],
             ),
           ),
@@ -888,3 +926,66 @@ class LiveTranscriptView extends StatelessWidget {
 
 /// The user said no to Android's "start recording or casting" question.
 class _SystemAudioDenied implements Exception {}
+
+/// The notes made while recording, as a draft summary: one block per
+/// stretch of about 10 minutes, with its topics.
+void showDraftSummary(BuildContext context, List<LiveChunk> chunks) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (c) => DraftSummary(chunks: chunks, scrollable: true),
+  );
+}
+
+class DraftSummary extends StatelessWidget {
+  const DraftSummary({
+    super.key,
+    required this.chunks,
+    this.scrollable = false,
+  });
+  final List<LiveChunk> chunks;
+  final bool scrollable;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final children = <Widget>[
+      Text(t('draft_summary'), style: text.titleMedium),
+      const SizedBox(height: 4),
+      Text(t('draft_summary_desc'), style: text.bodySmall),
+      for (final c in chunks) ...[
+        const SizedBox(height: 12),
+        Text('${fmtTime(c.start)} - ${fmtTime(c.end)}', style: text.labelLarge),
+        if (c.notes.isNotEmpty) SelectableText(c.notes),
+        for (final x in c.topics)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, left: 8),
+            child: Text(
+              '• ${fmtTime(x.start)} ${x.topic}'
+              '${x.summary.isEmpty ? '' : ': ${x.summary}'}',
+              style: text.bodySmall,
+            ),
+          ),
+      ],
+    ];
+    if (!scrollable) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      );
+    }
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * .8,
+        ),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          children: children,
+        ),
+      ),
+    );
+  }
+}

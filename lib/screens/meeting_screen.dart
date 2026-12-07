@@ -24,14 +24,23 @@ import '../storage.dart';
 import 'dictionary_screen.dart';
 import 'projects_ui.dart';
 import 'speakers_screen.dart';
+import 'record_screen.dart' show DraftSummary;
 import 'widgets.dart';
 
 List _list(Object? v) => v is List ? v : const [];
 String _s(Object? v) => v == null ? '' : '$v'.trim();
 
 class MeetingScreen extends StatefulWidget {
-  const MeetingScreen({super.key, required this.meetingId});
+  const MeetingScreen({
+    super.key,
+    required this.meetingId,
+    this.shareOnOpen = false,
+  });
   final String meetingId;
+
+  /// Opens the share sheet once the meeting is loaded (the Share button of
+  /// the "report ready" notification).
+  final bool shareOnOpen;
 
   @override
   State<MeetingScreen> createState() => _MeetingScreenState();
@@ -56,10 +65,18 @@ class _MeetingScreenState extends State<MeetingScreen> {
     super.dispose();
   }
 
+  bool _sharedOnOpen = false;
+
   Future<void> _load() async {
     final m = await MeetingStore.instance.load(widget.meetingId);
     if (!mounted || m == null) return;
     setState(() => _m = m);
+    if (widget.shareOnOpen && !_sharedOnOpen && m.analysis != null) {
+      _sharedOnOpen = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _share();
+      });
+    }
     if (!_audioReady) {
       try {
         await _player.setFilePath(await MeetingStore.instance.audioPath(m));
@@ -1002,7 +1019,29 @@ class _SummaryTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = m.analysis;
-    if (a == null || !a.containsKey('summary')) return _empty(m);
+    if (a == null || !a.containsKey('summary')) {
+      // Notes made while recording, until the report's summary arrives.
+      if (m.liveChunks.isNotEmpty && Pipeline.instance.running[m.id] != null) {
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                const SizedBox.square(
+                  dimension: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: Text(t('part_pending'))),
+              ],
+            ),
+            const SizedBox(height: 12),
+            DraftSummary(chunks: m.liveChunks),
+          ],
+        );
+      }
+      return _empty(m);
+    }
     final actions = _list(a['action_items']);
     final speakers = meetingSpeakers(m);
     return ListView(

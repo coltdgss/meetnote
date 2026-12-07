@@ -44,15 +44,22 @@ class MainActivity : FlutterActivity() {
 
     override fun shouldDestroyEngineWithHost(): Boolean = false
 
+    /** What the notification asked for: null to open, "share" to share. */
+    private var launchAction: String? = null
+
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         launchMeeting = intent?.getStringExtra(EXTRA_MEETING)
+        launchAction = intent?.getStringExtra(EXTRA_ACTION)
         super.onCreate(savedInstanceState)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val id = intent.getStringExtra(EXTRA_MEETING) ?: return
-        notifyChannel?.invokeMethod("open", id)
+        notifyChannel?.invokeMethod(
+            "open",
+            mapOf("id" to id, "action" to intent.getStringExtra(EXTRA_ACTION)),
+        )
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -67,12 +74,18 @@ class MainActivity : FlutterActivity() {
                                 call.argument<String>("title") ?: "",
                                 call.argument<String>("text") ?: "",
                                 call.argument<String>("meetingId"),
+                                call.argument<String>("shareLabel"),
                             )
                             result.success(true)
                         }
                         "launchMeeting" -> {
-                            result.success(launchMeeting)
+                            val id = launchMeeting
+                            result.success(
+                                if (id == null) null
+                                else mapOf("id" to id, "action" to launchAction),
+                            )
                             launchMeeting = null
+                            launchAction = null
                         }
                         else -> result.notImplemented()
                     }
@@ -82,8 +95,12 @@ class MainActivity : FlutterActivity() {
         // for the meeting to open, so tell it now.
         val pending = launchMeeting
         if (pending != null && flutterEngine.dartExecutor.isExecutingDart) {
+            notifyChannel?.invokeMethod(
+                "open",
+                mapOf("id" to pending, "action" to launchAction),
+            )
             launchMeeting = null
-            notifyChannel?.invokeMethod("open", pending)
+            launchAction = null
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/audio")
             .setMethodCallHandler { call, result ->
@@ -171,7 +188,13 @@ class MainActivity : FlutterActivity() {
      * opens the app on that meeting. Separate from the ongoing service
      * notification, which goes away when processing ends.
      */
-    private fun showResult(id: Int, title: String, text: String, meetingId: String?) {
+    private fun showResult(
+        id: Int,
+        title: String,
+        text: String,
+        meetingId: String?,
+        shareLabel: String?,
+    ) {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
@@ -197,6 +220,26 @@ class MainActivity : FlutterActivity() {
         } else {
             Notification.Builder(this)
         }
+        if (meetingId != null && shareLabel != null) {
+            // "Share": opens the meeting and the share sheet in one tap.
+            val share = Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(EXTRA_MEETING, meetingId)
+                .putExtra(EXTRA_ACTION, "share")
+            val sharePi = PendingIntent.getActivity(
+                this,
+                id + 100000,
+                share,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            builder.addAction(
+                Notification.Action.Builder(
+                    android.graphics.drawable.Icon.createWithResource(this, applicationInfo.icon),
+                    shareLabel,
+                    sharePi,
+                ).build(),
+            )
+        }
         val n = builder
             .setSmallIcon(applicationInfo.icon)
             .setContentTitle(title)
@@ -215,6 +258,8 @@ class MainActivity : FlutterActivity() {
     companion object {
         const val EXTRA_MEETING = "meetingId"
         private const val ENGINE_ID = "meetnote"
+
+        const val EXTRA_ACTION = "meetnoteAction"
         private const val REQ_SYSTEM_AUDIO = 7301
     }
 

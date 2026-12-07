@@ -81,6 +81,22 @@ abstract class Analyzer {
         retryIf: isBusyOrOffline,
       );
 
+  /// Terms, mishearings, names, notes and topics for one stretch of a
+  /// meeting that is still being recorded (see [chunkSchema]).
+  Future<Map<String, dynamic>> chunkNotes(String system, String transcript) =>
+      retryTransient(
+        () => requestJson(
+          system: system,
+          user: transcript,
+          schema: chunkSchema,
+          hint: chunkSchemaHint,
+          mode: 'quick',
+        ),
+        attempts: 2,
+        delay: const Duration(seconds: 10),
+        retryIf: isBusyOrOffline,
+      );
+
   /// The analyzer for the providers in use: the chosen one first, then
   /// every other provider that has a key, so a provider that fails (no
   /// credit, wrong key, quota, overloaded) does not stop the meeting.
@@ -208,6 +224,10 @@ class FallbackAnalyzer extends Analyzer {
   @override
   Future<Map<String, dynamic>> extractTerms(String transcript) =>
       _run((a) => a.extractTerms(transcript));
+
+  @override
+  Future<Map<String, dynamic>> chunkNotes(String system, String transcript) =>
+      _run((a) => a.chunkNotes(system, transcript));
 }
 
 /// Every analysis provider with a key failed; [errors] in the order tried.
