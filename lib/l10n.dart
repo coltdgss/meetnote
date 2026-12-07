@@ -856,4 +856,15 @@ const Map<String, List<String>> _strings = {
     'Khi chép lời trực tiếp, cứ ~10 phút model nhanh rà thuật ngữ, tên người và ghi tóm tắt tạm. Họp xong chỉ còn đoạn cuối phải rà. Khoảng 6 yêu cầu mỗi giờ; chỉ ở gói trả phí.',
     'リアルタイム文字起こし中、約10分ごとに高速モデルが用語・人名を確認し暫定要約を作成します。会議後は最後の部分だけ確認します。1時間に約6リクエスト。有料プランのみ。',
   ],
+  'analyse_when': ['Phân tích khi nào', '分析のタイミング'],
+  'analyse_live': ['Dần dần trong lúc họp (mỗi ~10 phút)', '会議中に少しずつ（約10分ごと）'],
+  'analyse_after': ['Sau khi họp xong', '会議の後'],
+  'analyse_after_desc': [
+    'Không gửi gì cho AI trong lúc họp. Bấm dừng ghi rồi app mới rà thuật ngữ cả buổi và viết báo cáo, chậm hơn một chút nhưng không tốn yêu cầu trong lúc họp.',
+    '会議中はAIに何も送りません。録音停止後に全体の用語確認とレポート作成を行います。少し遅くなりますが、会議中のリクエストはありません。',
+  ],
+  'analyse_live_needs': [
+    'Cần bật "Chép lời trực tiếp" ở trên thì mới phân tích được trong lúc họp; nếu đang tắt, app sẽ phân tích sau khi họp xong.',
+    '会議中の分析には上の「リアルタイム文字起こし」が必要です。オフの場合は会議後に分析します。',
+  ],
 };
