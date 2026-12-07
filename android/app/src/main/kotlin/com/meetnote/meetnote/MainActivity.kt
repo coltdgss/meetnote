@@ -21,6 +21,8 @@ import java.nio.ByteOrder
 import kotlin.concurrent.thread
 
 class MainActivity : FlutterActivity() {
+    private var systemAudioResult: MethodChannel.Result? = null
+
     private var notifyChannel: MethodChannel? = null
 
     /** Meeting a tapped notification asked to open, until Dart takes it. */
@@ -75,6 +77,20 @@ class MainActivity : FlutterActivity() {
                     } catch (e: Exception) {
                         runOnUiThread { result.error("decode", e.toString(), null) }
                     }
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/system_audio")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "supported" -> result.success(SystemAudio.supported())
+                    "start" -> startSystemAudio(result)
+                    "read" -> result.success(SystemAudio.drain())
+                    "stop" -> {
+                        stopService(Intent(this, SystemAudioService::class.java))
+                        SystemAudio.clear()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
                 }
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/mic")
@@ -143,6 +159,42 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         const val EXTRA_MEETING = "meetingId"
+        private const val REQ_SYSTEM_AUDIO = 7301
+    }
+
+    /**
+     * Asks Android's "start recording or casting" consent, then starts the
+     * capture service. Answers true once sound is flowing, false if the user
+     * said no.
+     */
+    private fun startSystemAudio(result: MethodChannel.Result) {
+        if (!SystemAudio.supported()) {
+            result.error("system_audio", "Android 10 or newer is needed", null)
+            return
+        }
+        systemAudioResult?.success(false)
+        systemAudioResult = result
+        SystemAudio.clear()
+        startActivityForResult(SystemAudio.consentIntent(this), REQ_SYSTEM_AUDIO)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_SYSTEM_AUDIO) return
+        val result = systemAudioResult ?: return
+        systemAudioResult = null
+        if (resultCode != RESULT_OK || data == null) {
+            result.success(false)
+            return
+        }
+        SystemAudio.onStarted = { error ->
+            if (error == null) result.success(true) else result.error("system_audio", error, null)
+        }
+        val intent = Intent(this, SystemAudioService::class.java)
+            .putExtra(SystemAudioService.EXTRA_CODE, resultCode)
+            .putExtra(SystemAudioService.EXTRA_DATA, data)
+        startForegroundService(intent)
     }
 
     /**

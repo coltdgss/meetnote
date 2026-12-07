@@ -10,6 +10,7 @@ add_executable(${BINARY_NAME} WIN32
   "audio_decoder.cpp"
   "flutter_window.cpp"
   "main.cpp"
+  "system_audio.cpp"
   "utils.cpp"
   "win32_window.cpp"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
@@ -37,6 +38,8 @@ target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
 target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib")
 # Media Foundation, for decoding meeting audio for voice prints.
 target_link_libraries(${BINARY_NAME} PRIVATE "mfplat.lib" "mfreadwrite.lib" "mfuuid.lib")
+# WASAPI loopback, for recording what online meetings play.
+target_link_libraries(${BINARY_NAME} PRIVATE "ole32.lib" "ksuser.lib")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.

@@ -165,6 +165,11 @@ class MeetingRecorder {
     );
   }
 
+  /// Keeps the app alive with the recording notification when nothing is
+  /// taken from the microphone (device sound only).
+  Future<void> keepAlive({required String title, required String text}) =>
+      KeepAlive.instance.startRecording(title: title, text: text);
+
   /// Changes the recording notification, e.g. to warn that the microphone
   /// was taken away while the screen is off.
   Future<void> notify({required String title, required String text}) =>

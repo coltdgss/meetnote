@@ -47,6 +47,7 @@ bool FlutterWindow::OnCreate() {
   }
   RegisterPlugins(flutter_controller_->engine());
   RegisterAudioChannel();
+  RegisterSystemAudioChannel();
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -111,7 +112,38 @@ void FlutterWindow::RegisterAudioChannel() {
       });
 }
 
+void FlutterWindow::RegisterSystemAudioChannel() {
+  system_audio_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), "meetnote/system_audio",
+          &flutter::StandardMethodCodec::GetInstance());
+  system_audio_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<AudioResult> result) {
+        const std::string& m = call.method_name();
+        if (m == "supported") {
+          result->Success(flutter::EncodableValue(true));
+        } else if (m == "start") {
+          std::string error;
+          if (system_audio_.Start(&error)) {
+            result->Success(flutter::EncodableValue(true));
+          } else {
+            result->Error("system_audio", error);
+          }
+        } else if (m == "read") {
+          result->Success(flutter::EncodableValue(system_audio_.Drain()));
+        } else if (m == "stop") {
+          system_audio_.Stop();
+          result->Success();
+        } else {
+          result->NotImplemented();
+        }
+      });
+}
+
 void FlutterWindow::OnDestroy() {
+  system_audio_.Stop();
+  system_audio_channel_ = nullptr;
   audio_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;

@@ -9,6 +9,7 @@ import '../platform.dart';
 import '../services/key_check.dart';
 import '../services/learning.dart';
 import '../services/recorder.dart';
+import '../services/system_audio.dart';
 import '../services/sync.dart';
 import '../services/usage.dart';
 import '../settings.dart';
@@ -218,6 +219,7 @@ class SettingsScreen extends StatelessWidget {
                                 ),
                             ].join('\n'),
                     ),
+                    const _SoundSourceChoice(),
                     _Choice(
                       label: t('mic_mode'),
                       value: s.micMode,
@@ -676,7 +678,7 @@ class _Choice extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         helperText: help,
-        helperMaxLines: 5,
+        helperMaxLines: 8,
         border: const OutlineInputBorder(),
       ),
       items: [
@@ -1208,5 +1210,37 @@ class _NumberSettingState extends State<_NumberSetting> {
         border: const OutlineInputBorder(),
       ),
     ),
+  );
+}
+
+/// Microphone, device sound (online meetings and classes) or both. Hidden
+/// choices stay hidden on devices that cannot record their own sound.
+class _SoundSourceChoice extends StatelessWidget {
+  const _SoundSourceChoice();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+    future: SystemAudio.instance.supported(),
+    builder: (context, snap) {
+      if (!snap.hasData) return const SizedBox.shrink();
+      final s = Settings.instance;
+      final ok = snap.data ?? false;
+      final source = ok ? s.audioSource : 'mic';
+      final where = isAndroid ? 'android' : 'win';
+      return _Choice(
+        label: t('sound_source'),
+        value: source,
+        options: {
+          'mic': t('source_mic'),
+          if (ok) ...{'system': t('source_system'), 'both': t('source_both')},
+        },
+        onChanged: (v) => s.set('audioSource', v),
+        help: !ok
+            ? t('source_unsupported')
+            : source == 'mic'
+            ? t('source_mic_desc')
+            : t('source_${source}_desc_$where'),
+      );
+    },
   );
 }

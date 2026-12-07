@@ -94,6 +94,10 @@ class Settings extends ChangeNotifier {
   /// Microphone mode: room (far-field, whole table) or near (one speaker close by).
   String micMode = 'room';
 
+  /// Where recordings take sound from: mic, system (what the device plays,
+  /// for online meetings and classes) or both.
+  String audioSource = 'mic';
+
   /// Audio quality: standard (16 kHz, small files) or high (48 kHz).
   String audioQuality = 'standard';
 
@@ -172,6 +176,7 @@ class Settings extends ChangeNotifier {
     autoProcess = _prefs.getBool('autoProcess') ?? autoProcess;
     voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
     micMode = _prefs.getString('micMode') ?? micMode;
+    audioSource = _prefs.getString('audioSource') ?? audioSource;
     audioQuality = _prefs.getString('audioQuality') ?? audioQuality;
     useBluetoothMic = _prefs.getBool('useBluetoothMic') ?? useBluetoothMic;
     batteryGuideShown =
@@ -247,6 +252,8 @@ class Settings extends ChangeNotifier {
         meetingType = value;
       case 'micMode':
         micMode = value;
+      case 'audioSource':
+        audioSource = value;
       case 'audioQuality':
         audioQuality = value;
       default:
