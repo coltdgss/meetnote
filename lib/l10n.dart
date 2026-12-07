@@ -865,4 +865,9 @@ const Map<String, List<String>> _strings = {
     'AIの応答に時間がかかりすぎてタイムアウトしました。録音は保存されています。再試行するか、「クイック」モードや別のモデルをお試しください。',
   ],
   'step_compress': ['Đang nén file ghi âm cho nhẹ…', '録音ファイルを圧縮中…'],
+  'chat_app': ['Phân tích bằng app Claude / Gemini', 'Claude / Gemini アプリで分析'],
+  'chat_app_hint': [
+    'Đã chép lời nhắc phân tích. Hãy chọn app Claude hoặc Gemini. File bản ghi đã kèm sẵn lời nhắc; nếu app không tự phân tích, dán lời nhắc vào ô chat.',
+    '分析の指示をコピーしました。Claude か Gemini アプリを選び、ファイルを添付して、必要なら指示を貼り付けてください。',
+  ],
 };

@@ -22,6 +22,10 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Gemini dùng mô hình rẻ `gemini-3.5-flash-lite` cho việc nhẹ (dò thuật ngữ, các phần báo cáo nhanh); nếu Google không còn mô hình đó thì tự quay về mô hình chính.
 - Chép trực tiếp: nếu dịch vụ đã chọn chưa có key, app dùng dịch vụ rẻ nhất đã có key (Soniox, rồi AssemblyAI, rồi Gemini).
 
+### Dùng gói Claude / Gemini đã trả tiền, hỏi đáp chính xác hơn
+- Mục mới trong menu cuộc họp: *Phân tích bằng app Claude / Gemini*. App gửi file bản chép lời kèm sẵn lời nhắc phân tích (tóm tắt, logic, timeline, trích dẫn [#N]) sang app Claude hoặc Gemini, và chép lời nhắc vào bộ nhớ tạm. Gói Claude Max, Gemini Plus không kèm key API, nên đây là cách phân tích bằng gói đó mà không tốn tiền API.
+- Hỏi các cuộc họp: ngoài báo cáo, app tìm trên máy các đoạn bản chép lời khớp nhất với câu hỏi (không dấu vẫn tìm được, tiếng Nhật tìm theo cặp chữ) và gửi kèm cho AI, nên câu trả lời có chi tiết thật và trích được nguồn.
+
 ## 0.2.0
 
 ### Độ tin cậy
