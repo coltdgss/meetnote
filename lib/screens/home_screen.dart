@@ -15,6 +15,7 @@ import '../services/sync.dart';
 import '../services/update_check.dart';
 import '../settings.dart';
 import '../storage.dart';
+import 'ask_screen.dart';
 import 'dictionary_screen.dart';
 import 'meeting_screen.dart';
 import 'projects_ui.dart';
@@ -261,6 +262,23 @@ class _HomeScreenState extends State<HomeScreen> {
             tooltip: t('search'),
             icon: const Icon(Icons.search),
             onPressed: () => setState(() => _searching = !_searching),
+          ),
+          IconButton(
+            tooltip: t('ask_title'),
+            icon: const Icon(Icons.question_answer_outlined),
+            onPressed: () {
+              final store = ProjectStore.instance;
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => AskScreen(
+                    meetings: _meetings,
+                    scope: store.unfiledOnly
+                        ? t('project_none')
+                        : store.tree.pathLabel(store.current),
+                  ),
+                ),
+              );
+            },
           ),
           IconButton(
             tooltip: t('dictionary'),

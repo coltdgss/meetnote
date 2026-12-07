@@ -43,11 +43,16 @@ String searchableText(Meeting m) {
   ].join('\n');
 }
 
+/// Folded search text of each meeting object. The meeting list reuses the
+/// objects of meetings that did not change, so typing a query folds each
+/// transcript once instead of on every key press.
+final _folded = Expando<String>('folded search text');
+
 /// Whether every word of [query] appears in the meeting.
 bool meetingMatches(Meeting m, String query) {
   final words = foldText(query).split(RegExp(r'\s+'))
     ..removeWhere((w) => w.isEmpty);
   if (words.isEmpty) return true;
-  final text = foldText(searchableText(m));
+  final text = _folded[m] ??= foldText(searchableText(m));
   return words.every(text.contains);
 }
