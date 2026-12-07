@@ -171,6 +171,21 @@ class _HomeScreenState extends State<HomeScreen> {
         }
         await MeetingStore.instance.save(m);
       }
+      // Processing cut off by the app being closed: a transcription job the
+      // provider still holds is picked up again; anything else waits for the
+      // user to retry instead of showing "processing" for ever.
+      final stuck =
+          m.status == MeetingStatus.transcribing ||
+          m.status == MeetingStatus.analyzing;
+      if (stuck && !Pipeline.instance.isRunning(m.id)) {
+        if (m.status == MeetingStatus.transcribing && m.sttJob != null) {
+          Pipeline.instance.process(m.id);
+        } else {
+          m.status = MeetingStatus.error;
+          m.error = 'processing_interrupted';
+          await MeetingStore.instance.save(m);
+        }
+      }
     }
     if (!mounted) return;
     setState(() {

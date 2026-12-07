@@ -236,6 +236,8 @@ const Map<String, String> enStrings = {
   // Samsung / battery / microphone
   'status_recording': 'Recording',
   'interrupted': 'The recording was interrupted (the app was closed). The part already recorded is kept.',
+  'processing_interrupted':
+      'Processing was interrupted (the app was closed). Tap Retry to continue.',
   'battery_title': 'Keep recording with the screen off',
   'battery_body':
       'Many phone makers put apps to sleep to save battery, which stops long recordings.\n\n'

@@ -297,6 +297,10 @@ const Map<String, List<String>> _strings = {
     'Bản ghi bị gián đoạn (app bị tắt). Phần đã ghi vẫn được giữ.',
     '録音が中断されました（アプリ終了）。録音済みの部分は保存されています。',
   ],
+  'processing_interrupted': [
+    'Việc xử lý bị gián đoạn (app bị tắt). Bấm Thử lại để làm tiếp.',
+    '処理が中断されました（アプリ終了）。「再試行」で続行します。',
+  ],
   'battery_title': ['Giữ app ghi âm khi tắt màn hình', '画面オフでも録音を続ける'],
   'battery_body': [
     'Nhiều hãng điện thoại cho app "ngủ" để tiết kiệm pin, làm dừng bản ghi dài.\n\n'

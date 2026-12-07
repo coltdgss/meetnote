@@ -8,11 +8,17 @@ import 'usage.dart';
 
 /// Turns an audio file into speaker-labelled segments.
 abstract class SpeechToText {
+  /// [resumeJob] is a job id an earlier, cut-off run saved through [onJob];
+  /// a provider that runs jobs picks it up instead of starting again.
+  /// [onJob] is told the id once a job is submitted, and null once that job
+  /// is finished or failed for good. Providers without jobs ignore both.
   Future<List<Segment>> transcribe(
     File audio, {
     required String language,
     List<String> keyterms = const [],
     void Function(String)? onProgress,
+    String? resumeJob,
+    void Function(String? job)? onJob,
   });
 
   static SpeechToText fromSettings(Settings s) {
@@ -26,10 +32,15 @@ abstract class SpeechToText {
 
 /// AssemblyAI: upload, submit with speaker_labels, poll until completed.
 class AssemblyAiStt implements SpeechToText {
-  AssemblyAiStt(this.apiKey);
+  AssemblyAiStt(this.apiKey, {this.pollEvery = const Duration(seconds: 4)});
   final String apiKey;
+
+  /// Wait between two status checks (shorter in tests).
+  final Duration pollEvery;
   static const _base = 'https://api.assemblyai.com';
   static const provider = 'AssemblyAI';
+
+  Map<String, String> get _auth => {'authorization': apiKey};
 
   @override
   Future<List<Segment>> transcribe(
@@ -37,13 +48,23 @@ class AssemblyAiStt implements SpeechToText {
     required String language,
     List<String> keyterms = const [],
     void Function(String)? onProgress,
+    String? resumeJob,
+    void Function(String? job)? onJob,
   }) async {
-    final auth = {'authorization': apiKey};
+    if (resumeJob != null && resumeJob.isNotEmpty) {
+      onProgress?.call('transcribe');
+      try {
+        return await _poll(resumeJob, onJob);
+      } on _JobGone {
+        // The saved job no longer exists or failed: start a new one.
+        onJob?.call(null);
+      }
+    }
     onProgress?.call('upload');
     final up = decodeJson(
       provider,
       await postFile(Uri.parse('$_base/v2/upload'), {
-        ...auth,
+        ..._auth,
         'content-type': 'application/octet-stream',
       }, audio),
     );
@@ -67,7 +88,7 @@ class AssemblyAiStt implements SpeechToText {
       job = await postJson(
         provider,
         Uri.parse('$_base/v2/transcript'),
-        auth,
+        _auth,
         request(keyterms),
       );
     } on ApiException {
@@ -76,26 +97,50 @@ class AssemblyAiStt implements SpeechToText {
       job = await postJson(
         provider,
         Uri.parse('$_base/v2/transcript'),
-        auth,
+        _auth,
         request(const []),
       );
     }
     final id = job['id'] as String;
+    onJob?.call(id);
+    try {
+      return await _poll(id, onJob);
+    } on _JobGone catch (e) {
+      onJob?.call(null);
+      throw ApiException(provider, e.message);
+    }
+  }
 
+  /// Waits for job [id] and reads its result. Throws [_JobGone] when the job
+  /// is unknown or failed, so it is never waited for again.
+  Future<List<Segment>> _poll(String id, void Function(String?)? onJob) async {
     // Long meetings take a while; give up after about 3 hours.
+    final maxPolls = (const Duration(hours: 3).inMilliseconds /
+            (pollEvery.inMilliseconds == 0 ? 1 : pollEvery.inMilliseconds))
+        .ceil();
     for (var polls = 0; ; polls++) {
-      if (polls > 2700) {
+      if (polls > maxPolls) {
         throw ApiException(provider, 'Transcription is taking too long');
       }
-      await Future.delayed(const Duration(seconds: 4));
-      final t = await retryTransient(
-        () => getJson(provider, Uri.parse('$_base/v2/transcript/$id'), auth),
-      );
+      if (polls > 0) await Future.delayed(pollEvery);
+      final Map<String, dynamic> t;
+      try {
+        t = await retryTransient(
+          () => getJson(provider, Uri.parse('$_base/v2/transcript/$id'), _auth),
+        );
+      } on ApiException catch (e) {
+        // 400/404: the job is unknown (deleted, or made with another key).
+        if (e.status == 400 || e.status == 404) {
+          throw _JobGone(e.message);
+        }
+        rethrow;
+      }
       final status = t['status'];
       if (status == 'error') {
-        throw ApiException(provider, '${t['error'] ?? 'Transcription failed'}');
+        throw _JobGone('${t['error'] ?? 'Transcription failed'}');
       }
       if (status != 'completed') continue;
+      onJob?.call(null);
       await Usage.instance.record(
         'assemblyai',
         audioSec: ((t['audio_duration'] as num?) ?? 0).toDouble(),
@@ -126,6 +171,12 @@ class AssemblyAiStt implements SpeechToText {
   }
 }
 
+/// A saved AssemblyAI job that cannot be waited for any more.
+class _JobGone implements Exception {
+  _JobGone(this.message);
+  final String message;
+}
+
 /// Gemini: one model listens to the audio and writes a diarized transcript.
 class GeminiStt implements SpeechToText {
   GeminiStt(this.apiKey, this.model);
@@ -138,6 +189,8 @@ class GeminiStt implements SpeechToText {
     required String language,
     List<String> keyterms = const [],
     void Function(String)? onProgress,
+    String? resumeJob,
+    void Function(String? job)? onJob,
   }) async {
     final g = GeminiClient(apiKey);
     onProgress?.call('upload');

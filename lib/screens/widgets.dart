@@ -34,6 +34,7 @@ String friendlyError(String? e) {
     'missing_stt_key',
     'missing_llm_key',
     'no_speech',
+    'processing_interrupted',
     'interrupted',
   ]) {
     if (e.contains(k)) return t(k);
