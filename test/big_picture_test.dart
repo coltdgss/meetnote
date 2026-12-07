@@ -1,0 +1,122 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:meetnote/models.dart';
+import 'package:meetnote/services/condense.dart';
+import 'package:meetnote/services/http_util.dart';
+import 'package:meetnote/services/llm.dart';
+import 'package:meetnote/services/prompts.dart';
+import 'package:meetnote/services/verify.dart';
+
+Meeting _meeting(int lines) =>
+    Meeting(
+        id: 'm',
+        title: 'Họp',
+        createdAt: DateTime(2026, 12, 7),
+        audioFile: 'a.ogg',
+      )
+      ..segments = [
+        for (var i = 0; i < lines; i++)
+          Segment(
+            speaker: i.isEven ? 'A' : 'B',
+            text: 'Câu số $i nói về ngân sách dự án',
+            start: i * 5.0,
+            end: i * 5.0 + 4,
+          ),
+      ];
+
+/// Answers every Claude request with [answer] and keeps what was asked.
+List<Map<String, dynamic>> _claude(Object Function(int n) answer) {
+  final sent = <Map<String, dynamic>>[];
+  httpClient = MockClient((req) async {
+    sent.add(jsonDecode(req.body) as Map<String, dynamic>);
+    return http.Response(
+      jsonEncode({
+        'stop_reason': 'end_turn',
+        'content': [
+          {'type': 'text', 'text': jsonEncode(answer(sent.length))},
+        ],
+      }),
+      200,
+      headers: {'content-type': 'application/json; charset=utf-8'},
+    );
+  });
+  return sent;
+}
+
+void main() {
+  test('the big picture comes first in the one-request report', () {
+    final keys = (analysisSchema['properties'] as Map).keys.toList();
+    expect(keys.first, 'overview');
+    expect(analysisSystemPrompt('vi'), contains('WHOLE PICTURE FIRST'));
+  });
+
+  test('second-pass parts are told the big picture', () async {
+    final sent = _claude((_) => {'timeline': []});
+    await ClaudeAnalyzer('k', 'm').analyze(
+      system: 's',
+      transcript: 'tr',
+      part: reportParts.last,
+      context: overviewContext({'goal': 'Chốt ngân sách'}),
+    );
+    final content = sent.single['messages'][0]['content'] as List;
+    expect(content.last['text'], contains('BIG PICTURE'));
+    expect(content.last['text'], contains('Chốt ngân sách'));
+    expect(content.last['text'], contains('fill only these fields'));
+  });
+
+  test('conclusions are checked against the transcript like other points', () {
+    final m = _meeting(3);
+    final out = verifyAnalysis({
+      'overview': {
+        'goal': 'g',
+        'conclusions': [
+          {'text': 'c', 'seg': 2, 'quote': 'Câu số 1 nói về ngân sách'},
+        ],
+      },
+    }, m.segments);
+    final c = (out['overview'] as Map)['conclusions'] as List;
+    expect((c.single as Map)['verified'], isTrue);
+  });
+
+  test('a short transcript is never condensed', () {
+    expect(contextLimit(['gemini', 'claude']), contextChars('claude'));
+    expect(transcriptParts(_meeting(10), 100000), [(0, 10)]);
+  });
+
+  test(
+    'a long transcript becomes notes, each part read with the ones before',
+    () async {
+      final m = _meeting(40);
+      final sent = _claude(
+        (n) => {
+          'summary': 'Phần $n',
+          'points': [
+            {'text': 'Điểm $n', 'seg': n * 10, 'quote': 'Câu số ${n * 10 - 1}'},
+          ],
+          'open_questions': n == 1 ? ['Ai duyệt?'] : [],
+        },
+      );
+      final notes = await condenseTranscript(
+        m,
+        ClaudeAnalyzer('k', 'm'),
+        limit: 1200,
+        header: 'Glossary: X\n',
+      );
+      final parts = transcriptParts(m, 400);
+      expect(sent, hasLength(parts.length));
+      expect(parts.length, greaterThan(1));
+      // The second part is read with the notes on the first.
+      final second = (sent[1]['messages'][0]['content'] as List).first['text'];
+      expect(second, contains('NOTES ON THE EARLIER PARTS'));
+      expect(second, contains('Phần 1'));
+      // Line numbers stay those of the whole transcript.
+      expect(second, contains('[#${parts[1].$1 + 1} '));
+      expect(notes, startsWith('Glossary: X'));
+      expect(notes, contains('- [#10] Điểm 1'));
+      expect(notes, contains('Open: Ai duyệt?'));
+    },
+  );
+}

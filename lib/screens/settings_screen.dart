@@ -1,3 +1,9 @@
+import '../services/bug_report.dart';
+
+import 'package:share_plus/share_plus.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'dart:io';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -1028,6 +1034,7 @@ class _About extends StatelessWidget {
                     style: theme.textTheme.bodySmall,
                   ),
                   const _UpdateButton(),
+                  const _BugReportButton(),
                 ],
               ),
             ),
@@ -1036,6 +1043,69 @@ class _About extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Gathers a bug report (no keys, audio or meeting text), saves it where
+/// the user can find it and opens the share sheet, so it can be sent to
+/// whoever helps with the app. Nothing is sent anywhere by itself.
+class _BugReportButton extends StatefulWidget {
+  const _BugReportButton();
+
+  @override
+  State<_BugReportButton> createState() => _BugReportButtonState();
+}
+
+class _BugReportButtonState extends State<_BugReportButton> {
+  bool _busy = false;
+
+  Future<void> _send() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      final text = await buildBugReport();
+      final stamp = DateTime.now()
+          .toIso8601String()
+          .substring(0, 16)
+          .replaceAll(RegExp(r'[:T]'), '-');
+      final name = 'meetnote-bug-report-$stamp.txt';
+      final saved = await saveBugReport(name, text);
+      if (saved != null) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(t('bug_saved').replaceAll('{path}', saved))),
+        );
+      }
+      final tmp = File(
+        '${(await getTemporaryDirectory()).path}${Platform.pathSeparator}$name',
+      );
+      await tmp.writeAsString(text, flush: true);
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(tmp.path)], subject: 'MeetNote bug report'),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      TextButton.icon(
+        onPressed: _busy ? null : _send,
+        icon: _busy
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.bug_report_outlined),
+        label: Text(t('bug_report')),
+      ),
+      Text(t('bug_report_desc'), style: Theme.of(context).textTheme.bodySmall),
+    ],
+  );
 }
 
 /// Looks for a newer app on GitHub and offers its download page.

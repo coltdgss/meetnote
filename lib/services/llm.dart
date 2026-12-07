@@ -34,6 +34,7 @@ abstract class Analyzer {
     required String transcript,
     String mode = 'deep',
     ReportPart? part,
+    String? context,
   }) async {
     final budget = answerBudget(mode, transcript.length);
     Future<Map<String, dynamic>> ask(int tokens, String? task) =>
@@ -51,18 +52,21 @@ abstract class Analyzer {
           delay: const Duration(seconds: 10),
           retryIf: isBusyOrOffline,
         );
+    // The part's own task, then what an earlier pass found (the big picture).
+    final task = [?part?.task, ?context].join('\n\n');
+    final base = task.isEmpty ? null : task;
     try {
-      return await ask(budget, part?.task);
+      return await ask(budget, base);
     } on ApiException catch (e) {
       if (!isCutOff(e)) rethrow;
       return ask(
         (budget * 2).clamp(budget, maxAnswerTokens),
-        [?part?.task, briefAnswerNote].join('\n\n'),
+        [?base, briefAnswerNote].join('\n\n'),
       );
     } on TimeoutException {
       // The answer took too long to write: ask once for a shorter one,
       // which takes less time, instead of the same long answer again.
-      return ask(budget, [?part?.task, briefAnswerNote].join('\n\n'));
+      return ask(budget, [?base, briefAnswerNote].join('\n\n'));
     }
   }
 
@@ -212,12 +216,14 @@ class FallbackAnalyzer extends Analyzer {
     required String transcript,
     String mode = 'deep',
     ReportPart? part,
+    String? context,
   }) => _run(
     (a) => a.analyze(
       system: system,
       transcript: transcript,
       mode: mode,
       part: part,
+      context: context,
     ),
   );
 
@@ -568,9 +574,10 @@ const briefAnswerNote =
 /// For providers without schema enforcement here, describe the shape in words.
 String schemaHint() => '''
 Reply with one JSON object only, with exactly these keys:
-{"title":"","summary":"",
+{"overview":{"goal":"","flow":"","outcome":"","conclusions":[{"text":"","seg":0,"quote":""}]},
+ "title":"","summary":"",
  "key_points":[{"text":"","seg":0,"quote":""}],
- "decisions":[{"text":"","seg":0,"quote":""}],
+ "decisions":[{"text":"","seg":0,"quote":"","status":"final|changed|tentative","note":""}],
  "action_items":[{"task":"","owner":"","due":"","seg":0,"quote":""}],
  "logic":{"score":0,"overall":"",
    "arguments":[{"seg":0,"speaker":"","claim":"","quote":"","evidence":"","verdict":"strong|weak|unsupported","comment":""}],
