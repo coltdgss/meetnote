@@ -11,6 +11,7 @@ import '../services/live_stt.dart';
 import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/recorder.dart';
+import '../services/system_audio.dart';
 import '../services/wav_writer.dart';
 import '../settings.dart';
 import '../storage.dart';
@@ -44,6 +45,10 @@ class _RecordScreenState extends State<RecordScreen> {
   StreamSubscription? _ampSub;
   LiveTranscriber? _live;
   WavWriter? _wav;
+  SoundSource _source = SoundSource.mic;
+  final _mixer = PcmMixer();
+  StreamSubscription<Uint8List>? _sysSub;
+  Timer? _clock;
   bool _liveWasConnected = true;
   final _scroll = ScrollController();
   final List<double> _levels = List.filled(48, 0, growable: true);
@@ -69,7 +74,15 @@ class _RecordScreenState extends State<RecordScreen> {
     final store = MeetingStore.instance;
     final now = DateTime.now();
     final liveProvider = s.effectiveLive;
-    final ext = liveProvider != null ? 'wav' : await _rec.fileExtension();
+    var source = SoundSource.parse(s.audioSource);
+    if (source.usesSystem && !await SystemAudio.instance.supported()) {
+      source = SoundSource.mic;
+    }
+    _source = source;
+    // Live transcription and device sound both need the raw sound, which
+    // is written to a WAV file as it comes.
+    final raw = liveProvider != null || source.usesSystem;
+    final ext = raw ? 'wav' : await _rec.fileExtension();
     final m = Meeting(
       id: store.newId(),
       title: '# ${t('meetings')} ${fmtDate(now)}',
@@ -86,8 +99,8 @@ class _RecordScreenState extends State<RecordScreen> {
     if (project != null) await ProjectStore.instance.assign([m.id], project);
     RecordScreen.activeId = m.id;
     try {
-      if (liveProvider != null) {
-        await _startLive(m, liveProvider);
+      if (raw) {
+        await _startRaw(m, liveProvider);
       } else {
         await _rec
             .start(
@@ -108,11 +121,20 @@ class _RecordScreenState extends State<RecordScreen> {
       debugPrint('recording failed to start: $e');
       RecordScreen.activeId = null;
       _live?.cancel();
+      _clock?.cancel();
+      await _sysSub?.cancel();
+      await SystemAudio.instance.stop();
       await _pcmSub?.cancel();
       await _wav?.close().catchError((_) {});
       await _rec.cancel().catchError((_) {});
       await store.delete(m.id);
-      if (mounted) setState(() => _error = '${t('record_failed')}\n$e');
+      if (mounted) {
+        setState(
+          () => _error = e is _SystemAudioDenied
+              ? t('system_audio_denied')
+              : '${t(source.usesSystem ? 'system_audio_failed' : 'record_failed')}\n$e',
+        );
+      }
       return;
     }
     _meeting = m;
@@ -136,7 +158,7 @@ class _RecordScreenState extends State<RecordScreen> {
     _micPoll = Timer.periodic(const Duration(seconds: 1), (_) async {
       if (!_paused) _micHint = await MicPlatform.status();
     });
-    if (_live == null) {
+    if (!raw) {
       _ampSub = _rec.amplitude().listen((a) => _onLevel(a.current));
     }
     setState(() {});
@@ -146,47 +168,92 @@ class _RecordScreenState extends State<RecordScreen> {
   DateTime _lastLevel = DateTime.fromMillisecondsSinceEpoch(0);
   double _peakDb = -160;
 
-  /// Records raw sound to a WAV file and streams it to live transcription.
-  Future<void> _startLive(Meeting m, String provider) async {
+  /// Records raw sound to a WAV file, from the microphone, the device's
+  /// own sound or both mixed, and streams it to live transcription if on.
+  Future<void> _startRaw(Meeting m, String? provider) async {
     final s = Settings.instance;
     final wav = WavWriter(await MeetingStore.instance.audioPath(m));
     await wav.open();
     _wav = wav;
-    final live = LiveTranscriber(
-      provider,
-      () => liveConnectionFor(
+    LiveTranscriber? live;
+    if (provider != null) {
+      live = LiveTranscriber(
         provider,
-        s.key(Settings.keyFor(provider))!,
-        language: s.meetingLang,
-        terms: [...s.knownPeople, ...s.learnedTerms].take(100).toList(),
-      ),
-    );
-    live.addListener(_onLive);
-    _live = live;
-    final stream = await _rec
-        .startStream(
-          micMode: s.micMode,
-          bluetooth: s.useBluetoothMic,
-          title: t('recording'),
-          text: t('live_notif_text'),
-        )
-        .timeout(const Duration(seconds: 15));
-    _pcmSub = stream.listen((pcm) {
-      if (_paused || _stopping) return;
+        () => liveConnectionFor(
+          provider,
+          s.key(Settings.keyFor(provider))!,
+          language: s.meetingLang,
+          terms: [...s.knownPeople, ...s.learnedTerms].take(100).toList(),
+        ),
+      );
+      live.addListener(_onLive);
+      _live = live;
+    }
+    final title = t('recording');
+    final text = t(provider != null ? 'live_notif_text' : 'notif_text');
+
+    void emit(Uint8List pcm, double? micDb) {
       wav.add(pcm);
-      live.add(pcm);
+      live?.add(pcm);
       // The recorder reports no level for raw sound: measure it here,
       // five times a second like the file recorder does.
       final db = pcmDb(pcm);
       if (db > _peakDb) _peakDb = db;
+      if (micDb != null && micDb > _peakMicDb) _peakMicDb = micDb;
       final now = DateTime.now();
       if (now.difference(_lastLevel).inMilliseconds >= 200) {
         _lastLevel = now;
-        _onLevel(_peakDb);
+        _onLevel(_peakDb, micDb: micDb == null ? null : _peakMicDb);
         _peakDb = -160;
+        _peakMicDb = -160;
       }
-    });
+    }
+
+    if (_source.usesSystem) {
+      // On Android this asks "start recording or casting?" first.
+      final sys = await SystemAudio.instance.start().timeout(
+        const Duration(minutes: 2),
+      );
+      if (sys == null) throw _SystemAudioDenied();
+      _mixer.clear();
+      _sysSub = sys.listen((pcm) {
+        if (!_paused && !_stopping) _mixer.addSystem(pcm);
+      });
+    }
+    if (_source.usesMic) {
+      final stream = await _rec
+          .startStream(
+            micMode: s.micMode,
+            bluetooth: s.useBluetoothMic,
+            title: title,
+            text: text,
+          )
+          .timeout(const Duration(seconds: 15));
+      _pcmSub = stream.listen((pcm) {
+        if (_paused || _stopping) return;
+        final out = _source.usesSystem ? _mixer.mixMic(pcm) : pcm;
+        emit(out, pcmDb(pcm));
+      });
+    } else {
+      // No microphone to set the pace: a clock takes the device sound
+      // in real time, with silence where nothing played.
+      await _rec.keepAlive(title: title, text: text);
+      final clock = Stopwatch()..start();
+      var sent = 0;
+      _clock = Timer.periodic(const Duration(milliseconds: 100), (_) {
+        final due =
+            (clock.elapsedMicroseconds * liveSampleRate * 2 ~/ 1000000) & ~1;
+        final n = due - sent;
+        sent = due;
+        if (n <= 0) return;
+        final pcm = _mixer.tick(n);
+        if (_paused || _stopping) return;
+        emit(pcm, null);
+      });
+    }
   }
+
+  double _peakMicDb = -160;
 
   void _onLive() {
     final live = _live;
@@ -209,13 +276,16 @@ class _RecordScreenState extends State<RecordScreen> {
     }
   }
 
-  void _onLevel(double db) {
+  /// Shows the sound level [db]. The "microphone lost" warning watches
+  /// [micDb] (the microphone alone) when the sound is mixed, and is off when
+  /// only device sound is recorded, which is often silent for a while.
+  void _onLevel(double db, {double? micDb}) {
     // dBFS (-160..0) to 0..1
     final v = ((db + 50) / 50).clamp(0.0, 1.0);
-    if (!_paused) {
+    if (!_paused && _source.usesMic) {
       _silence.add(
         _watch.elapsed.inMilliseconds / 1000,
-        db: db,
+        db: micDb ?? db,
         inCall: _micHint.inCall,
         silenced: _micHint.silenced,
       );
@@ -246,10 +316,11 @@ class _RecordScreenState extends State<RecordScreen> {
       _updateAlert();
     }
     if (_paused) {
-      await _rec.resume();
+      _mixer.clear();
+      if (_source.usesMic) await _rec.resume();
       _watch.start();
     } else {
-      await _rec.pause();
+      if (_source.usesMic) await _rec.pause();
       _watch.stop();
     }
     setState(() => _paused = !_paused);
@@ -269,6 +340,9 @@ class _RecordScreenState extends State<RecordScreen> {
       // Keep what was written; the file is still processed.
       debugPrint('recorder stop failed: $e');
     }
+    _clock?.cancel();
+    await _sysSub?.cancel();
+    await SystemAudio.instance.stop();
     await _pcmSub?.cancel();
     await _wav?.close().catchError((_) {});
     final live = _live;
@@ -308,6 +382,9 @@ class _RecordScreenState extends State<RecordScreen> {
     );
     if (ok != true) return;
     _live?.cancel();
+    _clock?.cancel();
+    await _sysSub?.cancel();
+    await SystemAudio.instance.stop();
     await _pcmSub?.cancel();
     await _wav?.close().catchError((_) {});
     await _rec.cancel();
@@ -325,6 +402,9 @@ class _RecordScreenState extends State<RecordScreen> {
     _micPoll?.cancel();
     _ampSub?.cancel();
     _pcmSub?.cancel();
+    _clock?.cancel();
+    _sysSub?.cancel();
+    SystemAudio.instance.stop();
     _live?.removeListener(_onLive);
     _live?.cancel();
     _scroll.dispose();
@@ -638,3 +718,6 @@ class LiveTranscriptView extends StatelessWidget {
     );
   }
 }
+
+/// The user said no to Android's "start recording or casting" question.
+class _SystemAudioDenied implements Exception {}

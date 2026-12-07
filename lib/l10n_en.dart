@@ -260,6 +260,20 @@ const Map<String, String> enStrings = {
   'audio_quality': 'Audio quality',
   'quality_standard': 'Standard (small file, enough for transcription)',
   'quality_high': 'High (48 kHz, larger file)',
+  'sound_source': 'Record from',
+  'source_mic': 'Microphone only',
+  'source_system': 'Device sound',
+  'source_both': 'Both',
+  'source_mic_desc':
+      'In-person meeting: records voices in the room through the microphone.',
+  'source_system_desc_win': 'Records everything the PC plays to speakers or headphones: Zoom, Teams, Slack, Google Meet, online classes in a browser… Nothing to install. Your own voice is not recorded.',
+  'source_both_desc_win': 'Online meeting where you speak: records the PC sound (others) and the microphone (you) together. Use headphones to avoid echo.',
+  'source_system_desc_android': 'Records what other apps play: classes, lecture videos, YouTube, browsers. Android asks "Start recording or casting" each time; choose Entire screen. Note: Android does not allow recording Zoom, Teams or Meet call audio; for calls, use the speaker with "Both" or "Microphone only".',
+  'source_both_desc_android': 'Records other apps\' sound (lectures, videos) and the microphone together. Zoom, Teams and Meet call audio is only caught by the microphone on speaker.',
+  'source_unsupported':
+      'This device cannot record its own sound (needs Android 10 or newer).',
+  'system_audio_denied': 'Recording device sound was not allowed. Tap Retry and choose Start (Entire screen), or set Record from to "Microphone only" in Settings.',
+  'system_audio_failed': 'Could not record the device sound. Check that speakers or headphones are on, then try again.',
   'bt_mic': 'Use Bluetooth headset microphone',
   'bt_mic_desc':
       "Turn off to always use the phone's microphone while wearing a headset.",

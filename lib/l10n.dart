@@ -341,6 +341,42 @@ const Map<String, List<String>> _strings = {
     '標準（小さいファイル）',
   ],
   'quality_high': ['Cao (48 kHz, file lớn hơn)', '高音質（48 kHz）'],
+  'sound_source': ['Nguồn ghi', '録音する音'],
+  'source_mic': ['Chỉ micro', 'マイクのみ'],
+  'source_system': ['Âm thanh máy', '端末の音'],
+  'source_both': ['Cả hai', '両方'],
+  'source_mic_desc': [
+    'Họp trực tiếp: chỉ thu giọng trong phòng qua micro.',
+    '対面の会議：マイクで部屋の声だけを録音します。',
+  ],
+  'source_system_desc_win': [
+    'Ghi mọi âm thanh máy tính đang phát ra loa hoặc tai nghe: Zoom, Teams, Slack, Google Meet, lớp học online trên trình duyệt… Không cần cài thêm gì. Giọng của bạn không được ghi.',
+    'PCがスピーカーやヘッドホンに流す音をすべて録音：Zoom、Teams、Slack、Google Meet、ブラウザのオンライン授業など。追加設定は不要。自分の声は録音されません。',
+  ],
+  'source_both_desc_win': [
+    'Họp online có phát biểu: ghi âm thanh máy (người khác) và micro (bạn) cùng lúc. Nên đeo tai nghe để không bị vọng tiếng.',
+    '発言するオンライン会議向け：PCの音（相手）とマイク（自分）を同時に録音。エコーを防ぐためヘッドホン推奨。',
+  ],
+  'source_system_desc_android': [
+    'Ghi âm thanh các app khác đang phát: lớp học, video bài giảng, YouTube, trình duyệt. Android sẽ hỏi "Bắt đầu ghi hoặc truyền" mỗi lần, hãy chọn Toàn bộ màn hình. Lưu ý: Android không cho ghi tiếng cuộc gọi Zoom, Teams, Meet; với cuộc gọi hãy bật loa ngoài và dùng "Cả hai" hoặc "Chỉ micro".',
+    '他のアプリが再生する音を録音：オンライン授業、講義動画、YouTube、ブラウザ。毎回「録画またはキャストを開始」と聞かれるので「画面全体」を選んでください。注意：AndroidではZoom・Teams・Meetの通話音声は録音できません。通話はスピーカーにして「両方」か「マイクのみ」を使ってください。',
+  ],
+  'source_both_desc_android': [
+    'Ghi âm thanh app khác (bài giảng, video) và micro cùng lúc. Tiếng cuộc gọi Zoom, Teams, Meet chỉ được ghi qua micro khi bật loa ngoài.',
+    '他のアプリの音（講義・動画）とマイクを同時に録音。Zoom・Teams・Meetの通話音声はスピーカー出力時にマイク経由でのみ録音されます。',
+  ],
+  'source_unsupported': [
+    'Máy này chưa hỗ trợ ghi âm thanh máy (cần Android 10 trở lên).',
+    'この端末は端末の音の録音に未対応です（Android 10以上が必要）。',
+  ],
+  'system_audio_denied': [
+    'Chưa cho phép ghi âm thanh máy. Bấm Thử lại và chọn "Bắt đầu" (Toàn bộ màn hình), hoặc đổi Nguồn ghi sang "Chỉ micro" trong Cài đặt.',
+    '端末の音の録音が許可されませんでした。再試行して「開始」（画面全体）を選ぶか、設定で録音する音を「マイクのみ」に変更してください。',
+  ],
+  'system_audio_failed': [
+    'Không ghi được âm thanh máy. Kiểm tra loa/tai nghe đang bật rồi thử lại.',
+    '端末の音を録音できませんでした。スピーカー/ヘッドホンを確認して再試行してください。',
+  ],
   'bt_mic': ['Dùng micro tai nghe Bluetooth', 'Bluetoothヘッドセットのマイクを使う'],
   'bt_mic_desc': [
     'Tai nghe Bluetooth thu qua kênh gọi thoại, chỉ 8–16 kHz nên nhận diện kém hơn micro điện thoại. Chỉ bật khi không thể đặt điện thoại gần người nói. Tắt để luôn dùng micro của điện thoại.',

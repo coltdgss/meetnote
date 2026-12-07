@@ -8,6 +8,7 @@
 
 #include <memory>
 
+#include "system_audio.h"
 #include "win32_window.h"
 
 // A window that does nothing but host a Flutter view.
@@ -35,6 +36,13 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       audio_channel_;
   void RegisterAudioChannel();
+
+  // "meetnote/system_audio": records what the computer plays, for online
+  // meetings and classes (Zoom, Teams, Slack, browsers...).
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
+      system_audio_channel_;
+  SystemAudioCapture system_audio_;
+  void RegisterSystemAudioChannel();
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_
