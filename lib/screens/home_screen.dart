@@ -12,6 +12,7 @@ import '../services/audio_info.dart';
 import '../services/local_backup.dart';
 import '../services/pipeline.dart';
 import '../services/sync.dart';
+import '../services/update_check.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'dictionary_screen.dart';
@@ -49,6 +50,14 @@ class _HomeScreenState extends State<HomeScreen> {
     // Picks up what another phone added, and backs up this one.
     SyncService.instance.autoSync();
     LocalBackup.instance.dailyIfDue();
+    _offerUpdate();
+  }
+
+  /// Once a day, tells about a newer app on GitHub.
+  Future<void> _offerUpdate() async {
+    final u = await UpdateCheck.instance.check(daily: true);
+    if (u == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(updateSnackBar(u));
   }
 
   @override
