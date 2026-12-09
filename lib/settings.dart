@@ -199,7 +199,19 @@ class Settings extends ChangeNotifier {
     autoProcess = _prefs.getBool('autoProcess') ?? autoProcess;
     voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
     micMode = _prefs.getString('micMode') ?? micMode;
-    audioSource = _prefs.getString('audioSource') ?? audioSource;
+    audioSource = _prefs.getString('audioSource') ?? defaultAudioSource;
+    // Windows used to record the microphone only unless told otherwise,
+    // which missed everyone else in an online meeting. Once, after the
+    // update, a Windows install moves to both; a later choice is kept.
+    if (defaultAudioSource == 'both' &&
+        audioSource == 'mic' &&
+        _prefs.getBool('audioSourceMigrated') != true) {
+      audioSource = 'both';
+      await _prefs.setString('audioSource', 'both');
+    }
+    if (_prefs.getBool('audioSourceMigrated') != true) {
+      await _prefs.setBool('audioSourceMigrated', true);
+    }
     audioQuality = _prefs.getString('audioQuality') ?? audioQuality;
     useBluetoothMic = _prefs.getBool('useBluetoothMic') ?? useBluetoothMic;
     batteryGuideShown =
