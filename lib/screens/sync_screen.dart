@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../l10n.dart';
 import '../platform.dart';
+import '../services/google_desktop_auth.dart';
 import '../services/local_backup.dart';
 import '../services/sync.dart';
 import 'widgets.dart';
@@ -27,11 +28,41 @@ class _SyncScreenState extends State<SyncScreen> {
   /// Google answered that this app has no OAuth client yet.
   bool _notSetUp = false;
 
+  /// Windows: a Google "Desktop app" OAuth client is known (built in or
+  /// picked by the user).
+  bool _hasClient = isAndroid;
+
   @override
   void initState() {
     super.initState();
     _sync.init().then((_) {
       if (mounted) setState(() => _mode = _sync.mode);
+    });
+    if (!isAndroid) {
+      DesktopGoogleAuth.instance.hasClient.then((v) {
+        if (mounted) setState(() => _hasClient = v);
+      });
+    }
+  }
+
+  /// Windows: reads the client JSON file downloaded from Google Cloud.
+  Future<void> _pickClient() async {
+    final picked = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['json'],
+    );
+    if (picked.isEmpty || picked.first.path == null) return;
+    final text = await File(picked.first.path!).readAsString();
+    final ok = await DesktopGoogleAuth.instance.saveClient(text);
+    if (!mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t('drive_client_bad'))));
+      return;
+    }
+    setState(() {
+      _hasClient = true;
+      _notSetUp = false;
     });
   }
 
@@ -95,13 +126,11 @@ class _SyncScreenState extends State<SyncScreen> {
                 SectionTitle(t('local_backup'), icon: Icons.save_alt),
                 const _LocalSection(),
                 SectionTitle(t('drive_section'), icon: Icons.add_to_drive),
-                if (!isAndroid)
+                ...[
                   Text(
-                    t('drive_android_only'),
+                    t(isAndroid ? 'drive_intro' : 'drive_intro_desktop'),
                     style: theme.textTheme.bodySmall,
-                  )
-                else ...[
-                  Text(t('drive_intro'), style: theme.textTheme.bodySmall),
+                  ),
                   SectionTitle(t('drive_account'), icon: Icons.account_circle),
                   if (_sync.connected) ...[
                     ListTile(
@@ -165,10 +194,10 @@ class _SyncScreenState extends State<SyncScreen> {
                       value: _sync.wifiOnly,
                       onChanged: _sync.auto ? _sync.setWifiOnly : null,
                     ),
-                  ] else if (!isAndroid) ...[
-                    Text(
-                      t('drive_desktop_later'),
-                      style: theme.textTheme.bodyMedium,
+                  ] else if (!_hasClient || (_notSetUp && !isAndroid)) ...[
+                    _DesktopClientCard(
+                      notSetUp: _notSetUp,
+                      onPick: _pickClient,
                     ),
                   ] else ...[
                     RadioGroup<String>(
@@ -223,6 +252,44 @@ class _SyncScreenState extends State<SyncScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Windows: how to make a Google "Desktop app" OAuth client, and a button
+/// to pick the JSON file Google Cloud gives for it.
+class _DesktopClientCard extends StatelessWidget {
+  const _DesktopClientCard({required this.notSetUp, required this.onPick});
+  final bool notSetUp;
+  final VoidCallback onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (notSetUp)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              t('drive_client_rejected'),
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+          ),
+        Text(t('drive_client_needed'), style: theme.textTheme.bodyMedium),
+        const SizedBox(height: 8),
+        SelectableText(
+          t('drive_client_steps'),
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: onPick,
+          icon: const Icon(Icons.file_open_outlined),
+          label: Text(t('drive_client_pick')),
+        ),
+      ],
     );
   }
 }
