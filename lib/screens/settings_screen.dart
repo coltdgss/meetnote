@@ -15,6 +15,9 @@ import '../l10n.dart';
 import '../platform.dart';
 import '../services/key_check.dart';
 import '../services/learning.dart';
+import '../services/calendar.dart';
+import '../services/google_desktop_auth.dart';
+import '../services/prompts.dart';
 import '../services/recorder.dart';
 import '../services/system_audio.dart';
 import '../services/sync.dart';
@@ -301,19 +304,29 @@ class SettingsScreen extends StatelessWidget {
                     _Choice(
                       label: t('meeting_type'),
                       value: s.meetingType,
-                      options: {
-                        for (final k in const [
-                          'general',
-                          'project',
-                          'sales',
-                          'brainstorm',
-                          'interview',
-                          'training',
-                          'negotiation',
-                        ])
-                          k: t('type_$k'),
-                      },
+                      options: {for (final k in meetingTypes) k: t('type_$k')},
                       onChanged: (v) => s.set('meetingType', v),
+                      help: t('meeting_type_help'),
+                    ),
+                    _TextSetting(
+                      label: t('custom_template'),
+                      name: 'customTemplate',
+                      value: s.customTemplate,
+                      maxLines: 5,
+                      hint: t('custom_template_hint'),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(t('calendar_link')),
+                      subtitle: Text(
+                        t(
+                          isAndroid
+                              ? 'calendar_link_desc_android'
+                              : 'calendar_link_desc_desktop',
+                        ),
+                      ),
+                      value: s.calendarLink,
+                      onChanged: (v) => _setCalendarLink(context, v),
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
@@ -689,6 +702,35 @@ class _LearnedTile extends StatelessWidget {
   );
 }
 
+/// Turns the calendar link on (asking for access) or off.
+Future<void> _setCalendarLink(BuildContext context, bool on) async {
+  final s = Settings.instance;
+  final messenger = ScaffoldMessenger.of(context);
+  if (!on) {
+    await s.setBool('calendarLink', false);
+    await CalendarService.instance.disconnect();
+    return;
+  }
+  String? problem;
+  try {
+    if (!await CalendarService.instance.connect()) problem = 'calendar_denied';
+  } on DesktopAuthException catch (e) {
+    problem = switch (e.code) {
+      'not_setup' => 'calendar_not_setup',
+      'canceled' => 'calendar_denied',
+      _ => 'calendar_failed',
+    };
+  } catch (e) {
+    debugPrint('calendar connect failed: $e');
+    problem = 'calendar_failed';
+  }
+  if (problem != null) {
+    messenger.showSnackBar(SnackBar(content: Text(t(problem))));
+    return;
+  }
+  await s.setBool('calendarLink', true);
+}
+
 class _Choice extends StatelessWidget {
   const _Choice({
     required this.label,
@@ -882,11 +924,13 @@ class _TextSetting extends StatefulWidget {
     required this.name,
     required this.value,
     this.maxLines = 1,
+    this.hint,
   });
   final String label;
   final String name;
   final String value;
   final int maxLines;
+  final String? hint;
 
   @override
   State<_TextSetting> createState() => _TextSettingState();
@@ -916,6 +960,8 @@ class _TextSettingState extends State<_TextSetting> {
       onTapOutside: (_) => _save(),
       decoration: InputDecoration(
         labelText: widget.label,
+        hintText: widget.hint,
+        hintMaxLines: 6,
         border: const OutlineInputBorder(),
       ),
     ),

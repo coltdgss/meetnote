@@ -284,6 +284,24 @@ class MicGap {
   );
 }
 
+/// Someone invited to the meeting, from its calendar event.
+class Attendee {
+  const Attendee({this.name = '', this.email = ''});
+  final String name;
+  final String email;
+
+  /// The name, or the part of the address before @.
+  String get label => name.isNotEmpty ? name : email.split('@').first;
+
+  Map<String, dynamic> toJson() => {
+    if (name.isNotEmpty) 'name': name,
+    if (email.isNotEmpty) 'email': email,
+  };
+
+  factory Attendee.fromJson(Map j) =>
+      Attendee(name: '${j['name'] ?? ''}', email: '${j['email'] ?? ''}');
+}
+
 class Meeting {
   Meeting({
     required this.id,
@@ -310,11 +328,15 @@ class Meeting {
     this.llmProvider,
     List<String>? llmSkipped,
     this.analysisMode,
+    this.meetingType,
+    List<Attendee>? attendees,
+    this.calendarEvent,
     this.analysisStale = false,
     Map<String, int>? timings,
     this.sttJob,
     this.voiced,
-  }) : timings = timings ?? {},
+  }) : attendees = attendees ?? [],
+       timings = timings ?? {},
        llmSkipped = llmSkipped ?? [],
        segments = segments ?? [],
        speakerNames = speakerNames ?? {},
@@ -390,6 +412,17 @@ class Meeting {
   /// quick, deep or expert: the mode of the latest analysis.
   String? analysisMode;
 
+  /// Kind of meeting (summary template, see meetingTypes in prompts.dart)
+  /// chosen for this meeting; null uses the default from Settings.
+  String? meetingType;
+
+  /// People invited to the meeting, from its calendar event.
+  List<Attendee> attendees;
+
+  /// Name of the calendar event the meeting was linked to: null when the
+  /// calendar was not looked at yet, '' when no event matched.
+  String? calendarEvent;
+
   /// The transcript was changed after the latest analysis, so the report may
   /// not match it until the analysis is run again.
   bool analysisStale;
@@ -433,6 +466,10 @@ class Meeting {
     'llmProvider': llmProvider,
     if (llmSkipped.isNotEmpty) 'llmSkipped': llmSkipped,
     'analysisMode': analysisMode,
+    if (meetingType != null) 'meetingType': meetingType,
+    if (attendees.isNotEmpty)
+      'attendees': [for (final a in attendees) a.toJson()],
+    if (calendarEvent != null) 'calendarEvent': calendarEvent,
     if (analysisStale) 'stale': true,
     if (timings.isNotEmpty) 'timings': timings,
     if (sttJob != null) 'sttJob': sttJob,
@@ -498,6 +535,12 @@ class Meeting {
     llmProvider: j['llmProvider'] as String?,
     llmSkipped: (j['llmSkipped'] as List?)?.cast<String>(),
     analysisMode: j['analysisMode'] as String?,
+    meetingType: j['meetingType'] as String?,
+    attendees: [
+      for (final a in (j['attendees'] as List?) ?? const [])
+        if (a is Map) Attendee.fromJson(a),
+    ],
+    calendarEvent: j['calendarEvent'] as String?,
     analysisStale: j['stale'] == true,
     timings: {
       for (final e in ((j['timings'] as Map?) ?? const {}).entries)

@@ -82,3 +82,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // FileProvider, to attach the minutes to an email (same version as share_plus).
+    implementation("androidx.core:core-ktx:1.16.0")
+}

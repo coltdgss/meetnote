@@ -19,6 +19,13 @@ String meetingMarkdown(Meeting m) {
       '${m.createdAt.toLocal().toString().substring(0, 16)} · ${fmtTime(m.durationSec)}',
     )
     ..writeln();
+  if (m.attendees.isNotEmpty) {
+    b
+      ..writeln(
+        '**${t('attendees')}:** ${m.attendees.map((a) => a.label).join(', ')}',
+      )
+      ..writeln();
+  }
 
   void section(String title, Iterable<String> lines) {
     final l = lines.where((x) => x.trim().isNotEmpty).toList();
