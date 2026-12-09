@@ -9,6 +9,7 @@ import '../models.dart';
 import '../projects.dart';
 import '../services/live_stt.dart';
 import '../services/rolling.dart';
+import '../services/speech_gate.dart';
 import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/notify.dart';
@@ -40,6 +41,11 @@ class _RecordScreenState extends State<RecordScreen> {
   String? _error;
   bool _micDenied = false;
   final _silence = SilenceWatch();
+
+  /// Where the recording was loud enough to hold speech, so lines a
+  /// recogniser makes up from silence can be dropped afterwards.
+  final _speech = SpeechMap();
+  int _levelReadings = 0;
   Timer? _micPoll;
   ({bool inCall, bool silenced}) _micHint = (inCall: false, silenced: false);
   bool _alerting = false;
@@ -429,6 +435,11 @@ class _RecordScreenState extends State<RecordScreen> {
   void _onLevel(double db, {double? micDb}) {
     // dBFS (-160..0) to 0..1
     final v = ((db + 50) / 50).clamp(0.0, 1.0);
+    if (!_paused) {
+      _levelReadings++;
+      final now = _watch.elapsed.inMilliseconds / 1000;
+      _speech.add(math.max(0, now - .2), db);
+    }
     if (!_paused && _source.usesMic) {
       _silence.add(
         _watch.elapsed.inMilliseconds / 1000,
@@ -491,6 +502,11 @@ class _RecordScreenState extends State<RecordScreen> {
     _silence.finish(_watch.elapsed.inMilliseconds / 1000);
     m.durationSec = _watch.elapsed.inSeconds;
     m.micGaps = List.of(_silence.gaps);
+    // Kept only when the levels were read through most of the recording;
+    // otherwise silence cannot be told from a level that never came.
+    m.voiced = voiceGateEnabled && _levelReadings >= m.durationSec * 2.5
+        ? _speech.rounded()
+        : null;
     final notes = _notes;
     if (notes != null) {
       // What was noted so far; the last stretch is done after the meeting.

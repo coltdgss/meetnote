@@ -4,6 +4,15 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Không để AI bịa lời từ khoảng im lặng
+- Khi ghi âm, app ghi lại chỗ nào có tiếng đủ to để là giọng nói. Bản ghi im lặng hoàn toàn không được gửi đi chép lời (không tốn tiền) và báo "Không phát hiện giọng nói".
+- Câu chép lời nằm trong khoảng im lặng bị bỏ, cả khi chép trực tiếp lẫn sau cuộc họp. Nếu giờ giấc của AI lệch nhiều (họp dài) thì không lọc theo im lặng để khỏi mất lời thật.
+- Bỏ các câu AI hay tự bịa ("Hãy subscribe cho kênh…", "Cảm ơn các bạn đã theo dõi", "ご視聴ありがとうございました"…).
+- Gemini được dặn chỉ viết lời nghe rõ, không đoán, không mô tả bản ghi, và trả về rỗng khi không ai nói.
+
+### Đánh giá và báo lỗi chép lời
+- Cuối tab Chép lời có "Bản chép lời này có đúng không?" với 👍/👎 và nút "Báo lỗi": chọn loại lỗi, ghi chú, tuỳ chọn kèm nội dung; app lưu file báo cáo (không có key, không có âm thanh) rồi mở bảng chia sẻ.
+
 ### Họp dài: không mất dữ liệu
 - Bộ nhớ: app kiểm tra chỗ trống trước khi ghi (không đủ 5 phút thì không bắt đầu), báo khi chỉ còn dưới 30 phút, và tự dừng, giữ phần đã ghi trước khi bộ nhớ đầy. Lỗi ghi file không còn làm mất âm thầm phần còn lại.
 - Micro ngừng gửi tiếng (app khác chiếm, luồng micro tự đóng) khi chép trực tiếp: hiện cảnh báo, tự mở lại micro, và chèn im lặng để giờ giấc của file, bản chép lời và đồng hồ vẫn khớp.

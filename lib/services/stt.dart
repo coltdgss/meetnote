@@ -462,7 +462,8 @@ Transcribe this meeting recording verbatim, in the language actually spoken (do 
 Separate speakers. Label them A, B, C... in order of first appearance and keep each label consistent for the same voice.$known
 Start a new segment whenever the speaker changes or after about 30 seconds.
 Return only JSON: {"segments":[{"speaker":"A","start":"MM:SS","end":"MM:SS","text":"..."}]}
-Use HH:MM:SS for times past one hour. Skip silence and music. Do not summarize.''';
+Use HH:MM:SS for times past one hour. Skip silence and music. Do not summarize.
+Write only words a person clearly says in the recording. Never guess, complete or invent words, and never describe the recording (for example that someone is testing a microphone). Background noise, breathing, clicks and hum are not speech. If nobody speaks, return {"segments":[]}.''';
 }
 
 /// Words AssemblyAI was least sure of in one utterance (confidence below

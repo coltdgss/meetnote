@@ -112,13 +112,14 @@ void main() {
           conns.add(c);
           return c;
         });
-        live.add(frame());
+        // Someone speaks for half a second, then 2.5 s of quiet.
+        live.add(loud());
         await Future<void>.delayed(Duration.zero);
-        for (var i = 0; i < 9; i++) {
-          live.add(frame());
+        for (var i = 0; i < 29; i++) {
+          live.add(i < 4 ? loud() : frame());
         }
         expect(conns.length, 1);
-        expect(conns.first.sent.length, 10);
+        expect(conns.first.sent.length, 30);
         conns.first.onFinal!([
           Segment(speaker: 'B', text: 'xin chào', start: .2, end: .8),
         ]);
@@ -229,7 +230,7 @@ void main() {
     test('session renewal keeps the words still being heard', () async {
       final conns = <FakeConn>[];
       final live = make(conns, maxSec: 60);
-      await feed(live, 100, frame);
+      await feed(live, 100, loud);
       conns.first.onInterim!('đang nói dở');
       await feed(live, 400, frame); // passes 40 s: renewed
       expect(conns.length, 2);
@@ -266,6 +267,22 @@ void main() {
         live.debugRetryNow();
       }
       expect(live.failing, isTrue);
+      await live.finish();
+    });
+
+    test('lines heard in silence are dropped', () async {
+      final conns = <FakeConn>[];
+      final live = make(conns);
+      await feed(live, 50, frame); // 5 s of silence
+      await feed(live, 20, loud); // 2 s of speech
+      await feed(live, 100, frame); // 10 s of silence
+      conns.first.onFinal!([
+        Segment(speaker: 'A', text: 'alo alo một hai ba', start: 0, end: 1),
+        Segment(speaker: 'A', text: 'xin chào mọi người', start: 5, end: 7),
+        Segment(speaker: 'A', text: 'cảm ơn các bạn', start: 14, end: 16),
+      ]);
+      expect(live.lines.map((l) => l.text), ['xin chào mọi người']);
+      expect(live.dropped, 2);
       await live.finish();
     });
 

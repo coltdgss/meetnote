@@ -470,9 +470,8 @@ class _NewBadge extends StatelessWidget {
       ),
       child: Text(
         t('new_badge'),
-        style: Theme.of(
-          context,
-        ).textTheme.labelSmall?.copyWith(color: scheme.onPrimary),
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: scheme.onPrimary),
       ),
     );
   }
