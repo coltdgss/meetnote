@@ -25,6 +25,7 @@ import '../screens/record_screen.dart';
 import '../settings.dart';
 import 'drive.dart';
 import 'export.dart';
+import 'google_desktop_auth.dart';
 import 'keep_alive.dart';
 import 'people.dart';
 import 'pipeline.dart';
@@ -37,6 +38,10 @@ const learnedFile = 'learned.json';
 const mergedFiles = {ProjectStore.fileName, learnedFile};
 
 enum DriveSetupProblem { canceled, notSetUp }
+
+/// Windows signs in through the browser (google_desktop_auth.dart); the
+/// phone uses Google Sign-In.
+bool get _desktopAuth => !Platform.isAndroid && !Platform.isIOS;
 
 /// Connecting to Drive failed before any data moved.
 class DriveSetupException implements Exception {
@@ -364,8 +369,21 @@ class SyncService extends ChangeNotifier {
   /// Asks the user to pick a Google account and allow Drive access.
   Future<void> connect(String newMode) async {
     await init();
-    await _ensureSignIn();
     mode = newMode;
+    if (_desktopAuth) {
+      try {
+        _token = await DesktopGoogleAuth.instance.signIn(_scope);
+      } on DesktopAuthException catch (e) {
+        throw DriveSetupException(switch (e.code) {
+          'canceled' => DriveSetupProblem.canceled,
+          'not_setup' => DriveSetupProblem.notSetUp,
+          _ => throw Exception(e.toString()),
+        }, e.detail);
+      }
+      await _finishConnect();
+      return;
+    }
+    await _ensureSignIn();
     final GoogleSignInClientAuthorization authz;
     try {
       authz = await GoogleSignIn.instance.authorizationClient.authorizeScopes([
@@ -380,6 +398,10 @@ class SyncService extends ChangeNotifier {
       throw DriveSetupException(DriveSetupProblem.notSetUp, '$e');
     }
     _token = authz.accessToken;
+    await _finishConnect();
+  }
+
+  Future<void> _finishConnect() async {
     final client = _client();
     final mail = await client.email();
     email = mail;
@@ -391,8 +413,12 @@ class SyncService extends ChangeNotifier {
   Future<void> disconnect() async {
     await init();
     try {
-      await _ensureSignIn();
-      await GoogleSignIn.instance.disconnect();
+      if (_desktopAuth) {
+        await DesktopGoogleAuth.instance.signOut();
+      } else {
+        await _ensureSignIn();
+        await GoogleSignIn.instance.disconnect();
+      }
     } catch (_) {}
     _token = null;
     email = '';
@@ -413,6 +439,7 @@ class SyncService extends ChangeNotifier {
   }
 
   Future<String> _getToken() async {
+    if (_desktopAuth) return DesktopGoogleAuth.instance.accessToken();
     if (_token != null) return _token!;
     await _ensureSignIn();
     final a = await GoogleSignIn.instance.authorizationClient
@@ -422,6 +449,13 @@ class SyncService extends ChangeNotifier {
   }
 
   Future<String?> _refreshToken() async {
+    if (_desktopAuth) {
+      try {
+        return await DesktopGoogleAuth.instance.accessToken(force: true);
+      } catch (_) {
+        return null;
+      }
+    }
     final old = _token;
     _token = null;
     if (old != null) {
