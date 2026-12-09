@@ -26,6 +26,7 @@ import 'dictionary_screen.dart';
 import 'people_screen.dart';
 import 'sync_screen.dart';
 import 'widgets.dart';
+import '../languages.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -67,34 +68,19 @@ class SettingsScreen extends StatelessWidget {
                     _Choice(
                       label: t('ui_lang'),
                       value: s.uiLang,
-                      options: {
-                        'system': t('lang_system'),
-                        'vi': 'Tiếng Việt',
-                        'ja': '日本語',
-                        'en': 'English',
-                      },
+                      options: {'system': t('lang_system'), ...languageOptions},
                       onChanged: (v) => s.set('uiLang', v),
                     ),
                     _Choice(
                       label: t('meeting_lang'),
                       value: s.meetingLang,
-                      options: {
-                        'auto': t('lang_auto'),
-                        'vi': t('lang_vi'),
-                        'ja': t('lang_ja'),
-                        'en': t('lang_en'),
-                      },
+                      options: {'auto': t('lang_auto'), ...languageOptions},
                       onChanged: (v) => s.set('meetingLang', v),
                     ),
                     _Choice(
                       label: t('output_lang'),
                       value: s.outputLang,
-                      options: {
-                        'vi': t('lang_vi'),
-                        'ja': t('lang_ja'),
-                        'en': t('lang_en'),
-                        'both': t('lang_both'),
-                      },
+                      options: {...languageOptions, 'both': t('lang_both')},
                       onChanged: (v) => s.set('outputLang', v),
                     ),
                   ],

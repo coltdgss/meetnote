@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import '../models.dart';
 import 'speech_gate.dart';
 import 'wav_writer.dart';
+import '../languages.dart';
 
 /// Live transcription providers the user can pick in Settings.
 const liveProviders = ['gemini', 'assemblyai', 'soniox'];
@@ -581,12 +582,9 @@ class GeminiLive extends _SocketConnection {
             'responseModalities': ['TEXT'],
           },
           'inputAudioTranscription': {
-            'languageCodes': switch (language) {
-              'vi' => ['vi-VN'],
-              'ja' => ['ja-JP'],
-              'en' => ['en-US'],
-              _ => <String>[],
-            },
+            'languageCodes': [
+              if (languageOf(language) case final l?) l.geminiLive,
+            ],
           },
         },
       }),
@@ -734,12 +732,9 @@ class SonioxLive extends _SocketConnection {
         'audio_format': 'pcm_s16le',
         'sample_rate': liveSampleRate,
         'num_channels': 1,
-        'language_hints': switch (language) {
-          'vi' => ['vi'],
-          'ja' => ['ja'],
-          'en' => ['en'],
-          _ => ['vi', 'ja'],
-        },
+        'language_hints': languageCodes.contains(language)
+            ? [language]
+            : ['vi', 'ja'],
         'enable_speaker_diarization': true,
         'enable_language_identification': true,
         'enable_endpoint_detection': true,
