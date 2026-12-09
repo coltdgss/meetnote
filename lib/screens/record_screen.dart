@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import '../platform.dart';
 import '../projects.dart';
 import '../services/live_stt.dart';
 import '../services/rolling.dart';
@@ -40,11 +41,18 @@ class _RecordScreenState extends State<RecordScreen> {
   bool _stopping = false;
   String? _error;
   bool _micDenied = false;
-  final _silence = SilenceWatch();
+  var _silence = SilenceWatch();
+
+  /// Notices a recording that hears nothing, e.g. the microphone alone
+  /// while an online meeting plays in headphones.
+  var _quiet = QuietWatch();
+
+  /// Whether this device can record its own sound (online meetings).
+  bool _systemOk = false;
 
   /// Where the recording was loud enough to hold speech, so lines a
   /// recogniser makes up from silence can be dropped afterwards.
-  final _speech = SpeechMap();
+  var _speech = SpeechMap();
   int _levelReadings = 0;
   Timer? _micPoll;
   ({bool inCall, bool silenced}) _micHint = (inCall: false, silenced: false);
@@ -95,7 +103,8 @@ class _RecordScreenState extends State<RecordScreen> {
     final now = DateTime.now();
     final liveProvider = s.effectiveLive;
     var source = SoundSource.parse(s.audioSource);
-    if (source.usesSystem && !await SystemAudio.instance.supported()) {
+    _systemOk = await SystemAudio.instance.supported();
+    if (source.usesSystem && !_systemOk) {
       source = SoundSource.mic;
     }
     _source = source;
@@ -248,12 +257,19 @@ class _RecordScreenState extends State<RecordScreen> {
       final db = pcmDb(pcm);
       if (db > _peakDb) _peakDb = db;
       if (micDb != null && micDb > _peakMicDb) _peakMicDb = micDb;
+      final sysDb = _source.usesSystem ? _mixer.systemDb : null;
+      if (sysDb != null && sysDb > _peakSysDb) _peakSysDb = sysDb;
       final now = DateTime.now();
       if (now.difference(_lastLevel).inMilliseconds >= 200) {
         _lastLevel = now;
-        _onLevel(_peakDb, micDb: micDb == null ? null : _peakMicDb);
+        _onLevel(
+          _peakDb,
+          micDb: micDb == null ? null : _peakMicDb,
+          systemDb: sysDb == null ? null : _peakSysDb,
+        );
         _peakDb = -160;
         _peakMicDb = -160;
+        _peakSysDb = -160;
       }
     }
 
@@ -299,6 +315,7 @@ class _RecordScreenState extends State<RecordScreen> {
   }
 
   double _peakMicDb = -160;
+  double _peakSysDb = -160;
 
   void Function(Uint8List pcm, double? micDb)? _emit;
 
@@ -432,13 +449,15 @@ class _RecordScreenState extends State<RecordScreen> {
   /// Shows the sound level [db]. The "microphone lost" warning watches
   /// [micDb] (the microphone alone) when the sound is mixed, and is off when
   /// only device sound is recorded, which is often silent for a while.
-  void _onLevel(double db, {double? micDb}) {
-    // dBFS (-160..0) to 0..1
-    final v = ((db + 50) / 50).clamp(0.0, 1.0);
+  void _onLevel(double db, {double? micDb, double? systemDb}) {
+    // dBFS (-160..0) to 0..1. From -70 dB, so a quiet but working input
+    // still moves a little and is not mistaken for a broken one.
+    final v = ((db + 70) / 70).clamp(0.0, 1.0);
     if (!_paused) {
       _levelReadings++;
       final now = _watch.elapsed.inMilliseconds / 1000;
       _speech.add(math.max(0, now - .2), db);
+      _quiet.add(now, db: db, systemDb: systemDb);
     }
     if (!_paused && _source.usesMic) {
       _silence.add(
@@ -476,6 +495,7 @@ class _RecordScreenState extends State<RecordScreen> {
     if (_paused) {
       _mixer.clear();
       if (_source.usesMic) await _rec.resume();
+      _quiet.restart(_watch.elapsed.inMilliseconds / 1000);
       _watch.start();
     } else {
       if (_source.usesMic) await _rec.pause();
@@ -578,7 +598,14 @@ class _RecordScreenState extends State<RecordScreen> {
       ),
     );
     if (ok != true) return;
+    await _teardown();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  /// Ends the recording and deletes it.
+  Future<void> _teardown() async {
     _notes?.close();
+    _live?.removeListener(_onLive);
     _live?.cancel();
     _clock?.cancel();
     await _sysSub?.cancel();
@@ -590,9 +617,76 @@ class _RecordScreenState extends State<RecordScreen> {
     _micPoll?.cancel();
     _storageTimer?.cancel();
     RecordScreen.activeId = null;
+    _ampSub?.cancel();
     if (_meeting != null) await MeetingStore.instance.delete(_meeting!.id);
     _meeting = null;
-    if (mounted) Navigator.of(context).pop();
+  }
+
+  /// Starts over recording both the microphone and the device's sound:
+  /// for an online meeting whose other people were not being recorded.
+  Future<void> _restartWithBoth() async {
+    if (_meeting == null || _stopping) return;
+    if (_watch.elapsed.inSeconds > 60) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          content: Text(t('quiet_restart_confirm')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(t('cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(t('quiet_restart')),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    await Settings.instance.set('audioSource', SoundSource.both.name);
+    await _teardown();
+    _watch
+      ..stop()
+      ..reset();
+    _mixer.clear();
+    _live = null;
+    _notes = null;
+    _wav = null;
+    _emit = null;
+    _pcmSub = null;
+    _sysSub = null;
+    _paused = false;
+    _alerting = false;
+    _levelReadings = 0;
+    _silence = SilenceWatch();
+    _quiet = QuietWatch();
+    _speech = SpeechMap();
+    _levels.fillRange(0, _levels.length, 0);
+    if (!mounted) return;
+    setState(() {});
+    await _start();
+  }
+
+  /// What to tell the user when the recording hears nothing, or null.
+  String? _quietHint() {
+    if (_meeting == null || _paused || _stopping || _alerting) return null;
+    switch (_source) {
+      case SoundSource.mic:
+        // On a phone the microphone is the only way to hear a call, and a
+        // quiet room is normal; on a computer the meeting is usually online.
+        if (isAndroid || !_quiet.quiet) return null;
+        return t(_systemOk ? 'quiet_mic_only_win' : 'quiet_mic');
+      case SoundSource.both:
+        // A meeting in the room has no device sound: warn only when
+        // nothing at all is heard.
+        if (!_quiet.quiet || !_quiet.systemQuiet) return null;
+        return t('quiet_both');
+      case SoundSource.system:
+        if (!_quiet.systemQuiet) return null;
+        return t(isAndroid ? 'quiet_system_android' : 'quiet_system_win');
+    }
   }
 
   @override
@@ -694,8 +788,53 @@ class _RecordScreenState extends State<RecordScreen> {
                                 .toList(),
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        if (_alerting)
+                        const SizedBox(height: 8),
+                        Text(
+                          '${t('sound_source')}: ${t('source_${_source.name}')}',
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                        const SizedBox(height: 8),
+                        if (_quietHint() case final hint?)
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: scheme.tertiaryContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.hearing_disabled,
+                                      color: scheme.onTertiaryContainer,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        hint,
+                                        style: TextStyle(
+                                          color: scheme.onTertiaryContainer,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (_source == SoundSource.mic &&
+                                    _systemOk &&
+                                    !isAndroid)
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton(
+                                      onPressed: _restartWithBoth,
+                                      child: Text(t('quiet_restart')),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          )
+                        else if (_alerting)
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(

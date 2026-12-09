@@ -12,6 +12,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import 'platform.dart';
+import 'services/safe_file.dart';
 
 class Project {
   Project({
@@ -240,7 +241,7 @@ class ProjectStore extends ChangeNotifier {
       final f = await _file();
       tree = await f.exists()
           ? ProjectTree.fromJson(
-              jsonDecode(await f.readAsString()) as Map<String, dynamic>,
+              jsonDecode(await readFileSafely(f)) as Map<String, dynamic>,
             )
           : ProjectTree();
     } catch (_) {
@@ -253,9 +254,7 @@ class ProjectStore extends ChangeNotifier {
 
   Future<void> _save() async {
     final f = await _file();
-    final tmp = File('${f.path}.tmp');
-    await tmp.writeAsString(jsonEncode(tree.toJson()));
-    await tmp.rename(f.path);
+    await writeFileSafely(f, jsonEncode(tree.toJson()));
     notifyListeners();
   }
 

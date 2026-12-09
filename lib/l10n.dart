@@ -60,6 +60,31 @@ const Map<String, List<String>> _strings = {
     'Micro không gửi âm thanh. Kiểm tra công tắc "Truy cập micro" trong bảng nhanh, hoặc app khác đang dùng micro.',
     'マイクから音が届きません。クイックパネルの「マイクへのアクセス」や他のアプリの使用を確認してください。',
   ],
+  'quiet_mic_only_win': [
+    'Không nghe thấy tiếng. Đang chỉ ghi micro, nên giọng người khác trong cuộc họp online (phát ra loa hoặc tai nghe) không được ghi. Bấm "Ghi lại với Cả hai" để ghi cả âm thanh máy.',
+    '音が聞こえません。マイクのみ録音中のため、オンライン会議の相手の声（スピーカーやヘッドホンの音）は録音されません。「両方で録り直す」を押してPCの音も録音してください。',
+  ],
+  'quiet_mic': [
+    'Micro gần như không thu được tiếng. Kiểm tra micro mặc định trong Cài đặt âm thanh của Windows.',
+    'マイクの音がほとんど入っていません。Windowsのサウンド設定で既定のマイクを確認してください。',
+  ],
+  'quiet_both': [
+    'Không nghe thấy tiếng từ micro lẫn âm thanh máy. Kiểm tra cuộc họp đang phát ra loa hoặc tai nghe mặc định của Windows (biểu tượng loa trên thanh tác vụ), và micro mặc định.',
+    'マイクからもPCの音からも何も聞こえません。会議の音がWindowsの既定のスピーカー／ヘッドホンから出ているか（タスクバーのスピーカーアイコン）と、既定のマイクを確認してください。',
+  ],
+  'quiet_system_win': [
+    'Không thu được âm thanh máy. Kiểm tra cuộc họp đang phát ra loa hoặc tai nghe mặc định của Windows (biểu tượng loa trên thanh tác vụ).',
+    'PCの音が録音できていません。会議の音がWindowsの既定のスピーカー／ヘッドホンから出ているか確認してください（タスクバーのスピーカーアイコン）。',
+  ],
+  'quiet_system_android': [
+    'Không thu được âm thanh máy. Android không cho ghi tiếng cuộc gọi Zoom, Teams, Meet; với cuộc gọi hãy bật loa ngoài và dùng "Cả hai" hoặc "Chỉ micro".',
+    '端末の音が録音できていません。AndroidではZoom・Teams・Meetの通話音声は録音できません。通話はスピーカーにして「両方」か「マイクのみ」を使ってください。',
+  ],
+  'quiet_restart': ['Ghi lại với Cả hai', '両方で録り直す'],
+  'quiet_restart_confirm': [
+    'Bản ghi hiện tại sẽ bị xoá và ghi lại từ đầu với micro + âm thanh máy. Tiếp tục?',
+    '現在の録音を削除し、マイク＋PCの音で最初から録り直します。よろしいですか？',
+  ],
   'mic_gaps_title': ['Đoạn không ghi được tiếng:', '録音できなかった区間：'],
   'gap_call': ['cuộc gọi', '通話'],
   'gap_silenced': ['app khác dùng micro', '他アプリが使用'],

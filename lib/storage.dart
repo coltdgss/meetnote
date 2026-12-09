@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'models.dart';
 import 'platform.dart';
+import 'services/safe_file.dart';
 
 /// Keeps every meeting as a folder holding meeting.json and the audio file.
 class MeetingStore {
@@ -54,10 +55,12 @@ class MeetingStore {
     if (_deleted.contains(m.id)) return;
     _cache.remove(m.id);
     final d = await dirFor(m.id);
-    final f = File('${d.path}/meeting.json');
-    final tmp = File('${d.path}/meeting.json.tmp');
-    await tmp.writeAsString(jsonEncode(m.toJson()));
-    await tmp.rename(f.path);
+    // Through one queue per file, retried while Windows (OneDrive, an
+    // antivirus, or the list reading it) holds the file.
+    await writeFileSafely(
+      File('${d.path}/meeting.json'),
+      jsonEncode(m.toJson()),
+    );
   }
 
   Future<List<Meeting>> list() async {
@@ -78,7 +81,7 @@ class MeetingStore {
       }
       try {
         final m = Meeting.fromJson(
-          jsonDecode(await f.readAsString()) as Map<String, dynamic>,
+          jsonDecode(await readFileSafely(f)) as Map<String, dynamic>,
         );
         _cache[id] = (modified: stat.modified, size: stat.size, meeting: m);
         out.add(m);
@@ -97,7 +100,7 @@ class MeetingStore {
     final f = File('${(await dirFor(id)).path}/meeting.json');
     if (!await f.exists()) return null;
     return Meeting.fromJson(
-      jsonDecode(await f.readAsString()) as Map<String, dynamic>,
+      jsonDecode(await readFileSafely(f)) as Map<String, dynamic>,
     );
   }
 
