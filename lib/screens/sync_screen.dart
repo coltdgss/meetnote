@@ -608,7 +608,6 @@ class _StorageSectionState extends State<_StorageSection> {
     if (d == null) return;
     await Settings.instance.setAudioKeepDays(d);
     if (mounted) setState(() {});
-    if (d > 0) _freeNow();
   }
 
   Future<void> _freeNow() async {
