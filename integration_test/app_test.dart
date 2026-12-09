@@ -17,6 +17,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meetnote/main.dart';
 import 'package:meetnote/services/http_util.dart';
+import 'package:meetnote/services/speech_gate.dart';
 import 'package:meetnote/services/voice_engine.dart';
 import 'package:meetnote/settings.dart';
 import 'package:meetnote/storage.dart';
@@ -252,6 +253,9 @@ void main() {
     await s.setKnownPeople(['Tanaka']);
     await s.setLessons(['Không coi câu đùa là lập luận.']);
 
+    // The emulator's microphone records silence, which would stop the
+    // fake transcript from being asked for.
+    voiceGateEnabled = false;
     await tester.pumpWidget(const MeetNoteApp());
     await waitFor(tester, findText('MeetNote'));
     expect(findText('Chưa có cuộc họp nào', partial: true), findsOneWidget);

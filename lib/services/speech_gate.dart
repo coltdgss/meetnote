@@ -9,6 +9,10 @@ library;
 
 import '../models.dart';
 
+/// Off in end-to-end tests, where the emulator's microphone hears only
+/// silence but fake services answer with speech.
+bool voiceGateEnabled = true;
+
 /// Peak level (dBFS) from which a moment may hold speech. Low on purpose:
 /// quiet or distant speech must never be dropped, so this only catches
 /// real silence (a muted or idle microphone, an empty room).

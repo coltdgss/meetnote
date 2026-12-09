@@ -155,7 +155,9 @@ class LiveTranscriber extends ChangeNotifier {
   /// rough (some services give only when the words were sent back), so a
   /// wide margin is allowed.
   bool _keep(String text, double start, double end) {
-    final ok = speech.heard(start, end, pad: 3) && !isKnownInvention(text);
+    final ok =
+        (!voiceGateEnabled || speech.heard(start, end, pad: 3)) &&
+        !isKnownInvention(text);
     if (!ok) {
       dropped++;
       debugPrint('live: dropped a line heard in silence');

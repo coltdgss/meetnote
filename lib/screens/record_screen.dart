@@ -525,7 +525,9 @@ class _RecordScreenState extends State<RecordScreen> {
     m.micGaps = List.of(_silence.gaps);
     // Kept only when the levels were read through most of the recording;
     // otherwise silence cannot be told from a level that never came.
-    m.voiced = _levelReadings >= m.durationSec * 2.5 ? _speech.rounded() : null;
+    m.voiced = voiceGateEnabled && _levelReadings >= m.durationSec * 2.5
+        ? _speech.rounded()
+        : null;
     m.status = MeetingStatus.recorded;
     await MeetingStore.instance.save(m);
     if (Settings.instance.autoProcess) Pipeline.instance.process(m.id);
