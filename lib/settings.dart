@@ -109,8 +109,15 @@ class Settings extends ChangeNotifier {
   String micMode = 'room';
 
   /// Where recordings take sound from: mic, system (what the device plays,
-  /// for online meetings and classes) or both.
-  String audioSource = 'mic';
+  /// for online meetings and classes) or both. On Windows most meetings are
+  /// online, and the other people are only heard through the speakers or
+  /// headphones, so both is the default there.
+  String audioSource = defaultAudioSource;
+
+  static String get defaultAudioSource =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
+      ? 'both'
+      : 'mic';
 
   /// Audio quality: standard (16 kHz, small files) or high (48 kHz).
   String audioQuality = 'standard';
@@ -192,7 +199,19 @@ class Settings extends ChangeNotifier {
     autoProcess = _prefs.getBool('autoProcess') ?? autoProcess;
     voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
     micMode = _prefs.getString('micMode') ?? micMode;
-    audioSource = _prefs.getString('audioSource') ?? audioSource;
+    audioSource = _prefs.getString('audioSource') ?? defaultAudioSource;
+    // Windows used to record the microphone only unless told otherwise,
+    // which missed everyone else in an online meeting. Once, after the
+    // update, a Windows install moves to both; a later choice is kept.
+    if (defaultAudioSource == 'both' &&
+        audioSource == 'mic' &&
+        _prefs.getBool('audioSourceMigrated') != true) {
+      audioSource = 'both';
+      await _prefs.setString('audioSource', 'both');
+    }
+    if (_prefs.getBool('audioSourceMigrated') != true) {
+      await _prefs.setBool('audioSourceMigrated', true);
+    }
     audioQuality = _prefs.getString('audioQuality') ?? audioQuality;
     useBluetoothMic = _prefs.getBool('useBluetoothMic') ?? useBluetoothMic;
     batteryGuideShown =

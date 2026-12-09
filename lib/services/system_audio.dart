@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 
 import '../platform.dart';
+import 'wav_writer.dart';
 
 /// Where a recording takes its sound from.
 ///  - mic: the microphone only (a meeting in the room).
@@ -112,12 +113,17 @@ class PcmMixer {
     _pending = b.takeBytes();
   }
 
+  /// Level of the device sound in the last chunk mixed, in dBFS, so a
+  /// meeting that plays somewhere the recording cannot hear is noticed.
+  double systemDb = -160;
+
   Uint8List _takeSystem(int n) {
     _flatten();
     final take = n < _pending.length ? n : _pending.length;
     final out = Uint8List(n);
     out.setRange(0, take, _pending);
     _pending = Uint8List.sublistView(_pending, take);
+    systemDb = pcmDb(out);
     return out;
   }
 
@@ -146,5 +152,6 @@ class PcmMixer {
   void clear() {
     _system.clear();
     _pending = Uint8List(0);
+    systemDb = -160;
   }
 }
