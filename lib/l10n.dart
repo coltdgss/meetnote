@@ -162,6 +162,27 @@ const Map<String, List<String>> _strings = {
   'ask_open_items': ['Việc còn mở', '未完了のタスク'],
   'share_docx': ['Xuất file Word (.docx)', 'Word ファイル (.docx) で共有'],
   'share_pdf': ['Xuất file PDF', 'PDF ファイルで共有'],
+  'send_email': ['Gửi biên bản qua email', '議事録をメールで送る'],
+  'email_to': ['Gửi đến', '宛先'],
+  'email_to_hint': ['email cách nhau bởi dấu phẩy', 'メールアドレスをカンマ区切りで'],
+  'email_attach': ['Đính kèm', '添付'],
+  'attach_pdf': ['PDF', 'PDF'],
+  'attach_docx': ['Word', 'Word'],
+  'attach_none': ['Không', 'なし'],
+  'send': ['Gửi', '送る'],
+  'email_attached': [
+    'Biên bản đầy đủ trong file đính kèm.',
+    '詳しい議事録は添付ファイルをご覧ください。',
+  ],
+  'email_making': [
+    'Đang chuẩn bị email… Bạn cứ dùng app, xong sẽ tự mở ứng dụng email.',
+    'メールを準備中… そのまま操作できます。準備ができるとメールアプリが開きます。',
+  ],
+  'email_manual': [
+    'Đã mở email. Kéo file trong thư mục vừa mở vào email để đính kèm. Toàn bộ nội dung đã được chép, dán vào nếu bị cắt.',
+    'メールを開きました。開いたフォルダーのファイルをメールにドラッグして添付してください。本文全体をコピーしたので、途中で切れていたら貼り付けてください。',
+  ],
+  'email_none': ['Không tìm thấy ứng dụng email trên máy.', 'メールアプリが見つかりません。'],
   'pdf_making': [
     'Đang tạo PDF… Bạn cứ dùng app, xong sẽ tự mở chia sẻ.',
     'PDF を作成中… そのまま操作できます。完成すると共有画面が開きます。',

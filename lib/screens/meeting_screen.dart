@@ -11,6 +11,7 @@ import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/docx.dart';
+import '../services/email.dart';
 import '../services/pdf_export.dart';
 import 'meeting_type_picker.dart';
 import '../services/export.dart';
@@ -657,6 +658,76 @@ class _MeetingScreenState extends State<MeetingScreen> {
     }
   }
 
+  /// Emails the minutes: a short text in the body and the full report
+  /// attached. The attachment is made in the background, then the mail app
+  /// opens; nothing waits behind a spinner.
+  Future<void> _email() async {
+    final m = _m!;
+    final s = Settings.instance;
+    final input = await showDialog<({String to, String attach})>(
+      context: context,
+      builder: (_) => _EmailDialog(initialTo: s.emailTo),
+    );
+    if (input == null || !mounted) return;
+    final to = parseRecipients(input.to);
+    if (input.to.trim() != s.emailTo) s.set('emailTo', input.to.trim());
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(SnackBar(content: Text(t('email_making'))));
+    try {
+      File? file;
+      var mime = 'application/pdf';
+      final md = meetingMarkdown(m);
+      if (input.attach == 'pdf') {
+        final bytes = await reportPdf(
+          md,
+          title: displayTitle(m),
+          preferJapanese: s.outputLang == 'ja' || s.uiLang == 'ja',
+        );
+        file = await _tempFile('${_fileName(m)}.pdf', bytes);
+      } else if (input.attach == 'docx') {
+        mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        file = await _tempFile(
+          '${_fileName(m)}.docx',
+          markdownToDocx(md, title: displayTitle(m)),
+        );
+      }
+      final r = await openEmail(
+        to: to,
+        subject: displayTitle(m),
+        body: emailBody(m, attached: file != null),
+        attachment: file,
+        mime: mime,
+      );
+      messenger.hideCurrentSnackBar();
+      if (r != 'sent') {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(t(r == 'manual' ? 'email_manual' : 'email_none')),
+            duration: const Duration(seconds: 10),
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('email failed: $e');
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              t(input.attach == 'pdf' ? 'pdf_failed' : 'email_none'),
+            ),
+          ),
+        );
+    }
+  }
+
+  Future<File> _tempFile(String name, List<int> bytes) async {
+    final dir = await getTemporaryDirectory();
+    final f = File('${dir.path}${Platform.pathSeparator}$name');
+    await f.writeAsBytes(bytes, flush: true);
+    return f;
+  }
+
   /// Shares the dated action items as a calendar file.
   Future<void> _shareIcs() async {
     final m = _m!;
@@ -719,6 +790,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
                     _shareDocx();
                   case 'share_pdf':
                     _sharePdf();
+                  case 'email':
+                    _email();
                   case 'share_ics':
                     _shareIcs();
                   case 'chat_app':
@@ -747,6 +820,11 @@ class _MeetingScreenState extends State<MeetingScreen> {
                   value: 'share_docx',
                   enabled: m.analysis != null || m.segments.isNotEmpty,
                   child: Text(t('share_docx')),
+                ),
+                PopupMenuItem(
+                  value: 'email',
+                  enabled: m.analysis != null || m.segments.isNotEmpty,
+                  child: Text(t('send_email')),
                 ),
                 PopupMenuItem(
                   value: 'share_pdf',
@@ -2194,4 +2272,68 @@ class _MicGapsBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Asks whom to email the minutes to and what to attach.
+class _EmailDialog extends StatefulWidget {
+  const _EmailDialog({required this.initialTo});
+  final String initialTo;
+
+  @override
+  State<_EmailDialog> createState() => _EmailDialogState();
+}
+
+class _EmailDialogState extends State<_EmailDialog> {
+  late final _to = TextEditingController(text: widget.initialTo);
+  var _attach = 'pdf';
+
+  @override
+  void dispose() {
+    _to.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(t('send_email')),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: _to,
+          keyboardType: TextInputType.emailAddress,
+          autocorrect: false,
+          maxLines: null,
+          decoration: InputDecoration(
+            labelText: t('email_to'),
+            hintText: t('email_to_hint'),
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(t('email_attach'), style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 8),
+        SegmentedButton<String>(
+          segments: [
+            for (final k in const ['pdf', 'docx', 'none'])
+              ButtonSegment(value: k, label: Text(t('attach_$k'))),
+          ],
+          selected: {_attach},
+          onSelectionChanged: (v) => setState(() => _attach = v.first),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(t('cancel')),
+      ),
+      FilledButton(
+        onPressed: () =>
+            Navigator.pop(context, (to: _to.text, attach: _attach)),
+        child: Text(t('send')),
+      ),
+    ],
+  );
 }

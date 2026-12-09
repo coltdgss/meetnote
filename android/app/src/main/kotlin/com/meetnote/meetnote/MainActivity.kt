@@ -163,6 +163,22 @@ class MainActivity : FlutterActivity() {
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/files")
             .setMethodCallHandler { call, result ->
+                if (call.method == "sendEmail") {
+                    result.success(
+                        try {
+                            sendEmail(
+                                call.argument<List<String>>("to") ?: emptyList(),
+                                call.argument<String>("subject") ?: "",
+                                call.argument<String>("text") ?: "",
+                                call.argument<String>("path"),
+                                call.argument<String>("mime") ?: "application/pdf",
+                            )
+                        } catch (e: Exception) {
+                            false
+                        },
+                    )
+                    return@setMethodCallHandler
+                }
                 if (call.method != "saveDownload") {
                     result.notImplemented()
                     return@setMethodCallHandler
@@ -691,4 +707,47 @@ object AudioDecoder {
 
     private fun MediaFormat.getIntegerOrNull(key: String): Int? =
         if (containsKey(key)) getInteger(key) else null
+
+    /**
+     * Opens a mail app with the minutes: recipients, subject, body and the
+     * file attached. The file is copied where share_plus's file provider
+     * serves it, so the mail app may read it. Only mail apps are offered.
+     */
+    private fun sendEmail(
+        to: List<String>,
+        subject: String,
+        text: String,
+        path: String?,
+        mime: String,
+    ): Boolean {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            putExtra(Intent.EXTRA_EMAIL, to.toTypedArray())
+            putExtra(Intent.EXTRA_SUBJECT, subject)
+            putExtra(Intent.EXTRA_TEXT, text)
+            selector = Intent(Intent.ACTION_SENDTO).setData(Uri.parse("mailto:"))
+        }
+        if (path != null) {
+            val src = java.io.File(path)
+            val dir = java.io.File(cacheDir, "share_plus").apply { mkdirs() }
+            val copy = java.io.File(dir, src.name)
+            src.copyTo(copy, overwrite = true)
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                this,
+                "$packageName.flutter.share_provider",
+                copy,
+            )
+            intent.type = mime
+            intent.putExtra(Intent.EXTRA_STREAM, uri)
+            intent.clipData = android.content.ClipData.newRawUri(src.name, uri)
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } else {
+            intent.type = "text/plain"
+        }
+        return try {
+            startActivity(Intent.createChooser(intent, null))
+            true
+        } catch (e: android.content.ActivityNotFoundException) {
+            false
+        }
+    }
 }
