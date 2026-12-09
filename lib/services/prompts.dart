@@ -200,9 +200,40 @@ ANALYSIS MODE: EXPERT. Work like a professional analyst and be exhaustive:
 - Timeline items should follow each topic change, with precise line numbers.''',
 };
 
+/// Kinds of meeting, in the order the app offers them. Each is a summary
+/// template: it tunes what the analysis looks for and how it lays out the
+/// summary. 'custom' follows instructions the user wrote in Settings.
+const meetingTypes = [
+  'general',
+  'standup',
+  'project',
+  'one_on_one',
+  'sales',
+  'interview',
+  'brainstorm',
+  'training',
+  'negotiation',
+  'custom',
+];
+
+/// The template instructions for [type]; [custom] is the user's own
+/// template, used for 'custom' (nothing when it is empty).
+String meetingTypeRule(String type, {String custom = ''}) {
+  if (type == 'custom') {
+    final c = custom.trim();
+    if (c.isEmpty) return '';
+    return 'MEETING TYPE: the user\'s own template. Follow these instructions '
+        'from the user for what to focus on and how to lay out the summary, '
+        'key points and action items, as long as they fit the JSON fields:\n$c';
+  }
+  return _typeRules[type] ?? '';
+}
+
 /// What to look for in each kind of meeting.
 const _typeRules = {
   'general': '',
+  'standup': 'MEETING TYPE: stand-up / regular status meeting (giao ban). Lay the summary out person by person: for each speaker, what they finished since last time, what they will do next, and what blocks them. key_points: one per person. Put every blocker in logic.gaps and every follow-up on a blocker in action_items with its owner. Keep logic evaluation short: judge only claims about progress and deadlines.',
+  'one_on_one': 'MEETING TYPE: one-on-one (manager and team member). Focus on feedback given and received, wellbeing and workload, goals and career growth, problems raised and the support promised. action_items: commitments each side made. Write with tact; do not judge the person, only the reasoning.',
   'project': 'MEETING TYPE: project/progress meeting. Focus on status, blockers, owners, deadlines and schedule risk.',
   'sales': 'MEETING TYPE: sales/client meeting. Focus on customer needs, objections, pricing, commitments made to the client and next steps to close.',
   'brainstorm': 'MEETING TYPE: brainstorming. List every idea in key_points, judge feasibility in logic.arguments, and do not penalise early ideas for lacking evidence.',
@@ -215,6 +246,7 @@ String analysisSystemPrompt(
   String outputLang, {
   String mode = 'deep',
   String meetingType = 'general',
+  String customTemplate = '',
 }) {
   final lang = outputLang == 'both'
       ? 'Write every text value in Vietnamese, then a line break, then the same text in Japanese.'
@@ -252,7 +284,7 @@ Fill the JSON fields as follows:
 - timeline: the meeting in chronological order, one item per topic or phase, with start_seg and end_seg (the first and last line numbers of that part), a short topic and a 1-2 sentence summary.
 
 ${_modeRules[mode] ?? _modeRules['deep']}
-${_typeRules[meetingType] ?? ''}''';
+${meetingTypeRule(meetingType, custom: customTemplate)}''';
 }
 
 /// Claude effort level and output budget for each mode.
@@ -286,6 +318,13 @@ String transcriptForPrompt(
       .map((e) => '${e.key} = ${e.value}')
       .join(', ');
   if (names.isNotEmpty) b.writeln('Speakers: $names');
+  if (m.attendees.isNotEmpty) {
+    b.writeln(
+      'Invited (from the calendar event${m.calendarEvent?.isNotEmpty == true ? ' "${m.calendarEvent}"' : ''}): '
+      '${m.attendees.map((a) => a.label).join(', ')}. '
+      'Not everyone invited may have spoken.',
+    );
+  }
   b.writeln('\nTranscript:');
   for (var i = 0; i < m.segments.length; i++) {
     final s = m.segments[i];
@@ -385,6 +424,7 @@ List<String> sttKeyterms(
 String chatAppAnalysisPrompt(
   String outputLang, {
   String meetingType = 'general',
+  String customTemplate = '',
 }) {
   final lang = outputLang == 'both'
       ? 'Write the report in Vietnamese, with each paragraph followed by the same text in Japanese.'
@@ -401,5 +441,5 @@ Write these sections, with headings:
 5. Logic evaluation: each important claim or proposal with who said it, the evidence given and a verdict (strong / weak / unsupported); contradictions; clear logical fallacies; missing information and unaddressed risks; open questions; an overall score 0-10 with 2-4 sentences explaining it.
 6. Recommendations.
 7. Timeline: the meeting in order, one line per topic or phase with its time range and a 1-2 sentence summary.
-${_typeRules[meetingType] ?? ''}''';
+${meetingTypeRule(meetingType, custom: customTemplate)}''';
 }

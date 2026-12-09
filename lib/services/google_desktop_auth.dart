@@ -112,7 +112,10 @@ class DesktopGoogleAuth {
     http.Client? client,
     FlutterSecureStorage? storage,
     Future<bool> Function(Uri)? openBrowser,
-  }) : _http = client ?? http.Client(),
+    String refreshKey = 'googleDesktopRefresh',
+    this.service = 'Google Drive',
+  }) : _kRefresh = refreshKey,
+       _http = client ?? http.Client(),
        _store = storage ?? const FlutterSecureStorage(),
        _open =
            openBrowser ??
@@ -120,12 +123,22 @@ class DesktopGoogleAuth {
 
   static final DesktopGoogleAuth instance = DesktopGoogleAuth();
 
+  /// Sign-in for reading Google Calendar, kept apart from Drive's so
+  /// disconnecting one leaves the other.
+  static final DesktopGoogleAuth calendar = DesktopGoogleAuth(
+    refreshKey: 'googleCalendarRefresh',
+    service: 'Google Calendar',
+  );
+
+  /// The Google service named on the page shown after signing in.
+  final String service;
+
   final http.Client _http;
   final FlutterSecureStorage _store;
   final Future<bool> Function(Uri) _open;
 
   static const _kClient = 'googleDesktopClient';
-  static const _kRefresh = 'googleDesktopRefresh';
+  final String _kRefresh;
   static const _tokenUrl = 'https://oauth2.googleapis.com/token';
 
   String? _access;
@@ -211,10 +224,10 @@ class DesktopGoogleAuth {
     throw DesktopAuthException('canceled');
   }
 
-  static String _page(bool ok) =>
+  String _page(bool ok) =>
       '<!DOCTYPE html><html><head><meta charset="utf-8"><title>MeetNote</title>'
       '</head><body style="font-family:sans-serif;text-align:center;'
-      'padding-top:20vh"><h2>${ok ? 'MeetNote đã kết nối Google Drive' : 'Không kết nối được Google Drive'}</h2>'
+      'padding-top:20vh"><h2>${ok ? 'MeetNote đã kết nối $service' : 'Không kết nối được $service'}</h2>'
       '<p>${ok ? 'Bạn có thể đóng tab này và quay lại MeetNote.' : 'Hãy quay lại MeetNote và thử lại.'}</p>'
       '</body></html>';
 

@@ -161,6 +161,61 @@ const Map<String, List<String>> _strings = {
   'ask_sources': ['Nguồn', '出典'],
   'ask_open_items': ['Việc còn mở', '未完了のタスク'],
   'share_docx': ['Xuất file Word (.docx)', 'Word ファイル (.docx) で共有'],
+  'share_pdf': ['Xuất file PDF', 'PDF ファイルで共有'],
+  'send_email': ['Gửi biên bản qua email', '議事録をメールで送る'],
+  'calendar_link': ['Lấy tên và người tham dự từ lịch', 'カレンダーから会議名と参加者を取得'],
+  'calendar_link_desc_android': [
+    'Đọc lịch trên điện thoại (Google, Outlook…) để đặt tên cuộc họp theo sự kiện đang diễn ra lúc ghi âm và ghi lại người được mời. Không gửi lịch đi đâu.',
+    '端末のカレンダー（Google、Outlook など）を読み、録音時の予定名を会議名にし、招待者を記録します。カレンダーはどこにも送信しません。',
+  ],
+  'calendar_link_desc_desktop': [
+    'Đăng nhập Google Calendar (chỉ đọc) để đặt tên cuộc họp theo sự kiện lúc ghi âm và ghi lại người được mời. Dùng chung OAuth client Desktop với Sao lưu Google Drive.',
+    'Google カレンダー（読み取りのみ）にログインし、録音時の予定名を会議名にして招待者を記録します。Google ドライブのバックアップと同じデスクトップ OAuth クライアントを使います。',
+  ],
+  'calendar_denied': ['Chưa được phép đọc lịch.', 'カレンダーへのアクセスが許可されていません。'],
+  'calendar_not_setup': [
+    'Chưa có OAuth client Desktop: thiết lập trong Sao lưu & khôi phục trước.',
+    'デスクトップ OAuth クライアントがありません。先にバックアップと復元で設定してください。',
+  ],
+  'calendar_failed': [
+    'Không đọc được lịch. Thử kết nối lại trong Cài đặt.',
+    'カレンダーを読めませんでした。設定で再接続してください。',
+  ],
+  'link_event': ['Liên kết sự kiện lịch', 'カレンダーの予定と関連付け'],
+  'no_events': ['Không có sự kiện nào trong ngày này.', 'この日の予定はありません。'],
+  'attendees': ['Người tham dự', '参加者'],
+  'calendar_off': [
+    'Hãy bật "Lấy tên và người tham dự từ lịch" trong Cài đặt > Phân tích trước.',
+    '先に 設定 > 分析 の「カレンダーから会議名と参加者を取得」をオンにしてください。',
+  ],
+  'email_to': ['Gửi đến', '宛先'],
+  'email_to_hint': ['email cách nhau bởi dấu phẩy', 'メールアドレスをカンマ区切りで'],
+  'email_attach': ['Đính kèm', '添付'],
+  'attach_pdf': ['PDF', 'PDF'],
+  'attach_docx': ['Word', 'Word'],
+  'attach_none': ['Không', 'なし'],
+  'send': ['Gửi', '送る'],
+  'email_attached': [
+    'Biên bản đầy đủ trong file đính kèm.',
+    '詳しい議事録は添付ファイルをご覧ください。',
+  ],
+  'email_making': [
+    'Đang chuẩn bị email… Bạn cứ dùng app, xong sẽ tự mở ứng dụng email.',
+    'メールを準備中… そのまま操作できます。準備ができるとメールアプリが開きます。',
+  ],
+  'email_manual': [
+    'Đã mở email. Kéo file trong thư mục vừa mở vào email để đính kèm. Toàn bộ nội dung đã được chép, dán vào nếu bị cắt.',
+    'メールを開きました。開いたフォルダーのファイルをメールにドラッグして添付してください。本文全体をコピーしたので、途中で切れていたら貼り付けてください。',
+  ],
+  'email_none': ['Không tìm thấy ứng dụng email trên máy.', 'メールアプリが見つかりません。'],
+  'pdf_making': [
+    'Đang tạo PDF… Bạn cứ dùng app, xong sẽ tự mở chia sẻ.',
+    'PDF を作成中… そのまま操作できます。完成すると共有画面が開きます。',
+  ],
+  'pdf_failed': [
+    'Không tạo được PDF. Lần đầu cần mạng để tải phông chữ (khoảng 1-6 MB).',
+    'PDF を作成できませんでした。初回はフォントのダウンロード（約1〜6 MB）にネット接続が必要です。',
+  ],
   'share_ics': ['Đưa việc cần làm vào lịch (.ics)', 'タスクをカレンダーへ (.ics)'],
   'ics_none': [
     'Chưa có việc cần làm nào có ngày hạn rõ ràng (ví dụ 15/12/2026).',
@@ -340,6 +395,26 @@ const Map<String, List<String>> _strings = {
   'type_interview': ['Phỏng vấn', '面接'],
   'type_training': ['Đào tạo / bài giảng', '研修・講義'],
   'type_negotiation': ['Đàm phán', '交渉'],
+  'type_standup': ['Giao ban / standup', '朝会・定例'],
+  'type_one_on_one': ['1-1 (quản lý và nhân viên)', '1on1'],
+  'type_custom': ['Mẫu riêng của tôi', '自分のテンプレート'],
+  'meeting_type_help': [
+    'Mẫu tóm tắt mặc định cho cuộc họp mới. Có thể đổi riêng cho từng cuộc họp (khi ghi âm hoặc trong menu của cuộc họp).',
+    '新しい会議の既定の要約テンプレート。会議ごとに変更できます（録音中または会議のメニューから）。',
+  ],
+  'custom_template': ['Mẫu tóm tắt riêng của tôi', '自分の要約テンプレート'],
+  'custom_template_hint': [
+    'Dùng cho loại "Mẫu riêng của tôi". Ví dụ: Tóm tắt theo 3 mục Tiến độ, Rủi ro, Ngân sách. Liệt kê riêng những việc cần giám đốc duyệt.',
+    '「自分のテンプレート」で使います。例：進捗・リスク・予算の3項目で要約。部長の承認が必要な事項を別に列挙。',
+  ],
+  'custom_template_empty': [
+    'Chưa có mẫu riêng: viết mẫu trong Cài đặt > Phân tích.',
+    'テンプレートが未作成です：設定 > 分析 で書いてください。',
+  ],
+  'meeting_type_reanalyze': [
+    'Đã đổi mẫu tóm tắt. Phân tích lại để áp dụng?',
+    'テンプレートを変更しました。再分析して反映しますか？',
+  ],
   'auto_process': ['Tự xử lý sau khi ghi âm', '録音後に自動で処理'],
   'auto_process_desc': [
     'Tắt nếu muốn tự chọn chế độ trước khi phân tích.',
