@@ -727,6 +727,31 @@ const Map<String, List<String>> _strings = {
   'backup_saved': ['Đã lưu bản sao lưu: {p}', 'バックアップを保存しました: {p}'],
   'backup_failed': ['Không tạo được bản sao lưu.', 'バックアップを作成できませんでした。'],
   'backup_last': ['Lần sao lưu gần nhất', '最終バックアップ'],
+  'data_folder': ['Thư mục lưu dữ liệu', 'データの保存先'],
+  'data_folder_desc': [
+    'Cuộc họp, bản ghi âm, người và dự án được lưu ở đây. Nên chọn thư mục không đồng bộ OneDrive.',
+    '会議・録音・人物・プロジェクトをここに保存します。OneDrive と同期しないフォルダをおすすめします。',
+  ],
+  'data_folder_change': ['Đổi thư mục…', 'フォルダを変更…'],
+  'data_folder_busy': [
+    'Đợi ghi âm và xử lý xong rồi hãy đổi thư mục.',
+    '録音と処理が終わってから変更してください。',
+  ],
+  'data_folder_confirm': [
+    'Chép dữ liệu sang {p}? Thư mục cũ vẫn được giữ nguyên. Sau đó MeetNote sẽ đóng, mở lại là dùng thư mục mới.',
+    '{p} にデータをコピーしますか？元のフォルダはそのまま残ります。その後 MeetNote が終了するので、もう一度開いてください。',
+  ],
+  'data_folder_use_existing': [
+    '{p} đã có dữ liệu MeetNote. Dùng dữ liệu ở đó? MeetNote sẽ đóng, mở lại là dùng thư mục này.',
+    '{p} には MeetNote のデータがあります。それを使いますか？MeetNote が終了するので、もう一度開いてください。',
+  ],
+  'data_folder_copying': ['Đang chép dữ liệu…', 'データをコピー中…'],
+  'data_folder_failed': [
+    'Không chép được dữ liệu, vẫn dùng thư mục cũ.',
+    'コピーできませんでした。元のフォルダを使い続けます。',
+  ],
+  'data_folder_open': ['Mở thư mục', 'フォルダを開く'],
+  'continue': ['Tiếp tục', '続ける'],
   'backup_daily': ['Tự sao lưu mỗi ngày', '毎日自動バックアップ'],
   'backup_daily_desc': [
     'Khi mở app, nếu đã qua một ngày, app lưu một bản vào Download/MeetNote và giữ 3 bản mới nhất. File có ghi âm nên có thể lớn.',
