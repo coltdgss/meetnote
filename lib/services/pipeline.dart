@@ -373,7 +373,11 @@ class Pipeline extends ChangeNotifier {
     } catch (e) {
       m.status = MeetingStatus.error;
       m.error = '$e';
-      await store.save(m);
+      // The failure may be this very save (a file Windows keeps locked):
+      // the user is still told, and the list offers to try again.
+      try {
+        await store.save(m);
+      } catch (_) {}
       final network = errorKind('$e') == 'network';
       // Lost connection: try again by itself once the phone is back online.
       final retry = network && (_autoRetries[id] ?? 0) < 3;

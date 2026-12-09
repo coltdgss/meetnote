@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 
 import 'voice_engine.dart';
 import '../platform.dart';
+import 'safe_file.dart';
 
 /// One voice sample of a person: recorded in the app or taken from a
 /// meeting where the user confirmed who spoke.
@@ -119,7 +120,7 @@ class PeopleStore extends ChangeNotifier {
     if (await f.exists()) {
       try {
         people = [
-          for (final p in jsonDecode(await f.readAsString()) as List)
+          for (final p in jsonDecode(await readFileSafely(f)) as List)
             Person.fromJson(Map<String, dynamic>.from(p as Map)),
         ];
       } catch (e) {
@@ -139,9 +140,10 @@ class PeopleStore extends ChangeNotifier {
 
   Future<void> _save() async {
     final d = await dir();
-    final tmp = File('${d.path}/people.json.tmp');
-    await tmp.writeAsString(jsonEncode(people.map((p) => p.toJson()).toList()));
-    await tmp.rename('${d.path}/people.json');
+    await writeFileSafely(
+      File('${d.path}/people.json'),
+      jsonEncode(people.map((p) => p.toJson()).toList()),
+    );
     notifyListeners();
   }
 

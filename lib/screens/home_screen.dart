@@ -180,7 +180,7 @@ class _HomeScreenState extends State<HomeScreen> {
             }
           } catch (_) {}
         }
-        await MeetingStore.instance.save(m);
+        await _trySave(m);
       }
       // Processing cut off by the app being closed: a transcription job the
       // provider still holds is picked up again; anything else waits for the
@@ -194,7 +194,7 @@ class _HomeScreenState extends State<HomeScreen> {
         } else {
           m.status = MeetingStatus.error;
           m.error = 'processing_interrupted';
-          await MeetingStore.instance.save(m);
+          await _trySave(m);
         }
       }
     }
@@ -204,6 +204,24 @@ class _HomeScreenState extends State<HomeScreen> {
       _meetings = _filtered(list);
       _loading = false;
     });
+  }
+
+  /// A save that fails here must not stop the list from showing.
+  Future<void> _trySave(Meeting m) async {
+    try {
+      await MeetingStore.instance.save(m);
+    } catch (e) {
+      debugPrint('saving ${m.id} failed: $e');
+    }
+  }
+
+  /// Processes a meeting again from the list: one that failed, or one
+  /// saved but never processed.
+  void _retry(Meeting m) {
+    Pipeline.instance.process(
+      m.id,
+      transcribe: m.status != MeetingStatus.error || m.segments.isEmpty,
+    );
   }
 
   Future<void> _open(Meeting m) async {
@@ -351,6 +369,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       return _MeetingCard(
                         meeting: _meetings[i],
                         onTap: () => _open(_meetings[i]),
+                        onRetry: () => _retry(_meetings[i]),
                       );
                     },
                   ),
@@ -368,9 +387,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
 /// One meeting in the list: title, date, length and who spoke.
 class _MeetingCard extends StatelessWidget {
-  const _MeetingCard({required this.meeting, required this.onTap});
+  const _MeetingCard({
+    required this.meeting,
+    required this.onTap,
+    required this.onRetry,
+  });
   final Meeting meeting;
   final VoidCallback onTap;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -446,7 +470,24 @@ class _MeetingCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              StatusChip(meeting: m),
+              if (_canRetry(m))
+                IconButton(
+                  key: ValueKey('retry_${m.id}'),
+                  tooltip: m.status == MeetingStatus.error
+                      ? t('retry')
+                      : t('process_now'),
+                  icon: Icon(
+                    m.status == MeetingStatus.error
+                        ? Icons.refresh
+                        : Icons.play_circle_outline,
+                    color: m.status == MeetingStatus.error
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.primary,
+                  ),
+                  onPressed: onRetry,
+                )
+              else
+                StatusChip(meeting: m),
             ],
           ),
         ),
@@ -454,6 +495,12 @@ class _MeetingCard extends StatelessWidget {
     );
   }
 }
+
+/// Failed, or saved and never processed, and not being processed now.
+bool _canRetry(Meeting m) =>
+    !Pipeline.instance.isRunning(m.id) &&
+    m.id != RecordScreen.activeId &&
+    (m.status == MeetingStatus.error || m.status == MeetingStatus.recorded);
 
 /// "New": the report was finished while away and not opened yet.
 class _NewBadge extends StatelessWidget {
