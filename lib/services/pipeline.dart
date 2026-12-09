@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../screens/widgets.dart' show errorKind, friendlyError;
+import 'calendar.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'compress.dart';
@@ -125,6 +126,20 @@ class Pipeline extends ChangeNotifier {
           ? m.sttJob!['id']
           : null;
       if (resumeJob == null) m.sttJob = null;
+      // The calendar event it was recorded in gives the name and the
+      // people, once, before anything else uses them.
+      if (fresh && s.calendarLink && m.calendarEvent == null) {
+        try {
+          if (!await CalendarService.instance
+              .autoLink(m)
+              .timeout(const Duration(seconds: 20))) {
+            m.calendarEvent = '';
+          }
+          await store.save(m);
+        } catch (e) {
+          debugPrint('calendar link failed: $e');
+        }
+      }
       _titles[id] = m.title.startsWith('#') ? '' : m.title;
       _plans[id] = [
         if (newTranscript && needsStt) 'transcribe',

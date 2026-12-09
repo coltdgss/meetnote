@@ -318,6 +318,13 @@ String transcriptForPrompt(
       .map((e) => '${e.key} = ${e.value}')
       .join(', ');
   if (names.isNotEmpty) b.writeln('Speakers: $names');
+  if (m.attendees.isNotEmpty) {
+    b.writeln(
+      'Invited (from the calendar event${m.calendarEvent?.isNotEmpty == true ? ' "${m.calendarEvent}"' : ''}): '
+      '${m.attendees.map((a) => a.label).join(', ')}. '
+      'Not everyone invited may have spoken.',
+    );
+  }
   b.writeln('\nTranscript:');
   for (var i = 0; i < m.segments.length; i++) {
     final s = m.segments[i];

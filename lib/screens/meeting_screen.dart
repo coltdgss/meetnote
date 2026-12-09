@@ -11,6 +11,7 @@ import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/docx.dart';
+import '../services/calendar.dart';
 import '../services/email.dart';
 import '../services/pdf_export.dart';
 import 'meeting_type_picker.dart';
@@ -601,6 +602,76 @@ class _MeetingScreenState extends State<MeetingScreen> {
     if (again == true && mounted) _chooseModeAndRun(transcribe: false);
   }
 
+  /// Lets the user pick the calendar event of the meeting's day, then
+  /// takes its name (unless the user named the meeting) and its people.
+  Future<void> _linkEvent() async {
+    final m = _m!;
+    final messenger = ScaffoldMessenger.of(context);
+    if (!Settings.instance.calendarLink) {
+      messenger.showSnackBar(SnackBar(content: Text(t('calendar_off'))));
+      return;
+    }
+    final day = DateTime(m.createdAt.year, m.createdAt.month, m.createdAt.day);
+    final events = CalendarService.instance.events(
+      day,
+      day.add(const Duration(days: 1)),
+    );
+    final e = await showDialog<CalendarEvent>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: Text(t('link_event')),
+        children: [
+          FutureBuilder<List<CalendarEvent>>(
+            future: events,
+            builder: (c, snap) {
+              if (snap.hasError) {
+                return Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(t('calendar_failed')),
+                );
+              }
+              if (!snap.hasData) {
+                return const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: LinearProgressIndicator(),
+                );
+              }
+              final list = snap.data!.where((e) => !e.allDay).toList();
+              if (list.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(t('no_events')),
+                );
+              }
+              String hm(DateTime d) =>
+                  '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final e in list)
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.pop(c, e),
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(e.title.isEmpty ? '—' : e.title),
+                        subtitle: Text(
+                          '${hm(e.start)}–${hm(e.end)}'
+                          '${e.attendees.isEmpty ? '' : ' · ${e.attendees.length} ${t('attendees').toLowerCase()}'}',
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+    if (e == null || !mounted) return;
+    setState(() => applyEvent(m, e));
+    await MeetingStore.instance.save(m);
+  }
+
   void _share() {
     final m = _m!;
     SharePlus.instance.share(
@@ -666,11 +737,20 @@ class _MeetingScreenState extends State<MeetingScreen> {
     final s = Settings.instance;
     final input = await showDialog<({String to, String attach})>(
       context: context,
-      builder: (_) => _EmailDialog(initialTo: s.emailTo),
+      builder: (_) => _EmailDialog(
+        initialTo: m.attendees.any((a) => a.email.contains('@'))
+            ? [
+                for (final a in m.attendees)
+                  if (a.email.contains('@')) a.email,
+              ].join(', ')
+            : s.emailTo,
+      ),
     );
     if (input == null || !mounted) return;
     final to = parseRecipients(input.to);
-    if (input.to.trim() != s.emailTo) s.set('emailTo', input.to.trim());
+    if (m.attendees.isEmpty && input.to.trim() != s.emailTo) {
+      s.set('emailTo', input.to.trim());
+    }
     final messenger = ScaffoldMessenger.of(context);
     messenger.showSnackBar(SnackBar(content: Text(t('email_making'))));
     try {
@@ -798,6 +878,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
                     _shareToChatApp();
                   case 'meeting_type':
                     _changeType();
+                  case 'link_event':
+                    _linkEvent();
                   case 'speakers':
                     _renameSpeakers();
                   case 'reanalyze':
@@ -847,6 +929,10 @@ class _MeetingScreenState extends State<MeetingScreen> {
                     '${t('meeting_type')}: '
                     '${t('type_${m.meetingType ?? Settings.instance.meetingType}')}',
                   ),
+                ),
+                PopupMenuItem(
+                  value: 'link_event',
+                  child: Text(t('link_event')),
                 ),
                 PopupMenuItem(
                   value: 'speakers',

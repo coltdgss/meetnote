@@ -108,6 +108,10 @@ class Settings extends ChangeNotifier {
   /// Who the minutes were last emailed to, offered again next time.
   String emailTo = '';
 
+  /// Name meetings and list their people from the calendar event they were
+  /// recorded in.
+  bool calendarLink = false;
+
   /// Start transcription and analysis as soon as a recording stops.
   bool autoProcess = true;
 
@@ -208,6 +212,7 @@ class Settings extends ChangeNotifier {
     customTemplate = _prefs.getString('customTemplate') ?? customTemplate;
     emailTo = _prefs.getString('emailTo') ?? emailTo;
     autoProcess = _prefs.getBool('autoProcess') ?? autoProcess;
+    calendarLink = _prefs.getBool('calendarLink') ?? calendarLink;
     voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
     micMode = _prefs.getString('micMode') ?? micMode;
     audioSource = _prefs.getString('audioSource') ?? defaultAudioSource;
@@ -398,6 +403,8 @@ class Settings extends ChangeNotifier {
 
   Future<void> setBool(String name, bool v) async {
     switch (name) {
+      case 'calendarLink':
+        calendarLink = v;
       case 'autoProcess':
         autoProcess = v;
       case 'useBluetoothMic':

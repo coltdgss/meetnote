@@ -163,6 +163,31 @@ const Map<String, List<String>> _strings = {
   'share_docx': ['Xuất file Word (.docx)', 'Word ファイル (.docx) で共有'],
   'share_pdf': ['Xuất file PDF', 'PDF ファイルで共有'],
   'send_email': ['Gửi biên bản qua email', '議事録をメールで送る'],
+  'calendar_link': ['Lấy tên và người tham dự từ lịch', 'カレンダーから会議名と参加者を取得'],
+  'calendar_link_desc_android': [
+    'Đọc lịch trên điện thoại (Google, Outlook…) để đặt tên cuộc họp theo sự kiện đang diễn ra lúc ghi âm và ghi lại người được mời. Không gửi lịch đi đâu.',
+    '端末のカレンダー（Google、Outlook など）を読み、録音時の予定名を会議名にし、招待者を記録します。カレンダーはどこにも送信しません。',
+  ],
+  'calendar_link_desc_desktop': [
+    'Đăng nhập Google Calendar (chỉ đọc) để đặt tên cuộc họp theo sự kiện lúc ghi âm và ghi lại người được mời. Dùng chung OAuth client Desktop với Sao lưu Google Drive.',
+    'Google カレンダー（読み取りのみ）にログインし、録音時の予定名を会議名にして招待者を記録します。Google ドライブのバックアップと同じデスクトップ OAuth クライアントを使います。',
+  ],
+  'calendar_denied': ['Chưa được phép đọc lịch.', 'カレンダーへのアクセスが許可されていません。'],
+  'calendar_not_setup': [
+    'Chưa có OAuth client Desktop: thiết lập trong Sao lưu & khôi phục trước.',
+    'デスクトップ OAuth クライアントがありません。先にバックアップと復元で設定してください。',
+  ],
+  'calendar_failed': [
+    'Không đọc được lịch. Thử kết nối lại trong Cài đặt.',
+    'カレンダーを読めませんでした。設定で再接続してください。',
+  ],
+  'link_event': ['Liên kết sự kiện lịch', 'カレンダーの予定と関連付け'],
+  'no_events': ['Không có sự kiện nào trong ngày này.', 'この日の予定はありません。'],
+  'attendees': ['Người tham dự', '参加者'],
+  'calendar_off': [
+    'Hãy bật "Lấy tên và người tham dự từ lịch" trong Cài đặt > Phân tích trước.',
+    '先に 設定 > 分析 の「カレンダーから会議名と参加者を取得」をオンにしてください。',
+  ],
   'email_to': ['Gửi đến', '宛先'],
   'email_to_hint': ['email cách nhau bởi dấu phẩy', 'メールアドレスをカンマ区切りで'],
   'email_attach': ['Đính kèm', '添付'],

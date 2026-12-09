@@ -77,6 +77,18 @@ const Map<String, String> zhStrings = {
   'share_docx': '匯出為 Word（.docx）',
   'share_pdf': '匯出為 PDF',
   'send_email': '以電子郵件寄送會議記錄',
+  'calendar_link': '從行事曆取得會議名稱與參與者',
+  'calendar_link_desc_android':
+      '讀取手機行事曆（Google、Outlook 等），以錄音時進行中的活動命名會議並記錄受邀者。行事曆不會傳送到任何地方。',
+  'calendar_link_desc_desktop':
+      '登入 Google 日曆（唯讀），以錄音時的活動命名會議並記錄受邀者。與 Google 雲端硬碟備份使用相同的桌面 OAuth 用戶端。',
+  'calendar_denied': '未允許讀取行事曆。',
+  'calendar_not_setup': '尚無桌面 OAuth 用戶端：請先在「備份與還原」中設定。',
+  'calendar_failed': '無法讀取行事曆。請在設定中重新連線。',
+  'link_event': '連結行事曆活動',
+  'no_events': '這天沒有活動。',
+  'attendees': '參與者',
+  'calendar_off': '請先在 設定 > 分析 中開啟「從行事曆取得會議名稱與參與者」。',
   'email_to': '收件人',
   'email_to_hint': '以逗號分隔的電子郵件地址',
   'email_attach': '附件',

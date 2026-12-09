@@ -76,6 +76,18 @@ const Map<String, String> enStrings = {
   'share_docx': 'Export as Word (.docx)',
   'share_pdf': 'Export as PDF',
   'send_email': 'Email the minutes',
+  'calendar_link': 'Name meetings and list attendees from the calendar',
+  'calendar_link_desc_android': 'Reads the phone\'s calendar (Google, Outlook…) to name each meeting after the event happening while you record, and keeps the invited people. The calendar is not sent anywhere.',
+  'calendar_link_desc_desktop': 'Signs in to Google Calendar (read only) to name each meeting after the event happening while you record, and keeps the invited people. Uses the same Desktop OAuth client as Google Drive backup.',
+  'calendar_denied': 'Calendar access was not allowed.',
+  'calendar_not_setup':
+      'No Desktop OAuth client yet: set it up in Backup & restore first.',
+  'calendar_failed':
+      'Could not read the calendar. Try connecting again in Settings.',
+  'link_event': 'Link a calendar event',
+  'no_events': 'No events on this day.',
+  'attendees': 'Attendees',
+  'calendar_off': 'Turn on "Name meetings and list attendees from the calendar" in Settings > Analysis first.',
   'email_to': 'To',
   'email_to_hint': 'addresses separated by commas',
   'email_attach': 'Attach',

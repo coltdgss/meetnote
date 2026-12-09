@@ -11,6 +11,8 @@ import android.media.MediaFormat
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.provider.CalendarContract.Attendees as CalAttendees
+import android.provider.CalendarContract.Instances as CalInstances
 import android.app.Notification
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -25,6 +27,9 @@ class MainActivity : FlutterActivity() {
     private var systemAudioResult: MethodChannel.Result? = null
 
     private var notifyChannel: MethodChannel? = null
+
+    /** Waits for the answer to the calendar permission request. */
+    private var calendarResult: MethodChannel.Result? = null
 
     /** Meeting a tapped notification asked to open, until Dart takes it. */
     private var launchMeeting: String? = null
@@ -161,6 +166,41 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/calendar")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "hasPermission" -> result.success(hasCalendarPermission())
+                    "requestPermission" -> {
+                        if (hasCalendarPermission()) {
+                            result.success(true)
+                        } else {
+                            calendarResult?.success(false)
+                            calendarResult = result
+                            requestPermissions(
+                                arrayOf(android.Manifest.permission.READ_CALENDAR),
+                                CALENDAR_REQUEST,
+                            )
+                        }
+                    }
+                    "events" -> {
+                        if (!hasCalendarPermission()) {
+                            result.error("permission", "READ_CALENDAR", null)
+                        } else {
+                            val from = (call.argument<Number>("from") ?: 0).toLong()
+                            val to = (call.argument<Number>("to") ?: 0).toLong()
+                            thread {
+                                try {
+                                    val list = calendarEvents(from, to)
+                                    runOnUiThread { result.success(list) }
+                                } catch (e: Exception) {
+                                    runOnUiThread { result.error("calendar", e.toString(), null) }
+                                }
+                            }
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/files")
             .setMethodCallHandler { call, result ->
                 if (call.method == "sendEmail") {
@@ -293,6 +333,7 @@ class MainActivity : FlutterActivity() {
 
         const val EXTRA_ACTION = "meetnoteAction"
         private const val REQ_SYSTEM_AUDIO = 7301
+        private const val CALENDAR_REQUEST = 7302
     }
 
     /**
@@ -410,6 +451,74 @@ class MainActivity : FlutterActivity() {
         } catch (e: android.content.ActivityNotFoundException) {
             false
         }
+    }
+
+    private fun hasCalendarPermission(): Boolean =
+        Build.VERSION.SDK_INT < 23 ||
+            checkSelfPermission(android.Manifest.permission.READ_CALENDAR) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == CALENDAR_REQUEST) {
+            calendarResult?.success(
+                grantResults.isNotEmpty() &&
+                    grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED,
+            )
+            calendarResult = null
+        }
+    }
+
+    /**
+     * Events of every calendar on the phone between [from] and [to]
+     * (milliseconds), repeats expanded, each with its invited people.
+     */
+    private fun calendarEvents(from: Long, to: Long): List<Map<String, Any?>> {
+        val out = mutableListOf<Map<String, Any?>>()
+        val cursor = CalInstances.query(
+            contentResolver,
+            arrayOf(CalInstances.EVENT_ID, CalInstances.TITLE, CalInstances.BEGIN, CalInstances.END, CalInstances.ALL_DAY, CalInstances.EVENT_LOCATION, CalInstances.STATUS),
+            from,
+            to,
+        ) ?: return out
+        cursor.use { c ->
+            while (c.moveToNext()) {
+                if (!c.isNull(6) && c.getInt(6) == android.provider.CalendarContract.Events.STATUS_CANCELED) continue
+                val id = c.getLong(0)
+                out.add(
+                    mapOf(
+                        "title" to (c.getString(1) ?: ""),
+                        "start" to c.getLong(2),
+                        "end" to c.getLong(3),
+                        "allDay" to (c.getInt(4) == 1),
+                        "location" to (c.getString(5) ?: ""),
+                        "attendees" to attendees(id),
+                    ),
+                )
+                if (out.size >= 200) break
+            }
+        }
+        return out
+    }
+
+    private fun attendees(eventId: Long): List<Map<String, String>> {
+        val out = mutableListOf<Map<String, String>>()
+        val cursor = CalAttendees.query(
+            contentResolver,
+            eventId,
+            arrayOf(CalAttendees.ATTENDEE_NAME, CalAttendees.ATTENDEE_EMAIL, CalAttendees.ATTENDEE_TYPE),
+        ) ?: return out
+        cursor.use { c ->
+            while (c.moveToNext()) {
+                if (!c.isNull(2) && c.getInt(2) == CalAttendees.TYPE_RESOURCE) continue
+                out.add(mapOf("name" to (c.getString(0) ?: ""), "email" to (c.getString(1) ?: "")))
+            }
+        }
+        return out
     }
 
 }

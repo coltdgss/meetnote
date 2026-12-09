@@ -15,6 +15,8 @@ import '../l10n.dart';
 import '../platform.dart';
 import '../services/key_check.dart';
 import '../services/learning.dart';
+import '../services/calendar.dart';
+import '../services/google_desktop_auth.dart';
 import '../services/prompts.dart';
 import '../services/recorder.dart';
 import '../services/system_audio.dart';
@@ -312,6 +314,19 @@ class SettingsScreen extends StatelessWidget {
                       value: s.customTemplate,
                       maxLines: 5,
                       hint: t('custom_template_hint'),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(t('calendar_link')),
+                      subtitle: Text(
+                        t(
+                          isAndroid
+                              ? 'calendar_link_desc_android'
+                              : 'calendar_link_desc_desktop',
+                        ),
+                      ),
+                      value: s.calendarLink,
+                      onChanged: (v) => _setCalendarLink(context, v),
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
@@ -685,6 +700,35 @@ class _LearnedTile extends StatelessWidget {
     trailing: const Icon(Icons.chevron_right),
     onTap: () => _edit(context),
   );
+}
+
+/// Turns the calendar link on (asking for access) or off.
+Future<void> _setCalendarLink(BuildContext context, bool on) async {
+  final s = Settings.instance;
+  final messenger = ScaffoldMessenger.of(context);
+  if (!on) {
+    await s.setBool('calendarLink', false);
+    await CalendarService.instance.disconnect();
+    return;
+  }
+  String? problem;
+  try {
+    if (!await CalendarService.instance.connect()) problem = 'calendar_denied';
+  } on DesktopAuthException catch (e) {
+    problem = switch (e.code) {
+      'not_setup' => 'calendar_not_setup',
+      'canceled' => 'calendar_denied',
+      _ => 'calendar_failed',
+    };
+  } catch (e) {
+    debugPrint('calendar connect failed: $e');
+    problem = 'calendar_failed';
+  }
+  if (problem != null) {
+    messenger.showSnackBar(SnackBar(content: Text(t(problem))));
+    return;
+  }
+  await s.setBool('calendarLink', true);
 }
 
 class _Choice extends StatelessWidget {
