@@ -484,6 +484,12 @@ class _RecordScreenState extends State<RecordScreen> {
     setState(() => _paused = !_paused);
   }
 
+  /// Closes the recording that [_stop] left running, once the screen is gone.
+  Future<void>? _finishing;
+
+  /// Stop: leaves the screen at once. Closing the files, the last words of
+  /// live transcription and saving go on in the background (the meeting
+  /// shows as "saving" in the list), then processing starts by itself.
   Future<void> _stop() async {
     final m = _meeting;
     if (m == null || _stopping) return;
@@ -492,35 +498,8 @@ class _RecordScreenState extends State<RecordScreen> {
     _ticker?.cancel();
     _micPoll?.cancel();
     _storageTimer?.cancel();
+    _ampSub?.cancel();
     _silence.finish(_watch.elapsed.inMilliseconds / 1000);
-    try {
-      await _rec.stop().timeout(const Duration(seconds: 15));
-    } catch (e) {
-      // Keep what was written; the file is still processed.
-      debugPrint('recorder stop failed: $e');
-    }
-    _clock?.cancel();
-    await _sysSub?.cancel();
-    await SystemAudio.instance.stop();
-    await _pcmSub?.cancel();
-    await _wav?.close().catchError((_) {});
-    final notes = _notes;
-    if (notes != null) {
-      // What was noted so far; the last stretch is done after the meeting.
-      notes.close();
-      m.liveChunks = List.of(notes.chunks);
-      _notes = null;
-    }
-    final live = _live;
-    if (live != null) {
-      // The last words arrive a moment after the sound.
-      await live.finish().catchError((_) {});
-      live.removeListener(_onLive);
-      m.segments = List.of(live.lines);
-      m.liveGaps = List.of(live.gaps);
-      m.livePending = true;
-    }
-    RecordScreen.activeId = null;
     m.durationSec = _watch.elapsed.inSeconds;
     m.micGaps = List.of(_silence.gaps);
     // Kept only when the levels were read through most of the recording;
@@ -528,10 +507,57 @@ class _RecordScreenState extends State<RecordScreen> {
     m.voiced = voiceGateEnabled && _levelReadings >= m.durationSec * 2.5
         ? _speech.rounded()
         : null;
-    m.status = MeetingStatus.recorded;
-    await MeetingStore.instance.save(m);
-    if (Settings.instance.autoProcess) Pipeline.instance.process(m.id);
+    final notes = _notes;
+    if (notes != null) {
+      // What was noted so far; the last stretch is done after the meeting.
+      notes.close();
+      m.liveChunks = List.of(notes.chunks);
+      _notes = null;
+    }
+    // The screen goes away now: it must not be redrawn by late updates.
+    _live?.removeListener(_onLive);
+    Pipeline.instance.beginSaving(m.id);
+    _finishing = _finish(m);
     if (mounted) Navigator.of(context).pop(m.id);
+  }
+
+  Future<void> _finish(Meeting m) async {
+    var saved = false;
+    try {
+      try {
+        await _rec.stop().timeout(const Duration(seconds: 15));
+      } catch (e) {
+        // Keep what was written; the file is still processed.
+        debugPrint('recorder stop failed: $e');
+      }
+      _clock?.cancel();
+      await _sysSub?.cancel();
+      await SystemAudio.instance.stop();
+      await _pcmSub?.cancel();
+      await _wav?.close().catchError((_) {});
+      final live = _live;
+      if (live != null) {
+        // The last words arrive a moment after the sound.
+        await live.finish().catchError((_) {});
+        m.segments = List.of(live.lines);
+        m.liveGaps = List.of(live.gaps);
+        m.livePending = true;
+        live.cancel();
+      }
+      m.status = MeetingStatus.recorded;
+      await MeetingStore.instance.save(m);
+      saved = true;
+    } catch (e) {
+      debugPrint('saving the meeting failed: $e');
+    } finally {
+      // A new recording may have started meanwhile.
+      if (RecordScreen.activeId == m.id) RecordScreen.activeId = null;
+    }
+    if (saved && Settings.instance.autoProcess) {
+      Pipeline.instance.process(m.id);
+    } else {
+      Pipeline.instance.endSaving(m.id);
+    }
   }
 
   Future<void> _discard() async {
@@ -575,15 +601,21 @@ class _RecordScreenState extends State<RecordScreen> {
     _micPoll?.cancel();
     _storageTimer?.cancel();
     _ampSub?.cancel();
-    _pcmSub?.cancel();
-    _clock?.cancel();
-    _sysSub?.cancel();
-    SystemAudio.instance.stop();
     _notes?.close();
     _live?.removeListener(_onLive);
-    _live?.cancel();
     _scroll.dispose();
-    _rec.dispose();
+    final finishing = _finishing;
+    if (finishing != null) {
+      // Stopped: the recording is still being closed and saved.
+      finishing.whenComplete(_rec.dispose);
+    } else {
+      _pcmSub?.cancel();
+      _clock?.cancel();
+      _sysSub?.cancel();
+      SystemAudio.instance.stop();
+      _live?.cancel();
+      _rec.dispose();
+    }
     super.dispose();
   }
 

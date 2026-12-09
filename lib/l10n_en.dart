@@ -497,4 +497,12 @@ const Map<String, String> enStrings = {
   'tf_with_text': 'Include the transcript (meeting content)',
   'tf_send': 'Save and share',
   'tf_desc': 'The report is saved on this device (no keys, no audio file) and the share sheet opens so you can send it by email or chat. The app sends nothing by itself.',
+  'step_saving': 'Saving the recording…',
+  'stopped_processing': 'Meeting saved. Analysing in the background: carry on, you will be told when it is ready.',
+  'stopped_saved': 'Meeting saved.',
+  'processing_background': 'Runs in the background: you can leave this screen, you will be told when it is ready.',
+  'toast_done': 'Meeting report ready.',
+  'toast_failed': 'Could not finish the analysis:',
+  'view': 'View',
+  'new_badge': 'New',
 };

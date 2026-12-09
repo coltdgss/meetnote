@@ -929,4 +929,18 @@ const Map<String, List<String>> _strings = {
     'App lưu báo cáo vào máy (không có key hay file âm thanh) rồi mở bảng chia sẻ để bạn gửi qua email, Zalo... App không tự gửi đi đâu.',
     'レポートを端末に保存し（キーや音声ファイルは含みません）、共有画面を開きます。アプリが自動で送信することはありません。',
   ],
+  'step_saving': ['Đang lưu bản ghi…', '録音を保存中…'],
+  'stopped_processing': [
+    'Đã lưu cuộc họp. Đang phân tích ở nền, bạn cứ làm việc khác, xong sẽ báo ngay.',
+    '会議を保存しました。バックグラウンドで分析中です。ほかの作業をどうぞ、終わったらお知らせします。',
+  ],
+  'stopped_saved': ['Đã lưu cuộc họp.', '会議を保存しました。'],
+  'processing_background': [
+    'Chạy ở nền: bạn có thể rời màn hình này, xong sẽ báo.',
+    'バックグラウンドで処理中：この画面を離れても大丈夫です。終わったらお知らせします。',
+  ],
+  'toast_done': ['Báo cáo cuộc họp đã xong.', '会議レポートができました。'],
+  'toast_failed': ['Chưa phân tích xong:', '分析できませんでした：'],
+  'view': ['Xem', '見る'],
+  'new_badge': ['Mới', '新着'],
 };

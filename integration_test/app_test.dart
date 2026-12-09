@@ -311,14 +311,23 @@ void main() {
     await waitFor(tester, findText('Đang ghi âm'));
     await pumpFor(tester, const Duration(seconds: 1));
 
-    // Stop: the pipeline runs and the meeting screen opens.
-    _step('Stop: the pipeline runs and the meeting screen opens.');
+    // Stop: back to the list at once, the pipeline runs in the background
+    // and the meeting is opened from the list once it is ready.
+    _step('Stop: back to the list at once, processing in the background.');
     await tester.tap(find.byIcon(Icons.stop));
+    await waitFor(tester, findText('Đã lưu cuộc họp', partial: true));
+    final card = find.ancestor(
+      of: findText('Họp kế hoạch Q1'),
+      matching: find.byType(Card),
+    );
+    // Marked new in the list once the report is ready.
     await waitFor(
       tester,
-      findText('Họp kế hoạch Q1'),
+      find.descendant(of: card, matching: findText('Mới')),
       timeout: const Duration(seconds: 90),
     );
+    await tester.tap(card.first);
+    await waitFor(tester, find.byType(TabBar));
 
     // The recorded file reached the upload, and requests match the settings.
     _step(

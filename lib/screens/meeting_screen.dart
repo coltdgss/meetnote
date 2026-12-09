@@ -43,6 +43,9 @@ class MeetingScreen extends StatefulWidget {
   /// the "report ready" notification).
   final bool shareOnOpen;
 
+  /// Meetings on screen now: no "report ready" toast for these.
+  static final List<String> openIds = [];
+
   @override
   State<MeetingScreen> createState() => _MeetingScreenState();
 }
@@ -55,13 +58,18 @@ class _MeetingScreenState extends State<MeetingScreen> {
   @override
   void initState() {
     super.initState();
+    MeetingScreen.openIds.add(widget.meetingId);
+    Pipeline.instance.markSeen(widget.meetingId);
     Pipeline.instance.addListener(_load);
     _load();
   }
 
   @override
   void dispose() {
+    MeetingScreen.openIds.remove(widget.meetingId);
     Pipeline.instance.removeListener(_load);
+    // A report that arrived while it was open is not "new".
+    Pipeline.instance.markSeen(widget.meetingId);
     _player.dispose();
     super.dispose();
   }
@@ -736,6 +744,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
                   ListTile(
                     leading: const CircularProgressIndicator(),
                     title: Text(t('step_$running')),
+                    // Nothing to wait for here: it goes on in the background.
+                    subtitle: Text(t('processing_background')),
                   )
                 else if (m.status == MeetingStatus.error)
                   _ErrorBanner(
