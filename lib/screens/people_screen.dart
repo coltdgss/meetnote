@@ -316,6 +316,32 @@ class _PersonScreenState extends State<PersonScreen> {
     }
   }
 
+  /// Voice samples hidden while their Undo is offered.
+  final _removing = <VoicePrint>{};
+
+  /// Hides the sample at once and deletes it only if Undo is not pressed.
+  void _removeSample(Person p, VoicePrint v) {
+    setState(() => _removing.add(v));
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    messenger
+        .showSnackBar(
+          SnackBar(
+            content: Text(t('sample_removed')),
+            action: SnackBarAction(label: t('undo'), onPressed: () {}),
+          ),
+        )
+        .closed
+        .then((reason) async {
+          if (reason == SnackBarClosedReason.action) {
+            if (mounted) setState(() => _removing.remove(v));
+            return;
+          }
+          await _store.removePrint(p, v);
+          _removing.remove(v);
+          if (mounted) setState(() {});
+        });
+  }
+
   Future<void> _delete() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -381,28 +407,29 @@ class _PersonScreenState extends State<PersonScreen> {
                 if (p.prints.isEmpty)
                   Text(t('no_voice'), style: theme.textTheme.bodySmall),
                 for (final v in p.prints.reversed)
-                  Card(
-                    child: ListTile(
-                      leading: Icon(
-                        v.source == 'sample'
-                            ? Icons.mic
-                            : Icons.groups_outlined,
-                      ),
-                      title: Text(
-                        v.source == 'sample'
-                            ? t('sample_from_app')
-                            : '${t('sample_from_meeting')}: ${v.note}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      subtitle: Text(fmtDate(v.createdAt)),
-                      trailing: IconButton(
-                        tooltip: t('delete'),
-                        icon: const Icon(Icons.close),
-                        onPressed: () => _store.removePrint(p, v),
+                  if (!_removing.contains(v))
+                    Card(
+                      child: ListTile(
+                        leading: Icon(
+                          v.source == 'sample'
+                              ? Icons.mic
+                              : Icons.groups_outlined,
+                        ),
+                        title: Text(
+                          v.source == 'sample'
+                              ? t('sample_from_app')
+                              : '${t('sample_from_meeting')}: ${v.note}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(fmtDate(v.createdAt)),
+                        trailing: IconButton(
+                          tooltip: t('delete'),
+                          icon: const Icon(Icons.close),
+                          onPressed: () => _removeSample(p, v),
+                        ),
                       ),
                     ),
-                  ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: _busy ? null : _record,

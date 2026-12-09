@@ -265,6 +265,13 @@ const Map<String, String> enStrings = {
       'Company, project, participant names… help the AI understand',
   'key_saved': 'Saved',
   'key_check': 'Check key',
+  'key_unsaved': 'Not saved',
+  'key_ok_unsaved': 'Press Save to use this key.',
+  'key_remove_confirm': 'Remove the {x} API key? The app cannot use this service until you enter a new key.',
+  'retranscribe_confirm': 'Transcribe again? The current transcript (including your edits) will be replaced, and the new transcription costs API credit.',
+  'clear_all_confirm': 'Clear this whole list?',
+  'sample_removed': 'Voice sample removed.',
+  'undo': 'Undo',
   'key_get': 'Get a {x} API key',
   'key_ok': 'Key is valid and reachable',
   'stt_assemblyai_note':
@@ -296,11 +303,12 @@ const Map<String, String> enStrings = {
   'custom_template': 'My own summary template',
   'custom_template_hint': 'Used for "My own template". Example: Summarise under Progress, Risks and Budget. List items that need the director\'s approval separately.',
   'custom_template_empty': 'No template yet: write one in Settings > Analysis.',
-  'meeting_type_reanalyze': 'Template changed. Analyse again to apply it?',
   'auto_process': 'Process automatically after recording',
   'auto_process_desc': 'Turn off to choose the mode yourself before analysis.',
   'recommendations': 'Recommendations',
   'choose_mode': 'Choose analysis mode',
+  'rerun_note':
+      'The current result will be replaced, and the new run costs API credit.',
   'speaker_names_hint': 'Give each speaker a real name. Then tap Re-analyse so the AI uses these names.',
   // Samsung / battery / microphone
   'status_recording': 'Recording',

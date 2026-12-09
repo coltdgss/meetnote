@@ -262,6 +262,13 @@ const Map<String, String> deStrings = {
       'Firmen-, Projekt-, Teilnehmernamen… helfen der KI beim Verstehen',
   'key_saved': 'Gespeichert',
   'key_check': 'Schlüssel prüfen',
+  'key_unsaved': 'Nicht gespeichert',
+  'key_ok_unsaved': 'Tippe auf Speichern, um diesen Schlüssel zu nutzen.',
+  'key_remove_confirm': '{x}-API-Schlüssel entfernen? Die App kann diesen Dienst erst wieder mit einem neuen Schlüssel nutzen.',
+  'retranscribe_confirm': 'Neu transkribieren? Das aktuelle Transkript (mit deinen Änderungen) wird ersetzt, und die neue Transkription kostet API-Guthaben.',
+  'clear_all_confirm': 'Diese ganze Liste löschen?',
+  'sample_removed': 'Stimmprobe entfernt.',
+  'undo': 'Rückgängig',
   'key_get': '{x}-API-Schlüssel holen',
   'key_ok': 'Schlüssel ist gültig und erreichbar',
   'stt_assemblyai_note': 'AssemblyAI: gute Sprechertrennung, kommt mit gemischten Sprachen zurecht.',
@@ -292,13 +299,12 @@ const Map<String, String> deStrings = {
   'custom_template_hint': 'Für "Eigene Vorlage". Beispiel: Nach Fortschritt, Risiken und Budget zusammenfassen. Punkte, die die Geschäftsführung genehmigen muss, getrennt auflisten.',
   'custom_template_empty':
       'Noch keine Vorlage: unter Einstellungen > Analyse schreiben.',
-  'meeting_type_reanalyze':
-      'Vorlage geändert. Erneut analysieren, um sie anzuwenden?',
   'auto_process': 'Nach der Aufnahme automatisch verarbeiten',
   'auto_process_desc':
       'Ausschalten, um den Modus vor der Analyse selbst zu wählen.',
   'recommendations': 'Empfehlungen',
   'choose_mode': 'Analysemodus wählen',
+  'rerun_note': 'Das aktuelle Ergebnis wird ersetzt, und der neue Lauf kostet API-Guthaben.',
   'speaker_names_hint': 'Gib jedem Sprecher einen echten Namen. Tippe dann auf Neu analysieren, damit die KI diese Namen verwendet.',
   // Samsung / battery / microphone
   'status_recording': 'Aufnahme läuft',

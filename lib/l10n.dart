@@ -359,6 +359,19 @@ const Map<String, List<String>> _strings = {
   ],
   'key_saved': ['Đã lưu', '保存しました'],
   'key_check': ['Kiểm tra key', 'キーを確認'],
+  'key_unsaved': ['Chưa lưu', '未保存'],
+  'key_ok_unsaved': ['Bấm Lưu để dùng key này.', 'このキーを使うには「保存」を押してください。'],
+  'key_remove_confirm': [
+    'Xoá API key {x}? App sẽ không dùng được dịch vụ này cho đến khi bạn nhập key mới.',
+    '{x} の API キーを削除しますか？新しいキーを入力するまでこのサービスは使えません。',
+  ],
+  'retranscribe_confirm': [
+    'Nhận diện lại giọng nói? Bản ghi chữ hiện tại (cả những chỗ bạn đã sửa) sẽ được thay bằng bản mới, và lượt nhận diện mới sẽ tính phí API.',
+    '文字起こしをやり直しますか？現在の文字起こし（手で直した箇所も含む）は新しいものに置き換わり、API 料金がかかります。',
+  ],
+  'clear_all_confirm': ['Xoá hết danh sách này?', 'この一覧をすべて削除しますか？'],
+  'sample_removed': ['Đã xoá mẫu giọng.', '音声サンプルを削除しました。'],
+  'undo': ['Hoàn tác', '元に戻す'],
   'key_get': ['Lấy API key {x}', '{x}のAPIキーを取得'],
   'key_ok': ['Key hợp lệ, kết nối được', 'キーは有効です（接続OK）'],
   'stt_assemblyai_note': [
@@ -411,10 +424,6 @@ const Map<String, List<String>> _strings = {
     'Chưa có mẫu riêng: viết mẫu trong Cài đặt > Phân tích.',
     'テンプレートが未作成です：設定 > 分析 で書いてください。',
   ],
-  'meeting_type_reanalyze': [
-    'Đã đổi mẫu tóm tắt. Phân tích lại để áp dụng?',
-    'テンプレートを変更しました。再分析して反映しますか？',
-  ],
   'auto_process': ['Tự xử lý sau khi ghi âm', '録音後に自動で処理'],
   'auto_process_desc': [
     'Tắt nếu muốn tự chọn chế độ trước khi phân tích.',
@@ -422,6 +431,10 @@ const Map<String, List<String>> _strings = {
   ],
   'recommendations': ['Đề xuất', '提言'],
   'choose_mode': ['Chọn chế độ phân tích', '分析モードを選択'],
+  'rerun_note': [
+    'Kết quả hiện tại sẽ được thay bằng bản mới, và lượt chạy mới sẽ tính phí API.',
+    '現在の結果は新しいものに置き換わり、新しい実行には API 料金がかかります。',
+  ],
   'speaker_names_hint': [
     'Đặt tên thật cho từng người nói. Sau đó bấm Phân tích lại để AI dùng tên này.',
     '各話者に名前を付けます。その後「再分析」でAIに反映されます。',

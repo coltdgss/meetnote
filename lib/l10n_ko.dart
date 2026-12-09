@@ -262,6 +262,14 @@ const Map<String, String> koStrings = {
   'glossary_hint': '회사, 프로젝트, 참석자 이름… AI의 이해를 돕습니다',
   'key_saved': '저장됨',
   'key_check': '키 확인',
+  'key_unsaved': '저장되지 않음',
+  'key_ok_unsaved': '이 키를 쓰려면 저장을 누르세요.',
+  'key_remove_confirm': '{x} API 키를 삭제할까요? 새 키를 입력할 때까지 이 서비스를 쓸 수 없습니다.',
+  'retranscribe_confirm':
+      '다시 전사할까요? 현재 전사본(직접 고친 부분 포함)이 새것으로 바뀌고 API 요금이 듭니다.',
+  'clear_all_confirm': '이 목록을 모두 지울까요?',
+  'sample_removed': '음성 샘플을 삭제했습니다.',
+  'undo': '실행 취소',
   'key_get': '{x} API 키 받기',
   'key_ok': '키가 유효하고 연결됩니다',
   'stt_assemblyai_note': 'AssemblyAI: 화자 구분이 좋고 여러 언어가 섞인 회의도 처리합니다.',
@@ -292,11 +300,11 @@ const Map<String, String> koStrings = {
   'custom_template_hint':
       '"나만의 템플릿"에 사용됩니다. 예: 진행 상황, 위험, 예산 세 항목으로 요약. 대표 승인이 필요한 사항은 따로 나열.',
   'custom_template_empty': '아직 템플릿이 없습니다: 설정 > 분석에서 작성하세요.',
-  'meeting_type_reanalyze': '템플릿을 바꿨습니다. 다시 분석해 적용할까요?',
   'auto_process': '녹음 후 자동 처리',
   'auto_process_desc': '끄면 분석 전에 모드를 직접 선택합니다.',
   'recommendations': '권고',
   'choose_mode': '분석 모드 선택',
+  'rerun_note': '현재 결과가 새것으로 바뀌고 새 실행에는 API 요금이 듭니다.',
   'speaker_names_hint': '각 화자에게 실제 이름을 지정한 뒤 다시 분석을 누르면 AI가 이 이름을 사용합니다.',
   // Samsung / battery / microphone
   'status_recording': '녹음 중',

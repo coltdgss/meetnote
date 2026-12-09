@@ -682,7 +682,19 @@ class _LearnedTile extends StatelessWidget {
       ),
     );
     disposeAfterDialog(c);
-    if (result != null) await onSave(result);
+    if (result == null) return;
+    // Clearing a whole list someone built up over time asks once more.
+    if (result.isEmpty && items.isNotEmpty) {
+      if (!context.mounted) return;
+      final ok = await confirmAction(
+        context,
+        t('clear_all_confirm'),
+        action: t('clear_all'),
+        destructive: true,
+      );
+      if (!ok) return;
+    }
+    await onSave(result);
   }
 
   @override
@@ -790,47 +802,52 @@ class _KeyFieldState extends State<_KeyField> {
   );
   bool _hidden = true;
   bool _checking = false;
-  Timer? _debounce;
 
   bool get _changed =>
       _c.text.trim() != (Settings.instance.key(widget.k) ?? '');
 
   @override
   void dispose() {
-    _debounce?.cancel();
-    // Leaving Settings (back button, another tab) right after pasting must
-    // not lose the key.
-    if (_changed) Settings.instance.setKey(widget.k, _c.text);
+    // Nothing is saved without the Save button.
     _c.dispose();
     super.dispose();
   }
 
+  /// Saves what was typed, only when the user presses Save. Clearing a
+  /// saved key asks first.
   Future<void> _save() async {
-    _debounce?.cancel();
     if (!_changed) return;
+    final had = Settings.instance.hasKey(widget.k);
+    if (_c.text.trim().isEmpty && had) {
+      final ok = await confirmAction(
+        context,
+        t('key_remove_confirm').replaceAll('{x}', widget.label),
+        action: t('delete'),
+        destructive: true,
+      );
+      if (!ok || !mounted) return;
+    }
     await Settings.instance.setKey(widget.k, _c.text);
     if (!mounted) return;
+    setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('${widget.label}: ${t('key_saved')}')),
     );
   }
 
-  /// Saves shortly after a paste or the last keystroke, with no button.
-  void _onChanged(String _) {
-    setState(() {}); // shows the check button once there is text
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 1200), _save);
-  }
+  void _revert() =>
+      setState(() => _c.text = Settings.instance.key(widget.k) ?? '');
 
+  /// Checks the key in the box, saved or not; saving stays the user's choice.
   Future<void> _check() async {
-    await _save();
-    final key = Settings.instance.key(widget.k);
-    if (key == null || !mounted) return;
+    final key = _c.text.trim();
+    if (key.isEmpty || !mounted) return;
     setState(() => _checking = true);
     String msg;
     try {
       await checkApiKey(widget.k, key).timeout(const Duration(seconds: 20));
       msg = '${widget.label}: ${t('key_ok')}';
+      if (_changed) msg += ' ${t('key_ok_unsaved')}';
     } catch (e) {
       msg = '${widget.label}: ${friendlyError('$e')}';
     }
@@ -861,6 +878,28 @@ class _KeyFieldState extends State<_KeyField> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _field(),
+        if (_changed)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    t('key_unsaved'),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: Theme.of(context).colorScheme.error),
+                  ),
+                ),
+                TextButton(onPressed: _revert, child: Text(t('cancel'))),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  onPressed: _save,
+                  icon: const Icon(Icons.save_outlined, size: 18),
+                  label: Text(t('save')),
+                ),
+              ],
+            ),
+          ),
         TextButton.icon(
           style: TextButton.styleFrom(
             visualDensity: VisualDensity.compact,
@@ -879,9 +918,7 @@ class _KeyFieldState extends State<_KeyField> {
     obscureText: _hidden,
     autocorrect: false,
     enableSuggestions: false,
-    onChanged: _onChanged,
-    onSubmitted: (_) => _save(),
-    onTapOutside: (_) => _save(),
+    onChanged: (_) => setState(() {}),
     decoration: InputDecoration(
       labelText: widget.label,
       border: const OutlineInputBorder(),

@@ -265,6 +265,13 @@ const Map<String, String> ptStrings = {
       'Nomes da empresa, do projeto, dos participantes… ajudam a IA a entender',
   'key_saved': 'Salvo',
   'key_check': 'Verificar chave',
+  'key_unsaved': 'Não salvo',
+  'key_ok_unsaved': 'Toque em Salvar para usar esta chave.',
+  'key_remove_confirm': 'Remover a chave de API {x}? O app não poderá usar este serviço até você inserir uma nova.',
+  'retranscribe_confirm': 'Transcrever de novo? A transcrição atual (com suas edições) será substituída e a nova consome crédito de API.',
+  'clear_all_confirm': 'Limpar toda esta lista?',
+  'sample_removed': 'Amostra de voz removida.',
+  'undo': 'Desfazer',
   'key_get': 'Obter uma chave de API {x}',
   'key_ok': 'A chave é válida e acessível',
   'stt_assemblyai_note': 'AssemblyAI: boa separação de falantes, lida com reuniões em idiomas misturados.',
@@ -295,12 +302,12 @@ const Map<String, String> ptStrings = {
   'custom_template_hint': 'Para "Meu modelo". Exemplo: resuma em Progresso, Riscos e Orçamento. Liste à parte o que precisa da aprovação do diretor.',
   'custom_template_empty':
       'Ainda não há modelo: escreva um em Configurações > Análise.',
-  'meeting_type_reanalyze': 'Modelo alterado. Analisar de novo para aplicá-lo?',
   'auto_process': 'Processar automaticamente após gravar',
   'auto_process_desc':
       'Desative para escolher o modo você mesmo antes da análise.',
   'recommendations': 'Recomendações',
   'choose_mode': 'Escolher modo de análise',
+  'rerun_note': 'O resultado atual será substituído e a nova execução consome crédito de API.',
   'speaker_names_hint': 'Dê a cada falante o nome real. Depois toque em Analisar de novo para a IA usar esses nomes.',
   // Samsung / battery / microphone
   'status_recording': 'Gravando',

@@ -541,30 +541,80 @@ class _MeetingScreenState extends State<MeetingScreen> {
   }
 
   /// Lets the user pick quick / deep / expert for this run.
+  /// Picks the analysis mode and summary template, then runs only when the
+  /// user presses the button: a new run replaces the report and costs API.
   Future<void> _chooseModeAndRun({required bool transcribe}) async {
-    final mode = await showDialog<String>(
+    final m = _m!;
+    final s = Settings.instance;
+    var mode = s.analysisMode;
+    var type = m.meetingType ?? s.meetingType;
+    final replaces =
+        m.analysis != null || (transcribe && m.segments.isNotEmpty);
+    final go = await showDialog<bool>(
       context: context,
-      builder: (c) => SimpleDialog(
-        title: Text(t('choose_mode')),
-        children: [
-          for (final k in const ['quick', 'deep', 'expert'])
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(c, k),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  k == Settings.instance.analysisMode
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: Text(t('choose_mode')),
+          scrollable: true,
+          contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final k in const ['quick', 'deep', 'expert'])
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    k == mode
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                  ),
+                  title: Text(t('mode_$k')),
+                  subtitle: Text(t('mode_${k}_desc')),
+                  onTap: () => set(() => mode = k),
                 ),
-                title: Text(t('mode_$k')),
-                subtitle: Text(t('mode_${k}_desc')),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: type,
+                decoration: InputDecoration(
+                  labelText: t('meeting_type'),
+                  border: const OutlineInputBorder(),
+                ),
+                items: [
+                  for (final k in meetingTypes)
+                    DropdownMenuItem(value: k, child: Text(t('type_$k'))),
+                ],
+                onChanged: (v) => set(() => type = v ?? type),
               ),
+              if (replaces)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    t('rerun_note'),
+                    style: Theme.of(c).textTheme.bodySmall,
+                  ),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(t('cancel')),
             ),
-        ],
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(t(transcribe ? 'process_now' : 'reanalyze')),
+            ),
+          ],
+        ),
       ),
     );
-    if (mode == null) return;
+    if (go != true || !mounted) return;
+    if (type != (m.meetingType ?? s.meetingType)) {
+      setState(() => m.meetingType = type);
+      await MeetingStore.instance.save(m);
+    }
     Pipeline.instance.process(
       widget.meetingId,
       transcribe: transcribe,
@@ -583,23 +633,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
     await MeetingStore.instance.save(m);
     if (!mounted || m.analysis == null || m.segments.isEmpty) return;
     if (Pipeline.instance.running[m.id] != null) return;
-    final again = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        content: Text(t('meeting_type_reanalyze')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(t('cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(t('reanalyze')),
-          ),
-        ],
-      ),
-    );
-    if (again == true && mounted) _chooseModeAndRun(transcribe: false);
+    // The analysis dialog explains the change and waits for the button.
+    _chooseModeAndRun(transcribe: false);
   }
 
   /// Lets the user pick the calendar event of the meeting's day, then
@@ -887,7 +922,17 @@ class _MeetingScreenState extends State<MeetingScreen> {
                   case 'feedback':
                     _feedback();
                   case 'retranscribe':
-                    Pipeline.instance.process(m.id);
+                    if (m.segments.isEmpty) {
+                      Pipeline.instance.process(m.id);
+                    } else {
+                      confirmAction(
+                        context,
+                        t('retranscribe_confirm'),
+                        action: t('retranscribe'),
+                      ).then((ok) {
+                        if (ok) Pipeline.instance.process(m.id);
+                      });
+                    }
                   case 'rename':
                     _rename();
                   case 'move':
