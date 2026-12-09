@@ -11,6 +11,7 @@ import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/docx.dart';
+import '../services/edit_history.dart';
 import '../services/export.dart';
 import '../services/ics.dart';
 import '../services/learning.dart';
@@ -54,6 +55,9 @@ class _MeetingScreenState extends State<MeetingScreen> {
   Meeting? _m;
   final _player = AudioPlayer();
   bool _audioReady = false;
+
+  /// The user's edits in this visit, so the latest ones can be undone.
+  final _history = EditHistory();
 
   @override
   void initState() {
@@ -103,14 +107,57 @@ class _MeetingScreenState extends State<MeetingScreen> {
     _player.play();
   }
 
+  /// Keeps a copy of the meeting before an edit called [what].
+  void _remember(String what) => _history.record(_m!, what);
+
+  /// Says the edit is saved, with an Undo button.
+  void _showUndo(String message, {VoidCallback? alsoUndo}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 6),
+          content: Text(message),
+          action: SnackBarAction(
+            label: t('undo'),
+            onPressed: () {
+              alsoUndo?.call();
+              _undo();
+            },
+          ),
+        ),
+      );
+  }
+
+  /// Takes back the latest edit.
+  Future<void> _undo() async {
+    final what = _history.lastLabel;
+    final before = _history.undo();
+    if (before == null) return;
+    await MeetingStore.instance.save(before);
+    if (!mounted) return;
+    setState(() => _m = before);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 3),
+          content: Text('${t('undone')}: $what'),
+        ),
+      );
+  }
+
   Future<void> _rename() async {
     final m = _m!;
     final c = TextEditingController(text: displayTitle(m));
     final v = await _prompt(t('rename'), [c]);
-    if (v != true || c.text.trim().isEmpty) return;
+    if (v != true || c.text.trim().isEmpty || c.text.trim() == m.title) return;
+    _remember(t('rename'));
     m.title = c.text.trim();
     await MeetingStore.instance.save(m);
-    _load();
+    await _load();
+    _showUndo(t('edit_saved'));
   }
 
   /// Replacements the dictionary checks suggest for line [i].
@@ -123,9 +170,11 @@ class _MeetingScreenState extends State<MeetingScreen> {
   /// Marks a doubt as checked without changing the line.
   Future<void> _dismissDoubt(Doubt d) async {
     final m = _m!;
+    _remember(t('mark_checked'));
     m.doubts.remove(d);
     await MeetingStore.instance.save(m);
     if (mounted) setState(() {});
+    _showUndo(t('edit_saved'));
   }
 
   /// Lets the user fix a recognition error in one segment. The analysis is
@@ -186,6 +235,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
     final text = c.text.trim();
     disposeAfterDialog(c);
     if (ok != true || text.isEmpty || text == seg.text) return;
+    _remember(t('edit_segment'));
     m.segments[i] = seg.withText(text);
     // The user checked this line.
     m.doubts.removeWhere((d) => d.line == i);
@@ -209,50 +259,33 @@ class _MeetingScreenState extends State<MeetingScreen> {
         : '${t('learned_fix')}: “${fix.wrong}” → “${fix.right}”. '
               '${more > 0 ? '${t('fixed_more').replaceAll('{n}', '$more')} ' : ''}'
               '${t('edited_reanalyze')}';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        duration: const Duration(seconds: 6),
-        content: Text(msg),
-        action: fix == null
-            ? null
-            : SnackBarAction(
-                label: t('forget'),
-                onPressed: () => s.setLearnedFixes(
-                  Map.of(s.learnedFixes)..remove(fix.wrong),
-                ),
-              ),
-      ),
+    // Undo also forgets the fix it taught.
+    _showUndo(
+      msg,
+      alsoUndo: fix == null
+          ? null
+          : () => s.setLearnedFixes(Map.of(s.learnedFixes)..remove(fix.wrong)),
     );
   }
 
-  /// Deletes, merges or splits lines, then saves.
-  Future<void> _changeLines(void Function(Meeting) change) async {
+  /// Deletes, merges or splits lines, then saves. [what] names the edit
+  /// for Undo.
+  Future<void> _changeLines(
+    String what,
+    void Function(Meeting) change, {
+    bool tell = true,
+  }) async {
     final m = _m!;
+    _remember(what);
     change(m);
     await MeetingStore.instance.save(m);
     if (mounted) setState(() {});
+    if (tell) _showUndo(t('edit_saved'));
   }
 
-  Future<void> _deleteLine(int i) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text('${t('delete_line')} #${i + 1}?'),
-        content: Text(_m!.segments[i].text),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(t('cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(t('delete')),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) await _changeLines((m) => deleteLine(m, i));
-  }
+  /// Deletes at once: Undo brings the line back.
+  Future<void> _deleteLine(int i) =>
+      _changeLines(t('delete_line'), (m) => deleteLine(m, i));
 
   /// Lets the user put the cursor where line [i] should be cut in two.
   Future<void> _splitLine(int i) async {
@@ -293,7 +326,11 @@ class _MeetingScreenState extends State<MeetingScreen> {
     final at = c.selection.baseOffset;
     disposeAfterDialog(c);
     if (ok != true || at <= 0 || at >= text.length) return;
-    await _changeLines((m) => splitLine(m, i, at));
+    await _changeLines(
+      t('split_line'),
+      (m) => splitLine(m, i, at),
+      tell: false,
+    );
     if (mounted) _changeSpeaker(i + 1);
   }
 
@@ -435,8 +472,14 @@ class _MeetingScreenState extends State<MeetingScreen> {
   Future<void> _renameSpeakers() async {
     final m = _m;
     if (m == null || m.segments.isEmpty) return;
+    _remember(t('speakers_title'));
     final changed = await editSpeakers(context, m, play: _seek);
-    if (changed == true) _load();
+    if (changed != true) {
+      _history.discardLast();
+      return;
+    }
+    await _load();
+    _showUndo(t('edit_saved'));
   }
 
   /// Moves one line to another speaker, or to a new one.
@@ -482,11 +525,16 @@ class _MeetingScreenState extends State<MeetingScreen> {
         for (var c = 65; c < 91; c++) String.fromCharCode(c),
       ].firstWhere((l) => !used.contains(l), orElse: () => 'Z${used.length}');
     }
+    _remember(t('change_speaker'));
     m.segments[i] = m.segments[i].withSpeaker(target);
     transcriptChanged(m);
     await MeetingStore.instance.save(m);
     await _load();
-    if (label.isEmpty && mounted) _renameSpeakers();
+    if (label.isEmpty && mounted) {
+      _renameSpeakers();
+    } else {
+      _showUndo(t('edit_saved'));
+    }
   }
 
   Future<bool?> _prompt(String title, List<TextEditingController> ctrls) =>
@@ -641,172 +689,194 @@ class _MeetingScreenState extends State<MeetingScreen> {
       );
     }
     final running = Pipeline.instance.running[m.id];
-    return DefaultTabController(
-      length: 4,
-      child: Scaffold(
-        appBar: AppBar(
-          title: GestureDetector(
-            onTap: _rename,
-            child: Text(
-              displayTitle(m),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          actions: [
-            PopupMenuButton<String>(
-              onSelected: (v) {
-                switch (v) {
-                  case 'share':
-                    _share();
-                  case 'share_docx':
-                    _shareDocx();
-                  case 'share_ics':
-                    _shareIcs();
-                  case 'chat_app':
-                    _shareToChatApp();
-                  case 'speakers':
-                    _renameSpeakers();
-                  case 'reanalyze':
-                    _chooseModeAndRun(transcribe: false);
-                  case 'feedback':
-                    _feedback();
-                  case 'retranscribe':
-                    Pipeline.instance.process(m.id);
-                  case 'rename':
-                    _rename();
-                  case 'move':
-                    moveMeetingsToProject(context, [m.id]);
-                  case 'delete':
-                    _delete();
-                }
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(value: 'share', child: Text(t('share'))),
-                PopupMenuItem(
-                  value: 'share_docx',
-                  enabled: m.analysis != null || m.segments.isNotEmpty,
-                  child: Text(t('share_docx')),
+    return CallbackShortcuts(
+      bindings: {
+        // Ctrl+Z on Windows takes back the latest edit.
+        const SingleActivator(LogicalKeyboardKey.keyZ, control: true): _undo,
+      },
+      child: Focus(
+        autofocus: true,
+        child: DefaultTabController(
+          length: 4,
+          child: Scaffold(
+            appBar: AppBar(
+              title: GestureDetector(
+                onTap: _rename,
+                child: Text(
+                  displayTitle(m),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                PopupMenuItem(
-                  value: 'share_ics',
-                  enabled: m.analysis != null,
-                  child: Text(t('share_ics')),
-                ),
-                PopupMenuItem(
-                  value: 'chat_app',
-                  enabled: m.segments.isNotEmpty,
-                  child: Text(t('chat_app')),
-                ),
-                PopupMenuItem(
-                  value: 'speakers',
-                  enabled: m.segments.isNotEmpty,
-                  child: Text(t('rename_speakers')),
-                ),
-                PopupMenuItem(
-                  value: 'reanalyze',
-                  enabled: running == null && m.segments.isNotEmpty,
-                  child: Text(t('reanalyze')),
-                ),
-                PopupMenuItem(
-                  value: 'feedback',
-                  enabled: m.analysis != null,
-                  child: Text(t('feedback')),
-                ),
-                PopupMenuItem(
-                  value: 'retranscribe',
-                  enabled: running == null,
-                  child: Text(t('retranscribe')),
-                ),
-                PopupMenuItem(value: 'rename', child: Text(t('rename'))),
-                PopupMenuItem(value: 'move', child: Text(t('move_to_project'))),
-                PopupMenuItem(value: 'delete', child: Text(t('delete'))),
-              ],
-            ),
-          ],
-          bottom: TabBar(
-            isScrollable: true,
-            tabs: [
-              Tab(text: t('tab_summary')),
-              Tab(text: t('tab_logic')),
-              Tab(text: t('tab_timeline')),
-              Tab(text: t('tab_transcript')),
-            ],
-          ),
-        ),
-        body: Readable(
-          child: SafeArea(
-            top: false,
-            child: Column(
-              children: [
-                if (_audioReady) _PlayerBar(player: _player),
-                if (running != null)
-                  ListTile(
-                    leading: const CircularProgressIndicator(),
-                    title: Text(t('step_$running')),
-                    // Nothing to wait for here: it goes on in the background.
-                    subtitle: Text(t('processing_background')),
-                  )
-                else if (m.status == MeetingStatus.error)
-                  _ErrorBanner(
-                    message: friendlyError(m.error),
-                    onRetry: () => Pipeline.instance.process(
-                      m.id,
-                      transcribe: m.segments.isEmpty,
-                    ),
-                  )
-                else if (m.analysisStale && m.analysis != null)
-                  Material(
-                    color: Theme.of(context).colorScheme.secondaryContainer,
-                    child: ListTile(
-                      leading: const Icon(Icons.edit_note),
-                      title: Text(t('stale_report')),
-                      trailing: FilledButton(
-                        onPressed: () => _chooseModeAndRun(transcribe: false),
-                        child: Text(t('reanalyze')),
-                      ),
-                    ),
-                  )
-                else if (m.status == MeetingStatus.recorded)
-                  ListTile(
-                    title: Text(
-                      m.error != null
-                          ? friendlyError(m.error)
-                          : t('status_recorded'),
-                    ),
-                    trailing: FilledButton(
-                      onPressed: () => _chooseModeAndRun(transcribe: true),
-                      child: Text(t('process_now')),
-                    ),
+              ),
+              actions: [
+                if (_history.canUndo)
+                  IconButton(
+                    tooltip: '${t('undo')}: ${_history.lastLabel}',
+                    icon: const Icon(Icons.undo),
+                    onPressed: _undo,
                   ),
-                if (m.micGaps.isNotEmpty)
-                  _MicGapsBanner(gaps: m.micGaps, seek: _seek),
-                Expanded(
-                  child: TabBarView(
-                    children: [
-                      _SummaryTab(m: m, seek: _seek, open: _showLine),
-                      _LogicTab(
-                        m: m,
-                        seek: _seek,
-                        open: _showLine,
-                        feedback: _feedback,
-                      ),
-                      _TimelineTab(m: m, seek: _seek),
-                      _TranscriptTab(
-                        m: m,
-                        seek: _seek,
-                        renameSpeakers: _renameSpeakers,
-                        changeSpeaker: _changeSpeaker,
-                        edit: _editSegment,
-                        dismiss: _dismissDoubt,
-                        delete: _deleteLine,
-                        merge: (i) => _changeLines((m) => mergeWithNext(m, i)),
-                        split: _splitLine,
-                      ),
-                    ],
-                  ),
+                PopupMenuButton<String>(
+                  onSelected: (v) {
+                    switch (v) {
+                      case 'share':
+                        _share();
+                      case 'share_docx':
+                        _shareDocx();
+                      case 'share_ics':
+                        _shareIcs();
+                      case 'chat_app':
+                        _shareToChatApp();
+                      case 'speakers':
+                        _renameSpeakers();
+                      case 'reanalyze':
+                        _chooseModeAndRun(transcribe: false);
+                      case 'feedback':
+                        _feedback();
+                      case 'retranscribe':
+                        Pipeline.instance.process(m.id);
+                      case 'rename':
+                        _rename();
+                      case 'move':
+                        moveMeetingsToProject(context, [m.id]);
+                      case 'delete':
+                        _delete();
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 'share', child: Text(t('share'))),
+                    PopupMenuItem(
+                      value: 'share_docx',
+                      enabled: m.analysis != null || m.segments.isNotEmpty,
+                      child: Text(t('share_docx')),
+                    ),
+                    PopupMenuItem(
+                      value: 'share_ics',
+                      enabled: m.analysis != null,
+                      child: Text(t('share_ics')),
+                    ),
+                    PopupMenuItem(
+                      value: 'chat_app',
+                      enabled: m.segments.isNotEmpty,
+                      child: Text(t('chat_app')),
+                    ),
+                    PopupMenuItem(
+                      value: 'speakers',
+                      enabled: m.segments.isNotEmpty,
+                      child: Text(t('rename_speakers')),
+                    ),
+                    PopupMenuItem(
+                      value: 'reanalyze',
+                      enabled: running == null && m.segments.isNotEmpty,
+                      child: Text(t('reanalyze')),
+                    ),
+                    PopupMenuItem(
+                      value: 'feedback',
+                      enabled: m.analysis != null,
+                      child: Text(t('feedback')),
+                    ),
+                    PopupMenuItem(
+                      value: 'retranscribe',
+                      enabled: running == null,
+                      child: Text(t('retranscribe')),
+                    ),
+                    PopupMenuItem(value: 'rename', child: Text(t('rename'))),
+                    PopupMenuItem(
+                      value: 'move',
+                      child: Text(t('move_to_project')),
+                    ),
+                    PopupMenuItem(value: 'delete', child: Text(t('delete'))),
+                  ],
                 ),
               ],
+              bottom: TabBar(
+                isScrollable: true,
+                tabs: [
+                  Tab(text: t('tab_summary')),
+                  Tab(text: t('tab_logic')),
+                  Tab(text: t('tab_timeline')),
+                  Tab(text: t('tab_transcript')),
+                ],
+              ),
+            ),
+            body: Readable(
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  children: [
+                    if (_audioReady) _PlayerBar(player: _player),
+                    if (running != null)
+                      ListTile(
+                        leading: const CircularProgressIndicator(),
+                        title: Text(t('step_$running')),
+                        // Nothing to wait for here: it goes on in the background.
+                        subtitle: Text(t('processing_background')),
+                      )
+                    else if (m.status == MeetingStatus.error)
+                      _ErrorBanner(
+                        message: friendlyError(m.error),
+                        onRetry: () => Pipeline.instance.process(
+                          m.id,
+                          transcribe: m.segments.isEmpty,
+                        ),
+                      )
+                    else if (m.analysisStale && m.analysis != null)
+                      Material(
+                        color: Theme.of(context).colorScheme.secondaryContainer,
+                        child: ListTile(
+                          leading: const Icon(Icons.edit_note),
+                          title: Text(t('stale_report')),
+                          trailing: FilledButton(
+                            onPressed: () =>
+                                _chooseModeAndRun(transcribe: false),
+                            child: Text(t('reanalyze')),
+                          ),
+                        ),
+                      )
+                    else if (m.status == MeetingStatus.recorded)
+                      ListTile(
+                        title: Text(
+                          m.error != null
+                              ? friendlyError(m.error)
+                              : t('status_recorded'),
+                        ),
+                        trailing: FilledButton(
+                          onPressed: () => _chooseModeAndRun(transcribe: true),
+                          child: Text(t('process_now')),
+                        ),
+                      ),
+                    if (m.micGaps.isNotEmpty)
+                      _MicGapsBanner(gaps: m.micGaps, seek: _seek),
+                    Expanded(
+                      child: TabBarView(
+                        children: [
+                          _SummaryTab(m: m, seek: _seek, open: _showLine),
+                          _LogicTab(
+                            m: m,
+                            seek: _seek,
+                            open: _showLine,
+                            feedback: _feedback,
+                          ),
+                          _TimelineTab(m: m, seek: _seek),
+                          _TranscriptTab(
+                            m: m,
+                            seek: _seek,
+                            renameSpeakers: _renameSpeakers,
+                            changeSpeaker: _changeSpeaker,
+                            edit: _editSegment,
+                            dismiss: _dismissDoubt,
+                            delete: _deleteLine,
+                            merge: (i) => _changeLines(
+                              t('merge_next'),
+                              (m) => mergeWithNext(m, i),
+                            ),
+                            split: _splitLine,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
