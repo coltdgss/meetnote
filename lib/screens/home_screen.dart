@@ -217,10 +217,28 @@ class _HomeScreenState extends State<HomeScreen> {
     final id = await Navigator.of(context)
         .push<String>(MaterialPageRoute(builder: (_) => const RecordScreen()));
     await _reload();
-    if (id != null && mounted) {
-      final m = _meetings.where((x) => x.id == id).firstOrNull;
-      if (m != null) _open(m);
-    }
+    if (id == null || !mounted) return;
+    final nav = Navigator.of(context);
+    // Back to the list at once: the meeting is saved and analysed in the
+    // background, and a toast (or a notification) says when it is ready.
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            Settings.instance.autoProcess
+                ? t('stopped_processing')
+                : t('stopped_saved'),
+          ),
+          duration: const Duration(seconds: 5),
+          action: SnackBarAction(
+            label: t('view'),
+            onPressed: () => nav.push(
+              MaterialPageRoute(builder: (_) => MeetingScreen(meetingId: id)),
+            ),
+          ),
+        ),
+      );
   }
 
   Future<void> _import() async {
@@ -374,13 +392,23 @@ class _MeetingCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      displayTitle(m),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            displayTitle(m),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        if (Pipeline.instance.unseen.contains(m.id)) ...[
+                          const SizedBox(width: 6),
+                          const _NewBadge(),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 6),
                     Row(
@@ -401,6 +429,19 @@ class _MeetingCard extends StatelessWidget {
                         ],
                       ],
                     ),
+                    // What is being done now, so a meeting being analysed
+                    // in the background never looks stuck.
+                    if (Pipeline.instance.running[m.id] case final step?) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        t('step_$step'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: muted?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -409,6 +450,29 @@ class _MeetingCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "New": the report was finished while away and not opened yet.
+class _NewBadge extends StatelessWidget {
+  const _NewBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: scheme.primary,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        t('new_badge'),
+        style: Theme.of(
+          context,
+        ).textTheme.labelSmall?.copyWith(color: scheme.onPrimary),
       ),
     );
   }

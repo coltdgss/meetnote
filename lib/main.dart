@@ -10,6 +10,7 @@ import 'screens/home_screen.dart';
 import 'screens/meeting_screen.dart';
 import 'services/app_log.dart';
 import 'services/notify.dart';
+import 'services/pipeline.dart';
 import 'services/recorder.dart';
 import 'settings.dart';
 
@@ -34,6 +35,30 @@ Future<void> main() async {
 }
 
 final navigatorKey = GlobalKey<NavigatorState>();
+final messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+/// A meeting finished processing in the background: says so with a toast
+/// wherever the user is in the app (outside it, a notification does).
+void _onProcessed(PipelineResult r) {
+  if (!Notify.appVisible || MeetingScreen.openIds.contains(r.id)) return;
+  final title = r.title.startsWith('#') ? '' : r.title;
+  final text = r.ok
+      ? t('toast_done')
+      : '${t('toast_failed')} ${r.error}'
+            '${r.retrying ? '\n${t('notif_retry_online')}' : ''}';
+  messengerKey.currentState
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(title.isEmpty ? text : '$text\n$title'),
+        duration: const Duration(seconds: 6),
+        action: SnackBarAction(
+          label: t('view'),
+          onPressed: () => openMeeting(r.id),
+        ),
+      ),
+    );
+}
 
 void openMeeting(String id, {bool share = false}) {
   navigatorKey.currentState?.push(
@@ -58,6 +83,7 @@ Future<void> bootstrap() async {
     databaseFactory = databaseFactoryFfi;
   }
   await Settings.instance.load();
+  Pipeline.instance.finished.listen(_onProcessed);
 }
 
 class MeetNoteApp extends StatelessWidget {
@@ -69,6 +95,7 @@ class MeetNoteApp extends StatelessWidget {
       listenable: Settings.instance,
       builder: (context, _) => MaterialApp(
         navigatorKey: navigatorKey,
+        scaffoldMessengerKey: messengerKey,
         title: t('app_title'),
         debugShowCheckedModeBanner: false,
         locale: Locale(Settings.instance.effectiveUiLang),

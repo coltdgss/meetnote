@@ -28,6 +28,26 @@ import 'voice_engine.dart';
 import 'voice_match.dart';
 import 'wav_writer.dart';
 
+/// How a run ended, for the in-app toast.
+class PipelineResult {
+  const PipelineResult({
+    required this.id,
+    required this.title,
+    this.error,
+    this.retrying = false,
+  });
+  final String id;
+  final String title;
+
+  /// Why it failed, in plain words; null when the report is ready.
+  final String? error;
+
+  /// It failed for lack of connection and runs again once back online.
+  final bool retrying;
+
+  bool get ok => error == null;
+}
+
 /// Runs transcription then analysis for a meeting and saves each step,
 /// so a failure in the second step keeps the transcript.
 class Pipeline extends ChangeNotifier {
@@ -39,15 +59,47 @@ class Pipeline extends ChangeNotifier {
 
   bool isRunning(String id) => running.containsKey(id);
 
+  /// Meetings whose report was finished while the app ran and that have not
+  /// been opened since: marked "new" in the list.
+  final Set<String> unseen = {};
+
+  void markSeen(String id) {
+    if (unseen.remove(id)) notifyListeners();
+  }
+
+  final _finished = StreamController<PipelineResult>.broadcast();
+
+  /// One event each time a run ends, done or failed: the app tells the user
+  /// in a toast, wherever they are in it.
+  Stream<PipelineResult> get finished => _finished.stream;
+
+  /// Stop was pressed: the recording is being closed and saved. Shown as
+  /// running at once, so the meeting never looks idle before [process].
+  void beginSaving(String id) {
+    running[id] = 'saving';
+    notifyListeners();
+  }
+
+  /// Saved, and not processed now (auto-processing is off, or saving failed).
+  void endSaving(String id) {
+    if (running[id] != 'saving') return;
+    running.remove(id);
+    notifyListeners();
+  }
+
   Future<void> process(
     String id, {
     bool transcribe = true,
     String? mode,
   }) async {
-    if (isRunning(id)) return;
+    // A meeting just stopped is still marked 'saving': processing takes over.
+    if (isRunning(id) && running[id] != 'saving') return;
     final store = MeetingStore.instance;
     final m = await store.load(id);
-    if (m == null) return;
+    if (m == null) {
+      endSaving(id);
+      return;
+    }
     final s = Settings.instance;
     // Mark it running before any await, so a second tap cannot start it twice.
     running[id] = 'upload';
@@ -292,6 +344,8 @@ class Pipeline extends ChangeNotifier {
         _step(id, 'compress');
         await compressMeetingAudio(m);
       }
+      unseen.add(id);
+      _finished.add(PipelineResult(id: id, title: m.title));
       if (!Notify.appVisible) {
         await Notify.show(
           meetingId: id,
@@ -308,6 +362,14 @@ class Pipeline extends ChangeNotifier {
       // Lost connection: try again by itself once the phone is back online.
       final retry = network && (_autoRetries[id] ?? 0) < 3;
       if (retry) _retryWhenOnline(id);
+      _finished.add(
+        PipelineResult(
+          id: id,
+          title: m.title,
+          error: friendlyError('$e').split('\n').first,
+          retrying: retry,
+        ),
+      );
       if (!Notify.appVisible || retry) {
         final why = friendlyError('$e').split('\n').first;
         await Notify.show(
