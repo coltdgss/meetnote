@@ -1,16 +1,31 @@
+import 'l10n_de.dart';
 import 'l10n_en.dart';
+import 'l10n_es.dart';
+import 'l10n_ko.dart';
+import 'l10n_pt.dart';
+import 'l10n_zh.dart';
 import 'settings.dart';
 
-/// Interface strings in Vietnamese, Japanese and English.
-/// English lives in l10n_en.dart; a key missing there falls back to Vietnamese.
+/// Interface strings. Vietnamese and Japanese live here; every other
+/// language has its own file (l10n_en.dart, l10n_ko.dart, ...). A key
+/// missing in another language falls back to English, then Vietnamese.
 String t(String key) {
   final lang = Settings.instance.effectiveUiLang;
-  if (lang == 'en') {
-    final en = enStrings[key];
-    if (en != null) return en;
+  if (lang == 'vi' || lang == 'ja') {
+    return (_strings[key]?[lang == 'ja' ? 1 : 0]) ?? key;
   }
-  return (_strings[key]?[lang == 'ja' ? 1 : 0]) ?? key;
+  return otherStrings[lang]?[key] ?? enStrings[key] ?? _strings[key]?[0] ?? key;
 }
+
+/// Interface strings for languages other than Vietnamese and Japanese.
+const Map<String, Map<String, String>> otherStrings = {
+  'en': enStrings,
+  'ko': koStrings,
+  'zh': zhStrings,
+  'de': deStrings,
+  'es': esStrings,
+  'pt': ptStrings,
+};
 
 /// Every key that has a Vietnamese/Japanese string (used by tests).
 Iterable<String> get l10nKeys => _strings.keys;
@@ -173,9 +188,6 @@ const Map<String, List<String>> _strings = {
   'ui_lang': ['Ngôn ngữ giao diện', '表示言語'],
   'meeting_lang': ['Ngôn ngữ cuộc họp', '会議の言語'],
   'lang_auto': ['Tự động / trộn Việt-Nhật', '自動 / 日越混在'],
-  'lang_vi': ['Tiếng Việt', 'ベトナム語'],
-  'lang_ja': ['Tiếng Nhật', '日本語'],
-  'lang_en': ['Tiếng Anh', '英語'],
   'lang_system': ['Theo ngôn ngữ của máy', '端末の言語に合わせる'],
   'output_lang': ['Ngôn ngữ báo cáo', 'レポートの言語'],
   'lang_both': ['Song ngữ Việt + Nhật', 'ベトナム語＋日本語'],
@@ -587,8 +599,8 @@ const Map<String, List<String>> _strings = {
     '手動ビルドのため更新は確認できません。',
   ],
   'about_text': [
-    'Ghi âm, chép lời, tách người nói, tổng hợp và đánh giá logic cuộc họp tiếng Việt và tiếng Nhật.',
-    'ベトナム語・日本語の会議を録音し、文字起こし・話者分離・要約・論理評価を行います。',
+    'Ghi âm, chép lời, tách người nói, tổng hợp và đánh giá logic cuộc họp bằng nhiều ngôn ngữ.',
+    '多言語の会議を録音し、文字起こし・話者分離・要約・論理評価を行います。',
   ],
   'speaker_guess': ['AI đoán từ nội dung, hãy kiểm tra', '内容からの推測です。確認してください'],
   'feedback': ['Góp ý cho AI', 'AIにフィードバック'],

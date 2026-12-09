@@ -1,7 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meetnote/l10n.dart';
 import 'package:meetnote/l10n_en.dart';
+import 'package:meetnote/languages.dart';
+import 'package:meetnote/services/ask.dart';
+import 'package:meetnote/services/prompts.dart';
+import 'package:meetnote/services/stt.dart';
 import 'package:meetnote/settings.dart';
+
+Set<String> _placeholders(String s) =>
+    RegExp(r'\{[a-z_]+\}').allMatches(s).map((m) => m.group(0)!).toSet();
 
 void main() {
   test('every interface string has an English version', () {
@@ -17,16 +24,79 @@ void main() {
     expect(extra, isEmpty);
   });
 
+  test('every interface language is complete, with the same placeholders', () {
+    for (final code in languageCodes) {
+      if (code == 'vi' || code == 'ja') continue;
+      final map = otherStrings[code];
+      expect(map, isNotNull, reason: code);
+      final missing = [
+        for (final k in l10nKeys)
+          if (!map!.containsKey(k)) k,
+      ];
+      expect(missing, isEmpty, reason: code);
+      final extra = [
+        for (final k in map!.keys)
+          if (!l10nKeys.contains(k)) k,
+      ];
+      expect(extra, isEmpty, reason: code);
+      for (final e in map.entries) {
+        expect(
+          _placeholders(e.value),
+          _placeholders(enStrings[e.key]!),
+          reason: '$code ${e.key}',
+        );
+      }
+    }
+  });
+
   test('t() follows the chosen interface language', () {
     final s = Settings.instance;
-    s.uiLang = 'vi';
-    expect(t('settings'), 'Cài đặt');
-    s.uiLang = 'ja';
-    expect(t('settings'), '設定');
-    s.uiLang = 'en';
-    expect(t('settings'), 'Settings');
+    const expected = {
+      'vi': 'Cài đặt',
+      'ja': '設定',
+      'en': 'Settings',
+      'ko': '설정',
+      'zh': '設定',
+      'de': 'Einstellungen',
+      'es': 'Ajustes',
+      'pt': 'Configurações',
+    };
+    expect(expected.keys.toSet(), languageCodes.toSet());
+    for (final e in expected.entries) {
+      s.uiLang = e.key;
+      expect(t('settings'), e.value, reason: e.key);
+    }
     s.uiLang = 'system';
     expect(Settings.uiLangs, contains(s.effectiveUiLang));
     s.uiLang = 'vi';
+  });
+
+  test('Traditional Chinese uses the Taiwan locale', () {
+    final l = localeOf('zh');
+    expect(l.languageCode, 'zh');
+    expect(l.scriptCode, 'Hant');
+    expect(l.countryCode, 'TW');
+  });
+
+  test('prompts name the chosen meeting and report language', () {
+    expect(geminiSttPrompt('ko', const []), contains('in Korean.'));
+    expect(
+      geminiSttPrompt('zh', const []),
+      contains('Traditional Chinese characters'),
+    );
+    expect(geminiSttPrompt('auto', const []), contains('may mix'));
+    expect(analysisSystemPrompt('de'), contains('in German.'));
+    expect(
+      analysisSystemPrompt('zh'),
+      contains('in Traditional Chinese (Taiwan).'),
+    );
+    expect(chatAppAnalysisPrompt('es'), contains('report in Spanish.'));
+    expect(askSystemPrompt('pt'), contains('Answer in Portuguese.'));
+    expect(chunkSystemPrompt('ko'), contains('in Korean'));
+    expect(analysisSystemPrompt('vi'), contains('in Vietnamese.'));
+    expect(
+      analysisSystemPrompt('both'),
+      contains('then the same text in Japanese'),
+    );
   });
 }

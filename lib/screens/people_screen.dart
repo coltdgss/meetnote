@@ -13,6 +13,7 @@ import '../services/voice_engine.dart';
 import '../settings.dart';
 import '../voice_scripts.dart';
 import 'widgets.dart';
+import '../languages.dart';
 
 /// Saved people and their voice samples.
 class PeopleScreen extends StatefulWidget {
@@ -543,10 +544,9 @@ class _SampleDialogState extends State<_SampleDialog> {
           Wrap(
             spacing: 6,
             children: [
-              for (final (code, label) in const [
-                ('vi', 'Tiếng Việt'),
-                ('ja', '日本語'),
-                ('en', 'English'),
+              for (final (code, label) in [
+                for (final l in appLanguages)
+                  if (voiceScripts.containsKey(l.code)) (l.code, l.native),
               ])
                 ChoiceChip(
                   label: Text(label),

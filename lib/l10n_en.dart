@@ -91,9 +91,6 @@ const Map<String, String> enStrings = {
   'ui_lang': 'App language',
   'meeting_lang': 'Meeting language',
   'lang_auto': 'Auto / mixed Vietnamese-Japanese',
-  'lang_vi': 'Vietnamese',
-  'lang_ja': 'Japanese',
-  'lang_en': 'English',
   'lang_system': 'Same as phone',
   'output_lang': 'Report language',
   'lang_both': 'Bilingual Vietnamese + Japanese',
@@ -378,7 +375,7 @@ const Map<String, String> enStrings = {
   'update_download': 'Download',
   'update_manual':
       'This build was made by hand, so it cannot check for updates.',
-  'about_text': 'Records, transcribes, separates speakers, summarises and evaluates the logic of Vietnamese and Japanese meetings.',
+  'about_text': 'Records, transcribes, separates speakers, summarises and evaluates the logic of meetings in many languages.',
   'speaker_guess': 'AI guess from content, please check',
   'feedback': 'Feedback for the AI',
   'feedback_hint':
