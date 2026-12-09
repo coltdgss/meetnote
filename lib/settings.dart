@@ -109,8 +109,15 @@ class Settings extends ChangeNotifier {
   String micMode = 'room';
 
   /// Where recordings take sound from: mic, system (what the device plays,
-  /// for online meetings and classes) or both.
-  String audioSource = 'mic';
+  /// for online meetings and classes) or both. On Windows most meetings are
+  /// online, and the other people are only heard through the speakers or
+  /// headphones, so both is the default there.
+  String audioSource = defaultAudioSource;
+
+  static String get defaultAudioSource =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
+      ? 'both'
+      : 'mic';
 
   /// Audio quality: standard (16 kHz, small files) or high (48 kHz).
   String audioQuality = 'standard';

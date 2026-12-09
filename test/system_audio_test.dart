@@ -54,4 +54,13 @@ void main() {
     // Newest sound is kept.
     expect(samples(m.tick(m.queued)).last, 9);
   });
+
+  test('measures the device sound it mixes', () {
+    final m = PcmMixer();
+    m.mixMic(pcm([1000, 1000]));
+    expect(m.systemDb, -160);
+    m.addSystem(pcm([16384, 0]));
+    m.mixMic(pcm([0, 0]));
+    expect(m.systemDb, closeTo(-6, 0.1));
+  });
 }

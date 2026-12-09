@@ -72,4 +72,41 @@ void main() {
       isEmpty,
     );
   });
+
+  test('quiet input is noticed after 10 s, and clears on sound', () {
+    final w = QuietWatch();
+    for (var t = 0.0; t < 9.8; t += 0.2) {
+      w.add(t, db: -62);
+    }
+    expect(w.quiet, isFalse);
+    w.add(10.2, db: -62);
+    expect(w.quiet, isTrue);
+    w.add(10.4, db: -20);
+    expect(w.quiet, isFalse);
+  });
+
+  test('device sound silence is only judged when it is recorded', () {
+    final w = QuietWatch();
+    for (var t = 0.0; t < 30; t += 0.2) {
+      w.add(t, db: -30);
+    }
+    expect(w.systemQuiet, isFalse);
+    final s = QuietWatch();
+    for (var t = 0.0; t < 21; t += 0.2) {
+      s.add(t, db: -30, systemDb: -160);
+    }
+    expect(s.systemQuiet, isTrue);
+    expect(s.quiet, isFalse);
+    s.add(21.2, db: -30, systemDb: -25);
+    expect(s.systemQuiet, isFalse);
+  });
+
+  test('restart after a pause starts counting again', () {
+    final w = QuietWatch();
+    w.add(15, db: -90);
+    expect(w.quiet, isTrue);
+    w.restart(15);
+    w.add(16, db: -90);
+    expect(w.quiet, isFalse);
+  });
 }
