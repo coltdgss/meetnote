@@ -179,6 +179,12 @@ bool shouldSync(String relPath, {Set<String> busyMeetings = const {}}) {
   final name = parts.last;
   if (name.endsWith('.tmp') || name.endsWith('.part')) return false;
   if (name.startsWith('sync_state')) return false;
+  // Backup zips saved beside the data (Downloads\MeetNote on Windows).
+  if (parts.length == 1 &&
+      name.startsWith('meetnote-backup-') &&
+      name.endsWith('.zip')) {
+    return false;
+  }
   if (parts.first == 'flutter_assets') return false;
   if (parts.length > 2 &&
       parts.first == 'meetings' &&

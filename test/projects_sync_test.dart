@@ -215,6 +215,8 @@ void main() {
       expect(shouldSync('meetings/1/audio.ogg'), isTrue);
       expect(shouldSync('meetings/1/meeting.json.tmp'), isFalse);
       expect(shouldSync('.hidden/x'), isFalse);
+      expect(shouldSync('meetnote-backup-20261209-1010.zip'), isFalse);
+      expect(shouldSync('DA_CHUYEN_DU_LIEU.txt'), isTrue);
       expect(shouldSync('meetings/9/audio.ogg', busyMeetings: {'9'}), isFalse);
     });
 
