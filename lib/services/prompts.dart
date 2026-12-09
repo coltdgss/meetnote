@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../models.dart';
+import '../languages.dart';
 
 /// JSON schema of the meeting analysis. Every object lists all of its keys as
 /// required and forbids extra keys, which Claude structured outputs needs.
@@ -215,14 +216,11 @@ String analysisSystemPrompt(
   String mode = 'deep',
   String meetingType = 'general',
 }) {
-  final lang = switch (outputLang) {
-    'ja' => 'Write every text value in Japanese.',
-    'en' => 'Write every text value in English.',
-    'both' => 'Write every text value in Vietnamese, then a line break, then the same text in Japanese.',
-    _ => 'Write every text value in Vietnamese.',
-  };
+  final lang = outputLang == 'both'
+      ? 'Write every text value in Vietnamese, then a line break, then the same text in Japanese.'
+      : 'Write every text value in ${writtenName(outputLang)}.';
   return '''
-You analyse meeting transcripts for people who attend many meetings. The transcript may be in Vietnamese, Japanese, English or a mix. $lang
+You analyse meeting transcripts for people who attend many meetings. The transcript may be in any language or a mix of languages (often Vietnamese, Japanese or English). $lang
 Keep names, numbers, product names and quotes exactly as spoken. Never invent facts that are not in the transcript; when something is unclear, say so.
 
 NUMBERS. Use only numbers, amounts, dates and percentages that someone said; do not calculate or estimate new ones. The app flags every number in your text that it cannot find in the transcript.
@@ -336,11 +334,7 @@ Reply with one JSON object only:
 /// The term pass instructions, plus notes and topics, for one stretch of a
 /// meeting that is still being recorded.
 String chunkSystemPrompt(String outputLang) {
-  final lang = switch (outputLang) {
-    'ja' => 'Japanese',
-    'en' => 'English',
-    _ => 'Vietnamese',
-  };
+  final lang = writtenName(outputLang);
   return '''$termsSystemPrompt
 
 The transcript is one stretch of a meeting that is still going on. Summaries of the earlier stretches, if any, come first and are context only: line numbers refer to this stretch.
@@ -392,14 +386,11 @@ String chatAppAnalysisPrompt(
   String outputLang, {
   String meetingType = 'general',
 }) {
-  final lang = switch (outputLang) {
-    'ja' => 'Write the report in Japanese.',
-    'en' => 'Write the report in English.',
-    'both' => 'Write the report in Vietnamese, with each paragraph followed by the same text in Japanese.',
-    _ => 'Write the report in Vietnamese.',
-  };
+  final lang = outputLang == 'both'
+      ? 'Write the report in Vietnamese, with each paragraph followed by the same text in Japanese.'
+      : 'Write the report in ${writtenName(outputLang)}.';
   return '''
-Analyse the meeting transcript below (or attached). It may be in Vietnamese, Japanese, English or a mix, and comes from speech recognition, so some words may be misheard: interpret them from context and do not build conclusions on a likely recognition error. $lang
+Analyse the meeting transcript below (or attached). It may be in any language or a mix of languages, and comes from speech recognition, so some words may be misheard: interpret them from context and do not build conclusions on a likely recognition error. $lang
 Keep names, numbers and product names exactly as spoken. Use only numbers someone said; never invent facts. Every transcript line starts with [#N time]: after each point, cite the line as [#N] with a short exact quote in the original language.
 
 Write these sections, with headings:

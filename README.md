@@ -110,9 +110,15 @@ Sau đó vào *Settings → Secrets and variables → Actions* của repo và th
 ```bash
 flutter pub get
 flutter test
-flutter run            # cần Android SDK
-flutter build apk --release
+flutter run --flavor full                       # cần Android SDK
+flutter build apk --release --flavor full       # bản GitHub (com.meetnote.app)
+flutter build appbundle --release --flavor play # bản Google Play (com.meetnote.play)
 ```
+
+Bản `play` (xem `lib/edition.dart`) không có từ điển Nhật–Việt, không tự kiểm tra
+bản mới trên GitHub (Play tự cập nhật) và không xin quyền bỏ tối ưu pin (mở trang
+cài đặt pin của hệ thống thay vào đó). CI build sẵn `meetnote-play.aab` trong artifact
+`meetnote-play-aab` của mỗi lần chạy.
 
 Cấu trúc code:
 

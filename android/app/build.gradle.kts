@@ -37,6 +37,21 @@ android {
         versionName = flutter.versionName
     }
 
+    // Two editions. "full" is the APK published on GitHub (same id as before,
+    // so it installs over existing copies). "play" is the Google Play build:
+    // its own id, no dictionary, no GitHub update check (see lib/edition.dart)
+    // and no REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (src/play/AndroidManifest.xml).
+    flavorDimensions += "edition"
+    productFlavors {
+        create("full") {
+            dimension = "edition"
+        }
+        create("play") {
+            dimension = "edition"
+            applicationId = "com.meetnote.play"
+        }
+    }
+
     signingConfigs {
         if (keyProps.getProperty("storeFile") != null) {
             create("release") {

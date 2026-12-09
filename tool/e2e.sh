@@ -29,7 +29,7 @@ adb shell wm dismiss-keyguard || true
 adb shell input keyevent 82 || true
 
 adb logcat -c || true
-timeout 20m flutter test integration_test/app_test.dart -d emulator-5554 --reporter expanded
+timeout 20m flutter test integration_test/app_test.dart --flavor full -d emulator-5554 --reporter expanded
 STATUS=$?
 # 124: the run hung (the emulator stopped answering), not a failed check.
 # Keep what it showed, then try once more on a woken emulator.
@@ -41,7 +41,7 @@ if [ $STATUS -eq 124 ]; then
   adb shell input keyevent KEYCODE_WAKEUP || true
   adb shell wm dismiss-keyguard || true
   adb logcat -c || true
-  timeout 15m flutter test integration_test/app_test.dart -d emulator-5554 --reporter expanded
+  timeout 15m flutter test integration_test/app_test.dart --flavor full -d emulator-5554 --reporter expanded
   STATUS=$?
 fi
 if [ $STATUS -ne 0 ]; then
