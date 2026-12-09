@@ -110,7 +110,7 @@ jobs:
           mv build/app/outputs/flutter-apk/app-arm64-v8a-full-release.apk meetnote.apk
           mv build/app/outputs/flutter-apk/app-armeabi-v7a-full-release.apk meetnote-32bit.apk
 
-      # Google Play edition (com.meetnote.play): an app bundle without the
+      # Google Play edition (com.gsslabs.meetnote): an app bundle without the
       # dictionary, signed with the same upload key. Upload meetnote-play.aab
       # in Play Console; Play re-signs it with its own app signing key.
       - name: Build Google Play bundle

@@ -38,7 +38,7 @@ android {
     }
 
     // Two editions. "full" is the APK published on GitHub (same id as before,
-    // so it installs over existing copies). "play" is the Google Play build:
+    // so it installs over existing copies). "play" is the Google Play build (GSS Labs id com.gsslabs.meetnote):
     // its own id, no dictionary, no GitHub update check (see lib/edition.dart)
     // and no REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (src/play/AndroidManifest.xml).
     flavorDimensions += "edition"
@@ -48,7 +48,7 @@ android {
         }
         create("play") {
             dimension = "edition"
-            applicationId = "com.meetnote.play"
+            applicationId = "com.gsslabs.meetnote"
         }
     }
 

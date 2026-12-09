@@ -4,6 +4,9 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Bản Google Play dùng mã GSS Labs
+- Bản Google Play (flavor `play`) có mã định danh `com.gsslabs.meetnote` theo quy chế GSS Labs. Bản GitHub (`full`) giữ `com.meetnote.app`, cài đè được như cũ.
+
 ### Không để AI bịa lời từ khoảng im lặng
 - Khi ghi âm, app ghi lại chỗ nào có tiếng đủ to để là giọng nói. Bản ghi im lặng hoàn toàn không được gửi đi chép lời (không tốn tiền) và báo "Không phát hiện giọng nói".
 - Câu chép lời nằm trong khoảng im lặng bị bỏ, cả khi chép trực tiếp lẫn sau cuộc họp. Nếu giờ giấc của AI lệch nhiều (họp dài) thì không lọc theo im lặng để khỏi mất lời thật.
