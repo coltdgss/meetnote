@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../edition.dart';
 import '../models.dart';
 
 /// One Japanese word.
@@ -804,6 +805,7 @@ const _asset = 'assets/dict/dict.db';
 const _versionAsset = 'assets/dict/dict_version.txt';
 
 Future<DictSource?> _openAsset() async {
+  if (isPlayEdition) return null; // The Play build ships no dictionary.
   final String version;
   try {
     version = (await rootBundle.loadString(_versionAsset)).trim();
