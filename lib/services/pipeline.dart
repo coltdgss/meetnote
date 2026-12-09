@@ -21,6 +21,7 @@ import 'notify.dart';
 import 'people.dart';
 import 'prompts.dart';
 import 'rolling.dart';
+import 'speech_gate.dart';
 import 'stt.dart';
 import 'usage.dart';
 import 'verify.dart';
@@ -96,6 +97,13 @@ class Pipeline extends ChangeNotifier {
           }.contains(k),
         );
       }
+      // Nothing loud enough to be speech was recorded: no recogniser is
+      // asked (and paid), since it could only make words up.
+      final speech = m.voiced == null ? null : SpeechMap(List.of(m.voiced!));
+      if (newTranscript && isSilent(speech)) {
+        m.segments = [];
+        throw Exception('no_speech');
+      }
       // Stop before anything is sent when a limit the user set (or the
       // free daily quota) would be passed.
       Usage.instance.check(
@@ -155,6 +163,14 @@ class Pipeline extends ChangeNotifier {
           await _saving;
           m.sttJob = null;
           m.sttProvider = s.effectiveStt;
+        }
+        // Lines a recogniser made up from silence or noise.
+        final gate = dropInvented(m.segments, speech);
+        if (gate.dropped.isNotEmpty) {
+          debugPrint(
+            'pipeline: dropped ${gate.dropped.length} lines heard in silence',
+          );
+          m.segments = gate.kept;
         }
         m.terms = [];
         m.speakerGuesses = {};

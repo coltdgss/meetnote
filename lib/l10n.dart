@@ -141,8 +141,8 @@ const Map<String, List<String>> _strings = {
     '要約AIのAPIキーが未設定です。設定を開いてください。',
   ],
   'no_speech': [
-    'Không nhận diện được lời nói trong file.',
-    '音声から発話を認識できませんでした。',
+    'Không phát hiện giọng nói trong bản ghi, nên app không gửi đi chép lời (tránh AI tự bịa nội dung). Nếu bạn có nói, hãy kiểm tra micro rồi bấm Thử lại.',
+    '録音から話し声が検出されませんでした（AIが内容を作り出さないよう、文字起こしに送っていません）。話していた場合はマイクを確認して再試行してください。',
   ],
   // Settings screen
   'ui_lang': ['Ngôn ngữ giao diện', '表示言語'],
@@ -907,4 +907,26 @@ const Map<String, List<String>> _strings = {
     'エラーログ・バージョン・端末・処理の各ステップ・使ったAIを1つのファイルにまとめ（キー・音声・会議内容は含みません）、Download/MeetNote に保存して共有画面を開きます。アプリが自動で送信することはありません。',
   ],
   'bug_saved': ['Đã lưu báo lỗi: {path}', '不具合レポートを保存しました: {path}'],
+  // Transcript feedback
+  'tf_question': ['Bản chép lời này có đúng không?', 'この文字起こしは正確ですか？'],
+  'tf_good': ['Đúng', '正確'],
+  'tf_bad': ['Có lỗi', '誤りあり'],
+  'tf_report': ['Báo lỗi', '不具合を報告'],
+  'tf_thanks': ['Cảm ơn bạn đã đánh giá!', '評価ありがとうございます！'],
+  'tf_title': ['Báo lỗi chép lời', '文字起こしの不具合を報告'],
+  'tf_kind_invented': ['AI bịa lời không ai nói', 'AIが話していない内容を作った'],
+  'tf_kind_missed': ['Thiếu lời / nghe sót', '発話の抜け・聞き漏れ'],
+  'tf_kind_words': ['Sai từ', '単語の誤り'],
+  'tf_kind_speaker': ['Sai người nói', '話者の誤り'],
+  'tf_kind_other': ['Lỗi khác', 'その他'],
+  'tf_note': ['Mô tả thêm (không bắt buộc)', '詳細（任意）'],
+  'tf_with_text': [
+    'Kèm nội dung chép lời (có nội dung cuộc họp)',
+    '文字起こしの内容を添付（会議内容を含みます）',
+  ],
+  'tf_send': ['Lưu và chia sẻ', '保存して共有'],
+  'tf_desc': [
+    'App lưu báo cáo vào máy (không có key hay file âm thanh) rồi mở bảng chia sẻ để bạn gửi qua email, Zalo... App không tự gửi đi đâu.',
+    'レポートを端末に保存し（キーや音声ファイルは含みません）、共有画面を開きます。アプリが自動で送信することはありません。',
+  ],
 };

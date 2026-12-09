@@ -313,6 +313,7 @@ class Meeting {
     this.analysisStale = false,
     Map<String, int>? timings,
     this.sttJob,
+    this.voiced,
   }) : timings = timings ?? {},
        llmSkipped = llmSkipped ?? [],
        segments = segments ?? [],
@@ -373,6 +374,11 @@ class Meeting {
   /// Notes the app made while the meeting was recorded, oldest first.
   List<LiveChunk> liveChunks;
 
+  /// Stretches of the recording (seconds) loud enough to hold speech,
+  /// measured while recording. Null when not known (imported files and
+  /// meetings recorded before this was kept); empty when all was silent.
+  List<(double, double)>? voiced;
+
   /// Structured analysis returned by the language model (see prompts.dart).
   Map<String, dynamic>? analysis;
   String? sttProvider;
@@ -430,6 +436,10 @@ class Meeting {
     if (analysisStale) 'stale': true,
     if (timings.isNotEmpty) 'timings': timings,
     if (sttJob != null) 'sttJob': sttJob,
+    if (voiced != null)
+      'voiced': [
+        for (final v in voiced!) [v.$1, v.$2],
+      ],
   };
 
   factory Meeting.fromJson(Map<String, dynamic> j) => Meeting(
@@ -495,6 +505,13 @@ class Meeting {
     },
     sttJob: j['sttJob'] is Map
         ? (j['sttJob'] as Map).map((k, v) => MapEntry('$k', '$v'))
+        : null,
+    voiced: j['voiced'] is List
+        ? [
+            for (final e in j['voiced'] as List)
+              if (e is List && e.length == 2 && e[0] is num && e[1] is num)
+                ((e[0] as num).toDouble(), (e[1] as num).toDouble()),
+          ]
         : null,
   );
 }

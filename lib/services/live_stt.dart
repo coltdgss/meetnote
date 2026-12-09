@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 
 import '../models.dart';
+import 'speech_gate.dart';
 import 'wav_writer.dart';
 
 /// Live transcription providers the user can pick in Settings.
@@ -143,6 +144,25 @@ class LiveTranscriber extends ChangeNotifier {
 
   double get seconds => _clock;
 
+  /// Where the audio was loud enough to hold speech. A final line with no
+  /// such sound near it was made up by the service and is not kept.
+  final SpeechMap speech = SpeechMap();
+
+  /// Lines dropped because they were heard in silence.
+  int dropped = 0;
+
+  /// Whether a line from [start] to [end] is worth keeping. Live times are
+  /// rough (some services give only when the words were sent back), so a
+  /// wide margin is allowed.
+  bool _keep(String text, double start, double end) {
+    final ok = speech.heard(start, end, pad: 3) && !isKnownInvention(text);
+    if (!ok) {
+      dropped++;
+      debugPrint('live: dropped a line heard in silence');
+    }
+    return ok;
+  }
+
   _ConnInfo _of(LiveConnection c) => _info.putIfAbsent(c, _ConnInfo.new);
 
   /// Adds microphone audio as it is recorded.
@@ -155,6 +175,7 @@ class LiveTranscriber extends ChangeNotifier {
       final all = _frame.takeBytes();
       final chunk = Uint8List.sublistView(all, 0, _frameBytes);
       final rest = Uint8List.sublistView(all, _frameBytes);
+      speech.add(_frameAt, pcmDb(chunk), sec: 0.1);
       _queue(_frameAt, Uint8List.fromList(chunk));
       _frameAt += _frameBytes / (liveSampleRate * 2);
       if (rest.isNotEmpty) _frame.add(Uint8List.fromList(rest));
@@ -238,6 +259,7 @@ class LiveTranscriber extends ChangeNotifier {
       final off = info.start ?? _clock;
       for (final s in list) {
         if (s.text.trim().isEmpty) continue;
+        if (!_keep(s.text, s.start + off, s.end + off)) continue;
         lines.add(
           Segment(
             speaker: s.speaker,
@@ -321,8 +343,10 @@ class LiveTranscriber extends ChangeNotifier {
     if (info.ending) {
       // Words still being heard when it ended are kept as a line.
       final text = info.interim.trim();
-      if (text.isNotEmpty && !info.abandoned) {
-        final off = info.interimAt >= 0 ? info.interimAt : info.sentTo;
+      final off = info.interimAt >= 0 ? info.interimAt : info.sentTo;
+      if (text.isNotEmpty &&
+          !info.abandoned &&
+          _keep(text, (off - 2).clamp(info.start ?? 0, off), info.sentTo)) {
         lines.add(
           Segment(
             speaker: 'A',

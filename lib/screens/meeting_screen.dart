@@ -24,6 +24,7 @@ import '../storage.dart';
 import 'dictionary_screen.dart';
 import 'projects_ui.dart';
 import 'speakers_screen.dart';
+import 'transcript_feedback.dart';
 import 'record_screen.dart' show DraftSummary;
 import 'widgets.dart';
 
@@ -1802,9 +1803,14 @@ class _TranscriptTabState extends State<_TranscriptTab> {
               itemCount: lines.length + 1,
               itemBuilder: (_, k) {
                 if (k == lines.length) {
-                  return const Padding(
-                    padding: EdgeInsets.only(top: 16),
-                    child: Center(child: Watermark()),
+                  return Column(
+                    children: [
+                      TranscriptFeedback(m: m),
+                      const Padding(
+                        padding: EdgeInsets.only(top: 16),
+                        child: Center(child: Watermark()),
+                      ),
+                    ],
                   );
                 }
                 final i = lines[k];
