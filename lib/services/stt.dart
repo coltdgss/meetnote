@@ -7,6 +7,7 @@ import 'audio_clip.dart';
 import 'gemini.dart';
 import 'http_util.dart';
 import 'usage.dart';
+import '../languages.dart';
 
 /// Turns an audio file into speaker-labelled segments.
 abstract class SpeechToText {
@@ -441,12 +442,10 @@ String geminiSttPrompt(
   (double, double)? window,
   String speakers = '',
 }) {
-  final lang = switch (language) {
-    'vi' => 'The meeting is in Vietnamese.',
-    'ja' => 'The meeting is in Japanese.',
-    'en' => 'The meeting is in English.',
-    _ => 'The meeting may mix Vietnamese, Japanese and English, even inside one sentence.',
-  };
+  final spokenLang = languageOf(language);
+  final lang = spokenLang == null
+      ? 'The meeting may mix Vietnamese, Japanese and English, even inside one sentence.'
+      : 'The meeting is in ${spokenLang.spoken}.${spokenLang.sttNote}';
   final vocab = keyterms.isEmpty
       ? ''
       : '\nThese names and terms may occur; when you hear them, write them exactly like this: ${keyterms.join(', ')}. Do not add them if they are not spoken.';

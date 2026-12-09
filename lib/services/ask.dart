@@ -1,6 +1,7 @@
 import '../models.dart';
 import 'llm.dart';
 import 'retrieve.dart';
+import '../languages.dart';
 
 /// Questions across many meetings ("What did project X decide about Y?").
 /// The model gets each meeting's report (summary, decisions, action items,
@@ -52,12 +53,9 @@ Reply with one JSON object only:
 {"answer":"","sources":[{"meeting":1,"point":""}],"open_items":[{"meeting":1,"task":"","owner":"","due":""}]}''';
 
 String askSystemPrompt(String outputLang) {
-  final lang = switch (outputLang) {
-    'ja' => 'Answer in Japanese.',
-    'en' => 'Answer in English.',
-    'both' => 'Answer in Vietnamese, then the same answer in Japanese.',
-    _ => 'Answer in Vietnamese.',
-  };
+  final lang = outputLang == 'both'
+      ? 'Answer in Vietnamese, then the same answer in Japanese.'
+      : 'Answer in ${writtenName(outputLang)}.';
   return '''
 You answer questions about a series of meetings from their reports. Each report starts with [M<number>], its title and date. After the reports may come transcript excerpts picked for the question, each headed [M<number> lines a-b]: they are what was actually said, so use them for details the reports leave out, and prefer them when they disagree with a report. $lang
 Use only what the reports and excerpts say. When they do not answer the question, say so plainly; never guess.

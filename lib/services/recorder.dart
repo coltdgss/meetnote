@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:record/record.dart';
 
+import '../edition.dart';
 import '../platform.dart';
 import 'keep_alive.dart';
 
@@ -225,9 +226,13 @@ class BatteryHelper {
   static Future<bool> isUnrestricted() async =>
       !isAndroid || await FlutterForegroundTask.isIgnoringBatteryOptimizations;
 
-  static Future<bool> requestUnrestricted() async =>
-      !isAndroid ||
-      await FlutterForegroundTask.requestIgnoreBatteryOptimization();
+  /// The Play edition has no REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+  /// permission, so it opens the system list for the user to switch instead.
+  static Future<bool> requestUnrestricted() async {
+    if (!isAndroid) return true;
+    if (isPlayEdition) return openSettings();
+    return FlutterForegroundTask.requestIgnoreBatteryOptimization();
+  }
 
   static Future<bool> openSettings() async =>
       isAndroid &&

@@ -48,6 +48,8 @@ jobs:
           --build-number=${{ github.run_number }}
           --dart-define=MEETNOTE_BUILD=${{ github.run_number }}
           --dart-define=MEETNOTE_COMMIT=${{ github.sha }}
+          --dart-define=MEETNOTE_GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
+          --dart-define=MEETNOTE_GOOGLE_CLIENT_SECRET=${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
 
       # The Microsoft C++ runtime the app needs, so it starts on a PC that
       # has never installed it.

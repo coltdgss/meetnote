@@ -1,16 +1,31 @@
+import 'l10n_de.dart';
 import 'l10n_en.dart';
+import 'l10n_es.dart';
+import 'l10n_ko.dart';
+import 'l10n_pt.dart';
+import 'l10n_zh.dart';
 import 'settings.dart';
 
-/// Interface strings in Vietnamese, Japanese and English.
-/// English lives in l10n_en.dart; a key missing there falls back to Vietnamese.
+/// Interface strings. Vietnamese and Japanese live here; every other
+/// language has its own file (l10n_en.dart, l10n_ko.dart, ...). A key
+/// missing in another language falls back to English, then Vietnamese.
 String t(String key) {
   final lang = Settings.instance.effectiveUiLang;
-  if (lang == 'en') {
-    final en = enStrings[key];
-    if (en != null) return en;
+  if (lang == 'vi' || lang == 'ja') {
+    return (_strings[key]?[lang == 'ja' ? 1 : 0]) ?? key;
   }
-  return (_strings[key]?[lang == 'ja' ? 1 : 0]) ?? key;
+  return otherStrings[lang]?[key] ?? enStrings[key] ?? _strings[key]?[0] ?? key;
 }
+
+/// Interface strings for languages other than Vietnamese and Japanese.
+const Map<String, Map<String, String>> otherStrings = {
+  'en': enStrings,
+  'ko': koStrings,
+  'zh': zhStrings,
+  'de': deStrings,
+  'es': esStrings,
+  'pt': ptStrings,
+};
 
 /// Every key that has a Vietnamese/Japanese string (used by tests).
 Iterable<String> get l10nKeys => _strings.keys;
@@ -173,9 +188,6 @@ const Map<String, List<String>> _strings = {
   'ui_lang': ['Ngôn ngữ giao diện', '表示言語'],
   'meeting_lang': ['Ngôn ngữ cuộc họp', '会議の言語'],
   'lang_auto': ['Tự động / trộn Việt-Nhật', '自動 / 日越混在'],
-  'lang_vi': ['Tiếng Việt', 'ベトナム語'],
-  'lang_ja': ['Tiếng Nhật', '日本語'],
-  'lang_en': ['Tiếng Anh', '英語'],
   'lang_system': ['Theo ngôn ngữ của máy', '端末の言語に合わせる'],
   'output_lang': ['Ngôn ngữ báo cáo', 'レポートの言語'],
   'lang_both': ['Song ngữ Việt + Nhật', 'ベトナム語＋日本語'],
@@ -587,8 +599,8 @@ const Map<String, List<String>> _strings = {
     '手動ビルドのため更新は確認できません。',
   ],
   'about_text': [
-    'Ghi âm, chép lời, tách người nói, tổng hợp và đánh giá logic cuộc họp tiếng Việt và tiếng Nhật.',
-    'ベトナム語・日本語の会議を録音し、文字起こし・話者分離・要約・論理評価を行います。',
+    'Ghi âm, chép lời, tách người nói, tổng hợp và đánh giá logic cuộc họp bằng nhiều ngôn ngữ.',
+    '多言語の会議を録音し、文字起こし・話者分離・要約・論理評価を行います。',
   ],
   'speaker_guess': ['AI đoán từ nội dung, hãy kiểm tra', '内容からの推測です。確認してください'],
   'feedback': ['Góp ý cho AI', 'AIにフィードバック'],
@@ -696,9 +708,9 @@ const Map<String, List<String>> _strings = {
   // Google Drive
   'drive_backup': ['Sao lưu & khôi phục', 'バックアップと復元'],
   'drive_section': ['Google Drive', 'Google ドライブ'],
-  'drive_android_only': [
-    'Đồng bộ Google Drive hiện chỉ có trên điện thoại Android. Trên máy tính, hãy dùng sao lưu ra file ở trên.',
-    'Google ドライブ同期は現在 Android 版のみです。PC では上のファイルバックアップをご利用ください。',
+  'drive_intro_desktop': [
+    'Đồng bộ dữ liệu trên máy tính này với Google Drive của bạn: file ghi âm gốc, bản ghi lời, phân tích, báo cáo. Dùng cùng tài khoản với điện thoại thì hai máy thấy cuộc họp của nhau. App gửi thẳng lên Drive của bạn, không qua máy chủ nào khác.',
+    'この PC のデータ（元の録音、文字起こし、分析、レポート）を Google ドライブと同期します。スマホと同じアカウントなら両方の会議が見られます。データはあなたのドライブに直接送られ、他のサーバーは経由しません。',
   ],
   'backup_intro': [
     'Dữ liệu được lưu trên điện thoại. Bạn có thể sao lưu ra một file ngay trên máy, không cần tài khoản nào, hoặc đồng bộ với Google Drive.',
@@ -774,9 +786,25 @@ const Map<String, List<String>> _strings = {
     'Google Drive chưa được thiết lập cho app này nên chưa kết nối được. Người build app cần tạo OAuth client trong Google Cloud (xem README, mục Cài đặt Google Drive). Mọi tính năng khác vẫn dùng bình thường, dữ liệu vẫn lưu trên điện thoại.',
     'このアプリでは Google ドライブがまだ設定されていないため接続できません。ビルド担当者が Google Cloud で OAuth クライアントを作成する必要があります（README の「Google ドライブの設定」）。他の機能は通常どおり使え、データは端末に保存されます。',
   ],
-  'drive_desktop_later': [
-    'Bản Windows chưa kết nối được Google Drive (Google cần một loại đăng nhập riêng cho máy tính, sẽ thêm sau). Hiện tại dữ liệu trên máy tính nằm trong thư mục Tài liệu › MeetNote.',
-    'Windows 版はまだ Google ドライブに接続できません（パソコン用の別のログイン方式が必要で、後日追加します）。現在、パソコンのデータは「ドキュメント › MeetNote」フォルダーにあります。',
+  'drive_client_needed': [
+    'Để bản Windows đăng nhập được Google, cần một OAuth client loại "Desktop app" trong Google Cloud (làm một lần, miễn phí, khoảng 5 phút).',
+    'Windows 版で Google にログインするには、Google Cloud に「デスクトップ アプリ」型の OAuth クライアントが必要です（1 回だけ、無料、約 5 分）。',
+  ],
+  'drive_client_steps': [
+    '1. Mở console.cloud.google.com, chọn project đã tạo cho MeetNote (hoặc tạo mới) và bật Google Drive API.\n2. Google Auth Platform › Data access: thêm scope drive.file và drive.appdata.\n3. Google Auth Platform › Audience: bấm "Publish app" để chuyển sang In production (hai scope trên không cần Google duyệt). Nếu để Testing, Google bắt đăng nhập lại mỗi 7 ngày.\n4. Clients › Create client › loại Desktop app, đặt tên MeetNote Windows, bấm Create rồi Download JSON.\n5. Bấm nút dưới đây và chọn file JSON vừa tải.',
+    '1. console.cloud.google.com で MeetNote 用のプロジェクトを選び（または作成し）、Google Drive API を有効にします。\n2. Google Auth Platform › データアクセス: drive.file と drive.appdata を追加します。\n3. Google Auth Platform › 対象: 「アプリを公開」で本番環境にします（この 2 つは審査不要）。テストのままだと 7 日ごとに再ログインが必要です。\n4. クライアント › クライアントを作成 › 種類「デスクトップ アプリ」、名前 MeetNote Windows で作成し、JSON をダウンロードします。\n5. 下のボタンでその JSON ファイルを選びます。',
+  ],
+  'drive_client_pick': [
+    'Chọn file JSON của OAuth client',
+    'OAuth クライアントの JSON を選択',
+  ],
+  'drive_client_bad': [
+    'File này không phải OAuth client loại Desktop app của Google.',
+    'このファイルは Google のデスクトップ アプリ用 OAuth クライアントではありません。',
+  ],
+  'drive_client_rejected': [
+    'Google từ chối OAuth client này. Kiểm tra đã bật Google Drive API và client là loại Desktop app, rồi chọn lại file JSON.',
+    'Google がこの OAuth クライアントを拒否しました。Google Drive API が有効で、種類がデスクトップ アプリか確認し、JSON を選び直してください。',
   ],
   'drive_disconnect': ['Ngắt kết nối', '接続を解除'],
   'drive_disconnect_desc': [

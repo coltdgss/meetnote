@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'services/usage.dart';
+import 'languages.dart';
 
 /// API key slots. Keys stay in Android's encrypted storage, never in plain files.
 enum ApiKey { assemblyai, gemini, anthropic, openai, soniox }
@@ -30,11 +31,11 @@ class Settings extends ChangeNotifier {
   late SharedPreferences _prefs;
   final Map<ApiKey, String> _keys = {};
 
-  /// Interface language chosen in Settings: system, vi, ja or en.
+  /// Interface language chosen in Settings: system or a code in [uiLangs].
   String uiLang = 'vi';
 
   /// Languages the interface is translated into.
-  static const uiLangs = ['vi', 'ja', 'en'];
+  static final uiLangs = languageCodes;
 
   /// The interface language in use: the phone's language when uiLang is
   /// system (English if the phone uses a language the app does not have).
@@ -44,10 +45,12 @@ class Settings extends ChangeNotifier {
     return uiLangs.contains(code) ? code : 'en';
   }
 
-  /// Spoken language of meetings: auto (also mixed Vietnamese/Japanese), vi, ja or en.
+  /// Spoken language of meetings: auto (also mixed Vietnamese/Japanese) or a
+  /// code in [languageCodes].
   String meetingLang = 'auto';
 
-  /// Language of the report: vi, ja, en or both (Vietnamese + Japanese).
+  /// Language of the report: a code in [languageCodes] or both
+  /// (Vietnamese + Japanese).
   String outputLang = 'vi';
 
   /// free: only Gemini on a free AI Studio key. paid: any provider, with

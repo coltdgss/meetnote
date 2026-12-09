@@ -24,7 +24,7 @@ App ghi âm cuộc họp cho điện thoại Android và máy tính Windows. App
 - **Chạy trên nhiều thiết bị:**
   - Điện thoại Android 64-bit (`meetnote.apk`) và máy 32-bit đời cũ hoặc giá rẻ (`meetnote-32bit.apk`).
   - Máy tính bảng, điện thoại gập và cửa sổ máy tính: nội dung được giữ ở cột đọc vừa mắt, không bị kéo giãn.
-  - **Windows 10/11 (64-bit):** tải ở release *latest-windows*, cài bằng `meetnote-windows-setup.exe` (không cần quyền quản trị) hoặc giải nén `meetnote-windows.zip`. Dữ liệu nằm trong *Tài liệu › MeetNote*. Ghi âm bằng micro của máy, file AAC (.m4a). Nhận diện giọng người quen chạy trên máy nhờ bộ giải mã Media Foundation của Windows. Bản Windows chưa có đồng bộ Google Drive.
+  - **Windows 10/11 (64-bit):** tải ở release *latest-windows*, cài bằng `meetnote-windows-setup.exe` (không cần quyền quản trị) hoặc giải nén `meetnote-windows.zip`. Dữ liệu nằm trong *Tài liệu › MeetNote*. Ghi âm bằng micro của máy, file AAC (.m4a). Nhận diện giọng người quen chạy trên máy nhờ bộ giải mã Media Foundation của Windows. Bản Windows đồng bộ Google Drive qua trình duyệt (xem *Cài đặt Google Drive* bên dưới, mục Windows).
 - **Ghi âm ổn định trên điện thoại (Android 15/16):**
   - Hướng dẫn bỏ tối ưu pin cho Samsung, Xiaomi/Redmi/POCO, OPPO/realme/OnePlus, vivo, Huawei/Honor và Pixel.
   - Ghi âm bằng Opus/Ogg nên nếu app bị tắt giữa chừng vẫn giữ được phần đã ghi. Mở lại app sẽ thấy bản ghi được đánh dấu "bị gián đoạn".
@@ -90,6 +90,16 @@ App dùng Google Sign-In trên Android, nên cần một OAuth client trong Goog
 
 Không cần sửa code hay thêm secret GitHub. Google nhận ra app qua tên gói và SHA-1.
 
+### Windows
+
+Google Sign-In không chạy trên Windows, nên bản Windows mở trình duyệt để đăng nhập (OAuth cho ứng dụng cài đặt, có PKCE, Google trả về địa chỉ `http://127.0.0.1:<cổng>` trên chính máy) và giữ refresh token trong kho bảo mật của Windows.
+
+1. Trong cùng project: *Google Auth Platform → Audience* bấm **Publish app** (chuyển sang *In production*). `drive.file` và `drive.appdata` không cần Google duyệt. Nếu để *Testing*, refresh token hết hạn sau 7 ngày và phải đăng nhập lại.
+2. *Clients → Create client → Desktop app*, đặt tên `MeetNote Windows`, rồi **Download JSON**.
+3. Một trong hai cách:
+   - Trong app: *Sao lưu & khôi phục → Google Drive → Chọn file JSON của OAuth client*, chọn file vừa tải. Không cần build lại.
+   - Hoặc build sẵn vào app: thêm 2 secret `GOOGLE_DESKTOP_CLIENT_ID` và `GOOGLE_DESKTOP_CLIENT_SECRET` trong *Settings → Secrets and variables → Actions*. Google coi secret của client Desktop là không bí mật.
+
 ## Cài file APK
 
 Mỗi lần đẩy code lên nhánh `main`, GitHub Actions build file APK và đưa lên release *latest-build*: `meetnote.apk` (điện thoại 64-bit) và `meetnote-32bit.apk` (máy cũ hoặc giá rẻ). Bản Windows được build riêng và có link tải riêng ở release *latest-windows*: `meetnote-windows-setup.exe` và `meetnote-windows.zip`. Mở file APK trên điện thoại và cho phép cài từ nguồn ngoài.
@@ -110,9 +120,15 @@ Sau đó vào *Settings → Secrets and variables → Actions* của repo và th
 ```bash
 flutter pub get
 flutter test
-flutter run            # cần Android SDK
-flutter build apk --release
+flutter run --flavor full                       # cần Android SDK
+flutter build apk --release --flavor full       # bản GitHub (com.meetnote.app)
+flutter build appbundle --release --flavor play # bản Google Play (com.meetnote.play)
 ```
+
+Bản `play` (xem `lib/edition.dart`) không có từ điển Nhật–Việt, không tự kiểm tra
+bản mới trên GitHub (Play tự cập nhật) và không xin quyền bỏ tối ưu pin (mở trang
+cài đặt pin của hệ thống thay vào đó). CI build sẵn `meetnote-play.aab` trong artifact
+`meetnote-play-aab` của mỗi lần chạy.
 
 Cấu trúc code:
 

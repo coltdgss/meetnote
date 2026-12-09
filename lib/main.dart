@@ -13,6 +13,7 @@ import 'services/notify.dart';
 import 'services/pipeline.dart';
 import 'services/recorder.dart';
 import 'settings.dart';
+import 'languages.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -98,9 +99,9 @@ class MeetNoteApp extends StatelessWidget {
         scaffoldMessengerKey: messengerKey,
         title: t('app_title'),
         debugShowCheckedModeBanner: false,
-        locale: Locale(Settings.instance.effectiveUiLang),
-        supportedLocales: const [Locale('vi'), Locale('ja'), Locale('en')],
-        // Material, Cupertino and Widgets strings for vi, ja and en.
+        locale: localeOf(Settings.instance.effectiveUiLang),
+        supportedLocales: [for (final code in languageCodes) localeOf(code)],
+        // Material, Cupertino and Widgets strings for every interface language.
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: Brand.theme(Brightness.light),
         darkTheme: Brand.theme(Brightness.dark),
