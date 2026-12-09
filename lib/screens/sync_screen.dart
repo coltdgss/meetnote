@@ -3,11 +3,15 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n.dart';
 import '../platform.dart';
+import '../services/data_folder.dart';
 import '../services/local_backup.dart';
+import '../services/pipeline.dart';
 import '../services/sync.dart';
+import 'record_screen.dart';
 import 'widgets.dart';
 
 /// Google Drive backup: connect an account, choose where files go, sync now,
@@ -92,6 +96,10 @@ class _SyncScreenState extends State<SyncScreen> {
               padding: const EdgeInsets.all(16),
               children: [
                 Text(t('backup_intro'), style: theme.textTheme.bodyMedium),
+                if (Platform.isWindows) ...[
+                  SectionTitle(t('data_folder'), icon: Icons.folder_outlined),
+                  const _DataFolderSection(),
+                ],
                 SectionTitle(t('local_backup'), icon: Icons.save_alt),
                 const _LocalSection(),
                 SectionTitle(t('drive_section'), icon: Icons.add_to_drive),
@@ -373,6 +381,124 @@ class _LocalSectionState extends State<_LocalSection> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Windows: where the data is kept, and a way to move it elsewhere.
+class _DataFolderSection extends StatefulWidget {
+  const _DataFolderSection();
+
+  @override
+  State<_DataFolderSection> createState() => _DataFolderSectionState();
+}
+
+class _DataFolderSectionState extends State<_DataFolderSection> {
+  String? _path;
+
+  @override
+  void initState() {
+    super.initState();
+    appDocumentsDir().then((d) {
+      if (mounted) setState(() => _path = d.path);
+    });
+  }
+
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<bool> _confirm(String text) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          content: Text(text),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(t('cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(t('continue')),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
+  Future<void> _change() async {
+    if (RecordScreen.activeId != null || Pipeline.instance.running.isNotEmpty) {
+      _snack(t('data_folder_busy'));
+      return;
+    }
+    final uri = await FilePicker.pickDirectory();
+    if (uri == null || !mounted) return;
+    final picked = uri.toFilePath(windows: true);
+    final from = await appDocumentsDir();
+    final to = dataDirInside(picked);
+    if (to.absolute.path == from.absolute.path) return;
+    final existing = await hasMeetNoteData(to);
+    final ok = await _confirm(
+      t(existing ? 'data_folder_use_existing' : 'data_folder_confirm')
+          .replaceAll('{p}', to.path),
+    );
+    if (!ok || !mounted) return;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AlertDialog(
+        content: Row(
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(width: 16),
+            Expanded(child: Text(t('data_folder_copying'))),
+          ],
+        ),
+      ),
+    );
+    try {
+      await switchDataDir(from, to);
+    } catch (e) {
+      if (mounted) Navigator.of(context).pop();
+      _snack('${t('data_folder_failed')}\n$e');
+      return;
+    }
+    // Every part of the app has the old folder open or remembered:
+    // the simplest safe way to switch is to start again.
+    exit(0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(t('data_folder_desc'), style: theme.textTheme.bodySmall),
+        const SizedBox(height: 8),
+        SelectableText(_path ?? '…', style: theme.textTheme.bodyMedium),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: _path == null ? null : _change,
+              icon: const Icon(Icons.drive_file_move_outlined),
+              label: Text(t('data_folder_change')),
+            ),
+            TextButton.icon(
+              onPressed: _path == null
+                  ? null
+                  : () => launchUrl(Uri.file(_path!)),
+              icon: const Icon(Icons.folder_open),
+              label: Text(t('data_folder_open')),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
