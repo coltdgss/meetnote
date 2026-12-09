@@ -75,6 +75,9 @@ const Map<String, String> ptStrings = {
   'ask_sources': 'Fontes',
   'ask_open_items': 'Ainda pendente',
   'share_docx': 'Exportar como Word (.docx)',
+  'share_pdf': 'Exportar como PDF',
+  'pdf_making': 'Criando o PDF… Continue usando o app; o compartilhamento abre quando estiver pronto.',
+  'pdf_failed': 'Não foi possível criar o PDF. Na primeira vez é preciso internet para baixar as fontes (cerca de 1-6 MB).',
   'share_ics': 'Adicionar tarefas ao calendário (.ics)',
   'ics_none':
       'Nenhuma tarefa tem um prazo claro ainda (por exemplo 2026-12-15).',

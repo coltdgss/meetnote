@@ -11,6 +11,7 @@ import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/docx.dart';
+import '../services/pdf_export.dart';
 import 'meeting_type_picker.dart';
 import '../services/export.dart';
 import '../services/ics.dart';
@@ -633,6 +634,29 @@ class _MeetingScreenState extends State<MeetingScreen> {
     await _shareFile('${_fileName(m)}.docx', bytes);
   }
 
+  /// Shares the report as a PDF. Fonts may need downloading the first
+  /// time, so this runs in the background with a note instead of a spinner.
+  Future<void> _sharePdf() async {
+    final m = _m!;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(SnackBar(content: Text(t('pdf_making'))));
+    final s = Settings.instance;
+    try {
+      final bytes = await reportPdf(
+        meetingMarkdown(m),
+        title: displayTitle(m),
+        preferJapanese: s.outputLang == 'ja' || s.uiLang == 'ja',
+      );
+      messenger.hideCurrentSnackBar();
+      await _shareFile('${_fileName(m)}.pdf', bytes);
+    } catch (e) {
+      debugPrint('pdf failed: $e');
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(t('pdf_failed'))));
+    }
+  }
+
   /// Shares the dated action items as a calendar file.
   Future<void> _shareIcs() async {
     final m = _m!;
@@ -693,6 +717,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
                     _share();
                   case 'share_docx':
                     _shareDocx();
+                  case 'share_pdf':
+                    _sharePdf();
                   case 'share_ics':
                     _shareIcs();
                   case 'chat_app':
@@ -721,6 +747,11 @@ class _MeetingScreenState extends State<MeetingScreen> {
                   value: 'share_docx',
                   enabled: m.analysis != null || m.segments.isNotEmpty,
                   child: Text(t('share_docx')),
+                ),
+                PopupMenuItem(
+                  value: 'share_pdf',
+                  enabled: m.analysis != null || m.segments.isNotEmpty,
+                  child: Text(t('share_pdf')),
                 ),
                 PopupMenuItem(
                   value: 'share_ics',

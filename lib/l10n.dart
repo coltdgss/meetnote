@@ -161,6 +161,15 @@ const Map<String, List<String>> _strings = {
   'ask_sources': ['Nguồn', '出典'],
   'ask_open_items': ['Việc còn mở', '未完了のタスク'],
   'share_docx': ['Xuất file Word (.docx)', 'Word ファイル (.docx) で共有'],
+  'share_pdf': ['Xuất file PDF', 'PDF ファイルで共有'],
+  'pdf_making': [
+    'Đang tạo PDF… Bạn cứ dùng app, xong sẽ tự mở chia sẻ.',
+    'PDF を作成中… そのまま操作できます。完成すると共有画面が開きます。',
+  ],
+  'pdf_failed': [
+    'Không tạo được PDF. Lần đầu cần mạng để tải phông chữ (khoảng 1-6 MB).',
+    'PDF を作成できませんでした。初回はフォントのダウンロード（約1〜6 MB）にネット接続が必要です。',
+  ],
   'share_ics': ['Đưa việc cần làm vào lịch (.ics)', 'タスクをカレンダーへ (.ics)'],
   'ics_none': [
     'Chưa có việc cần làm nào có ngày hạn rõ ràng (ví dụ 15/12/2026).',

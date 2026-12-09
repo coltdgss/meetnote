@@ -74,6 +74,10 @@ const Map<String, String> enStrings = {
   'ask_sources': 'Sources',
   'ask_open_items': 'Still open',
   'share_docx': 'Export as Word (.docx)',
+  'share_pdf': 'Export as PDF',
+  'pdf_making':
+      'Making the PDF… Keep using the app; sharing opens when it is ready.',
+  'pdf_failed': 'Could not make the PDF. The first time needs internet to download fonts (about 1-6 MB).',
   'share_ics': 'Add action items to calendar (.ics)',
   'ics_none':
       'No action item has a clear due date yet (for example 2026-12-15).',
