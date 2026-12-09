@@ -4,6 +4,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Mã định danh app mới: com.gsslabs.meetnote
+- Tên gói Android đổi từ `com.meetnote.app` sang `com.gsslabs.meetnote` theo quy chế GSS Labs, trước lần đầu đưa lên Google Play.
+- Máy đang cài bản cũ sẽ thấy hai app riêng. Hãy sao lưu (.zip) ở bản cũ, cài bản mới, khôi phục, rồi gỡ bản cũ.
+- Đồng bộ Google Drive cần thêm một Android client mới trong Google Cloud với tên gói mới (xem README).
+
 ### Không để AI bịa lời từ khoảng im lặng
 - Khi ghi âm, app ghi lại chỗ nào có tiếng đủ to để là giọng nói. Bản ghi im lặng hoàn toàn không được gửi đi chép lời (không tốn tiền) và báo "Không phát hiện giọng nói".
 - Câu chép lời nằm trong khoảng im lặng bị bỏ, cả khi chép trực tiếp lẫn sau cuộc họp. Nếu giờ giấc của AI lệch nhiều (họp dài) thì không lọc theo im lặng để khỏi mất lời thật.

@@ -9,7 +9,7 @@
 # If the test fails or hangs, save a screenshot, the foreground activity and
 # the log to e2e-debug/ so the workflow can upload them.
 set -u
-PKG=com.meetnote.app
+PKG=com.gsslabs.meetnote
 (
   while true; do
     adb shell pm grant $PKG android.permission.RECORD_AUDIO >/dev/null 2>&1
