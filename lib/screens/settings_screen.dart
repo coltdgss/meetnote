@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../brand.dart';
+import '../edition.dart';
 import '../l10n.dart';
 import '../platform.dart';
 import '../services/key_check.dart';
@@ -1033,7 +1034,7 @@ class _About extends StatelessWidget {
                     '${t('version')} ${versionLabel()}',
                     style: theme.textTheme.bodySmall,
                   ),
-                  const _UpdateButton(),
+                  if (!isPlayEdition) const _UpdateButton(),
                   const _BugReportButton(),
                 ],
               ),

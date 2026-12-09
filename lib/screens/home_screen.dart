@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../brand.dart';
+import '../edition.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../projects.dart';
@@ -56,6 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Once a day, tells about a newer app on GitHub.
   Future<void> _offerUpdate() async {
+    if (isPlayEdition) return; // Google Play updates the app itself.
     final u = await UpdateCheck.instance.check(daily: true);
     if (u == null || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(updateSnackBar(u));
@@ -316,13 +318,14 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
-          IconButton(
-            tooltip: t('dictionary'),
-            icon: const Icon(Icons.translate),
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const DictionaryScreen())),
-          ),
+          if (!isPlayEdition)
+            IconButton(
+              tooltip: t('dictionary'),
+              icon: const Icon(Icons.translate),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const DictionaryScreen()),
+              ),
+            ),
           IconButton(
             tooltip: t('import_audio'),
             icon: const Icon(Icons.upload_file),
