@@ -907,4 +907,18 @@ const Map<String, List<String>> _strings = {
     'エラーログ・バージョン・端末・処理の各ステップ・使ったAIを1つのファイルにまとめ（キー・音声・会議内容は含みません）、Download/MeetNote に保存して共有画面を開きます。アプリが自動で送信することはありません。',
   ],
   'bug_saved': ['Đã lưu báo lỗi: {path}', '不具合レポートを保存しました: {path}'],
+  'step_saving': ['Đang lưu bản ghi…', '録音を保存中…'],
+  'stopped_processing': [
+    'Đã lưu cuộc họp. Đang phân tích ở nền, bạn cứ làm việc khác, xong sẽ báo ngay.',
+    '会議を保存しました。バックグラウンドで分析中です。ほかの作業をどうぞ、終わったらお知らせします。',
+  ],
+  'stopped_saved': ['Đã lưu cuộc họp.', '会議を保存しました。'],
+  'processing_background': [
+    'Chạy ở nền: bạn có thể rời màn hình này, xong sẽ báo.',
+    'バックグラウンドで処理中：この画面を離れても大丈夫です。終わったらお知らせします。',
+  ],
+  'toast_done': ['Báo cáo cuộc họp đã xong.', '会議レポートができました。'],
+  'toast_failed': ['Chưa phân tích xong:', '分析できませんでした：'],
+  'view': ['Xem', '見る'],
+  'new_badge': ['Mới', '新着'],
 };

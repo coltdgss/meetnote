@@ -482,4 +482,12 @@ const Map<String, String> enStrings = {
   'bug_report': 'Send a bug report',
   'bug_report_desc': 'Puts the error log, version, device, processing steps and AIs used into one file (no keys, audio or meeting content), saves it to Download/MeetNote and opens the share sheet so you can send it. The app sends nothing by itself.',
   'bug_saved': 'Bug report saved: {path}',
+  'step_saving': 'Saving the recording…',
+  'stopped_processing': 'Meeting saved. Analysing in the background: carry on, you will be told when it is ready.',
+  'stopped_saved': 'Meeting saved.',
+  'processing_background': 'Runs in the background: you can leave this screen, you will be told when it is ready.',
+  'toast_done': 'Meeting report ready.',
+  'toast_failed': 'Could not finish the analysis:',
+  'view': 'View',
+  'new_badge': 'New',
 };
