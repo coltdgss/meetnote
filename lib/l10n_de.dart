@@ -244,6 +244,16 @@ const Map<String, String> deStrings = {
   'type_interview': 'Vorstellungsgespräch',
   'type_training': 'Schulung / Vortrag',
   'type_negotiation': 'Verhandlung',
+  'type_standup': 'Stand-up / Statusmeeting',
+  'type_one_on_one': 'Einzelgespräch (1:1)',
+  'type_custom': 'Eigene Vorlage',
+  'meeting_type_help': 'Standard-Zusammenfassungsvorlage für neue Meetings. Pro Meeting änderbar (während der Aufnahme oder im Menü des Meetings).',
+  'custom_template': 'Eigene Zusammenfassungsvorlage',
+  'custom_template_hint': 'Für "Eigene Vorlage". Beispiel: Nach Fortschritt, Risiken und Budget zusammenfassen. Punkte, die die Geschäftsführung genehmigen muss, getrennt auflisten.',
+  'custom_template_empty':
+      'Noch keine Vorlage: unter Einstellungen > Analyse schreiben.',
+  'meeting_type_reanalyze':
+      'Vorlage geändert. Erneut analysieren, um sie anzuwenden?',
   'auto_process': 'Nach der Aufnahme automatisch verarbeiten',
   'auto_process_desc':
       'Ausschalten, um den Modus vor der Analyse selbst zu wählen.',

@@ -102,6 +102,9 @@ class Settings extends ChangeNotifier {
   /// Kind of meeting, which tunes what the analysis looks for.
   String meetingType = 'general';
 
+  /// The user's own summary template, used for meetings of type 'custom'.
+  String customTemplate = '';
+
   /// Start transcription and analysis as soon as a recording stops.
   bool autoProcess = true;
 
@@ -199,6 +202,7 @@ class Settings extends ChangeNotifier {
     }
     analysisMode = _prefs.getString('analysisMode') ?? analysisMode;
     meetingType = _prefs.getString('meetingType') ?? meetingType;
+    customTemplate = _prefs.getString('customTemplate') ?? customTemplate;
     autoProcess = _prefs.getBool('autoProcess') ?? autoProcess;
     voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
     micMode = _prefs.getString('micMode') ?? micMode;
@@ -288,6 +292,8 @@ class Settings extends ChangeNotifier {
         analysisMode = value;
       case 'meetingType':
         meetingType = value;
+      case 'customTemplate':
+        customTemplate = value;
       case 'micMode':
         micMode = value;
       case 'audioSource':

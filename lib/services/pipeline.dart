@@ -272,7 +272,8 @@ class Pipeline extends ChangeNotifier {
           analysisSystemPrompt(
             s.outputLang,
             mode: useMode,
-            meetingType: s.meetingType,
+            meetingType: m.meetingType ?? s.meetingType,
+            customTemplate: s.customTemplate,
           ) +
           (s.autoGlossary ? lessonsPrompt(s.lessons) : '');
       final dictNotes = await _dictNotes(m, s);

@@ -310,6 +310,7 @@ class Meeting {
     this.llmProvider,
     List<String>? llmSkipped,
     this.analysisMode,
+    this.meetingType,
     this.analysisStale = false,
     Map<String, int>? timings,
     this.sttJob,
@@ -390,6 +391,10 @@ class Meeting {
   /// quick, deep or expert: the mode of the latest analysis.
   String? analysisMode;
 
+  /// Kind of meeting (summary template, see meetingTypes in prompts.dart)
+  /// chosen for this meeting; null uses the default from Settings.
+  String? meetingType;
+
   /// The transcript was changed after the latest analysis, so the report may
   /// not match it until the analysis is run again.
   bool analysisStale;
@@ -433,6 +438,7 @@ class Meeting {
     'llmProvider': llmProvider,
     if (llmSkipped.isNotEmpty) 'llmSkipped': llmSkipped,
     'analysisMode': analysisMode,
+    if (meetingType != null) 'meetingType': meetingType,
     if (analysisStale) 'stale': true,
     if (timings.isNotEmpty) 'timings': timings,
     if (sttJob != null) 'sttJob': sttJob,
@@ -498,6 +504,7 @@ class Meeting {
     llmProvider: j['llmProvider'] as String?,
     llmSkipped: (j['llmSkipped'] as List?)?.cast<String>(),
     analysisMode: j['analysisMode'] as String?,
+    meetingType: j['meetingType'] as String?,
     analysisStale: j['stale'] == true,
     timings: {
       for (final e in ((j['timings'] as Map?) ?? const {}).entries)

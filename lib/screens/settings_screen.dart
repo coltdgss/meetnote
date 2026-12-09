@@ -15,6 +15,7 @@ import '../l10n.dart';
 import '../platform.dart';
 import '../services/key_check.dart';
 import '../services/learning.dart';
+import '../services/prompts.dart';
 import '../services/recorder.dart';
 import '../services/system_audio.dart';
 import '../services/sync.dart';
@@ -301,19 +302,16 @@ class SettingsScreen extends StatelessWidget {
                     _Choice(
                       label: t('meeting_type'),
                       value: s.meetingType,
-                      options: {
-                        for (final k in const [
-                          'general',
-                          'project',
-                          'sales',
-                          'brainstorm',
-                          'interview',
-                          'training',
-                          'negotiation',
-                        ])
-                          k: t('type_$k'),
-                      },
+                      options: {for (final k in meetingTypes) k: t('type_$k')},
                       onChanged: (v) => s.set('meetingType', v),
+                      help: t('meeting_type_help'),
+                    ),
+                    _TextSetting(
+                      label: t('custom_template'),
+                      name: 'customTemplate',
+                      value: s.customTemplate,
+                      maxLines: 5,
+                      hint: t('custom_template_hint'),
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
@@ -882,11 +880,13 @@ class _TextSetting extends StatefulWidget {
     required this.name,
     required this.value,
     this.maxLines = 1,
+    this.hint,
   });
   final String label;
   final String name;
   final String value;
   final int maxLines;
+  final String? hint;
 
   @override
   State<_TextSetting> createState() => _TextSettingState();
@@ -916,6 +916,8 @@ class _TextSettingState extends State<_TextSetting> {
       onTapOutside: (_) => _save(),
       decoration: InputDecoration(
         labelText: widget.label,
+        hintText: widget.hint,
+        hintMaxLines: 6,
         border: const OutlineInputBorder(),
       ),
     ),

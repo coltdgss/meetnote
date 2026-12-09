@@ -8,6 +8,7 @@ import '../l10n.dart';
 import '../models.dart';
 import '../platform.dart';
 import '../projects.dart';
+import 'meeting_type_picker.dart';
 import '../services/live_stt.dart';
 import '../services/rolling.dart';
 import '../services/speech_gate.dart';
@@ -793,6 +794,32 @@ class _RecordScreenState extends State<RecordScreen> {
                           '${t('sound_source')}: ${t('source_${_source.name}')}',
                           style: Theme.of(context).textTheme.labelMedium,
                         ),
+                        if (_meeting case final m?)
+                          ActionChip(
+                            avatar: const Icon(
+                              Icons.article_outlined,
+                              size: 18,
+                            ),
+                            label: Text(
+                              t(
+                                'type_${m.meetingType ?? Settings.instance.meetingType}',
+                              ),
+                            ),
+                            tooltip: t('meeting_type'),
+                            onPressed: () async {
+                              final type = await pickMeetingType(
+                                context,
+                                m.meetingType ?? Settings.instance.meetingType,
+                              );
+                              if (type == null || !mounted) return;
+                              setState(() => m.meetingType = type);
+                              MeetingStore.instance
+                                  .save(m)
+                                  .catchError(
+                                    (Object e) => debugPrint('save failed: $e'),
+                                  );
+                            },
+                          ),
                         const SizedBox(height: 8),
                         if (_quietHint() case final hint?)
                           Container(

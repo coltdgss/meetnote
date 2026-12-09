@@ -245,6 +245,15 @@ const Map<String, String> ptStrings = {
   'type_interview': 'Entrevista',
   'type_training': 'Treinamento / aula',
   'type_negotiation': 'Negociação',
+  'type_standup': 'Stand-up / reunião de status',
+  'type_one_on_one': 'Reunião individual (1:1)',
+  'type_custom': 'Meu modelo',
+  'meeting_type_help': 'Modelo de resumo padrão para novas reuniões. Pode ser alterado em cada reunião (durante a gravação ou no menu da reunião).',
+  'custom_template': 'Meu modelo de resumo',
+  'custom_template_hint': 'Para "Meu modelo". Exemplo: resuma em Progresso, Riscos e Orçamento. Liste à parte o que precisa da aprovação do diretor.',
+  'custom_template_empty':
+      'Ainda não há modelo: escreva um em Configurações > Análise.',
+  'meeting_type_reanalyze': 'Modelo alterado. Analisar de novo para aplicá-lo?',
   'auto_process': 'Processar automaticamente após gravar',
   'auto_process_desc':
       'Desative para escolher o modo você mesmo antes da análise.',

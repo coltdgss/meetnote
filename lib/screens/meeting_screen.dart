@@ -11,6 +11,7 @@ import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/docx.dart';
+import 'meeting_type_picker.dart';
 import '../services/export.dart';
 import '../services/ics.dart';
 import '../services/learning.dart';
@@ -568,6 +569,36 @@ class _MeetingScreenState extends State<MeetingScreen> {
     );
   }
 
+  /// Chooses the summary template for this meeting and, when it already
+  /// has a report, offers to analyse it again with the new one.
+  Future<void> _changeType() async {
+    final m = _m!;
+    final current = m.meetingType ?? Settings.instance.meetingType;
+    final type = await pickMeetingType(context, current);
+    if (type == null || type == current || !mounted) return;
+    setState(() => m.meetingType = type);
+    await MeetingStore.instance.save(m);
+    if (!mounted || m.analysis == null || m.segments.isEmpty) return;
+    if (Pipeline.instance.running[m.id] != null) return;
+    final again = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        content: Text(t('meeting_type_reanalyze')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(t('reanalyze')),
+          ),
+        ],
+      ),
+    );
+    if (again == true && mounted) _chooseModeAndRun(transcribe: false);
+  }
+
   void _share() {
     final m = _m!;
     SharePlus.instance.share(
@@ -583,7 +614,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
     final s = Settings.instance;
     final prompt = chatAppAnalysisPrompt(
       s.outputLang,
-      meetingType: s.meetingType,
+      meetingType: m.meetingType ?? s.meetingType,
+      customTemplate: s.customTemplate,
     );
     final text = '$prompt\n\n${transcriptForPrompt(m, glossary: s.glossary)}';
     await Clipboard.setData(ClipboardData(text: prompt));
@@ -665,6 +697,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
                     _shareIcs();
                   case 'chat_app':
                     _shareToChatApp();
+                  case 'meeting_type':
+                    _changeType();
                   case 'speakers':
                     _renameSpeakers();
                   case 'reanalyze':
@@ -697,6 +731,13 @@ class _MeetingScreenState extends State<MeetingScreen> {
                   value: 'chat_app',
                   enabled: m.segments.isNotEmpty,
                   child: Text(t('chat_app')),
+                ),
+                PopupMenuItem(
+                  value: 'meeting_type',
+                  child: Text(
+                    '${t('meeting_type')}: '
+                    '${t('type_${m.meetingType ?? Settings.instance.meetingType}')}',
+                  ),
                 ),
                 PopupMenuItem(
                   value: 'speakers',

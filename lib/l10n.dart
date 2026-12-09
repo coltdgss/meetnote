@@ -340,6 +340,26 @@ const Map<String, List<String>> _strings = {
   'type_interview': ['Phỏng vấn', '面接'],
   'type_training': ['Đào tạo / bài giảng', '研修・講義'],
   'type_negotiation': ['Đàm phán', '交渉'],
+  'type_standup': ['Giao ban / standup', '朝会・定例'],
+  'type_one_on_one': ['1-1 (quản lý và nhân viên)', '1on1'],
+  'type_custom': ['Mẫu riêng của tôi', '自分のテンプレート'],
+  'meeting_type_help': [
+    'Mẫu tóm tắt mặc định cho cuộc họp mới. Có thể đổi riêng cho từng cuộc họp (khi ghi âm hoặc trong menu của cuộc họp).',
+    '新しい会議の既定の要約テンプレート。会議ごとに変更できます（録音中または会議のメニューから）。',
+  ],
+  'custom_template': ['Mẫu tóm tắt riêng của tôi', '自分の要約テンプレート'],
+  'custom_template_hint': [
+    'Dùng cho loại "Mẫu riêng của tôi". Ví dụ: Tóm tắt theo 3 mục Tiến độ, Rủi ro, Ngân sách. Liệt kê riêng những việc cần giám đốc duyệt.',
+    '「自分のテンプレート」で使います。例：進捗・リスク・予算の3項目で要約。部長の承認が必要な事項を別に列挙。',
+  ],
+  'custom_template_empty': [
+    'Chưa có mẫu riêng: viết mẫu trong Cài đặt > Phân tích.',
+    'テンプレートが未作成です：設定 > 分析 で書いてください。',
+  ],
+  'meeting_type_reanalyze': [
+    'Đã đổi mẫu tóm tắt. Phân tích lại để áp dụng?',
+    'テンプレートを変更しました。再分析して反映しますか？',
+  ],
   'auto_process': ['Tự xử lý sau khi ghi âm', '録音後に自動で処理'],
   'auto_process_desc': [
     'Tắt nếu muốn tự chọn chế độ trước khi phân tích.',

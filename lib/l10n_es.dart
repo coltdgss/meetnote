@@ -239,6 +239,16 @@ const Map<String, String> esStrings = {
   'type_interview': 'Entrevista',
   'type_training': 'Formación / clase',
   'type_negotiation': 'Negociación',
+  'type_standup': 'Stand-up / reunión de seguimiento',
+  'type_one_on_one': 'Reunión uno a uno',
+  'type_custom': 'Mi plantilla',
+  'meeting_type_help': 'Plantilla de resumen predeterminada para reuniones nuevas. Puedes cambiarla en cada reunión (al grabar o desde el menú de la reunión).',
+  'custom_template': 'Mi plantilla de resumen',
+  'custom_template_hint': 'Para "Mi plantilla". Ejemplo: resume en Avance, Riesgos y Presupuesto. Enumera aparte lo que necesita aprobación del director.',
+  'custom_template_empty':
+      'Aún no hay plantilla: escríbela en Ajustes > Análisis.',
+  'meeting_type_reanalyze':
+      'Plantilla cambiada. ¿Analizar de nuevo para aplicarla?',
   'auto_process': 'Procesar automáticamente tras grabar',
   'auto_process_desc':
       'Desactívalo para elegir el modo tú mismo antes del análisis.',
