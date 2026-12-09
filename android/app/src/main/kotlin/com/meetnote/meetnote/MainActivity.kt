@@ -1,4 +1,4 @@
-package com.gsslabs.meetnote
+package com.meetnote.meetnote
 
 import android.app.NotificationChannel
 import android.app.NotificationManager

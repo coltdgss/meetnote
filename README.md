@@ -84,7 +84,8 @@ App dùng Google Sign-In trên Android, nên cần một OAuth client trong Goog
 3. *Google Auth Platform → Branding / Audience*: điền tên app, email hỗ trợ, chọn **External**, giữ trạng thái **Testing** và thêm Gmail của bạn (và người dùng khác) vào **Test users**.
 4. *Data access*: thêm scope `.../auth/drive.file` và `.../auth/drive.appdata`. Cả hai đều là scope không nhạy cảm nên không cần Google xét duyệt.
 5. *Clients → Create client → Android*:
-   - Package name: `com.gsslabs.meetnote`
+   - Package name: `com.meetnote.app`
+   - Bản Google Play (flavor `play`) có tên gói riêng `com.gsslabs.meetnote`: tạo thêm một Android client với tên gói này. Nếu Google Play ký lại app (Play App Signing), thêm cả SHA-1 "App signing key" trong Play Console.
    - SHA-1 của khoá ký release: `81:7A:B3:12:72:46:45:91:65:91:A0:11:C6:1D:DA:B1:2D:86:E7:27`
    - Nếu cài bản build bằng khoá debug, tạo thêm một Android client với SHA-1 debug (`keytool -list -v -keystore ~/.android/debug.keystore -storepass android`).
 
@@ -112,7 +113,7 @@ flutter pub get
 flutter test
 flutter run --flavor full                       # cần Android SDK
 flutter build apk --release --flavor full       # bản GitHub (com.meetnote.app)
-flutter build appbundle --release --flavor play # bản Google Play (com.meetnote.play)
+flutter build appbundle --release --flavor play # bản Google Play (com.gsslabs.meetnote)
 ```
 
 Bản `play` (xem `lib/edition.dart`) không có từ điển Nhật–Việt, không tự kiểm tra
