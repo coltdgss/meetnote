@@ -182,6 +182,36 @@ const Map<String, List<String>> _strings = {
     'カレンダーを読めませんでした。設定で再接続してください。',
   ],
   'link_event': ['Liên kết sự kiện lịch', 'カレンダーの予定と関連付け'],
+  'storage_section': ['Dung lượng trên máy', '端末の容量'],
+  'storage_used': [
+    'Các cuộc họp chiếm {total}, trong đó âm thanh {audio}.',
+    '会議の使用量 {total}（うち音声 {audio}）。',
+  ],
+  'audio_keep': [
+    'Xoá âm thanh khỏi máy khi đã sao lưu lên Drive',
+    'Drive にバックアップ済みの音声を端末から削除',
+  ],
+  'audio_keep_desc': [
+    'Chỉ xoá file âm thanh của cuộc họp đã xử lý xong và đã có bản mới nhất trên Drive. Bản ghi chữ và tóm tắt vẫn ở trên máy; tải lại âm thanh bất cứ lúc nào trong cuộc họp.',
+    '処理済みで、最新版が Drive にある会議の音声ファイルだけを削除します。文字起こしと要約は端末に残り、音声は会議画面からいつでも再ダウンロードできます。',
+  ],
+  'keep_never': ['Không xoá', '削除しない'],
+  'keep_days': ['Cuộc họp cũ hơn {n} ngày', '{n} 日より前の会議'],
+  'free_now': ['Giải phóng ngay', '今すぐ空ける'],
+  'freed': ['Đã giải phóng {size}.', '{size} を空けました。'],
+  'audio_on_drive': [
+    'Âm thanh đã chuyển lên Drive để tiết kiệm dung lượng.',
+    '容量節約のため、音声は Drive にあります。',
+  ],
+  'audio_restore': ['Tải lại âm thanh', '音声を再ダウンロード'],
+  'audio_restoring': [
+    'Đang tải âm thanh từ Drive… Bạn cứ dùng app.',
+    'Drive から音声をダウンロード中… そのまま操作できます。',
+  ],
+  'audio_restore_failed': [
+    'Không tải lại được âm thanh từ Drive.',
+    'Drive から音声をダウンロードできませんでした。',
+  ],
   'no_events': ['Không có sự kiện nào trong ngày này.', 'この日の予定はありません。'],
   'attendees': ['Người tham dự', '参加者'],
   'calendar_off': [

@@ -133,6 +133,20 @@ void main() {
   });
 
   group('sync plan', () {
+    test('audio removed to free space stays on Drive', () {
+      const a = 'meetings/1/audio.m4a';
+      final state = {a: const SyncEntry('id-a', 1, 'r1')};
+      final remote = {a: rf(a, mtime: 1)};
+      expect(
+        ops(planSync(local: {}, remote: remote, state: state, offloaded: {a})),
+        isEmpty,
+      );
+      // Without the mark, a missing local file means it was deleted here.
+      expect(ops(planSync(local: {}, remote: remote, state: state)), {
+        a: SyncOp.deleteRemote,
+      });
+    });
+
     test('first sync uploads local and downloads remote files', () {
       final plan = planSync(
         local: {'meetings/1/meeting.json': const LocalInfo(5, 10)},

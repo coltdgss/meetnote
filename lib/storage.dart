@@ -119,3 +119,18 @@ String audioExtension(String fileName) {
   final ext = dot < 0 ? '' : fileName.substring(dot + 1).toLowerCase();
   return RegExp(r'^[a-z0-9]{1,5}$').hasMatch(ext) ? ext : 'm4a';
 }
+
+/// Space the meetings take on this device, in bytes: everything, and the
+/// audio files alone.
+Future<({int total, int audio})> meetingsUsage(Directory root) async {
+  var total = 0, audio = 0;
+  if (!await root.exists()) return (total: 0, audio: 0);
+  await for (final e in root.list(recursive: true, followLinks: false)) {
+    if (e is! File) continue;
+    final n = await e.length();
+    total += n;
+    final name = e.path.split(RegExp(r'[\\/]')).last;
+    if (name.startsWith('audio.')) audio += n;
+  }
+  return (total: total, audio: audio);
+}

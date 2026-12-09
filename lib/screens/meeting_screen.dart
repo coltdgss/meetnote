@@ -11,6 +11,7 @@ import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/docx.dart';
+import '../services/sync.dart';
 import '../services/calendar.dart';
 import '../services/email.dart';
 import '../services/pdf_export.dart';
@@ -104,6 +105,24 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       } catch (_) {
         // Audio missing or unsupported: the report is still readable.
       }
+    }
+  }
+
+  /// Brings back audio that was removed to free space, in the background.
+  Future<void> _restoreAudio() async {
+    final m = _m!;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(SnackBar(content: Text(t('audio_restoring'))));
+    try {
+      await SyncService.instance.restoreAudio(m);
+      await _player.setFilePath(await MeetingStore.instance.audioPath(m));
+      messenger.hideCurrentSnackBar();
+      if (mounted) setState(() => _audioReady = true);
+    } catch (e) {
+      debugPrint('audio restore failed: $e');
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(t('audio_restore_failed'))));
     }
   }
 
@@ -766,7 +785,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                 ),
                 PopupMenuItem(
                   value: 'retranscribe',
-                  enabled: running == null,
+                  enabled:
+                      running == null && !SyncService.instance.isOffloaded(m),
                   child: Text(t('retranscribe')),
                 ),
                 PopupMenuItem(value: 'rename', child: Text(t('rename'))),
@@ -790,7 +810,18 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
             top: false,
             child: Column(
               children: [
-                if (_audioReady) _PlayerBar(player: _player),
+                if (_audioReady)
+                  _PlayerBar(player: _player)
+                else if (SyncService.instance.isOffloaded(m))
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.cloud_outlined),
+                    title: Text(t('audio_on_drive')),
+                    trailing: TextButton(
+                      onPressed: _restoreAudio,
+                      child: Text(t('audio_restore')),
+                    ),
+                  ),
                 if (running != null)
                   ListTile(
                     leading: const CircularProgressIndicator(),
