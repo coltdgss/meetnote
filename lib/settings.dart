@@ -524,8 +524,9 @@ class Settings extends ChangeNotifier {
   /// they take about 6 requests an hour, and only with an analysis key.
   bool get liveNotesOn => liveNotes && !isFree && llmChain.isNotEmpty;
 
-  /// Whether the report is written as parts running at the same time.
-  bool get splitReport => fastReport && !isFree;
+  /// Whether the report is written in parts (big picture, parts, final
+  /// pass). On the free plan the parts run one by one (see Pipeline).
+  bool get splitReport => fastReport;
 
   /// List-price cost of one hour of meeting for [provider] in the roles it
   /// has now (speech to text, analysis or both).

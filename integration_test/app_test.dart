@@ -342,10 +342,11 @@ void main() {
     expect(apis.transcriptRequest!['speaker_labels'], true);
     expect(apis.claudeRequest!['output_config']['effort'], 'high');
     expect(apis.claudeRequest!['system'], contains('EXPERT'));
-    // Fast report: the big picture first, then four parts at once; only
-    // the logic part keeps the main model, and the transcript is cached for
-    // the other parts.
-    expect(apis.claudeRequests, hasLength(1 + reportParts.length));
+    // Fast report: the big picture first, then four parts at once, then
+    // the final pass that ties them together; only the timeline uses the
+    // fast model, and the transcript is cached for the other requests.
+    expect(apis.claudeRequests, hasLength(2 + reportParts.length));
+    expect(_userText(apis.claudeRequests.last), contains('FINAL PASS'));
     expect(
       _userText(apis.claudeRequests.first),
       contains('fields of the report: overview'),

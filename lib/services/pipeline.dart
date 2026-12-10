@@ -187,7 +187,7 @@ class Pipeline extends ChangeNotifier {
                       : 1)
                 : 0) +
             (fresh && s.autoGlossary ? 1 : 0) +
-            (s.splitReport ? reportParts.length : 1),
+            (s.splitReport ? reportParts.length + 2 : 1),
         providers: {
           if (newTranscript && needsStt) s.effectiveStt,
           s.effectiveLlm,
@@ -348,6 +348,9 @@ class Pipeline extends ChangeNotifier {
         llmUsed.add(ai.used!);
         llmSkipped.addAll(ai.failed.keys);
         m.timings['analysis'] = clock.elapsedMilliseconds;
+        if (result.remove(shortenedKey) == true) {
+          result['shortened'] = ['analysis'];
+        }
         // Check every quote and time against the transcript in code.
         m.analysis = verifyAnalysis(result, m.segments);
         _reportRuns[m.id] = reportRun(m.id) + 1;
@@ -434,9 +437,13 @@ class Pipeline extends ChangeNotifier {
     }
   }
 
-  /// Writes the report as [reportParts] at the same time and shows each part
-  /// as soon as it arrives. A part that fails leaves the others in place and
-  /// fails the run, so the user can retry.
+  /// Writes the report in parts and shows each part as soon as it arrives:
+  /// first the big picture (the anchor every part is told), then
+  /// [reportParts] (at the same time, or one by one on the free plan to stay
+  /// inside its per-minute limits), then a last pass that reads all parts
+  /// and rewrites the summary as one connected story. A part that fails
+  /// keeps that part of the previous report and fails the run, so the user
+  /// can retry.
   Future<void> _analyzeInParts(
     Meeting m,
     Settings s,
@@ -447,10 +454,16 @@ class Pipeline extends ChangeNotifier {
     Set<String> used,
     Set<String> skipped,
   ) async {
-    final raw = <String, dynamic>{};
+    // The previous report stays, part by part, until each new part
+    // replaces it: a failed part no longer empties the report.
+    final raw = <String, dynamic>{...?m.analysis}
+      ..remove('verification')
+      ..remove('summary_unseen')
+      ..remove('shortened');
+    final shortened = <String>{};
     final errors = <Object>[];
     String? context;
-    Future<void> run(ReportPart part) async {
+    Future<bool> run(ReportPart part) async {
       final clock = Stopwatch()..start();
       try {
         final ai = Analyzer.fromSettings(s, fast: part.fast);
@@ -459,36 +472,52 @@ class Pipeline extends ChangeNotifier {
           transcript: transcript,
           mode: mode,
           part: part,
-          context: context,
+          context: part == synthesisPart ? synthesisContext(raw) : context,
         );
         used.add(ai.used!);
         skipped.addAll(ai.failed.keys);
+        if (r.remove(shortenedKey) == true) {
+          shortened.add(part.id);
+        } else {
+          shortened.remove(part.id);
+        }
         for (final k in part.keys) {
           raw[k] = r[k];
         }
+        if (shortened.isNotEmpty) raw['shortened'] = shortened.toList();
         m.timings[part.id] = clock.elapsedMilliseconds;
-        // The old report stays until the first new part replaces it.
         m.analysis = verifyAnalysis(raw, m.segments);
         _reportRuns[m.id] = reportRun(m.id) + 1;
         useTitle(r);
         await _save(m);
         notifyListeners();
+        return true;
       } catch (e) {
         errors.add(e);
+        return false;
       }
     }
 
-    // First pass: the big picture from the whole transcript. The parts run
-    // at the same time after it, each told that picture, so a summary,
-    // a logic evaluation and a timeline written separately still tell one
-    // story. Without it (first pass failed) they are written as before.
     _step(m.id, 'overview');
     await run(overviewPart);
     if (raw['overview'] is Map) context = overviewContext(raw['overview']);
     errors.clear();
     _step(m.id, 'analyze');
-    await Future.wait([for (final p in reportParts) run(p)]);
+    if (s.isFree) {
+      for (final p in reportParts) {
+        await run(p);
+      }
+    } else {
+      await Future.wait([for (final p in reportParts) run(p)]);
+    }
     if (errors.isNotEmpty) throw errors.first;
+    // The last pass ties the parts together. Without it the summary the
+    // summary part wrote stays, so a failure here does not fail the run.
+    _step(m.id, 'synthesis');
+    if (!await run(synthesisPart)) {
+      debugPrint('synthesis failed: ${errors.last}');
+      errors.clear();
+    }
   }
 
   /// Saves one at a time: parts finishing together would otherwise write

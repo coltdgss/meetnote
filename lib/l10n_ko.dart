@@ -567,6 +567,12 @@ const Map<String, String> koStrings = {
   'analyse_live_needs': '회의 중 분석에는 위의 "실시간 받아쓰기"가 필요합니다. 꺼져 있으면 회의 후에 분석합니다.',
   'step_overview': '회의의 큰 그림 파악 중…',
   'time_overview': '큰 그림',
+  'step_synthesis': '각 부분을 하나의 연결된 요약으로 정리 중…',
+  'time_details': '고객·리스크',
+  'time_synthesis': '종합',
+  'overview_participants': '참석자',
+  'report_shortened':
+      '보고서 일부({x})가 너무 길어 줄여서 작성되었습니다. 전체 버전은 전문가 모드로 다시 분석하세요.',
   'overview': '큰 그림',
   'overview_goal': '목표',
   'overview_flow': '진행 과정',

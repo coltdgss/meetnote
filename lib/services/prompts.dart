@@ -41,7 +41,12 @@ final Map<String, dynamic> _decision = _obj({
 /// of the report is written to agree with it.
 final Map<String, dynamic> overviewSchema = _obj({
   'goal': _str,
+  'participants': _arr(_obj({'speaker': _str, 'name': _str, 'role': _str})),
   'flow': _str,
+  'storyline': _arr(
+    _obj({'start_seg': _int, 'end_seg': _int, 'what': _str, 'link': _str}),
+  ),
+  'key_facts': _arr(_str),
   'outcome': _str,
   'conclusions': _arr(_point),
 });
@@ -167,23 +172,64 @@ class ReportPart {
 const overviewPart = ReportPart(
   'overview',
   ['overview'],
-  '''{"overview":{"goal":"","flow":"","outcome":"",
+  '''{"overview":{"goal":"","participants":[{"speaker":"","name":"","role":""}],"flow":"",
+   "storyline":[{"start_seg":0,"end_seg":0,"what":"","link":""}],"key_facts":[""],"outcome":"",
    "conclusions":[{"text":"","seg":0,"quote":""}]}}''',
   fast: false,
 );
+
+/// The last pass: reads the transcript and every part written at the same
+/// time, and rewrites the summary as one connected account of the meeting
+/// (see [synthesisContext]).
+const synthesisPart = ReportPart(
+  'synthesis',
+  ['summary'],
+  '''{"summary":""}''',
+  fast: false,
+);
+
+/// Added to the [synthesisPart] request: the report the parts wrote.
+String synthesisContext(Map<String, dynamic> report) {
+  final r = Map<String, dynamic>.of(report)
+    ..remove('summary')
+    ..remove('logic')
+    ..remove('timeline');
+  return 'FINAL PASS. The report below was written in separate parts at the '
+      'same time, each from this transcript and the big picture. Read it '
+      'together with the transcript, then write summary again as ONE '
+      'connected account of the whole meeting, the way a participant would '
+      'brief a colleague who missed it:\n'
+      '- why the meeting happened and who was there on each side;\n'
+      '- how the discussion moved from one subject to the next and why: '
+      'what raised each subject, what it led to, how one point answered, '
+      'changed or depended on another (use words like because, so, which '
+      'led to, in the end);\n'
+      '- what was decided and on what grounds, what the customer or other '
+      'side really wants, and what stays open or risky.\n'
+      'Write 3-6 paragraphs separated by a blank line, following the LENGTH '
+      'guide; not a list of topics. Keep every name, number and date exactly '
+      'as in the transcript. Agree with the decisions and conclusions below; '
+      'where they conflict with the transcript, follow the transcript.\n'
+      'REPORT PARTS:\n'
+      '${const JsonEncoder.withIndent(' ').convert(r)}';
+}
 
 /// Added to every second-pass request: the big picture the first pass
 /// wrote from the whole transcript, so the parts, written at the same time,
 /// all tell the same story.
 String overviewContext(Object? overview) =>
     'BIG PICTURE of this meeting, written in an earlier pass from the whole '
-    'transcript. Keep every field you write consistent with it: the same '
-    'goal, the same conclusions, the same final decisions. Depart from it '
-    'only where the transcript clearly says otherwise.\n'
+    'transcript. Use it as the anchor that ties your part to the rest of '
+    'the report: the same people and roles, the same storyline (which '
+    'phase each line belongs to and how it links to the others), the same '
+    'key facts, goal, conclusions and final decisions. When you write about '
+    'one point, say how it connects to the rest where the storyline shows '
+    'it. Depart from it only where the transcript clearly says otherwise.\n'
     '${const JsonEncoder.withIndent(' ').convert(overview)}';
 
-/// The three parts of a fast report. The logic evaluation needs the most
-/// reasoning and keeps the main model; the other parts use the fast one.
+/// The parts of a fast report. The summary, the customer details and the
+/// logic evaluation keep the main model; only the timeline uses the fast
+/// one.
 const reportParts = [
   ReportPart(
     'summary',
@@ -193,7 +239,8 @@ const reportParts = [
  "key_points":[{"text":"","seg":0,"quote":""}],
  "decisions":[{"text":"","seg":0,"quote":"","status":"final|changed|tentative","note":""}],
  "action_items":[{"task":"","owner":"","due":"","seg":0,"quote":""}]}''',
-    fast: true,
+    // What people read first: the main model, not the cheaper one.
+    fast: false,
   ),
   ReportPart(
     'details',
@@ -202,7 +249,7 @@ const reportParts = [
  "highlights":[{"text":"","seg":0,"quote":""}],
  "customer_questions":[{"question":"","asked_by":"","answer":"","answered":true,"seg":0,"quote":""}],
  "risks":[{"text":"","seg":0,"quote":""}]}''',
-    fast: true,
+    fast: false,
   ),
   ReportPart(
     'logic',
@@ -306,11 +353,14 @@ WHOLE PICTURE FIRST. Read the whole transcript before writing anything. Work out
 Fill the JSON fields as follows:
 - overview: the big picture, settled before everything else and agreed with by every other field.
   - goal: what the meeting was for, in 1-2 sentences.
-  - flow: how the discussion developed from start to end, in 2-4 sentences (the main turns, not every topic).
+  - participants: who is who. For each speaker label that spoke: speaker is the label, name the name if known (else ""), role their role and side as the transcript shows it (for example "sales lead, our side", "IT manager, customer", "unknown").
+  - flow: how the discussion developed from start to end, in 3-6 sentences (the main turns and why the talk turned, not every topic).
+  - storyline: the meeting as 3-12 phases in order, each with start_seg and end_seg, what (what happened in it, 1-2 sentences with the concrete facts) and link (how it follows from an earlier phase or leads to a later one: a question it answers, a problem it raises, a decision it prepares; "" for the first).
+  - key_facts: up to 20 facts every part of the report must get right: organisations, products, figures, prices, dates and deadlines, exactly as spoken, each with who said it.
   - outcome: where the meeting ended: what was settled, what stays open.
   - conclusions: the 3-7 main conclusions a participant should take away, each with seg and quote of the line that supports it best.
 - title: a short title for the meeting.
-- summary: purpose, main discussion and outcome, as long as the LENGTH guide below says. Name the organisations, people, products, figures and dates that matter.
+- summary: the story of the meeting, as long as the LENGTH guide below says, in paragraphs separated by a blank line: why it happened, how the discussion moved from one subject to the next and why, what was decided and on what grounds, and what stays open. Connect the points (because, so, which led to); do not just list topics. Name the organisations, people, products, figures and dates that matter.
 - topics: the meeting by subject, in order, as many as the LENGTH guide says. title is the subject; start_seg and end_seg are its first and last line numbers; points are 2-6 short, concrete bullet points of what was said: facts, figures, names of organisations and people, reasons, examples, who said what. Not vague ("they discussed X") but the substance ("X has 120 students in 3 universities").
 - key_points: the most important points. text is one sentence; seg and quote point to the line where the point is made.
 - customer_intent: what the customer (or the outside party: client, partner, candidate, other side) really wants. Work in this order:

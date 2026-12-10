@@ -571,6 +571,12 @@ const Map<String, String> deStrings = {
   'analyse_live_needs': 'Die Analyse während der Besprechung braucht die „Live-Transkription“ oben; ist sie aus, analysiert die App nach der Besprechung.',
   'step_overview': 'Gesamtbild der Besprechung wird erfasst…',
   'time_overview': 'Gesamtbild',
+  'step_synthesis':
+      'Die Teile werden zu einer zusammenhängenden Zusammenfassung verbunden…',
+  'time_details': 'Kunde & Risiken',
+  'time_synthesis': 'Synthese',
+  'overview_participants': 'Wer ist wer',
+  'report_shortened': 'Ein Teil des Berichts ({x}) war zu lang und wurde gekürzt. Im Expertenmodus erneut analysieren für die vollständige Fassung.',
   'overview': 'Gesamtbild',
   'overview_goal': 'Ziel',
   'overview_flow': 'Verlauf',
