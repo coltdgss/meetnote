@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
+import 'export.dart' show intentLines;
 
 String _s(Object? v) => v == null ? '' : '$v'.trim();
 List _list(Object? v) => v is List ? v : const [];
@@ -32,6 +33,55 @@ String emailBody(Meeting m, {bool attached = false}) {
       ..writeln(_s(a['summary']))
       ..writeln();
   }
+  final ci = a['customer_intent'];
+  if (ci is Map && _s(ci['primary']).isNotEmpty) {
+    b.writeln('${t('customer_intent')}:');
+    for (final line in intentLines(ci)) {
+      b.writeln(line.replaceAll('**', ''));
+    }
+    b.writeln();
+  }
+  final highlights = [
+    for (final h in _list(a['highlights']))
+      if (h is Map && _s(h['text']).isNotEmpty)
+        _s(h['text'])
+      else if (h is String && h.trim().isNotEmpty)
+        h.trim(),
+  ];
+  if (highlights.isNotEmpty) {
+    b.writeln('${t('highlights')}:');
+    for (final h in highlights) {
+      b.writeln('- $h');
+    }
+    b.writeln();
+  }
+  void list(String title, Iterable<String> lines) {
+    final l = [
+      for (final x in lines)
+        if (x.trim().isNotEmpty) x.trim(),
+    ];
+    if (l.isEmpty) return;
+    b.writeln('$title:');
+    for (final x in l) {
+      b.writeln('- $x');
+    }
+    b.writeln();
+  }
+
+  list(t('topics'), [
+    for (final e in _list(a['topics']))
+      if (e is Map) _s(e['title']),
+  ]);
+  list(t('customer_questions'), [
+    for (final e in _list(a['customer_questions']))
+      if (e is Map && _s(e['question']).isNotEmpty)
+        '${_s(e['question'])} → '
+            '${e['answered'] == false || _s(e['answer']).isEmpty ? t('not_answered') : _s(e['answer'])}',
+  ]);
+  list(t('risks'), [
+    for (final e in _list(a['risks']))
+      if (e is Map) _s(e['text']) else if (e is String) e,
+  ]);
   final decisions = [
     for (final d in _list(a['decisions']))
       if (d is Map && _s(d['status']) != 'changed' && _s(d['text']).isNotEmpty)

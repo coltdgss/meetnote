@@ -157,6 +157,7 @@ class Pipeline extends ChangeNotifier {
           (k, _) => const {
             'overview',
             'summary',
+            'details',
             'logic',
             'timeline',
             'analysis',
@@ -285,7 +286,8 @@ class Pipeline extends ChangeNotifier {
       final useMode = mode ?? s.analysisMode;
       final system =
           analysisSystemPrompt(
-            s.outputLang,
+            m.outputLang ?? s.outputLang,
+            durationSec: m.durationSec,
             mode: useMode,
             meetingType: m.meetingType ?? s.meetingType,
             customTemplate: s.customTemplate,

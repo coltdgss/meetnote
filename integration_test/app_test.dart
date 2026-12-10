@@ -15,6 +15,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meetnote/services/prompts.dart';
 import 'package:meetnote/main.dart';
 import 'package:meetnote/services/http_util.dart';
 import 'package:meetnote/services/speech_gate.dart';
@@ -341,10 +342,10 @@ void main() {
     expect(apis.transcriptRequest!['speaker_labels'], true);
     expect(apis.claudeRequest!['output_config']['effort'], 'high');
     expect(apis.claudeRequest!['system'], contains('EXPERT'));
-    // Fast report: the big picture first, then three parts at once; only
+    // Fast report: the big picture first, then four parts at once; only
     // the logic part keeps the main model, and the transcript is cached for
     // the other parts.
-    expect(apis.claudeRequests, hasLength(4));
+    expect(apis.claudeRequests, hasLength(1 + reportParts.length));
     expect(
       _userText(apis.claudeRequests.first),
       contains('fields of the report: overview'),

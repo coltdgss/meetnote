@@ -119,5 +119,7 @@ Locale localeOf(String code) => code == 'zh'
 
 /// Written language for a report setting (`both` means Vietnamese +
 /// Japanese); unknown codes fall back to Vietnamese.
-String writtenName(String outputLang) =>
-    (languageOf(outputLang) ?? appLanguages.first).written;
+/// `meeting` means the main language spoken in the meeting.
+String writtenName(String outputLang) => outputLang == 'meeting'
+    ? 'the main language spoken in the meeting'
+    : (languageOf(outputLang) ?? appLanguages.first).written;

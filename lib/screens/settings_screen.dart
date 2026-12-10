@@ -88,7 +88,11 @@ class SettingsScreen extends StatelessWidget {
                     _Choice(
                       label: t('output_lang'),
                       value: s.outputLang,
-                      options: {...languageOptions, 'both': t('lang_both')},
+                      options: {
+                        ...languageOptions,
+                        'meeting': t('lang_meeting'),
+                        'both': t('lang_both'),
+                      },
                       onChanged: (v) => s.set('outputLang', v),
                     ),
                   ],

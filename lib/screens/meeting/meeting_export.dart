@@ -89,7 +89,7 @@ mixin _MeetingExport on State<MeetingScreen> {
     final m = _m!;
     final s = Settings.instance;
     final prompt = chatAppAnalysisPrompt(
-      s.outputLang,
+      m.outputLang ?? s.outputLang,
       meetingType: m.meetingType ?? s.meetingType,
       customTemplate: s.customTemplate,
     );
