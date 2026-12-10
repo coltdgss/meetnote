@@ -577,7 +577,7 @@ Reply with one JSON object only, with exactly these keys:
 {"overview":{"goal":"","flow":"","outcome":"","conclusions":[{"text":"","seg":0,"quote":""}]},
  "title":"","summary":"",
  "key_points":[{"text":"","seg":0,"quote":""}],
- "customer_intent":"",
+ "customer_intent":{"primary":"","secondary":"","interest":"high|medium|low|unknown","assessment":"","evidence":[{"text":"","seg":0,"quote":""}]},
  "highlights":[{"text":"","seg":0,"quote":""}],
  "decisions":[{"text":"","seg":0,"quote":"","status":"final|changed|tentative","note":""}],
  "action_items":[{"task":"","owner":"","due":"","seg":0,"quote":""}],

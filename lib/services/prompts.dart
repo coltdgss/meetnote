@@ -53,7 +53,16 @@ final Map<String, dynamic> analysisSchema = _obj({
   'title': _str,
   'summary': _str,
   'key_points': _arr(_point),
-  'customer_intent': _str,
+  'customer_intent': _obj({
+    'primary': _str,
+    'secondary': _str,
+    'interest': {
+      'type': 'string',
+      'enum': ['high', 'medium', 'low', 'unknown'],
+    },
+    'assessment': _str,
+    'evidence': _arr(_point),
+  }),
   'highlights': _arr(_point),
   'decisions': _arr(_decision),
   'action_items': _arr(
@@ -170,7 +179,7 @@ const reportParts = [
     ],
     '''{"title":"","summary":"",
  "key_points":[{"text":"","seg":0,"quote":""}],
- "customer_intent":"",
+ "customer_intent":{"primary":"","secondary":"","interest":"high|medium|low|unknown","assessment":"","evidence":[{"text":"","seg":0,"quote":""}]},
  "highlights":[{"text":"","seg":0,"quote":""}],
  "decisions":[{"text":"","seg":0,"quote":"","status":"final|changed|tentative","note":""}],
  "action_items":[{"task":"","owner":"","due":"","seg":0,"quote":""}]}''',
@@ -283,8 +292,15 @@ Fill the JSON fields as follows:
 - title: a short title for the meeting.
 - summary: 5-10 sentences covering purpose, main discussion and outcome.
 - key_points: the most important points. text is one sentence; seg and quote point to the line where the point is made.
-- customer_intent: an assessment of what the customer (or the outside party: client, partner, candidate, other side) really wants from this meeting: their stated goal, the underlying need or motive behind it, how serious or ready to commit they seem, and the signals for that (buying or commitment signals, hesitations, objections, budget or timing hints), with line numbers like [#N]. 3-6 sentences. If nobody in the meeting is a customer or outside party, assess the purpose and expectations of the main stakeholders instead.
-- highlights: the bright spots of the meeting: wins, strong ideas, good news, agreements reached easily, moments of clear progress or positive reactions, each with seg and quote. Only real highlights from the transcript; empty if there were none.
+- customer_intent: what the customer (or the outside party: client, partner, candidate, other side) really wants. Work in this order:
+  1. Find who is on the customer side from names, roles and what they say; read their lines most closely.
+  2. Collect their signals: the questions they ask, the problems or pain points they describe, the criteria they care about (price, time, quality, risk, support), commitments they make or ask for, and hesitations or objections.
+  3. From those signals, infer primary (their main goal, one sentence) and secondary (another goal or underlying need, or "").
+  4. interest: high (clear commitment or next steps they asked for), medium (interested but conditional or undecided), low (doubts, objections or pushing it away), unknown (not enough said).
+  5. assessment: 2-4 sentences explaining the judgement and what would move them forward.
+  6. evidence: 2-5 of their own lines that support it, each with seg and quote.
+  Never guess: when the transcript does not show it, write "Chưa đủ thông tin" (in the report language) in primary and assessment and set interest to unknown. If there is no customer or outside party, assess the main stakeholders' purpose the same way.
+- highlights: the 3-5 most notable moments of the meeting: agreement or enthusiasm, a strong idea, an upsell or new opportunity, a key decision or breakthrough. text says what happened and why it matters; seg and quote point to the line. Only real moments from the transcript; fewer or none if there were none.
 - decisions: what was decided, with text, and seg and quote of the line where the decision is stated or agreed. status: final (stands at the end of the meeting), changed (decided, then changed or reversed later in the meeting: note says what replaced it, with the line number like [#N]), or tentative (agreed only provisionally or pending a check: note says on what). note is "" for a plain final decision. Empty if nothing was decided.
 - action_items: concrete tasks, with seg and quote of the line where the task is assigned or agreed. owner is the person responsible (use the speaker label or name used in the meeting, or "" if unknown); due is the deadline as spoken, or "".
 - logic: a structured evaluation of the reasoning in the meeting.

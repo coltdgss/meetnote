@@ -6,6 +6,18 @@ import 'verify.dart';
 List _list(Object? v) => v is List ? v : const [];
 String _s(Object? v) => v == null ? '' : '$v'.trim();
 
+/// The customer intent as labelled lines: primary and secondary goal,
+/// interest level and the assessment.
+List<String> intentLines(Map ci) => [
+  if (_s(ci['primary']).isNotEmpty)
+    '**${t('intent_primary')}:** ${_s(ci['primary'])}',
+  if (_s(ci['secondary']).isNotEmpty)
+    '**${t('intent_secondary')}:** ${_s(ci['secondary'])}',
+  if (const {'high', 'medium', 'low', 'unknown'}.contains(_s(ci['interest'])))
+    '**${t('intent_interest')}:** ${t('interest_${_s(ci['interest'])}')}',
+  if (_s(ci['assessment']).isNotEmpty) _s(ci['assessment']),
+];
+
 /// Builds a Markdown report of the analysis and transcript.
 String meetingMarkdown(Meeting m) {
   final a = m.analysis ?? const {};
@@ -76,10 +88,18 @@ String meetingMarkdown(Meeting m) {
 
   section(t('overview_conclusions'), _list(o['conclusions']).map(point));
   section(t('key_points'), _list(a['key_points']).map(point));
-  if (_s(a['customer_intent']).isNotEmpty) {
+  final ci = a['customer_intent'];
+  if (ci is Map && _s(ci['primary']).isNotEmpty) {
+    b.writeln('## ${t('customer_intent')}');
+    for (final line in intentLines(ci)) {
+      b.writeln('$line  ');
+    }
+    b.writeln();
+    section(t('intent_evidence'), _list(ci['evidence']).map(point));
+  } else if (ci is String && ci.trim().isNotEmpty) {
     b
       ..writeln('## ${t('customer_intent')}')
-      ..writeln(_s(a['customer_intent']))
+      ..writeln(ci.trim())
       ..writeln();
   }
   section(t('highlights'), _list(a['highlights']).map(point));

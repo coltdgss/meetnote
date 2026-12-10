@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
+import 'export.dart' show intentLines;
 
 String _s(Object? v) => v == null ? '' : '$v'.trim();
 List _list(Object? v) => v is List ? v : const [];
@@ -32,11 +33,13 @@ String emailBody(Meeting m, {bool attached = false}) {
       ..writeln(_s(a['summary']))
       ..writeln();
   }
-  if (_s(a['customer_intent']).isNotEmpty) {
-    b
-      ..writeln('${t('customer_intent')}:')
-      ..writeln(_s(a['customer_intent']))
-      ..writeln();
+  final ci = a['customer_intent'];
+  if (ci is Map && _s(ci['primary']).isNotEmpty) {
+    b.writeln('${t('customer_intent')}:');
+    for (final line in intentLines(ci)) {
+      b.writeln(line.replaceAll('**', ''));
+    }
+    b.writeln();
   }
   final highlights = [
     for (final h in _list(a['highlights']))

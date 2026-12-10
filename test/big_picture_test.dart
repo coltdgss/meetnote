@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meetnote/models.dart';
+import 'package:meetnote/l10n.dart';
+import 'package:meetnote/services/export.dart';
 import 'package:meetnote/services/condense.dart';
 import 'package:meetnote/services/http_util.dart';
 import 'package:meetnote/services/llm.dart';
@@ -128,5 +130,17 @@ void main() {
       reportParts.first.keys,
       containsAll(['customer_intent', 'highlights']),
     );
+  });
+
+  test('customer intent is shown with its level and evidence', () {
+    final lines = intentLines({
+      'primary': 'Mua 50 bản quyền',
+      'secondary': '',
+      'interest': 'high',
+      'assessment': 'Khách đã hỏi lịch triển khai.',
+    });
+    expect(lines.first, contains('Mua 50 bản quyền'));
+    expect(lines.length, 3);
+    expect(lines[1], contains(t('interest_high')));
   });
 }

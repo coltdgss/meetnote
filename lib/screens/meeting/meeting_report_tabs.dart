@@ -252,9 +252,22 @@ class _SummaryTab extends StatelessWidget {
         _Unseen(a['summary_unseen']),
         SectionTitle(t('key_points'), icon: Icons.star_outline),
         _points(_list(a['key_points']), this),
-        if (_s(a['customer_intent']).isNotEmpty) ...[
+        if (a['customer_intent'] case final Map ci
+            when _s(ci['primary']).isNotEmpty) ...[
           SectionTitle(t('customer_intent'), icon: Icons.person_search),
-          SelectableText(_s(a['customer_intent'])),
+          for (final line in intentLines(ci))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: _boldLabel(line),
+            ),
+          if (_list(ci['evidence']).isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              t('intent_evidence'),
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            _points(_list(ci['evidence']), this),
+          ],
         ],
         if (_list(a['highlights']).isNotEmpty) ...[
           SectionTitle(t('highlights'), icon: Icons.auto_awesome),
@@ -700,4 +713,21 @@ class _TimelineTab extends StatelessWidget {
       },
     );
   }
+}
+
+/// A line written as "**Label:** text", with the label in bold.
+Widget _boldLabel(String line) {
+  final m = RegExp(r'^\*\*(.+?)\*\*\s*(.*)$', dotAll: true).firstMatch(line);
+  if (m == null) return SelectableText(line);
+  return SelectableText.rich(
+    TextSpan(
+      children: [
+        TextSpan(
+          text: '${m.group(1)} ',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        TextSpan(text: m.group(2)),
+      ],
+    ),
+  );
 }
