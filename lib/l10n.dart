@@ -182,6 +182,36 @@ const Map<String, List<String>> _strings = {
     'カレンダーを読めませんでした。設定で再接続してください。',
   ],
   'link_event': ['Liên kết sự kiện lịch', 'カレンダーの予定と関連付け'],
+  'storage_section': ['Dung lượng trên máy', '端末の容量'],
+  'storage_used': [
+    'Các cuộc họp chiếm {total}, trong đó âm thanh {audio}.',
+    '会議の使用量 {total}（うち音声 {audio}）。',
+  ],
+  'audio_keep': [
+    'Xoá âm thanh khỏi máy khi đã sao lưu lên Drive',
+    'Drive にバックアップ済みの音声を端末から削除',
+  ],
+  'audio_keep_desc': [
+    'Chỉ xoá file âm thanh của cuộc họp đã xử lý xong và đã có bản mới nhất trên Drive. Bản ghi chữ và tóm tắt vẫn ở trên máy; tải lại âm thanh bất cứ lúc nào trong cuộc họp.',
+    '処理済みで、最新版が Drive にある会議の音声ファイルだけを削除します。文字起こしと要約は端末に残り、音声は会議画面からいつでも再ダウンロードできます。',
+  ],
+  'keep_never': ['Không xoá', '削除しない'],
+  'keep_days': ['Cuộc họp cũ hơn {n} ngày', '{n} 日より前の会議'],
+  'free_now': ['Giải phóng ngay', '今すぐ空ける'],
+  'freed': ['Đã giải phóng {size}.', '{size} を空けました。'],
+  'audio_on_drive': [
+    'Âm thanh đã chuyển lên Drive để tiết kiệm dung lượng.',
+    '容量節約のため、音声は Drive にあります。',
+  ],
+  'audio_restore': ['Tải lại âm thanh', '音声を再ダウンロード'],
+  'audio_restoring': [
+    'Đang tải âm thanh từ Drive… Bạn cứ dùng app.',
+    'Drive から音声をダウンロード中… そのまま操作できます。',
+  ],
+  'audio_restore_failed': [
+    'Không tải lại được âm thanh từ Drive.',
+    'Drive から音声をダウンロードできませんでした。',
+  ],
   'no_events': ['Không có sự kiện nào trong ngày này.', 'この日の予定はありません。'],
   'attendees': ['Người tham dự', '参加者'],
   'calendar_off': [
@@ -359,6 +389,19 @@ const Map<String, List<String>> _strings = {
   ],
   'key_saved': ['Đã lưu', '保存しました'],
   'key_check': ['Kiểm tra key', 'キーを確認'],
+  'key_unsaved': ['Chưa lưu', '未保存'],
+  'key_ok_unsaved': ['Bấm Lưu để dùng key này.', 'このキーを使うには「保存」を押してください。'],
+  'key_remove_confirm': [
+    'Xoá API key {x}? App sẽ không dùng được dịch vụ này cho đến khi bạn nhập key mới.',
+    '{x} の API キーを削除しますか？新しいキーを入力するまでこのサービスは使えません。',
+  ],
+  'retranscribe_confirm': [
+    'Nhận diện lại giọng nói? Bản ghi chữ hiện tại (cả những chỗ bạn đã sửa) sẽ được thay bằng bản mới, và lượt nhận diện mới sẽ tính phí API.',
+    '文字起こしをやり直しますか？現在の文字起こし（手で直した箇所も含む）は新しいものに置き換わり、API 料金がかかります。',
+  ],
+  'clear_all_confirm': ['Xoá hết danh sách này?', 'この一覧をすべて削除しますか？'],
+  'sample_removed': ['Đã xoá mẫu giọng.', '音声サンプルを削除しました。'],
+  'undo': ['Hoàn tác', '元に戻す'],
   'key_get': ['Lấy API key {x}', '{x}のAPIキーを取得'],
   'key_ok': ['Key hợp lệ, kết nối được', 'キーは有効です（接続OK）'],
   'stt_assemblyai_note': [
@@ -411,10 +454,6 @@ const Map<String, List<String>> _strings = {
     'Chưa có mẫu riêng: viết mẫu trong Cài đặt > Phân tích.',
     'テンプレートが未作成です：設定 > 分析 で書いてください。',
   ],
-  'meeting_type_reanalyze': [
-    'Đã đổi mẫu tóm tắt. Phân tích lại để áp dụng?',
-    'テンプレートを変更しました。再分析して反映しますか？',
-  ],
   'auto_process': ['Tự xử lý sau khi ghi âm', '録音後に自動で処理'],
   'auto_process_desc': [
     'Tắt nếu muốn tự chọn chế độ trước khi phân tích.',
@@ -422,6 +461,10 @@ const Map<String, List<String>> _strings = {
   ],
   'recommendations': ['Đề xuất', '提言'],
   'choose_mode': ['Chọn chế độ phân tích', '分析モードを選択'],
+  'rerun_note': [
+    'Kết quả hiện tại sẽ được thay bằng bản mới, và lượt chạy mới sẽ tính phí API.',
+    '現在の結果は新しいものに置き換わり、新しい実行には API 料金がかかります。',
+  ],
   'speaker_names_hint': [
     'Đặt tên thật cho từng người nói. Sau đó bấm Phân tích lại để AI dùng tên này.',
     '各話者に名前を付けます。その後「再分析」でAIに反映されます。',
@@ -579,7 +622,6 @@ const Map<String, List<String>> _strings = {
   'learned_fix': ['Đã ghi nhớ', '記憶しました'],
   'fixed_more': ['Đã sửa thêm {n} chỗ giống vậy.', '同じ誤りを{n}か所直しました。'],
   'forget': ['Bỏ ghi nhớ', '取り消す'],
-  'undo': ['Hoàn tác', '元に戻す'],
   'undone': ['Đã hoàn tác', '元に戻しました'],
   'edit_saved': ['Đã lưu thay đổi.', '変更を保存しました。'],
   'mark_checked': ['Đánh dấu đã kiểm tra', '確認済みにする'],

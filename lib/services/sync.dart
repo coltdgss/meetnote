@@ -23,6 +23,7 @@ import '../models.dart';
 import '../projects.dart';
 import '../screens/record_screen.dart';
 import '../settings.dart';
+import '../storage.dart';
 import 'drive.dart';
 import 'export.dart';
 import 'google_desktop_auth.dart';
@@ -111,6 +112,7 @@ List<SyncAction> planSync({
   required Map<String, DriveFile> remote,
   required Map<String, SyncEntry> state,
   Set<String> merged = mergedFiles,
+  Set<String> offloaded = const {},
 }) {
   final out = <SyncAction>[];
   final paths = {...local.keys, ...remote.keys, ...state.keys}.toList()..sort();
@@ -120,6 +122,8 @@ List<SyncAction> planSync({
     if (l != null && r == null) {
       out.add(SyncAction(s != null ? SyncOp.deleteLocal : SyncOp.upload, p));
     } else if (l == null && r != null) {
+      // Audio removed here on purpose to free space: Drive keeps the copy.
+      if (s != null && offloaded.contains(p)) continue;
       out.add(
         SyncAction(
           s != null ? SyncOp.deleteRemote : SyncOp.download,
@@ -498,6 +502,67 @@ class SyncService extends ChangeNotifier {
     await sync();
   }
 
+  /// Audio files (paths like meetings/ID/audio.m4a) removed from this
+  /// device to free space after they were backed up; Drive keeps them.
+  Set<String> get offloaded =>
+      (_ready ? _prefs.getStringList('offloadedAudio') : null)?.toSet() ??
+      const {};
+
+  Future<void> _setOffloaded(Set<String> v) async {
+    await _prefs.setStringList('offloadedAudio', v.toList()..sort());
+    notifyListeners();
+  }
+
+  /// Whether [m]'s audio was removed from this device and is on Drive.
+  bool isOffloaded(Meeting m) =>
+      offloaded.contains('meetings/${m.id}/${m.audioFile}');
+
+  /// Removes from this device the audio of processed meetings older than
+  /// [days] days whose current version is on Drive. Returns bytes freed.
+  Future<int> offloadAudio(int days) async {
+    await init();
+    if (!connected) return 0;
+    final docs = await appDocumentsDir();
+    final state = await _loadState();
+    final busy = busyMeetingIds();
+    final cutoff = DateTime.now().subtract(Duration(days: days));
+    final kept = {...offloaded};
+    var freed = 0;
+    for (final m in await MeetingStore.instance.list()) {
+      if (busy.contains(m.id) || m.status != MeetingStatus.done) continue;
+      if (m.createdAt.isAfter(cutoff)) continue;
+      final rel = 'meetings/${m.id}/${m.audioFile}';
+      final f = File('${docs.path}/$rel');
+      final entry = state[rel];
+      if (entry == null || !await f.exists()) continue;
+      final st = await f.stat();
+      // Only a file whose latest version reached Drive.
+      if (st.modified.millisecondsSinceEpoch != entry.mtime) continue;
+      await f.delete();
+      kept.add(rel);
+      freed += st.size;
+    }
+    if (kept.length != offloaded.length) await _setOffloaded(kept);
+    return freed;
+  }
+
+  /// Downloads [m]'s offloaded audio from Drive back to this device.
+  Future<void> restoreAudio(Meeting m) async {
+    await init();
+    final rel = 'meetings/${m.id}/${m.audioFile}';
+    final entry = (await _loadState())[rel];
+    if (entry == null) throw Exception('drive_audio_missing');
+    final docs = await appDocumentsDir();
+    final f = File('${docs.path}/$rel');
+    final tmp = File('${f.path}.part');
+    await _client().download(entry.id, tmp);
+    await tmp.rename(f.path);
+    try {
+      await f.setLastModified(DateTime.fromMillisecondsSinceEpoch(entry.mtime));
+    } catch (_) {}
+    await _setOffloaded({...offloaded}..remove(rel));
+  }
+
   Future<File> _stateFile() async {
     final d = await getApplicationSupportDirectory();
     return File('${d.path}/sync_state_$mode.json');
@@ -596,7 +661,13 @@ class SyncService extends ChangeNotifier {
 
     final local = await scanBackupFiles(docs);
     final state = await _loadState();
-    final plan = planSync(local: local, remote: remote, state: state);
+    final kept = offloaded;
+    final plan = planSync(
+      local: local,
+      remote: remote,
+      state: state,
+      offloaded: kept,
+    );
     final work = plan.where((a) => a.op != SyncOp.forget).toList();
     var done = 0;
     var projectsChanged = false, learnedChanged = false, peopleChanged = false;
@@ -699,6 +770,16 @@ class SyncService extends ChangeNotifier {
       if (done % 20 == 0) await _saveState(state);
     }
     await _saveState(state);
+    // Audio whose Drive copy is gone (meeting deleted) is no longer offloaded.
+    final stillKept = kept.where(state.containsKey).toSet();
+    if (stillKept.length != kept.length) await _setOffloaded(stillKept);
+    if (Settings.instance.audioKeepDays > 0) {
+      try {
+        await offloadAudio(Settings.instance.audioKeepDays);
+      } catch (e) {
+        debugPrint('offload failed: $e');
+      }
+    }
 
     // Folders left empty on Drive (a deleted meeting).
     final live = {for (final p in state.keys) p};

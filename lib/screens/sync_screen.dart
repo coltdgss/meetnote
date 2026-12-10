@@ -12,6 +12,8 @@ import '../services/google_desktop_auth.dart';
 import '../services/local_backup.dart';
 import '../services/pipeline.dart';
 import '../services/sync.dart';
+import '../settings.dart';
+import '../storage.dart';
 import 'record_screen.dart';
 import 'widgets.dart';
 
@@ -202,6 +204,8 @@ class _SyncScreenState extends State<SyncScreen> {
                       value: _sync.wifiOnly,
                       onChanged: _sync.auto ? _sync.setWifiOnly : null,
                     ),
+                    SectionTitle(t('storage_section'), icon: Icons.storage),
+                    const _StorageSection(),
                   ] else if (!_hasClient || (_notSetUp && !isAndroid)) ...[
                     _DesktopClientCard(
                       notSetUp: _notSetUp,
@@ -565,6 +569,114 @@ class _DataFolderSectionState extends State<_DataFolderSection> {
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// A size in bytes, readable: 12.3 MB, 1.20 GB.
+String fmtBytes(int b) {
+  if (b >= 1 << 30) return '${(b / (1 << 30)).toStringAsFixed(2)} GB';
+  if (b >= 1 << 20) return '${(b / (1 << 20)).toStringAsFixed(1)} MB';
+  return '${(b / 1024).ceil()} KB';
+}
+
+/// Space the meetings use, and removing audio that is safe on Drive.
+class _StorageSection extends StatefulWidget {
+  const _StorageSection();
+
+  @override
+  State<_StorageSection> createState() => _StorageSectionState();
+}
+
+class _StorageSectionState extends State<_StorageSection> {
+  ({int total, int audio})? _usage;
+  bool _freeing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _measure();
+  }
+
+  Future<void> _measure() async {
+    final u = await meetingsUsage(await MeetingStore.instance.root());
+    if (mounted) setState(() => _usage = u);
+  }
+
+  Future<void> _setDays(int? d) async {
+    if (d == null) return;
+    await Settings.instance.setAudioKeepDays(d);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _freeNow() async {
+    final days = Settings.instance.audioKeepDays;
+    if (_freeing || days <= 0) return;
+    setState(() => _freeing = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final freed = await SyncService.instance.offloadAudio(days);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(t('freed').replaceAll('{size}', fmtBytes(freed))),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(friendlyError('$e'))));
+    }
+    if (!mounted) return;
+    setState(() => _freeing = false);
+    _measure();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final u = _usage;
+    final days = Settings.instance.audioKeepDays;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (u != null)
+          Text(
+            t('storage_used')
+                .replaceAll('{total}', fmtBytes(u.total))
+                .replaceAll('{audio}', fmtBytes(u.audio)),
+            style: theme.textTheme.bodyMedium,
+          ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<int>(
+          isExpanded: true,
+          initialValue: const [0, 7, 30, 90, 180].contains(days) ? days : 0,
+          decoration: InputDecoration(
+            labelText: t('audio_keep'),
+            helperText: t('audio_keep_desc'),
+            helperMaxLines: 6,
+            border: const OutlineInputBorder(),
+          ),
+          items: [
+            for (final d in const [0, 7, 30, 90, 180])
+              DropdownMenuItem(
+                value: d,
+                child: Text(
+                  d == 0
+                      ? t('keep_never')
+                      : t('keep_days').replaceAll('{n}', '$d'),
+                ),
+              ),
+          ],
+          onChanged: _setDays,
+        ),
+        if (days > 0)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: _freeing ? null : _freeNow,
+              icon: const Icon(Icons.cleaning_services_outlined),
+              label: Text(t('free_now')),
+            ),
+          ),
       ],
     );
   }

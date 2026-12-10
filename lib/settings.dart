@@ -105,6 +105,10 @@ class Settings extends ChangeNotifier {
   /// The user's own summary template, used for meetings of type 'custom'.
   String customTemplate = '';
 
+  /// Remove the audio of meetings older than this many days from the
+  /// device once it is backed up on Drive; 0 keeps it.
+  int audioKeepDays = 0;
+
   /// Who the minutes were last emailed to, offered again next time.
   String emailTo = '';
 
@@ -211,6 +215,7 @@ class Settings extends ChangeNotifier {
     meetingType = _prefs.getString('meetingType') ?? meetingType;
     customTemplate = _prefs.getString('customTemplate') ?? customTemplate;
     emailTo = _prefs.getString('emailTo') ?? emailTo;
+    audioKeepDays = _prefs.getInt('audioKeepDays') ?? audioKeepDays;
     autoProcess = _prefs.getBool('autoProcess') ?? autoProcess;
     calendarLink = _prefs.getBool('calendarLink') ?? calendarLink;
     voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
@@ -396,6 +401,12 @@ class Settings extends ChangeNotifier {
   Future<void> setLessons(Iterable<String> items) async {
     lessons = _dedupe(items, maxLessons);
     await _prefs.setStringList('lessons', lessons);
+    notifyListeners();
+  }
+
+  Future<void> setAudioKeepDays(int v) async {
+    audioKeepDays = v;
+    await _prefs.setInt('audioKeepDays', v);
     notifyListeners();
   }
 

@@ -175,3 +175,35 @@ class Readable extends StatelessWidget {
           ),
   );
 }
+
+/// Asks before an action that is hard to undo. True when the user agrees.
+Future<bool> confirmAction(
+  BuildContext context,
+  String message, {
+  required String action,
+  bool destructive = false,
+}) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: Text(t('cancel')),
+        ),
+        FilledButton(
+          style: destructive
+              ? FilledButton.styleFrom(
+                  backgroundColor: Theme.of(c).colorScheme.error,
+                  foregroundColor: Theme.of(c).colorScheme.onError,
+                )
+              : null,
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(action),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
+}

@@ -1,0 +1,695 @@
+part of '../meeting_screen.dart';
+
+/// What a report tab shows before it has content: a progress note while a
+/// fast report is still writing this part, otherwise "no summary yet".
+Widget _empty([Meeting? m]) {
+  final writing = m != null && Pipeline.instance.running[m.id] == 'analyze';
+  return Padding(
+    padding: const EdgeInsets.all(24),
+    child: Center(
+      child: writing
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(height: 12),
+                Text(t('part_pending')),
+              ],
+            )
+          : Text(t('not_analyzed')),
+    ),
+  );
+}
+
+/// One line with how long each processing step took, e.g.
+/// "Transcribe 1:12 · Terms 0:31 · Summary 0:24 · Total 2:40".
+class _TimingsLine extends StatelessWidget {
+  const _TimingsLine(this.timings);
+  final Map<String, int> timings;
+
+  static const _order = [
+    'transcribe',
+    'voices',
+    'terms',
+    'overview',
+    'summary',
+    'logic',
+    'timeline',
+    'analysis',
+    'total',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = [
+      for (final k in _order)
+        if (timings[k] != null)
+          '${t('time_$k')} ${fmtTime(timings[k]! / 1000)}',
+    ];
+    if (parts.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.timer_outlined, size: 16),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              '${t('timings')}: ${parts.join(' · ')}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Widget _bullets(Iterable<String> items) {
+  final l = items.where((x) => x.isNotEmpty).toList();
+  if (l.isEmpty) return Text(t('none'));
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [for (final x in l) Bullet(x)],
+  );
+}
+
+/// A point of the report with the time it was said; tapping the time plays
+/// it, tapping the quote shows the line in the transcript.
+class _Point extends StatelessWidget {
+  const _Point(this.x, {required this.seek, required this.open});
+  final Object? x;
+  final void Function(Object?) seek;
+  final void Function(Object?) open;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = x;
+    if (e is! Map) return Bullet(pointText(e));
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_s(e['time']).isEmpty)
+            const Text('•  ')
+          else
+            TimeChip(_s(e['time']), onTap: () => seek(e['time'])),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SelectableText(pointText(e)),
+                // A decision changed later in the meeting, or only
+                // provisional: said plainly, with what replaced it.
+                if (e['status'] == 'changed' || e['status'] == 'tentative')
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      [
+                        t('decision_${e['status']}'),
+                        if (_s(e['note']).isNotEmpty) _s(e['note']),
+                      ].join(': '),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.tertiary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                _Quote(e, open: open),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The big picture: what the meeting was for, how it went, where it ended
+/// and its main conclusions, each with its source line.
+extension on _SummaryTab {
+  List<Widget> _overview(Map o) {
+    Widget line(String key) => _s(o[key]).isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: SelectableText.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '${t('overview_$key')}: ',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  TextSpan(text: _s(o[key])),
+                ],
+              ),
+            ),
+          );
+    return [
+      SectionTitle(t('overview'), icon: Icons.map_outlined),
+      line('goal'),
+      line('flow'),
+      line('outcome'),
+      if (_list(o['conclusions']).isNotEmpty) ...[
+        Text(
+          t('overview_conclusions'),
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        _points(_list(o['conclusions']), this),
+      ],
+    ];
+  }
+}
+
+Widget _points(Iterable<Object?> items, _SummaryTab tab) {
+  final l = items.where((x) => pointText(x).isNotEmpty).toList();
+  if (l.isEmpty) return Text(t('none'));
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [for (final x in l) _Point(x, seek: tab.seek, open: tab.open)],
+  );
+}
+
+class _SummaryTab extends StatelessWidget {
+  const _SummaryTab({required this.m, required this.seek, required this.open});
+  final Meeting m;
+  final void Function(Object?) seek;
+  final void Function(Object?) open;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = m.analysis;
+    if (a == null || !a.containsKey('summary')) {
+      // Notes made while recording, until the report's summary arrives.
+      if (m.liveChunks.isNotEmpty && Pipeline.instance.running[m.id] != null) {
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                const SizedBox.square(
+                  dimension: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: Text(t('part_pending'))),
+              ],
+            ),
+            const SizedBox(height: 12),
+            DraftSummary(chunks: m.liveChunks),
+          ],
+        );
+      }
+      return _empty(m);
+    }
+    final actions = _list(a['action_items']);
+    final speakers = meetingSpeakers(m);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (m.analysisMode != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Chip(
+              avatar: const Icon(Icons.psychology, size: 18),
+              label: Text(
+                [
+                  '${t('analysis_mode')}: ${t('mode_${m.analysisMode}')}',
+                  if (m.llmProvider != null) providerLabel(m.llmProvider!),
+                ].join(' · '),
+              ),
+            ),
+          ),
+        if (m.llmSkipped.isNotEmpty && m.llmProvider != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.swap_horiz, size: 16),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    t('llm_switched')
+                        .replaceAll(
+                          '{x}',
+                          m.llmSkipped.map(providerLabel).join(', '),
+                        )
+                        .replaceAll('{p}', providerLabel(m.llmProvider!)),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (a['verification'] is Map) _VerificationLine(a['verification']),
+        if (Pipeline.instance.running[m.id] == null) _TimingsLine(m.timings),
+        if (a['overview'] is Map) ..._overview(a['overview'] as Map),
+        SectionTitle(t('summary'), icon: Icons.notes),
+        SelectableText(_s(a['summary'])),
+        _Unseen(a['summary_unseen']),
+        SectionTitle(t('key_points'), icon: Icons.star_outline),
+        _points(_list(a['key_points']), this),
+        SectionTitle(t('decisions'), icon: Icons.gavel),
+        _points(_list(a['decisions']), this),
+        SectionTitle(t('action_items'), icon: Icons.task_alt),
+        if (actions.isEmpty) Text(t('none')),
+        for (final e in actions)
+          Card(
+            child: ListTile(
+              leading: switch (speakerFor(speakers, _s((e as Map)['owner']))) {
+                final who? => SpeakerAvatar(who, size: 30),
+                null => const Icon(Icons.check_box_outline_blank),
+              },
+              title: SelectableText(_s(e['task'])),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    [
+                      if (_s(e['owner']).isNotEmpty)
+                        '${t('owner')}: ${_s(e['owner'])}',
+                      if (_s(e['due']).isNotEmpty)
+                        '${t('due')}: ${_s(e['due'])}',
+                    ].join(' · '),
+                  ),
+                  _Quote(e, open: open),
+                ],
+              ),
+              trailing: _s(e['time']).isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: _s(e['time']),
+                      icon: const Icon(Icons.play_circle_outline),
+                      onPressed: () => seek(e['time']),
+                    ),
+            ),
+          ),
+        SectionTitle(t('recommendations'), icon: Icons.lightbulb_outline),
+        if (!a.containsKey('recommendations') &&
+            Pipeline.instance.running[m.id] == 'analyze')
+          Text(t('part_pending'))
+        else
+          _bullets(_list(a['recommendations']).map(_s)),
+        if (m.terms.isNotEmpty) ...[
+          SectionTitle(t('terms_in_meeting'), icon: Icons.menu_book),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final term in m.terms)
+                ActionChip(
+                  visualDensity: VisualDensity.compact,
+                  label: Text(term),
+                  tooltip: t('dict_lookup'),
+                  onPressed: () => showTermLookup(context, term),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 24),
+        const Center(child: Watermark()),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+}
+
+class _LogicTab extends StatelessWidget {
+  const _LogicTab({
+    required this.m,
+    required this.seek,
+    required this.open,
+    required this.feedback,
+  });
+  final Meeting m;
+  final void Function(Object?) seek;
+  final void Function(Object?) open;
+  final void Function(String) feedback;
+
+  @override
+  Widget build(BuildContext context) {
+    final logic = m.analysis?['logic'];
+    if (logic is! Map) return _empty(m);
+    final speakers = meetingSpeakers(m);
+    final scheme = Theme.of(context).colorScheme;
+    final score = (num.tryParse(_s(logic['score'])) ?? 0).clamp(0, 10);
+    Color verdictColor(String v) => switch (v) {
+      'strong' => Colors.green,
+      'weak' => Colors.orange,
+      _ => scheme.error,
+    };
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      t('logic_score'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const Spacer(),
+                    Text(
+                      '$score/10',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                LinearProgressIndicator(value: score / 10, minHeight: 8),
+                const SizedBox(height: 12),
+                SelectableText(_s(logic['overall'])),
+                if (m.analysis?['verification'] is Map) ...[
+                  const SizedBox(height: 8),
+                  _VerificationLine(m.analysis!['verification'] as Map),
+                ],
+              ],
+            ),
+          ),
+        ),
+        SectionTitle(t('arguments'), icon: Icons.account_tree_outlined),
+        if (_list(logic['arguments']).isEmpty) Text(t('none')),
+        for (final e in _list(logic['arguments']))
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      TimeChip(
+                        _s((e as Map)['time']),
+                        onTap: () => seek(e['time']),
+                      ),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: SpeakerTag(
+                            speakers: speakers,
+                            text: _s(e['speaker']),
+                          ),
+                        ),
+                      ),
+                      Chip(
+                        visualDensity: VisualDensity.compact,
+                        label: Text(t('verdict_${_s(e['verdict'])}')),
+                        side: BorderSide(color: verdictColor(_s(e['verdict']))),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  SelectableText(
+                    _s(e['claim']),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  _Quote(e, open: open),
+                  if (_s(e['evidence']).isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    SelectableText('${t('evidence')}: ${_s(e['evidence'])}'),
+                  ],
+                  if (_s(e['comment']).isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    SelectableText(
+                      _s(e['comment']),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: _FeedbackButton(() => feedback(_s(e['claim']))),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        SectionTitle(t('contradictions'), icon: Icons.compare_arrows),
+        if (_list(logic['contradictions']).isEmpty) Text(t('none')),
+        for (final e in _list(logic['contradictions']))
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: TimeChip(
+              _s((e as Map)['time']),
+              onTap: () => seek(e['time']),
+            ),
+            title: SelectableText(_s(e['description'])),
+            subtitle: _Quote(e, open: open),
+            trailing: _FeedbackButton(() => feedback(_s(e['description']))),
+          ),
+        SectionTitle(t('fallacies'), icon: Icons.report_gmailerrorred),
+        if (_list(logic['fallacies']).isEmpty) Text(t('none')),
+        for (final e in _list(logic['fallacies']))
+          Card(
+            child: ListTile(
+              leading: TimeChip(
+                _s((e as Map)['time']),
+                onTap: () => seek(e['time']),
+              ),
+              title: Text('${_s(e['type'])} · ${_s(e['speaker'])}'),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _Quote(e, open: open),
+                  SelectableText(_s(e['explanation'])),
+                ],
+              ),
+              trailing: _FeedbackButton(
+                () => feedback('${_s(e['type'])}: ${_s(e['quote'])}'),
+              ),
+            ),
+          ),
+        SectionTitle(t('gaps'), icon: Icons.warning_amber),
+        _bullets(_list(logic['gaps']).map(_s)),
+        SectionTitle(t('open_questions'), icon: Icons.help_outline),
+        _bullets(_list(logic['open_questions']).map(_s)),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+/// The verbatim quote of a cited item, flagged when the app could not find
+/// it in the transcript.
+class _Quote extends StatelessWidget {
+  const _Quote(this.e, {required this.open});
+  final Map e;
+  final void Function(Object?) open;
+
+  @override
+  Widget build(BuildContext context) {
+    final quote = _s(e['quote']);
+    final unverified = e['verified'] == false;
+    final unseen = _list(e['unseen']);
+    if (quote.isEmpty && !unverified && unseen.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final error = Theme.of(context).colorScheme.error;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (quote.isNotEmpty)
+            InkWell(
+              onTap: e['seg'] == null ? null : () => open(e['seg']),
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '“$quote”',
+                      style: const TextStyle(fontStyle: FontStyle.italic),
+                    ),
+                    if (e['seg'] != null)
+                      TextSpan(
+                        text: '  #${e['seg']} ›',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          if (unverified)
+            Tooltip(
+              message: t('unverified_hint'),
+              triggerMode: TooltipTriggerMode.tap,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.warning_amber, size: 16, color: error),
+                  const SizedBox(width: 4),
+                  Text(
+                    t('unverified'),
+                    style: TextStyle(color: error, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          _Unseen(unseen),
+        ],
+      ),
+    );
+  }
+}
+
+/// Numbers in the report that nobody said in the meeting.
+class _Unseen extends StatelessWidget {
+  const _Unseen(this.numbers);
+  final Object? numbers;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = _list(numbers);
+    if (l.isEmpty) return const SizedBox.shrink();
+    final color = Colors.orange.shade800;
+    return Tooltip(
+      message: t('unseen_hint'),
+      triggerMode: TooltipTriggerMode.tap,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.pin_outlined, size: 16, color: color),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                '${t('unseen_numbers')}: ${l.join(', ')}',
+                style: TextStyle(color: color, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tells the app that an item of the report is wrong, so it learns.
+class _FeedbackButton extends StatelessWidget {
+  const _FeedbackButton(this.onPressed);
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: t('feedback'),
+    visualDensity: VisualDensity.compact,
+    icon: const Icon(Icons.thumb_down_alt_outlined, size: 18),
+    onPressed: onPressed,
+  );
+}
+
+class _VerificationLine extends StatelessWidget {
+  const _VerificationLine(this.v);
+  final Map v;
+
+  @override
+  Widget build(BuildContext context) {
+    final checked = (v['checked'] as num?)?.toInt() ?? 0;
+    final ok = (v['verified'] as num?)?.toInt() ?? 0;
+    if (checked == 0) return const SizedBox.shrink();
+    final all = ok == checked;
+    return Row(
+      children: [
+        Icon(
+          all ? Icons.verified : Icons.fact_check_outlined,
+          size: 18,
+          color: all ? Colors.green : Colors.orange,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            '${t('verified_count')}: $ok/$checked'
+            '${(v['unseen'] as num? ?? 0) > 0 ? ' · ${t('unseen_count').replaceAll('{n}', '${v['unseen']}')}' : ''}',
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TimelineTab extends StatelessWidget {
+  const _TimelineTab({required this.m, required this.seek});
+  final Meeting m;
+  final void Function(Object?) seek;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _list(m.analysis?['timeline']);
+    if (items.isEmpty) return _empty(m);
+    final scheme = Theme.of(context).colorScheme;
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      itemCount: items.length,
+      itemBuilder: (_, i) {
+        final e = items[i] as Map;
+        final last = i == items.length - 1;
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: 48,
+                child: Column(
+                  children: [
+                    const SizedBox(height: 14),
+                    Container(
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    if (!last)
+                      Expanded(
+                        child: Container(
+                          width: 2,
+                          color: scheme.outlineVariant,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: InkWell(
+                  onTap: () => seek(e['start']),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(0, 8, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${_s(e['start'])} – ${_s(e['end'])}',
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(color: scheme.primary),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _s(e['topic']),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(_s(e['summary'])),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
