@@ -55,6 +55,33 @@ String emailBody(Meeting m, {bool attached = false}) {
     }
     b.writeln();
   }
+  void list(String title, Iterable<String> lines) {
+    final l = [
+      for (final x in lines)
+        if (x.trim().isNotEmpty) x.trim(),
+    ];
+    if (l.isEmpty) return;
+    b.writeln('$title:');
+    for (final x in l) {
+      b.writeln('- $x');
+    }
+    b.writeln();
+  }
+
+  list(t('topics'), [
+    for (final e in _list(a['topics']))
+      if (e is Map) _s(e['title']),
+  ]);
+  list(t('customer_questions'), [
+    for (final e in _list(a['customer_questions']))
+      if (e is Map && _s(e['question']).isNotEmpty)
+        '${_s(e['question'])} → '
+            '${e['answered'] == false || _s(e['answer']).isEmpty ? t('not_answered') : _s(e['answer'])}',
+  ]);
+  list(t('risks'), [
+    for (final e in _list(a['risks']))
+      if (e is Map) _s(e['text']) else if (e is String) e,
+  ]);
   final decisions = [
     for (final d in _list(a['decisions']))
       if (d is Map && _s(d['status']) != 'changed' && _s(d['text']).isNotEmpty)
