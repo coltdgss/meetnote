@@ -52,6 +52,14 @@ final Map<String, dynamic> analysisSchema = _obj({
   'overview': overviewSchema,
   'title': _str,
   'summary': _str,
+  'topics': _arr(
+    _obj({
+      'title': _str,
+      'start_seg': _int,
+      'end_seg': _int,
+      'points': _arr(_str),
+    }),
+  ),
   'key_points': _arr(_point),
   'customer_intent': _obj({
     'primary': _str,
@@ -64,6 +72,17 @@ final Map<String, dynamic> analysisSchema = _obj({
     'evidence': _arr(_point),
   }),
   'highlights': _arr(_point),
+  'customer_questions': _arr(
+    _obj({
+      'question': _str,
+      'asked_by': _str,
+      'answer': _str,
+      'answered': {'type': 'boolean'},
+      'seg': _int,
+      'quote': _str,
+    }),
+  ),
+  'risks': _arr(_point),
   'decisions': _arr(_decision),
   'action_items': _arr(
     _obj({
@@ -168,21 +187,21 @@ String overviewContext(Object? overview) =>
 const reportParts = [
   ReportPart(
     'summary',
-    [
-      'title',
-      'summary',
-      'key_points',
-      'customer_intent',
-      'highlights',
-      'decisions',
-      'action_items',
-    ],
+    ['title', 'summary', 'topics', 'key_points', 'decisions', 'action_items'],
     '''{"title":"","summary":"",
+ "topics":[{"title":"","start_seg":0,"end_seg":0,"points":[""]}],
  "key_points":[{"text":"","seg":0,"quote":""}],
- "customer_intent":{"primary":"","secondary":"","interest":"high|medium|low|unknown","assessment":"","evidence":[{"text":"","seg":0,"quote":""}]},
- "highlights":[{"text":"","seg":0,"quote":""}],
  "decisions":[{"text":"","seg":0,"quote":"","status":"final|changed|tentative","note":""}],
  "action_items":[{"task":"","owner":"","due":"","seg":0,"quote":""}]}''',
+    fast: true,
+  ),
+  ReportPart(
+    'details',
+    ['customer_intent', 'highlights', 'customer_questions', 'risks'],
+    '''{"customer_intent":{"primary":"","secondary":"","interest":"high|medium|low|unknown","assessment":"","evidence":[{"text":"","seg":0,"quote":""}]},
+ "highlights":[{"text":"","seg":0,"quote":""}],
+ "customer_questions":[{"question":"","asked_by":"","answer":"","answered":true,"seg":0,"quote":""}],
+ "risks":[{"text":"","seg":0,"quote":""}]}''',
     fast: true,
   ),
   ReportPart(
@@ -207,7 +226,7 @@ const reportParts = [
 /// How much the model writes and checks in each analysis mode.
 const _modeRules = {
   'quick': '''
-ANALYSIS MODE: QUICK. Be brief: summary in 2-4 sentences, at most 5 key points, only the 3 most important arguments, only clear contradictions or fallacies, at most 3 gaps, at most 3 recommendations, and 3-6 timeline items.''',
+ANALYSIS MODE: QUICK. Keep each item short, but summary, topics and key points still follow the LENGTH guide. In the logic evaluation give only the 3 most important arguments, only clear contradictions or fallacies, at most 3 gaps and at most 3 recommendations; 3-6 timeline items.''',
   'deep': '''
 ANALYSIS MODE: DEEP. Cover every important point and argument. Timeline items should follow each topic change.''',
   'expert': '''
@@ -268,6 +287,7 @@ String analysisSystemPrompt(
   String mode = 'deep',
   String meetingType = 'general',
   String customTemplate = '',
+  int durationSec = 0,
 }) {
   final lang = outputLang == 'both'
       ? 'Write every text value in Vietnamese, then a line break, then the same text in Japanese.'
@@ -290,7 +310,8 @@ Fill the JSON fields as follows:
   - outcome: where the meeting ended: what was settled, what stays open.
   - conclusions: the 3-7 main conclusions a participant should take away, each with seg and quote of the line that supports it best.
 - title: a short title for the meeting.
-- summary: 5-10 sentences covering purpose, main discussion and outcome.
+- summary: purpose, main discussion and outcome, as long as the LENGTH guide below says. Name the organisations, people, products, figures and dates that matter.
+- topics: the meeting by subject, in order, as many as the LENGTH guide says. title is the subject; start_seg and end_seg are its first and last line numbers; points are 2-6 short, concrete bullet points of what was said: facts, figures, names of organisations and people, reasons, examples, who said what. Not vague ("they discussed X") but the substance ("X has 120 students in 3 universities").
 - key_points: the most important points. text is one sentence; seg and quote point to the line where the point is made.
 - customer_intent: what the customer (or the outside party: client, partner, candidate, other side) really wants. Work in this order:
   1. Find who is on the customer side from names, roles and what they say; read their lines most closely.
@@ -301,7 +322,9 @@ Fill the JSON fields as follows:
   6. evidence: 2-5 of their own lines that support it, each with seg and quote.
   Never guess: when the transcript does not show it, write "Chưa đủ thông tin" (in the report language) in primary and assessment and set interest to unknown. If there is no customer or outside party, assess the main stakeholders' purpose the same way.
 - highlights: the 3-5 most notable moments of the meeting: agreement or enthusiasm, a strong idea, an upsell or new opportunity, a key decision or breakthrough. text says what happened and why it matters; seg and quote point to the line. Only real moments from the transcript; fewer or none if there were none.
-- decisions: what was decided, with text, and seg and quote of the line where the decision is stated or agreed. status: final (stands at the end of the meeting), changed (decided, then changed or reversed later in the meeting: note says what replaced it, with the line number like [#N]), or tentative (agreed only provisionally or pending a check: note says on what). note is "" for a plain final decision. Empty if nothing was decided.
+- customer_questions: every question the customer or outside party asked, in order. question in a few words; asked_by is the speaker; answer is what the other side answered, in 1-2 sentences with any figures given, or "" if nobody answered; answered is false when it was not answered or only partly. seg and quote point to the question.
+- risks: risks, concerns, hesitations, objections and obstacles raised or clearly implied (cost, timing, regulation, quality, competition, trust), each with seg and quote. Empty if none.
+- decisions: what was decided or agreed, including agreements both sides reached and next meetings set, with text, and seg and quote of the line where the decision is stated or agreed. status: final (stands at the end of the meeting), changed (decided, then changed or reversed later in the meeting: note says what replaced it, with the line number like [#N]), or tentative (agreed only provisionally or pending a check: note says on what). note is "" for a plain final decision. Empty if nothing was decided.
 - action_items: concrete tasks, with seg and quote of the line where the task is assigned or agreed. owner is the person responsible (use the speaker label or name used in the meeting, or "" if unknown); due is the deadline as spoken, or "".
 - logic: a structured evaluation of the reasoning in the meeting.
   - arguments: each important claim or proposal, with who said it, seg and quote where it is said, the evidence given for it, and a verdict: strong (claim backed by data, examples or sound reasoning), weak (some support but gaps or assumptions), unsupported (no support given).
@@ -314,7 +337,23 @@ Fill the JSON fields as follows:
 - timeline: the meeting in chronological order, one item per topic or phase, with start_seg and end_seg (the first and last line numbers of that part), a short topic and a 1-2 sentence summary.
 
 ${_modeRules[mode] ?? _modeRules['deep']}
-${meetingTypeRule(meetingType, custom: customTemplate)}''';
+${lengthGuide(durationSec)}
+${meetingTypeRule(meetingType, custom: customTemplate)}
+LANGUAGE: $lang This holds for every field except quote, even when the transcript is in another language.''';
+}
+
+/// How long the summary should be for a meeting of [durationSec]: longer
+/// meetings get more sentences, topics and key points.
+String lengthGuide(int durationSec) {
+  final min = (durationSec / 60).round();
+  int between(num v, int lo, int hi) => v.round().clamp(lo, hi);
+  final sentences = between(min / 5, 5, 15);
+  final topics = between(min / 8, 3, 10);
+  final points = between(min / 6, 5, 15);
+  final what = min > 0 ? 'This meeting lasted about $min minutes, so: ' : '';
+  return 'LENGTH. ${what}summary about $sentences sentences, '
+      '$topics topics, about $points key points. A long meeting must not be '
+      'squeezed into a short summary: cover every subject that took real time.';
 }
 
 /// Claude effort level and output budget for each mode.

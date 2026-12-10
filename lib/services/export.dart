@@ -87,6 +87,15 @@ String meetingMarkdown(Meeting m) {
   }
 
   section(t('overview_conclusions'), _list(o['conclusions']).map(point));
+  for (final e in _list(a['topics'])) {
+    if (e is! Map) continue;
+    final at = _s(e['start']);
+    b.writeln('## ${at.isEmpty ? '' : '[$at] '}${_s(e['title'])}');
+    for (final x in _list(e['points'])) {
+      if (_s(x).isNotEmpty) b.writeln('- ${_s(x)}');
+    }
+    b.writeln();
+  }
   section(t('key_points'), _list(a['key_points']).map(point));
   final ci = a['customer_intent'];
   if (ci is Map && _s(ci['primary']).isNotEmpty) {
@@ -102,7 +111,20 @@ String meetingMarkdown(Meeting m) {
       ..writeln(ci.trim())
       ..writeln();
   }
+  section(
+    t('customer_questions'),
+    _list(a['customer_questions']).map((e) {
+      if (e is! Map) return _s(e);
+      final time = _s(e['time']);
+      final who = _s(e['asked_by']);
+      final answered = e['answered'] != false && _s(e['answer']).isNotEmpty;
+      return '${time.isEmpty ? '' : '[$time] '}'
+          '${who.isEmpty ? '' : '$who: '}**${_s(e['question'])}** → '
+          '${answered ? _s(e['answer']) : t('not_answered')}';
+    }),
+  );
   section(t('highlights'), _list(a['highlights']).map(point));
+  section(t('risks'), _list(a['risks']).map(point));
   section(
     t('decisions'),
     _list(a['decisions']).map((x) {

@@ -33,6 +33,7 @@ class _TimingsLine extends StatelessWidget {
     'terms',
     'overview',
     'summary',
+    'details',
     'logic',
     'timeline',
     'analysis',
@@ -250,6 +251,11 @@ class _SummaryTab extends StatelessWidget {
         SectionTitle(t('summary'), icon: Icons.notes),
         SelectableText(_s(a['summary'])),
         _Unseen(a['summary_unseen']),
+        if (_list(a['topics']).isNotEmpty) ...[
+          SectionTitle(t('topics'), icon: Icons.view_agenda_outlined),
+          for (final e in _list(a['topics']))
+            if (e is Map) _TopicCard(e, seek: seek),
+        ],
         SectionTitle(t('key_points'), icon: Icons.star_outline),
         _points(_list(a['key_points']), this),
         if (a['customer_intent'] case final Map ci
@@ -269,9 +275,18 @@ class _SummaryTab extends StatelessWidget {
             _points(_list(ci['evidence']), this),
           ],
         ],
+        if (_list(a['customer_questions']).isNotEmpty) ...[
+          SectionTitle(t('customer_questions'), icon: Icons.help_outline),
+          for (final q in _list(a['customer_questions']))
+            if (q is Map) _QuestionCard(q, seek: seek, open: open),
+        ],
         if (_list(a['highlights']).isNotEmpty) ...[
           SectionTitle(t('highlights'), icon: Icons.auto_awesome),
           _points(_list(a['highlights']), this),
+        ],
+        if (_list(a['risks']).isNotEmpty) ...[
+          SectionTitle(t('risks'), icon: Icons.warning_amber_outlined),
+          _points(_list(a['risks']), this),
         ],
         SectionTitle(t('decisions'), icon: Icons.gavel),
         _points(_list(a['decisions']), this),
@@ -308,6 +323,10 @@ class _SummaryTab extends StatelessWidget {
                     ),
             ),
           ),
+        if (_list((a['logic'] as Map?)?['open_questions']).isNotEmpty) ...[
+          SectionTitle(t('open_questions'), icon: Icons.pending_outlined),
+          _bullets(_list((a['logic'] as Map?)?['open_questions']).map(_s)),
+        ],
         SectionTitle(t('recommendations'), icon: Icons.lightbulb_outline),
         if (!a.containsKey('recommendations') &&
             Pipeline.instance.running[m.id] == 'analyze')
@@ -730,4 +749,106 @@ Widget _boldLabel(String line) {
       ],
     ),
   );
+}
+
+/// One subject of the meeting with its time and concrete points.
+class _TopicCard extends StatelessWidget {
+  const _TopicCard(this.e, {required this.seek});
+  final Map e;
+  final void Function(Object?) seek;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              if (_s(e['start']).isNotEmpty) ...[
+                TimeChip(_s(e['start']), onTap: () => seek(e['start'])),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: Text(
+                  _s(e['title']),
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          _bullets(_list(e['points']).map(_s)),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A question the customer asked and the answer they got, or a mark that
+/// it is still open.
+class _QuestionCard extends StatelessWidget {
+  const _QuestionCard(this.q, {required this.seek, required this.open});
+  final Map q;
+  final void Function(Object?) seek;
+  final void Function(Object?) open;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final answered = q['answered'] != false && _s(q['answer']).isNotEmpty;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_s(q['time']).isNotEmpty) ...[
+                  TimeChip(_s(q['time']), onTap: () => seek(q['time'])),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: SelectableText.rich(
+                    TextSpan(
+                      children: [
+                        if (_s(q['asked_by']).isNotEmpty)
+                          TextSpan(
+                            text: '${_s(q['asked_by'])}: ',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        TextSpan(text: _s(q['question'])),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  answered ? Icons.reply : Icons.help_outline,
+                  size: 18,
+                  color: answered ? scheme.primary : scheme.error,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: SelectableText(
+                    answered ? _s(q['answer']) : t('not_answered'),
+                    style: answered ? null : TextStyle(color: scheme.error),
+                  ),
+                ),
+              ],
+            ),
+            _Quote(q, open: open),
+          ],
+        ),
+      ),
+    );
+  }
 }

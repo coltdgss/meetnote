@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../brand.dart';
 import '../l10n.dart';
+import '../languages.dart';
 import '../models.dart';
 import '../services/docx.dart';
 import '../services/edit_history.dart';
@@ -622,6 +623,13 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     final s = Settings.instance;
     var mode = s.analysisMode;
     var type = m.meetingType ?? s.meetingType;
+    final langs = {
+      ...languageOptions,
+      'meeting': t('lang_meeting'),
+      'both': t('lang_both'),
+    };
+    var lang = m.outputLang ?? s.outputLang;
+    if (!langs.containsKey(lang)) lang = 'vi';
     final replaces =
         m.analysis != null || (transcribe && m.segments.isNotEmpty);
     final go = await showDialog<bool>(
@@ -661,6 +669,20 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                 ],
                 onChanged: (v) => set(() => type = v ?? type),
               ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: lang,
+                decoration: InputDecoration(
+                  labelText: t('report_lang'),
+                  border: const OutlineInputBorder(),
+                ),
+                items: [
+                  for (final e in langs.entries)
+                    DropdownMenuItem(value: e.key, child: Text(e.value)),
+                ],
+                onChanged: (v) => set(() => lang = v ?? lang),
+              ),
               if (replaces)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
@@ -685,8 +707,12 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       ),
     );
     if (go != true || !mounted) return;
-    if (type != (m.meetingType ?? s.meetingType)) {
-      setState(() => m.meetingType = type);
+    final langChanged = lang != (m.outputLang ?? s.outputLang);
+    if (type != (m.meetingType ?? s.meetingType) || langChanged) {
+      setState(() {
+        m.meetingType = type;
+        if (langChanged) m.outputLang = lang;
+      });
       await MeetingStore.instance.save(m);
     }
     Pipeline.instance.process(

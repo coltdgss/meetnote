@@ -329,6 +329,7 @@ class Meeting {
     List<String>? llmSkipped,
     this.analysisMode,
     this.meetingType,
+    this.outputLang,
     List<Attendee>? attendees,
     this.calendarEvent,
     this.analysisStale = false,
@@ -416,6 +417,10 @@ class Meeting {
   /// chosen for this meeting; null uses the default from Settings.
   String? meetingType;
 
+  /// Language of this meeting's report, chosen when analysing it again;
+  /// null uses the setting.
+  String? outputLang;
+
   /// People invited to the meeting, from its calendar event.
   List<Attendee> attendees;
 
@@ -467,6 +472,7 @@ class Meeting {
     if (llmSkipped.isNotEmpty) 'llmSkipped': llmSkipped,
     'analysisMode': analysisMode,
     if (meetingType != null) 'meetingType': meetingType,
+    if (outputLang != null) 'outputLang': outputLang,
     if (attendees.isNotEmpty)
       'attendees': [for (final a in attendees) a.toJson()],
     if (calendarEvent != null) 'calendarEvent': calendarEvent,
@@ -536,6 +542,7 @@ class Meeting {
     llmSkipped: (j['llmSkipped'] as List?)?.cast<String>(),
     analysisMode: j['analysisMode'] as String?,
     meetingType: j['meetingType'] as String?,
+    outputLang: j['outputLang'] as String?,
     attendees: [
       for (final a in (j['attendees'] as List?) ?? const [])
         if (a is Map) Attendee.fromJson(a),

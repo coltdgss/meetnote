@@ -127,9 +127,62 @@ void main() {
     expect(p, contains('customer_intent'));
     expect(p, contains('highlights'));
     expect(
-      reportParts.first.keys,
-      containsAll(['customer_intent', 'highlights']),
+      reportParts.expand((r) => r.keys),
+      containsAll([
+        'customer_intent',
+        'highlights',
+        'topics',
+        'customer_questions',
+        'risks',
+      ]),
     );
+  });
+
+  test('longer meetings ask for a longer summary', () {
+    expect(lengthGuide(10 * 60), contains('5 sentences'));
+    expect(lengthGuide(10 * 60), contains('3 topics'));
+    expect(lengthGuide(55 * 60), contains('11 sentences'));
+    expect(lengthGuide(55 * 60), contains('7 topics'));
+    expect(lengthGuide(4 * 60 * 60), contains('15 sentences'));
+    expect(analysisSystemPrompt('vi', durationSec: 55 * 60), contains('55'));
+  });
+
+  test('the report can follow the meeting language', () {
+    final p = analysisSystemPrompt('meeting');
+    expect(p, contains('main language spoken in the meeting'));
+  });
+
+  test('topics get their times and questions keep their answers', () {
+    final m = _meeting(20);
+    final out = verifyAnalysis({
+      'topics': [
+        {
+          'title': 'Ngân sách',
+          'start_seg': 4,
+          'end_seg': 9,
+          'points': ['Chốt 200 triệu'],
+        },
+      ],
+      'customer_questions': [
+        {
+          'question': 'Bao giờ triển khai?',
+          'asked_by': 'B',
+          'answer': 'Tháng 1',
+          'answered': true,
+          'seg': 5,
+          'quote': 'Câu số 5 nói về ngân sách dự án',
+        },
+      ],
+      'risks': [
+        {'text': 'Lo ngân sách', 'seg': 3, 'quote': 'ngân sách dự án'},
+      ],
+    }, m.segments);
+    final topic = (out['topics'] as List).first as Map;
+    expect(topic['start'], isNotNull);
+    final q = (out['customer_questions'] as List).first as Map;
+    expect(q['answer'], 'Tháng 1');
+    expect(q['verified'], isTrue);
+    expect((out['risks'] as List).first['verified'], isTrue);
   });
 
   test('customer intent is shown with its level and evidence', () {

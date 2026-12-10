@@ -122,6 +122,7 @@ Map<String, dynamic> verifyAnalysis(
       'claim',
       'evidence',
       'description',
+      'answer',
     ])
       if (e[k] != null) '${e[k]}',
   ].join(' ');
@@ -172,6 +173,10 @@ Map<String, dynamic> verifyAnalysis(
     c['evidence'] = checkPoints(c['evidence']);
     out['customer_intent'] = c;
   }
+  if (has('risks')) out['risks'] = checkPoints(analysis['risks']);
+  if (has('customer_questions')) {
+    out['customer_questions'] = checkList(analysis['customer_questions']);
+  }
   if (has('highlights')) {
     out['highlights'] = checkPoints(analysis['highlights']);
   }
@@ -207,6 +212,22 @@ Map<String, dynamic> verifyAnalysis(
     return i.clamp(0, segments.length - 1);
   }
 
+  if (has('topics')) {
+    out['topics'] = [
+      for (final raw in objects(analysis['topics']))
+        () {
+          final e = Map<String, dynamic>.from(raw as Map);
+          final a = segIndex(e['start_seg']);
+          final b = segIndex(e['end_seg']) ?? a;
+          if (a != null && b != null) {
+            e['start'] = fmtTime(segments[a].start);
+            e['end'] = fmtTime(segments[b < a ? a : b].end);
+            e['start_seg'] = a + 1;
+          }
+          return e;
+        }(),
+    ];
+  }
   if (has('timeline')) {
     out['timeline'] = [
       for (final raw in objects(analysis['timeline']))
