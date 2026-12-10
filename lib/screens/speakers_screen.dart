@@ -4,6 +4,7 @@ import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/people.dart';
+import '../services/speaker_suggest.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'people_screen.dart';
@@ -47,14 +48,30 @@ class _SpeakersScreenState extends State<SpeakersScreen> {
         s.label,
   };
   bool _saving = false;
-  final _hooked = <TextEditingController>{};
+  late final Map<String, FocusNode> _focus = {
+    for (final s in _speakers) s.label: FocusNode(),
+  };
+
+  /// How often and when each name was used in other meetings.
+  Map<String, NameUse> _uses = const {};
 
   @override
   void initState() {
     super.initState();
+    for (final c in _names.values) {
+      c.addListener(_typed);
+    }
     PeopleStore.instance.load().then((_) {
       if (mounted) setState(() {});
     });
+    MeetingStore.instance.list().then((all) {
+      if (!mounted) return;
+      setState(() => _uses = nameUses(all, exceptId: widget.meeting.id));
+    }, onError: (_) {});
+  }
+
+  void _typed() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -62,18 +79,92 @@ class _SpeakersScreenState extends State<SpeakersScreen> {
     for (final c in _names.values) {
       c.dispose();
     }
+    for (final f in _focus.values) {
+      f.dispose();
+    }
     super.dispose();
   }
 
-  List<String> get _options {
-    final seen = <String>{};
-    return [
-      for (final n in [
-        for (final p in PeopleStore.instance.people) p.name,
-        ...Settings.instance.knownPeople,
-      ])
-        if (n.trim().isNotEmpty && seen.add(n.trim().toLowerCase())) n.trim(),
+  /// Saved people for speaker [label], best match first.
+  List<SpeakerSuggestion> _suggest(String label, String query) =>
+      suggestSpeakers(
+        m: widget.meeting,
+        label: label,
+        people: PeopleStore.instance.people,
+        knownNames: Settings.instance.knownPeople,
+        uses: _uses,
+        invited: invitedNames(widget.meeting),
+        taken: {
+          for (final e in _names.entries)
+            if (e.key != label && e.value.text.trim().isNotEmpty)
+              e.value.text.trim(),
+        },
+        query: query,
+      );
+
+  /// Why a person is suggested, in a few words.
+  String _why(SpeakerSuggestion s) {
+    final parts = <String>[
+      if (s.voice != null && s.voice! >= voiceSuggestFloor)
+        t('sg_voice').replaceAll('{p}', '${(s.voice! * 100).round()}'),
+      if (s.aiGuess) t('sg_ai'),
+      if (s.invited) t('sg_invited'),
+      if (s.use != null)
+        t('sg_meetings')
+            .replaceAll('{n}', '${s.use!.count}')
+            .replaceAll('{d}', '${s.use!.last.day}/${s.use!.last.month}'),
+      if (s.usedHere) t('sg_used_here'),
     ];
+    if (parts.isEmpty && s.person != null) parts.add(t('sg_saved'));
+    return parts.join(' · ');
+  }
+
+  Widget _suggestionChips(SpeakerInfo sp) {
+    final current = _names[sp.label]!.text.trim().toLowerCase();
+    final top = [
+      for (final s in _suggest(sp.label, ''))
+        if (!s.usedHere && s.score > 0 && s.name.toLowerCase() != current) s,
+    ].take(3).toList();
+    if (top.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(t('sg_suggested'), style: Theme.of(context).textTheme.bodySmall),
+          for (final s in top)
+            ActionChip(
+              visualDensity: VisualDensity.compact,
+              avatar: Icon(
+                s.voice != null && s.voice! >= voiceSuggestFloor
+                    ? Icons.graphic_eq
+                    : s.invited
+                    ? Icons.event_outlined
+                    : s.aiGuess
+                    ? Icons.auto_awesome
+                    : Icons.history,
+                size: 16,
+              ),
+              label: Text(
+                s.voice != null && s.voice! >= voiceSuggestFloor
+                    ? '${s.name} ${(s.voice! * 100).round()}%'
+                    : s.name,
+              ),
+              tooltip: _why(s),
+              onPressed: () {
+                final c = _names[sp.label]!;
+                c.value = TextEditingValue(
+                  text: s.name,
+                  selection: TextSelection.collapsed(offset: s.name.length),
+                );
+                _focus[sp.label]!.unfocus();
+              },
+            ),
+        ],
+      ),
+    );
   }
 
   Future<void> _save() async {
@@ -234,31 +325,41 @@ class _SpeakersScreenState extends State<SpeakersScreen> {
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Autocomplete<String>(
-                        initialValue: _names[s.label]!.value,
+                      RawAutocomplete<SpeakerSuggestion>(
+                        textEditingController: _names[s.label]!,
+                        focusNode: _focus[s.label]!,
+                        displayStringForOption: (o) => o.name,
                         optionsBuilder: (v) {
-                          final q = v.text.trim().toLowerCase();
-                          return _options.where(
-                            (o) => q.isEmpty || o.toLowerCase().contains(q),
-                          );
-                        },
-                        onSelected: (v) => _names[s.label]!.text = v,
-                        fieldViewBuilder: (context, c, focus, onSubmit) {
-                          if (_hooked.add(c)) {
-                            c.addListener(() => _names[s.label]!.text = c.text);
+                          final typed = v.text.trim();
+                          final list = _suggest(s.label, typed);
+                          // The name already in the field needs no menu.
+                          if (list.length == 1 &&
+                              list.first.name.toLowerCase() ==
+                                  typed.toLowerCase()) {
+                            return const [];
                           }
-                          return TextField(
-                            controller: c,
-                            focusNode: focus,
-                            textCapitalization: TextCapitalization.words,
-                            decoration: InputDecoration(
-                              labelText: t('person_name'),
-                              isDense: true,
-                              prefixIcon: const Icon(Icons.person_outline),
-                            ),
-                          );
+                          return list.take(12);
                         },
+                        optionsViewBuilder: (context, onSelected, options) =>
+                            _SuggestionMenu(
+                              options: options.toList(),
+                              onSelected: onSelected,
+                              why: _why,
+                            ),
+                        fieldViewBuilder: (context, c, focus, onSubmit) =>
+                            TextField(
+                              controller: c,
+                              focusNode: focus,
+                              textCapitalization: TextCapitalization.words,
+                              onSubmitted: (_) => onSubmit(),
+                              decoration: InputDecoration(
+                                labelText: t('person_name'),
+                                isDense: true,
+                                prefixIcon: const Icon(Icons.person_outline),
+                              ),
+                            ),
                       ),
+                      _suggestionChips(s),
                       if (m.speakerPrints.containsKey(s.label))
                         CheckboxListTile(
                           dense: true,
@@ -301,5 +402,71 @@ class _SpeakersScreenState extends State<SpeakersScreen> {
       }
     }
     return best.start;
+  }
+}
+
+/// The drop-down list under a name field: each saved person with why they
+/// are suggested, the best match on top.
+class _SuggestionMenu extends StatelessWidget {
+  const _SuggestionMenu({
+    required this.options,
+    required this.onSelected,
+    required this.why,
+  });
+  final List<SpeakerSuggestion> options;
+  final void Function(SpeakerSuggestion) onSelected;
+  final String Function(SpeakerSuggestion) why;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Align(
+      alignment: Alignment.topLeft,
+      child: Material(
+        elevation: 4,
+        borderRadius: BorderRadius.circular(8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 280, maxWidth: 420),
+          child: ListView.builder(
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            itemCount: options.length,
+            itemBuilder: (context, i) {
+              final o = options[i];
+              final text = why(o);
+              final best = i == 0 && o.strong && !o.usedHere;
+              return ListTile(
+                dense: true,
+                leading: CircleAvatar(
+                  radius: 14,
+                  backgroundColor: best
+                      ? theme.colorScheme.primaryContainer
+                      : theme.colorScheme.surfaceContainerHighest,
+                  child: Text(
+                    o.name.characters.first.toUpperCase(),
+                    style: theme.textTheme.labelMedium,
+                  ),
+                ),
+                title: Text(
+                  o.name,
+                  style: best
+                      ? const TextStyle(fontWeight: FontWeight.w600)
+                      : null,
+                ),
+                subtitle: text.isEmpty ? null : Text(text),
+                trailing: best
+                    ? Icon(
+                        Icons.star,
+                        size: 16,
+                        color: theme.colorScheme.primary,
+                      )
+                    : null,
+                onTap: () => onSelected(o),
+              );
+            },
+          ),
+        ),
+      ),
+    );
   }
 }
