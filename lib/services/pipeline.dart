@@ -105,6 +105,9 @@ class Pipeline extends ChangeNotifier {
     final s = Settings.instance;
     // Mark it running before any await, so a second tap cannot start it twice.
     running[id] = 'upload';
+    // From now on the meeting screen edits this same object.
+    store.hold(m);
+    notifyListeners();
     // Keeps the app alive with a notification while the meeting is processed,
     // so the phone does not stop it when the screen goes off.
     await KeepAlive.instance.beginProcessing(
@@ -347,6 +350,7 @@ class Pipeline extends ChangeNotifier {
         m.timings['analysis'] = clock.elapsedMilliseconds;
         // Check every quote and time against the transcript in code.
         m.analysis = verifyAnalysis(result, m.segments);
+        _reportRuns[m.id] = reportRun(m.id) + 1;
         useTitle(result);
       }
       m.analysisMode = useMode;
@@ -421,6 +425,7 @@ class Pipeline extends ChangeNotifier {
         );
       }
     } finally {
+      store.release(id);
       _plans.remove(id);
       _titles.remove(id);
       running.remove(id);
@@ -464,6 +469,7 @@ class Pipeline extends ChangeNotifier {
         m.timings[part.id] = clock.elapsedMilliseconds;
         // The old report stays until the first new part replaces it.
         m.analysis = verifyAnalysis(raw, m.segments);
+        _reportRuns[m.id] = reportRun(m.id) + 1;
         useTitle(r);
         await _save(m);
         notifyListeners();
@@ -718,6 +724,11 @@ class Pipeline extends ChangeNotifier {
   }
 
   final Map<String, List<String>> _plans = {};
+
+  /// How many times a report was written for each meeting in this session,
+  /// so Undo can tell that a report arrived after an edit (see applyUndo).
+  final Map<String, int> _reportRuns = {};
+  int reportRun(String id) => _reportRuns[id] ?? 0;
   final Map<String, String> _titles = {};
   final Map<String, int> _autoRetries = {};
 

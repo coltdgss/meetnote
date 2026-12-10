@@ -441,6 +441,41 @@ class Meeting {
   /// picks up the same job instead of uploading and paying again.
   Map<String, String>? sttJob;
 
+  /// Takes every changeable field of [o] (a copy of this meeting), so an
+  /// object others hold (see MeetingStore.hold) changes in place.
+  void assignFrom(Meeting o) {
+    title = o.title;
+    audioFile = o.audioFile;
+    durationSec = o.durationSec;
+    status = o.status;
+    error = o.error;
+    segments = o.segments;
+    speakerNames = o.speakerNames;
+    terms = o.terms;
+    speakerGuesses = o.speakerGuesses;
+    doubts = o.doubts;
+    speakerVoice = o.speakerVoice;
+    speakerPrints = o.speakerPrints;
+    micGaps = o.micGaps;
+    liveStt = o.liveStt;
+    livePending = o.livePending;
+    liveGaps = o.liveGaps;
+    liveChunks = o.liveChunks;
+    voiced = o.voiced;
+    analysis = o.analysis;
+    sttProvider = o.sttProvider;
+    llmProvider = o.llmProvider;
+    llmSkipped = o.llmSkipped;
+    analysisMode = o.analysisMode;
+    meetingType = o.meetingType;
+    outputLang = o.outputLang;
+    attendees = o.attendees;
+    calendarEvent = o.calendarEvent;
+    analysisStale = o.analysisStale;
+    timings = o.timings;
+    sttJob = o.sttJob;
+  }
+
   String speakerName(String raw) => speakerNames[raw] ?? raw;
 
   Map<String, dynamic> toJson() => {
