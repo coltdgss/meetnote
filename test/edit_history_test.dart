@@ -44,4 +44,64 @@ void main() {
     h.discardLast();
     expect(h.lastLabel, 'b');
   });
+
+  test('undo keeps a report that arrived after the edit', () {
+    final h = EditHistory();
+    final m = _meeting()..analysis = {'summary': 'cũ'};
+    h.record(m, 'Đổi tên', report: 1);
+    m.title = 'Mới';
+    // The pipeline writes a new report meanwhile.
+    m
+      ..analysis = {'summary': 'mới'}
+      ..status = MeetingStatus.done;
+    final report = h.lastReport;
+    applyUndo(m, h.undo()!, reportChanged: report != 2);
+    expect(m.title, 'Họp');
+    expect(m.analysis!['summary'], 'mới');
+    expect(m.status, MeetingStatus.done);
+  });
+
+  test('undo of a line edit after a new report marks it out of date', () {
+    final h = EditHistory();
+    final m = _meeting()..analysis = {'summary': 'x'};
+    h.record(m, 'Xoá câu');
+    deleteLine(m, 0);
+    m
+      ..analysis = {'summary': 'mới'}
+      ..analysisStale = false;
+    applyUndo(m, h.undo()!, reportChanged: true);
+    expect(m.segments.length, 2);
+    expect(m.analysis!['summary'], 'mới');
+    expect(m.analysisStale, isTrue);
+  });
+
+  test('undo without a new report restores the report too', () {
+    final h = EditHistory();
+    final m = _meeting()..analysis = {'summary': 'x'};
+    h.record(m, 'Xoá câu');
+    deleteLine(m, 0);
+    applyUndo(m, h.undo()!, reportChanged: false);
+    expect(m.segments.length, 2);
+    expect(m.analysisStale, isFalse);
+  });
+
+  test('assignFrom copies every field', () {
+    final full = Meeting.fromJson({
+      ..._meeting().toJson(),
+      'title': 'T',
+      'durationSec': 99,
+      'speakerNames': {'A': 'Lan'},
+      'terms': ['MeetNote'],
+      'meetingType': 'sales',
+      'outputLang': 'ja',
+      'calendarEvent': 'Ev',
+      'analysisStale': true,
+      'liveStt': 'soniox',
+      'llmProvider': 'claude',
+      'analysisMode': 'expert',
+      'analysis': {'summary': 's'},
+    });
+    final m = _meeting()..assignFrom(full);
+    expect(m.toJson(), full.toJson());
+  });
 }

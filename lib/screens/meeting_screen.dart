@@ -139,7 +139,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
   }
 
   /// Keeps a copy of the meeting before an edit called [what].
-  void _remember(String what) => _history.record(_m!, what);
+  void _remember(String what) =>
+      _history.record(_m!, what, report: Pipeline.instance.reportRun(_m!.id));
 
   /// Says the edit is saved, with an Undo button.
   void _showUndo(String message, {VoidCallback? alsoUndo}) {
@@ -164,11 +165,20 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
   /// Takes back the latest edit.
   Future<void> _undo() async {
     final what = _history.lastLabel;
+    final report = _history.lastReport;
     final before = _history.undo();
-    if (before == null) return;
-    await MeetingStore.instance.save(before);
+    final cur = _m;
+    if (before == null || cur == null) return;
+    // Into the same object: while the meeting is processed, the pipeline
+    // saves this one too.
+    applyUndo(
+      cur,
+      before,
+      reportChanged: report != Pipeline.instance.reportRun(cur.id),
+    );
+    await MeetingStore.instance.save(cur);
     if (!mounted) return;
-    setState(() => _m = before);
+    setState(() {});
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(

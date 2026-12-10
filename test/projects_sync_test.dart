@@ -147,6 +147,28 @@ void main() {
       });
     });
 
+    test('a meeting being processed is left alone, not deleted on Drive', () {
+      const j = 'meetings/7/meeting.json';
+      const other = 'meetings/8/meeting.json';
+      final state = {
+        j: const SyncEntry('id-j', 1, 'r1'),
+        other: const SyncEntry('id-o', 1, 'r1'),
+      };
+      final remote = {j: rf(j, mtime: 1), other: rf(other, mtime: 1)};
+      // The local scan skips busy meetings, so meeting 7 is missing here.
+      expect(
+        ops(
+          planSync(
+            local: {},
+            remote: remote,
+            state: state,
+            busyMeetings: {'7'},
+          ),
+        ),
+        {other: SyncOp.deleteRemote},
+      );
+    });
+
     test('first sync uploads local and downloads remote files', () {
       final plan = planSync(
         local: {'meetings/1/meeting.json': const LocalInfo(5, 10)},

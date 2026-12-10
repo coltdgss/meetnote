@@ -55,18 +55,26 @@ abstract class Analyzer {
     // The part's own task, then what an earlier pass found (the big picture).
     final task = [?part?.task, ?context].join('\n\n');
     final base = task.isEmpty ? null : task;
+    final brief = [?base, briefAnswerNote].join('\n\n');
     try {
       return await ask(budget, base);
     } on ApiException catch (e) {
       if (!isCutOff(e)) rethrow;
-      return ask(
-        (budget * 2).clamp(budget, maxAnswerTokens),
-        [?base, briefAnswerNote].join('\n\n'),
-      );
+      // Cut off: first the same answer with room to finish it, so a long
+      // meeting keeps its detail; only then a shorter one.
+      final more = (budget * 2).clamp(budget, maxAnswerTokens);
+      if (more > budget) {
+        try {
+          return await ask(more, base);
+        } on ApiException catch (e2) {
+          if (!isCutOff(e2)) rethrow;
+        }
+      }
+      return markShortened(await ask(more, brief));
     } on TimeoutException {
       // The answer took too long to write: ask once for a shorter one,
       // which takes less time, instead of the same long answer again.
-      return ask(budget, [?base, briefAnswerNote].join('\n\n'));
+      return markShortened(await ask(budget, brief));
     }
   }
 
@@ -562,6 +570,13 @@ int answerBudget(String mode, int transcriptChars) {
   return (base * (1 + grow)).round().clamp(base, maxAnswerTokens);
 }
 
+/// Key set on an answer that had to be asked for again, shorter: the
+/// report then says that part was cut down.
+const shortenedKey = '_shortened';
+
+Map<String, dynamic> markShortened(Map<String, dynamic> r) =>
+    r..[shortenedKey] = true;
+
 /// An answer stopped by the output limit.
 bool isCutOff(ApiException e) => e.message.contains('cut off');
 
@@ -574,7 +589,7 @@ const briefAnswerNote =
 /// For providers without schema enforcement here, describe the shape in words.
 String schemaHint() => '''
 Reply with one JSON object only, with exactly these keys:
-{"overview":{"goal":"","flow":"","outcome":"","conclusions":[{"text":"","seg":0,"quote":""}]},
+{"overview":{"goal":"","participants":[{"speaker":"","name":"","role":""}],"flow":"","storyline":[{"start_seg":0,"end_seg":0,"what":"","link":""}],"key_facts":[""],"outcome":"","conclusions":[{"text":"","seg":0,"quote":""}]},
  "title":"","summary":"",
  "topics":[{"title":"","start_seg":0,"end_seg":0,"points":[""]}],
  "key_points":[{"text":"","seg":0,"quote":""}],

@@ -5,6 +5,7 @@ library;
 import 'dart:convert';
 
 import '../models.dart';
+import 'verify.dart';
 
 class EditHistory {
   EditHistory({this.limit = 30});
@@ -12,7 +13,7 @@ class EditHistory {
   /// How many steps are kept; older ones are dropped.
   final int limit;
 
-  final List<({String label, String json})> _steps = [];
+  final List<({String label, String json, int report})> _steps = [];
 
   bool get canUndo => _steps.isNotEmpty;
 
@@ -21,9 +22,14 @@ class EditHistory {
 
   int get length => _steps.length;
 
+  /// Which report the next undo's copy was made with (see [record]).
+  int? get lastReport => _steps.isEmpty ? null : _steps.last.report;
+
   /// Keeps a copy of [m] as it is now, before a change called [label].
-  void record(Meeting m, String label) {
-    _steps.add((label: label, json: jsonEncode(m.toJson())));
+  /// [report] counts the reports written so far, so an undo can tell that
+  /// a new one arrived since.
+  void record(Meeting m, String label, {int report = 0}) {
+    _steps.add((label: label, json: jsonEncode(m.toJson()), report: report));
     if (_steps.length > limit) _steps.removeAt(0);
   }
 
@@ -40,4 +46,43 @@ class EditHistory {
   }
 
   void clear() => _steps.clear();
+}
+
+/// Puts [before] (from [EditHistory.undo]) back into [cur], in place, but
+/// keeps what processing wrote since: its status and timings always, and
+/// the report when a new one arrived after the edit ([reportChanged]). Undo
+/// of a rename must not bring back last hour's report.
+void applyUndo(Meeting cur, Meeting before, {required bool reportChanged}) {
+  final status = cur.status, error = cur.error, timings = cur.timings;
+  final sttJob = cur.sttJob, sttProvider = cur.sttProvider;
+  final analysis = cur.analysis, mode = cur.analysisMode;
+  final llm = cur.llmProvider, skipped = cur.llmSkipped;
+  final stale = cur.analysisStale;
+  String lines(Meeting m) => jsonEncode(m.toJson()['segments']);
+  final sameLines = lines(cur) == lines(before);
+  cur.assignFrom(before);
+  cur
+    ..status = status
+    ..error = error
+    ..timings = timings
+    ..sttJob = sttJob
+    ..sttProvider = sttProvider;
+  if (reportChanged) {
+    cur
+      ..analysisMode = mode
+      ..llmProvider = llm
+      ..llmSkipped = skipped;
+    if (sameLines) {
+      cur
+        ..analysis = analysis
+        ..analysisStale = stale;
+    } else {
+      // The new report was written from the edited lines.
+      cur
+        ..analysis = analysis == null
+            ? null
+            : verifyAnalysis(analysis, cur.segments)
+        ..analysisStale = analysis != null;
+    }
+  }
 }

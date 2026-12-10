@@ -21,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../projects.dart';
+import '../screens/meeting_screen.dart';
 import '../screens/record_screen.dart';
 import '../settings.dart';
 import '../storage.dart';
@@ -113,10 +114,15 @@ List<SyncAction> planSync({
   required Map<String, SyncEntry> state,
   Set<String> merged = mergedFiles,
   Set<String> offloaded = const {},
+  Set<String> busyMeetings = const {},
 }) {
   final out = <SyncAction>[];
   final paths = {...local.keys, ...remote.keys, ...state.keys}.toList()..sort();
   for (final p in paths) {
+    // A meeting being recorded or processed is left out of the local scan;
+    // without this it would look deleted here and be deleted on Drive (and
+    // then on the other phones). It syncs once it is no longer busy.
+    if (_inMeeting(p, busyMeetings)) continue;
     final l = local[p], r = remote[p], s = state[p];
     final canMerge = merged.contains(p);
     if (l != null && r == null) {
@@ -177,6 +183,15 @@ List<SyncAction> planSync({
 }
 
 /// Whether a file in the documents folder belongs in the backup.
+/// Whether [relPath] is a file of one of the meetings [ids].
+bool _inMeeting(String relPath, Set<String> ids) {
+  if (ids.isEmpty) return false;
+  final parts = relPath.split('/');
+  return parts.length > 2 &&
+      parts.first == 'meetings' &&
+      ids.contains(parts[1]);
+}
+
 bool shouldSync(String relPath, {Set<String> busyMeetings = const {}}) {
   final parts = relPath.split('/');
   if (parts.any((p) => p.startsWith('.'))) return false;
@@ -294,8 +309,11 @@ Set<String> busyMeetingIds() => {
 };
 
 /// Every file of the app's data that belongs in a backup, by relative path.
-Future<Map<String, LocalInfo>> scanBackupFiles(Directory docs) async {
-  final busy = busyMeetingIds();
+Future<Map<String, LocalInfo>> scanBackupFiles(
+  Directory docs, {
+  Set<String>? busy,
+}) async {
+  busy ??= busyMeetingIds();
   final out = <String, LocalInfo>{};
   await for (final e in docs.list(recursive: true, followLinks: false)) {
     if (e is! File) continue;
@@ -530,6 +548,9 @@ class SyncService extends ChangeNotifier {
     var freed = 0;
     for (final m in await MeetingStore.instance.list()) {
       if (busy.contains(m.id) || m.status != MeetingStatus.done) continue;
+      // Open on screen: the player may be playing (or, on Windows, holding)
+      // this very file.
+      if (MeetingScreen.openIds.contains(m.id)) continue;
       if (m.createdAt.isAfter(cutoff)) continue;
       final rel = 'meetings/${m.id}/${m.audioFile}';
       final f = File('${docs.path}/$rel');
@@ -538,7 +559,14 @@ class SyncService extends ChangeNotifier {
       final st = await f.stat();
       // Only a file whose latest version reached Drive.
       if (st.modified.millisecondsSinceEpoch != entry.mtime) continue;
-      await f.delete();
+      try {
+        await f.delete();
+      } on FileSystemException catch (e) {
+        // Held by another program (Windows): try again next time, and go
+        // on with the other meetings.
+        debugPrint('offload skipped $rel: $e');
+        continue;
+      }
       kept.add(rel);
       freed += st.size;
     }
@@ -659,7 +687,8 @@ class SyncService extends ChangeNotifier {
       return folders[dir] = f.id;
     }
 
-    final local = await scanBackupFiles(docs);
+    final busy = busyMeetingIds();
+    final local = await scanBackupFiles(docs, busy: busy);
     final state = await _loadState();
     final kept = offloaded;
     final plan = planSync(
@@ -667,6 +696,7 @@ class SyncService extends ChangeNotifier {
       remote: remote,
       state: state,
       offloaded: kept,
+      busyMeetings: busy,
     );
     final work = plan.where((a) => a.op != SyncOp.forget).toList();
     var done = 0;

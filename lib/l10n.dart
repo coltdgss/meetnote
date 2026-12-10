@@ -1116,6 +1116,17 @@ const Map<String, List<String>> _strings = {
   ],
   'step_overview': ['Đang nắm bức tranh toàn cảnh cuộc họp…', '会議の全体像を把握中…'],
   'time_overview': ['Toàn cảnh', '全体像'],
+  'step_synthesis': [
+    'Đang ghép các phần thành bản tổng hợp liền mạch…',
+    '各パートをつなげて全体の要約を作成中…',
+  ],
+  'time_details': ['Khách hàng & rủi ro', '顧客・リスク'],
+  'time_synthesis': ['Tổng hợp', '統合'],
+  'overview_participants': ['Ai là ai', '参加者'],
+  'report_shortened': [
+    'Một phần báo cáo ({x}) dài quá nên AI phải viết rút gọn. Phân tích lại ở chế độ Chuyên sâu để có bản đầy đủ hơn.',
+    'レポートの一部（{x}）が長すぎたため短縮されました。詳細版は「エキスパート」モードで再分析してください。',
+  ],
   'overview': ['Bức tranh toàn cảnh', '全体像'],
   'overview_goal': ['Mục đích', '目的'],
   'overview_flow': ['Diễn biến', '流れ'],

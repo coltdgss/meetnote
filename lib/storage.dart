@@ -96,7 +96,18 @@ class MeetingStore {
     return out;
   }
 
+  /// Meetings being processed, by id. While one is processed everyone who
+  /// loads it gets the pipeline's own object, so an edit made on screen
+  /// (a speaker name, a line, the title) goes into the pipeline's next save
+  /// instead of being written over by it.
+  final Map<String, Meeting> _live = {};
+
+  void hold(Meeting m) => _live[m.id] = m;
+  void release(String id) => _live.remove(id);
+
   Future<Meeting?> load(String id) async {
+    final live = _live[id];
+    if (live != null) return live;
     final f = File('${(await dirFor(id)).path}/meeting.json');
     if (!await f.exists()) return null;
     return Meeting.fromJson(
@@ -106,6 +117,7 @@ class MeetingStore {
 
   Future<void> delete(String id) async {
     _deleted.add(id);
+    _live.remove(id);
     _cache.remove(id);
     final d = Directory('${(await root()).path}/$id');
     if (await d.exists()) await d.delete(recursive: true);

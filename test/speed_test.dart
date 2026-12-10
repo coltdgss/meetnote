@@ -12,13 +12,13 @@ void main() {
       for (final p in reportParts) ...p.keys,
     ]..sort();
     expect(fromParts, all);
-    // Only the logic evaluation keeps the main model.
+    // Only the timeline uses the fast model.
     expect(
       [
         for (final p in reportParts)
-          if (!p.fast) p.id,
+          if (p.fast) p.id,
       ],
-      ['logic'],
+      ['timeline'],
     );
   });
 

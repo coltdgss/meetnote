@@ -26,30 +26,47 @@ void main() {
     expect(answerBudget('expert', 900000), maxAnswerTokens);
   });
 
-  test(
-    'a cut-off answer is asked for again, shorter and with more room',
-    () async {
-      final sent = <Map<String, dynamic>>[];
-      httpClient = MockClient((req) async {
-        sent.add(jsonDecode(req.body) as Map<String, dynamic>);
-        return sent.length == 1
-            ? _claude('max_tokens', {})
-            : _claude('end_turn', {'title': 'Họp dài'});
-      });
-      final r = await ClaudeAnalyzer(
-        'k',
-        'claude-opus-5-5',
-      ).analyze(system: 's', transcript: 'tr');
-      expect(r['title'], 'Họp dài');
-      expect(sent, hasLength(2));
-      expect(sent[0]['max_tokens'], 16000);
-      expect(sent[1]['max_tokens'], 32000);
-      final content = sent[1]['messages'][0]['content'] as List;
-      expect(content.last['text'], contains('cut off'));
-    },
-  );
+  test('a cut-off answer is first asked for again with more room, '
+      'same length', () async {
+    final sent = <Map<String, dynamic>>[];
+    httpClient = MockClient((req) async {
+      sent.add(jsonDecode(req.body) as Map<String, dynamic>);
+      return sent.length == 1
+          ? _claude('max_tokens', {})
+          : _claude('end_turn', {'title': 'Họp dài'});
+    });
+    final r = await ClaudeAnalyzer(
+      'k',
+      'claude-opus-5-5',
+    ).analyze(system: 's', transcript: 'tr');
+    expect(r['title'], 'Họp dài');
+    expect(r.containsKey(shortenedKey), isFalse);
+    expect(sent, hasLength(2));
+    expect(sent[0]['max_tokens'], 16000);
+    expect(sent[1]['max_tokens'], 32000);
+    final content = sent[1]['messages'][0]['content'] as List;
+    expect(content.last['text'], isNot(contains('cut off')));
+  });
 
-  test('a second cut-off still fails the meeting with a clear error', () {
+  test('cut off twice: a shorter answer, marked as shortened', () async {
+    final sent = <Map<String, dynamic>>[];
+    httpClient = MockClient((req) async {
+      sent.add(jsonDecode(req.body) as Map<String, dynamic>);
+      return sent.length < 3
+          ? _claude('max_tokens', {})
+          : _claude('end_turn', {'title': 'Họp dài'});
+    });
+    final r = await ClaudeAnalyzer(
+      'k',
+      'claude-opus-5-5',
+    ).analyze(system: 's', transcript: 'tr');
+    expect(r[shortenedKey], isTrue);
+    expect(sent, hasLength(3));
+    final content = sent[2]['messages'][0]['content'] as List;
+    expect(content.last['text'], contains('cut off'));
+  });
+
+  test('a third cut-off still fails the meeting with a clear error', () {
     httpClient = MockClient((_) async => _claude('max_tokens', {}));
     expect(
       ClaudeAnalyzer(

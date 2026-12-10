@@ -36,6 +36,7 @@ class _TimingsLine extends StatelessWidget {
     'details',
     'logic',
     'timeline',
+    'synthesis',
     'analysis',
     'total',
   ];
@@ -151,6 +152,21 @@ extension on _SummaryTab {
     return [
       SectionTitle(t('overview'), icon: Icons.map_outlined),
       line('goal'),
+      if (_participants(o).isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: SelectableText.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '${t('overview_participants')}: ',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                TextSpan(text: _participants(o)),
+              ],
+            ),
+          ),
+        ),
       line('flow'),
       line('outcome'),
       if (_list(o['conclusions']).isNotEmpty) ...[
@@ -163,6 +179,16 @@ extension on _SummaryTab {
     ];
   }
 }
+
+/// "Lan (sales lead, our side); B (IT manager, customer)".
+String _participants(Map o) => [
+  for (final p in _list(o['participants']))
+    if (p is Map && (_s(p['name']).isNotEmpty || _s(p['speaker']).isNotEmpty))
+      [
+        _s(p['name']).isNotEmpty ? _s(p['name']) : _s(p['speaker']),
+        if (_s(p['role']).isNotEmpty) '(${_s(p['role'])})',
+      ].join(' '),
+].join('; ');
 
 Widget _points(Iterable<Object?> items, _SummaryTab tab) {
   final l = items.where((x) => pointText(x).isNotEmpty).toList();
@@ -246,6 +272,26 @@ class _SummaryTab extends StatelessWidget {
             ),
           ),
         if (a['verification'] is Map) _VerificationLine(a['verification']),
+        if (_list(a['shortened']).isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.content_cut, size: 16, color: Colors.orange),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    t('report_shortened').replaceAll(
+                      '{x}',
+                      _list(a['shortened']).map((p) => t('time_$p')).join(', '),
+                    ),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
         if (Pipeline.instance.running[m.id] == null) _TimingsLine(m.timings),
         if (a['overview'] is Map) ..._overview(a['overview'] as Map),
         SectionTitle(t('summary'), icon: Icons.notes),

@@ -196,4 +196,37 @@ void main() {
     expect(lines.length, 3);
     expect(lines[1], contains(t('interest_high')));
   });
+
+  test(
+    'the final pass reads all parts and rewrites only the summary',
+    () async {
+      final sent = _claude((_) => {'summary': 'Câu chuyện liền mạch'});
+      final r = await ClaudeAnalyzer('k', 'm').analyze(
+        system: 's',
+        transcript: 'tr',
+        part: synthesisPart,
+        context: synthesisContext({
+          'summary': 'cũ',
+          'topics': [
+            {'title': 'Ngân sách PLX'},
+          ],
+          'logic': {'score': 7},
+        }),
+      );
+      expect(r['summary'], 'Câu chuyện liền mạch');
+      final text = (sent.single['messages'][0]['content'] as List).last['text'];
+      expect(text, contains('FINAL PASS'));
+      expect(text, contains('Ngân sách PLX'));
+      // The old summary and the bulky logic part are not sent again.
+      expect(text, isNot(contains('"cũ"')));
+      expect(text, isNot(contains('score')));
+      expect(synthesisPart.keys, ['summary']);
+    },
+  );
+
+  test('the big picture names people, a storyline and key facts', () {
+    final o = (overviewSchema['properties'] as Map).keys;
+    expect(o, containsAll(['participants', 'storyline', 'key_facts']));
+    expect(overviewContext({}), contains('anchor'));
+  });
 }

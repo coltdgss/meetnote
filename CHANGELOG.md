@@ -4,6 +4,20 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Bản tóm tắt liền mạch, đủ ý hơn
+- "Bức tranh toàn cảnh" (mỏ neo cho mọi phần) chi tiết hơn: ai là ai và thuộc bên nào, mạch câu chuyện chia theo giai đoạn (mỗi giai đoạn nối với giai đoạn trước/sau ra sao), các dữ kiện quan trọng (tên, số liệu, ngày). Mọi phần báo cáo được dặn bám theo mỏ neo này.
+- Thêm bước tổng hợp cuối: đọc bản ghi cùng tất cả các phần rồi viết lại phần Tóm tắt thành một câu chuyện nhiều đoạn, có nguyên nhân và kết quả, thay vì liệt kê chủ đề.
+- Tóm tắt và phần Khách hàng & rủi ro dùng model chính (trước là model nhanh, ví dụ Gemini Flash-Lite); chỉ Timeline dùng model nhanh.
+- Gói miễn phí cũng viết báo cáo theo phần (chạy lần lượt để không vượt giới hạn mỗi phút) thay vì nhồi tất cả vào một câu trả lời.
+- Câu trả lời bị cắt vì quá dài: hỏi lại với nhiều chỗ hơn trước, chỉ rút gọn khi vẫn không đủ, và báo cáo hiện dòng cảnh báo phần nào đã bị rút gọn.
+- Phân tích lại mà một phần lỗi: phần đó giữ bản cũ thay vì làm trống báo cáo.
+
+### Sửa xung đột khi nhiều việc chạy cùng lúc
+- Đồng bộ Drive lúc một cuộc họp đang xử lý không còn xoá cuộc họp đó trên Drive (và trên máy khác).
+- Sửa tay (tên người nói, dòng, tiêu đề) trong lúc app đang xử lý không còn bị ghi đè.
+- Undo không còn đưa báo cáo cũ quay lại khi đã có báo cáo mới.
+- Dọn audio lên Drive bỏ qua cuộc họp đang mở; file bị khoá (Windows) không làm dừng việc dọn các file khác.
+
 ### Không để AI bịa lời từ khoảng im lặng
 - Khi ghi âm, app ghi lại chỗ nào có tiếng đủ to để là giọng nói. Bản ghi im lặng hoàn toàn không được gửi đi chép lời (không tốn tiền) và báo "Không phát hiện giọng nói".
 - Câu chép lời nằm trong khoảng im lặng bị bỏ, cả khi chép trực tiếp lẫn sau cuộc họp. Nếu giờ giấc của AI lệch nhiều (họp dài) thì không lọc theo im lặng để khỏi mất lời thật.
