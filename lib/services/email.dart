@@ -32,6 +32,26 @@ String emailBody(Meeting m, {bool attached = false}) {
       ..writeln(_s(a['summary']))
       ..writeln();
   }
+  if (_s(a['customer_intent']).isNotEmpty) {
+    b
+      ..writeln('${t('customer_intent')}:')
+      ..writeln(_s(a['customer_intent']))
+      ..writeln();
+  }
+  final highlights = [
+    for (final h in _list(a['highlights']))
+      if (h is Map && _s(h['text']).isNotEmpty)
+        _s(h['text'])
+      else if (h is String && h.trim().isNotEmpty)
+        h.trim(),
+  ];
+  if (highlights.isNotEmpty) {
+    b.writeln('${t('highlights')}:');
+    for (final h in highlights) {
+      b.writeln('- $h');
+    }
+    b.writeln();
+  }
   final decisions = [
     for (final d in _list(a['decisions']))
       if (d is Map && _s(d['status']) != 'changed' && _s(d['text']).isNotEmpty)

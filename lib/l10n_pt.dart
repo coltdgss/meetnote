@@ -42,6 +42,8 @@ const Map<String, String> ptStrings = {
   'tab_transcript': 'Transcrição',
   'summary': 'Resumo',
   'key_points': 'Pontos principais',
+  'customer_intent': 'Intenção do cliente',
+  'highlights': 'Destaques',
   'decisions': 'Decisões',
   'action_items': 'Tarefas',
   'owner': 'Responsável',

@@ -41,6 +41,8 @@ const Map<String, String> esStrings = {
   'tab_transcript': 'Transcripción',
   'summary': 'Resumen',
   'key_points': 'Puntos clave',
+  'customer_intent': 'Intención del cliente',
+  'highlights': 'Puntos destacados',
   'decisions': 'Decisiones',
   'action_items': 'Tareas',
   'owner': 'Responsable',

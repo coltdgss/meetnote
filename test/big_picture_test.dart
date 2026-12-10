@@ -119,4 +119,14 @@ void main() {
       expect(notes, contains('Open: Ai duyệt?'));
     },
   );
+
+  test('the summary asks for customer intent and highlights', () {
+    final p = analysisSystemPrompt('vi');
+    expect(p, contains('customer_intent'));
+    expect(p, contains('highlights'));
+    expect(
+      reportParts.first.keys,
+      containsAll(['customer_intent', 'highlights']),
+    );
+  });
 }

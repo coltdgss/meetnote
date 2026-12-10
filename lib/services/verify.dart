@@ -167,6 +167,9 @@ Map<String, dynamic> verifyAnalysis(
     out['key_points'] = checkPoints(analysis['key_points']);
   }
   if (has('decisions')) out['decisions'] = checkPoints(analysis['decisions']);
+  if (has('highlights')) {
+    out['highlights'] = checkPoints(analysis['highlights']);
+  }
   if (has('overview') && analysis['overview'] is Map) {
     final o = Map<String, dynamic>.from(analysis['overview'] as Map);
     o['conclusions'] = checkPoints(o['conclusions']);

@@ -76,6 +76,13 @@ String meetingMarkdown(Meeting m) {
 
   section(t('overview_conclusions'), _list(o['conclusions']).map(point));
   section(t('key_points'), _list(a['key_points']).map(point));
+  if (_s(a['customer_intent']).isNotEmpty) {
+    b
+      ..writeln('## ${t('customer_intent')}')
+      ..writeln(_s(a['customer_intent']))
+      ..writeln();
+  }
+  section(t('highlights'), _list(a['highlights']).map(point));
   section(
     t('decisions'),
     _list(a['decisions']).map((x) {

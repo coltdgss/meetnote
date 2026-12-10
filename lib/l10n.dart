@@ -120,6 +120,8 @@ const Map<String, List<String>> _strings = {
   'tab_transcript': ['Bản ghi', '文字起こし'],
   'summary': ['Tóm tắt', '要約'],
   'key_points': ['Ý chính', '要点'],
+  'customer_intent': ['Đánh giá mục đích khách hàng', '顧客の目的の評価'],
+  'highlights': ['Điểm sáng', 'ハイライト'],
   'decisions': ['Quyết định', '決定事項'],
   'action_items': ['Việc cần làm', 'アクションアイテム'],
   'owner': ['Phụ trách', '担当'],

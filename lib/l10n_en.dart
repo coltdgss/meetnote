@@ -41,6 +41,8 @@ const Map<String, String> enStrings = {
   'tab_transcript': 'Transcript',
   'summary': 'Summary',
   'key_points': 'Key points',
+  'customer_intent': 'Customer intent',
+  'highlights': 'Highlights',
   'decisions': 'Decisions',
   'action_items': 'Action items',
   'owner': 'Owner',

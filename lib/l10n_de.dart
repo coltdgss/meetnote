@@ -42,6 +42,8 @@ const Map<String, String> deStrings = {
   'tab_transcript': 'Transkript',
   'summary': 'Zusammenfassung',
   'key_points': 'Kernpunkte',
+  'customer_intent': 'Absicht des Kunden',
+  'highlights': 'Highlights',
   'decisions': 'Entscheidungen',
   'action_items': 'Aufgaben',
   'owner': 'Verantwortlich',

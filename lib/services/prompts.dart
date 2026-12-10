@@ -53,6 +53,8 @@ final Map<String, dynamic> analysisSchema = _obj({
   'title': _str,
   'summary': _str,
   'key_points': _arr(_point),
+  'customer_intent': _str,
+  'highlights': _arr(_point),
   'decisions': _arr(_decision),
   'action_items': _arr(
     _obj({
@@ -157,9 +159,19 @@ String overviewContext(Object? overview) =>
 const reportParts = [
   ReportPart(
     'summary',
-    ['title', 'summary', 'key_points', 'decisions', 'action_items'],
+    [
+      'title',
+      'summary',
+      'key_points',
+      'customer_intent',
+      'highlights',
+      'decisions',
+      'action_items',
+    ],
     '''{"title":"","summary":"",
  "key_points":[{"text":"","seg":0,"quote":""}],
+ "customer_intent":"",
+ "highlights":[{"text":"","seg":0,"quote":""}],
  "decisions":[{"text":"","seg":0,"quote":"","status":"final|changed|tentative","note":""}],
  "action_items":[{"task":"","owner":"","due":"","seg":0,"quote":""}]}''',
     fast: true,
@@ -271,6 +283,8 @@ Fill the JSON fields as follows:
 - title: a short title for the meeting.
 - summary: 5-10 sentences covering purpose, main discussion and outcome.
 - key_points: the most important points. text is one sentence; seg and quote point to the line where the point is made.
+- customer_intent: an assessment of what the customer (or the outside party: client, partner, candidate, other side) really wants from this meeting: their stated goal, the underlying need or motive behind it, how serious or ready to commit they seem, and the signals for that (buying or commitment signals, hesitations, objections, budget or timing hints), with line numbers like [#N]. 3-6 sentences. If nobody in the meeting is a customer or outside party, assess the purpose and expectations of the main stakeholders instead.
+- highlights: the bright spots of the meeting: wins, strong ideas, good news, agreements reached easily, moments of clear progress or positive reactions, each with seg and quote. Only real highlights from the transcript; empty if there were none.
 - decisions: what was decided, with text, and seg and quote of the line where the decision is stated or agreed. status: final (stands at the end of the meeting), changed (decided, then changed or reversed later in the meeting: note says what replaced it, with the line number like [#N]), or tentative (agreed only provisionally or pending a check: note says on what). note is "" for a plain final decision. Empty if nothing was decided.
 - action_items: concrete tasks, with seg and quote of the line where the task is assigned or agreed. owner is the person responsible (use the speaker label or name used in the meeting, or "" if unknown); due is the deadline as spoken, or "".
 - logic: a structured evaluation of the reasoning in the meeting.

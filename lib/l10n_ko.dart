@@ -40,6 +40,8 @@ const Map<String, String> koStrings = {
   'tab_transcript': '녹취록',
   'summary': '요약',
   'key_points': '핵심 내용',
+  'customer_intent': '고객 목적 평가',
+  'highlights': '하이라이트',
   'decisions': '결정 사항',
   'action_items': '할 일',
   'owner': '담당',

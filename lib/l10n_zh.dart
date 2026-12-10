@@ -43,6 +43,8 @@ const Map<String, String> zhStrings = {
   'tab_transcript': '逐字稿',
   'summary': '摘要',
   'key_points': '重點',
+  'customer_intent': '客戶目的評估',
+  'highlights': '亮點',
   'decisions': '決議',
   'action_items': '待辦事項',
   'owner': '負責人',

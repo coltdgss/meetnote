@@ -252,6 +252,14 @@ class _SummaryTab extends StatelessWidget {
         _Unseen(a['summary_unseen']),
         SectionTitle(t('key_points'), icon: Icons.star_outline),
         _points(_list(a['key_points']), this),
+        if (_s(a['customer_intent']).isNotEmpty) ...[
+          SectionTitle(t('customer_intent'), icon: Icons.person_search),
+          SelectableText(_s(a['customer_intent'])),
+        ],
+        if (_list(a['highlights']).isNotEmpty) ...[
+          SectionTitle(t('highlights'), icon: Icons.auto_awesome),
+          _points(_list(a['highlights']), this),
+        ],
         SectionTitle(t('decisions'), icon: Icons.gavel),
         _points(_list(a['decisions']), this),
         SectionTitle(t('action_items'), icon: Icons.task_alt),
