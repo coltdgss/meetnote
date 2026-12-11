@@ -600,4 +600,12 @@ const Map<String, String> zhStrings = {
   'toast_failed': '無法完成分析：',
   'view': '查看',
   'new_badge': '新',
+  'key_facts': '關鍵事實',
+  'save_meeting': '將整場會議儲存為檔案',
+  'save_meeting_hint': '一個檔案包含會議資訊、完整報告與完整逐字稿（說話者與時間），儲存到 {p}。',
+  'meeting_saved': '已儲存：{p}',
+  'save_failed': '無法儲存檔案，請改用匯出分享。',
+  'share_file': '分享',
+  'open_folder': '開啟資料夾',
+  'format_txt': '純文字（.txt）',
 };

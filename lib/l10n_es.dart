@@ -603,4 +603,13 @@ const Map<String, String> esStrings = {
   'toast_failed': 'No se pudo terminar el análisis:',
   'view': 'Ver',
   'new_badge': 'Nuevo',
+  'key_facts': 'Datos clave',
+  'save_meeting': 'Guardar toda la reunión en un archivo',
+  'save_meeting_hint': 'Un archivo con los datos de la reunión, el informe completo y la transcripción completa (hablantes y tiempos). Se guarda en {p}.',
+  'meeting_saved': 'Guardado: {p}',
+  'save_failed':
+      'No se pudo guardar el archivo. Usa Exportar para compartirlo.',
+  'share_file': 'Compartir',
+  'open_folder': 'Abrir carpeta',
+  'format_txt': 'Texto plano (.txt)',
 };

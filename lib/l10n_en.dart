@@ -613,4 +613,12 @@ const Map<String, String> enStrings = {
   'toast_failed': 'Could not finish the analysis:',
   'view': 'View',
   'new_badge': 'New',
+  'key_facts': 'Key facts',
+  'save_meeting': 'Save the whole meeting to a file',
+  'save_meeting_hint': 'One file with the meeting details, the full report and the full transcript (speakers and times). Saved to {p}.',
+  'meeting_saved': 'Saved: {p}',
+  'save_failed': 'Could not save the file. Use Export to share it instead.',
+  'share_file': 'Share',
+  'open_folder': 'Open folder',
+  'format_txt': 'Plain text (.txt)',
 };

@@ -607,4 +607,12 @@ const Map<String, String> koStrings = {
   'toast_failed': '분석을 마치지 못했습니다:',
   'view': '보기',
   'new_badge': '새로',
+  'key_facts': '핵심 사실',
+  'save_meeting': '회의 전체를 파일로 저장',
+  'save_meeting_hint': '회의 정보, 전체 보고서, 전체 녹취록(화자와 시간)을 한 파일로 {p}에 저장합니다.',
+  'meeting_saved': '저장됨: {p}',
+  'save_failed': '파일을 저장하지 못했습니다. 내보내기로 공유하세요.',
+  'share_file': '공유',
+  'open_folder': '폴더 열기',
+  'format_txt': '텍스트 (.txt)',
 };

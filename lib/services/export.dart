@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
@@ -17,6 +19,46 @@ List<String> intentLines(Map ci) => [
     '**${t('intent_interest')}:** ${t('interest_${_s(ci['interest'])}')}',
   if (_s(ci['assessment']).isNotEmpty) _s(ci['assessment']),
 ];
+
+/// "Lan (sales lead, our side); B (IT manager, customer)": who is who, from
+/// the overview the analysis wrote.
+String participantsLine(Map o) => [
+  for (final p in _list(o['participants']))
+    if (p is Map && (_s(p['name']).isNotEmpty || _s(p['speaker']).isNotEmpty))
+      [
+        _s(p['name']).isNotEmpty ? _s(p['name']) : _s(p['speaker']),
+        if (_s(p['role']).isNotEmpty) '(${_s(p['role'])})',
+      ].join(' '),
+].join('; ');
+
+/// The Markdown report as plain text, for a .txt file: no # or ** marks,
+/// headings underlined instead.
+String markdownToText(String markdown) {
+  final b = StringBuffer();
+  for (final raw in const LineSplitter().convert(markdown)) {
+    var line = raw.trimRight().replaceAll('**', '');
+    if (line.length > 2 && line.startsWith('_') && line.endsWith('_')) {
+      line = line.substring(1, line.length - 1).trimRight();
+    }
+    if (line.startsWith('# ')) {
+      final h = line.substring(2);
+      b
+        ..writeln(h)
+        ..writeln('=' * h.length.clamp(3, 60));
+    } else if (line.startsWith('## ')) {
+      final h = line.substring(3);
+      b
+        ..writeln()
+        ..writeln(h)
+        ..writeln('-' * h.length.clamp(3, 60));
+    } else if (line == '---') {
+      b.writeln('-' * 40);
+    } else {
+      b.writeln(line);
+    }
+  }
+  return b.toString();
+}
 
 /// Builds a Markdown report of the analysis and transcript.
 String meetingMarkdown(Meeting m) {
@@ -38,6 +80,18 @@ String meetingMarkdown(Meeting m) {
       )
       ..writeln();
   }
+  final o = a['overview'] is Map ? a['overview'] as Map : const {};
+  final who = participantsLine(o);
+  if (who.isNotEmpty) {
+    b
+      ..writeln('**${t('overview_participants')}:** $who')
+      ..writeln();
+  }
+  if (m.meetingType != null && m.meetingType!.isNotEmpty) {
+    b
+      ..writeln('**${t('meeting_type')}:** ${t('type_${m.meetingType}')}')
+      ..writeln();
+  }
 
   void section(String title, Iterable<String> lines) {
     final l = lines.where((x) => x.trim().isNotEmpty).toList();
@@ -49,7 +103,6 @@ String meetingMarkdown(Meeting m) {
     b.writeln();
   }
 
-  final o = a['overview'] is Map ? a['overview'] as Map : const {};
   if (o.isNotEmpty) {
     b.writeln('## ${t('overview')}');
     for (final k in const ['goal', 'flow', 'outcome']) {
@@ -87,6 +140,7 @@ String meetingMarkdown(Meeting m) {
   }
 
   section(t('overview_conclusions'), _list(o['conclusions']).map(point));
+  section(t('key_facts'), _list(o['key_facts']).map(_s));
   for (final e in _list(a['topics'])) {
     if (e is! Map) continue;
     final at = _s(e['start']);

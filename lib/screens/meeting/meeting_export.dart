@@ -102,6 +102,92 @@ mixin _MeetingExport on State<MeetingScreen> {
     await _shareFile('${_fileName(m)} - transcript.txt', utf8Bytes(text));
   }
 
+  /// Saves the whole meeting (details, full report, full transcript) as
+  /// one file in Download/MeetNote. The file is made in the background;
+  /// a note with Share / Open folder comes when it is saved.
+  Future<void> _saveWhole() async {
+    final m = _m!;
+    final folder = await exportFolder();
+    if (!mounted) return;
+    final format = await showDialog<String>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: Text(t('save_meeting')),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text(
+              t('save_meeting_hint').replaceAll('{p}', folder.path),
+              style: Theme.of(c).textTheme.bodySmall,
+            ),
+          ),
+          for (final (f, label, icon) in [
+            ('pdf', 'PDF (.pdf)', Icons.picture_as_pdf_outlined),
+            ('docx', 'Word (.docx)', Icons.description_outlined),
+            ('md', 'Markdown (.md)', Icons.notes),
+            ('txt', t('format_txt'), Icons.text_snippet_outlined),
+          ])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, f),
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(icon),
+                title: Text(label),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (format == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    if (format == 'pdf') {
+      messenger.showSnackBar(SnackBar(content: Text(t('pdf_making'))));
+    }
+    final s = Settings.instance;
+    try {
+      final f = await saveMeetingFile(
+        m,
+        format,
+        title: displayTitle(m),
+        fileName: _fileName(m),
+        preferJapanese: s.outputLang == 'ja' || s.uiLang == 'ja',
+        dir: folder,
+      );
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(t('meeting_saved').replaceAll('{p}', f.path)),
+            duration: const Duration(seconds: 10),
+            action: Platform.isWindows
+                ? SnackBarAction(
+                    label: t('open_folder'),
+                    onPressed: () =>
+                        Process.run('explorer.exe', ['/select,', f.path]),
+                  )
+                : SnackBarAction(
+                    label: t('share_file'),
+                    onPressed: () => SharePlus.instance.share(
+                      ShareParams(
+                        files: [XFile(f.path)],
+                        subject: displayTitle(m),
+                      ),
+                    ),
+                  ),
+          ),
+        );
+    } catch (e) {
+      debugPrint('save meeting failed: $e');
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(t(format == 'pdf' ? 'pdf_failed' : 'save_failed')),
+          ),
+        );
+    }
+  }
+
   /// Shares the report as a Word file.
   Future<void> _shareDocx() async {
     final m = _m!;

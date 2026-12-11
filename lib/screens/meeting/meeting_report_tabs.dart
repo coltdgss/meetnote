@@ -152,7 +152,7 @@ extension on _SummaryTab {
     return [
       SectionTitle(t('overview'), icon: Icons.map_outlined),
       line('goal'),
-      if (_participants(o).isNotEmpty)
+      if (participantsLine(o).isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: SelectableText.rich(
@@ -162,7 +162,7 @@ extension on _SummaryTab {
                   text: '${t('overview_participants')}: ',
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                TextSpan(text: _participants(o)),
+                TextSpan(text: participantsLine(o)),
               ],
             ),
           ),
@@ -179,16 +179,6 @@ extension on _SummaryTab {
     ];
   }
 }
-
-/// "Lan (sales lead, our side); B (IT manager, customer)".
-String _participants(Map o) => [
-  for (final p in _list(o['participants']))
-    if (p is Map && (_s(p['name']).isNotEmpty || _s(p['speaker']).isNotEmpty))
-      [
-        _s(p['name']).isNotEmpty ? _s(p['name']) : _s(p['speaker']),
-        if (_s(p['role']).isNotEmpty) '(${_s(p['role'])})',
-      ].join(' '),
-].join('; ');
 
 Widget _points(Iterable<Object?> items, _SummaryTab tab) {
   final l = items.where((x) => pointText(x).isNotEmpty).toList();

@@ -1177,4 +1177,18 @@ const Map<String, List<String>> _strings = {
   'toast_failed': ['Chưa phân tích xong:', '分析できませんでした：'],
   'view': ['Xem', '見る'],
   'new_badge': ['Mới', '新着'],
+  'key_facts': ['Dữ kiện quan trọng', '重要な事実'],
+  'save_meeting': ['Lưu toàn bộ cuộc họp ra file', '会議の全内容をファイルに保存'],
+  'save_meeting_hint': [
+    'Một file gồm thông tin cuộc họp, toàn bộ biên bản và toàn bộ transcript (tên người nói, mốc thời gian). Lưu vào {p}.',
+    '会議情報、レポート全体、話者名と時刻付きの文字起こし全文を 1 つのファイルにまとめ、{p} に保存します。',
+  ],
+  'meeting_saved': ['Đã lưu: {p}', '保存しました: {p}'],
+  'save_failed': [
+    'Không lưu được file. Hãy dùng Xuất file để chia sẻ.',
+    'ファイルを保存できませんでした。共有からエクスポートしてください。',
+  ],
+  'share_file': ['Chia sẻ', '共有'],
+  'open_folder': ['Mở thư mục', 'フォルダを開く'],
+  'format_txt': ['Văn bản thuần (.txt)', 'テキスト (.txt)'],
 };

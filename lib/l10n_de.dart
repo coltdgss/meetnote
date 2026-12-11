@@ -612,4 +612,13 @@ const Map<String, String> deStrings = {
   'toast_failed': 'Die Analyse konnte nicht abgeschlossen werden:',
   'view': 'Ansehen',
   'new_badge': 'Neu',
+  'key_facts': 'Wichtige Fakten',
+  'save_meeting': 'Ganzes Meeting als Datei speichern',
+  'save_meeting_hint': 'Eine Datei mit Meeting-Infos, dem ganzen Bericht und dem ganzen Transkript (Sprecher und Zeiten). Gespeichert in {p}.',
+  'meeting_saved': 'Gespeichert: {p}',
+  'save_failed':
+      'Datei konnte nicht gespeichert werden. Bitte über Exportieren teilen.',
+  'share_file': 'Teilen',
+  'open_folder': 'Ordner öffnen',
+  'format_txt': 'Nur Text (.txt)',
 };

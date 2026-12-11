@@ -612,4 +612,13 @@ const Map<String, String> ptStrings = {
   'toast_failed': 'Não foi possível concluir a análise:',
   'view': 'Ver',
   'new_badge': 'Novo',
+  'key_facts': 'Fatos-chave',
+  'save_meeting': 'Salvar a reunião inteira em arquivo',
+  'save_meeting_hint': 'Um arquivo com os dados da reunião, o relatório completo e a transcrição completa (falantes e tempos). Salvo em {p}.',
+  'meeting_saved': 'Salvo: {p}',
+  'save_failed':
+      'Não foi possível salvar o arquivo. Use Exportar para compartilhar.',
+  'share_file': 'Compartilhar',
+  'open_folder': 'Abrir pasta',
+  'format_txt': 'Texto simples (.txt)',
 };
