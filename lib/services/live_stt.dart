@@ -717,31 +717,32 @@ class SonioxLive extends _SocketConnection {
   @override
   Uri get url => Uri.parse('wss://stt-rt.soniox.com/transcribe-websocket');
 
+  /// The key goes with the connection, in the Authorization header. Soniox
+  /// refuses keys sent only in the first message from 15 January 2027.
   @override
   Map<String, dynamic> get headers => {'Authorization': 'Bearer $apiKey'};
 
   @override
   bool get waitsForReady => false;
 
+  /// First message: the settings only, without the key.
+  @visibleForTesting
+  Map<String, dynamic> get startRequest => {
+    'model': 'stt-rt-v6',
+    'audio_format': 'pcm_s16le',
+    'sample_rate': liveSampleRate,
+    'num_channels': 1,
+    'language_hints': languageCodes.contains(language)
+        ? [language]
+        : ['vi', 'ja'],
+    'enable_speaker_diarization': true,
+    'enable_language_identification': true,
+    'enable_endpoint_detection': true,
+    if (terms.isNotEmpty) 'context': {'terms': terms.take(100).toList()},
+  };
+
   @override
-  void hello(WebSocket ws) {
-    sendText(
-      jsonEncode({
-        'api_key': apiKey,
-        'model': 'stt-rt-v6',
-        'audio_format': 'pcm_s16le',
-        'sample_rate': liveSampleRate,
-        'num_channels': 1,
-        'language_hints': languageCodes.contains(language)
-            ? [language]
-            : ['vi', 'ja'],
-        'enable_speaker_diarization': true,
-        'enable_language_identification': true,
-        'enable_endpoint_detection': true,
-        if (terms.isNotEmpty) 'context': {'terms': terms.take(100).toList()},
-      }),
-    );
-  }
+  void hello(WebSocket ws) => sendText(jsonEncode(startRequest));
 
   @override
   void send(Uint8List pcm) => sendBytes(pcm);

@@ -326,6 +326,16 @@ void main() {
       expect(got.single.end, 1.8);
     });
 
+    test('Soniox sends the key in the header, not the first message', () {
+      final c = SonioxLive('secret-soniox', terms: const ['MeetNote']);
+      expect(c.headers['Authorization'], 'Bearer secret-soniox');
+      expect(c.startRequest.containsKey('api_key'), isFalse);
+      expect(c.startRequest['model'], 'stt-rt-v6');
+      expect(c.startRequest['context'], {
+        'terms': ['MeetNote'],
+      });
+    });
+
     test('Soniox groups final tokens by speaker and endpoint', () {
       final c = SonioxLive('k');
       final got = <Segment>[];
