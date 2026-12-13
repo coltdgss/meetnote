@@ -82,6 +82,65 @@ mixin _MeetingExport on State<MeetingScreen> {
     );
   }
 
+  /// Shows the short summary (opening, key points, conclusion) with Copy
+  /// and Share, so it can be pasted into a chat or sent as a message.
+  Future<void> _shareBrief() async {
+    final m = _m!;
+    final text = meetingBrief(m);
+    if (text.isEmpty) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final action = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t('brief')),
+        content: SizedBox(
+          width: 520,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // The report predates the user's transcript edits: say so
+                // before it is sent.
+                if (m.analysisStale)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      t('stale_report'),
+                      style: TextStyle(color: Theme.of(c).colorScheme.error),
+                    ),
+                  ),
+                SelectableText(text),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: Text(t('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, 'copy'),
+            child: Text(t('brief_copy')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, 'share'),
+            child: Text(t('share_file')),
+          ),
+        ],
+      ),
+    );
+    if (action == 'copy') {
+      await Clipboard.setData(ClipboardData(text: text));
+      messenger.showSnackBar(SnackBar(content: Text(t('brief_copied'))));
+    } else if (action == 'share') {
+      await SharePlus.instance.share(
+        ShareParams(text: text, subject: displayTitle(m)),
+      );
+    }
+  }
+
   /// Sends the transcript with analysis instructions to a chat app the
   /// user already pays for (Claude, Gemini, ChatGPT): their subscriptions
   /// come without an API key, so this is how they analyse at no API cost.

@@ -14,6 +14,7 @@ import '../models.dart';
 import '../services/docx.dart';
 import '../services/edit_history.dart';
 import '../services/sync.dart';
+import '../services/brief.dart';
 import '../services/calendar.dart';
 import '../services/email.dart';
 import '../services/meeting_file.dart';
@@ -790,6 +791,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                         _saveWhole();
                       case 'share':
                         _share();
+                      case 'brief':
+                        _shareBrief();
                       case 'share_docx':
                         _shareDocx();
                       case 'share_pdf':
@@ -835,6 +838,11 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                       value: 'save_whole',
                       enabled: m.analysis != null || m.segments.isNotEmpty,
                       child: Text(t('save_meeting')),
+                    ),
+                    PopupMenuItem(
+                      value: 'brief',
+                      enabled: m.analysis != null,
+                      child: Text(t('brief')),
                     ),
                     PopupMenuItem(value: 'share', child: Text(t('share'))),
                     PopupMenuItem(
