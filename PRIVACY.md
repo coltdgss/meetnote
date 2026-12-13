@@ -2,7 +2,7 @@
 
 Effective date: 9 December 2026
 
-Meet Note is a meeting recorder and note-taking app made by GSS Labs. This policy explains what data the app handles and where it goes.
+Meet Note is a meeting recorder and note-taking app made by G-SS Labs, the app studio of G-SS CO.,LTD (GLOBAL SOLUTION SERVICE COMPANY LIMITED). This policy explains what data the app handles and where it goes.
 
 ## Summary
 
@@ -31,11 +31,11 @@ To transcribe or analyse a meeting, Meet Note sends the audio and/or the transcr
 - AssemblyAI: https://www.assemblyai.com/legal/privacy-policy
 - Soniox: https://soniox.com/privacy-policy
 
-GSS Labs does not receive or store this data. Each provider handles it under its own terms and privacy policy. Free API tiers of some providers may use submitted data to improve their services; check your provider's terms before recording sensitive meetings.
+G-SS Labs does not receive or store this data. Each provider handles it under its own terms and privacy policy. Free API tiers of some providers may use submitted data to improve their services; check your provider's terms before recording sensitive meetings.
 
 ## Optional features
 
-- **Google Drive sync**: if you sign in with Google, the app stores your backup in your own Google Drive (only files the app created, and the app's hidden folder). GSS Labs cannot see your Drive.
+- **Google Drive sync**: if you sign in with Google, the app stores your backup in your own Google Drive (only files the app created, and the app's hidden folder). G-SS Labs cannot see your Drive.
 - **Backup file**: a .zip backup is saved where you choose. It contains your meetings and settings but not your API keys.
 - **Bug report**: when you choose to send one, the app creates a text file with the app version, device model, settings (never keys), recent processing steps and errors. It contains no audio, transcripts or meeting titles unless you choose to include them. You decide where to share it.
 - **Speaker model download**: on first use the app downloads an open-source voice model file. No personal data is sent.
@@ -68,4 +68,4 @@ We will update this page when the app's data handling changes, and change the ef
 
 ## Contact
 
-GSS Labs — decode9.0525@gmail.com
+G-SS CO.,LTD (G-SS Labs) — decode9.0525@gmail.com
