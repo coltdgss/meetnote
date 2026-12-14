@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meetnote_lite/legal.dart' show supportEmail;
 import 'package:meetnote_lite/models.dart';
 import 'package:meetnote_lite/settings.dart';
 import 'package:meetnote_lite/stats.dart';
@@ -123,5 +124,25 @@ void main() {
         File('lib/screens/stats_screen.dart').readAsStringSync();
     expect(src.contains('Net.'), isFalse);
     expect(src.contains('http'), isFalse);
+  });
+
+  test('the report only opens the user\'s mail app, to our support address', () {
+    final screen = File('lib/screens/stats_screen.dart').readAsStringSync();
+    expect(screen.contains('Native.emailReport(supportEmail'), isTrue);
+    expect(supportEmail, 'support@wtemple.app');
+    final kt = File(
+      'android/app/src/main/kotlin/com/meetnote/lite/MainActivity.kt',
+    ).readAsStringSync();
+    expect(kt.contains('ACTION_SENDTO'), isTrue);
+    expect(kt.contains('"mailto:"'), isTrue);
+  });
+
+  test('policy and terms name the contact and leave no contact blank', () {
+    for (final f in ['privacy_vi', 'privacy_en', 'terms_vi', 'terms_en']) {
+      final s = File('assets/legal/$f.md').readAsStringSync();
+      expect(s.contains(supportEmail), isTrue, reason: f);
+      expect(s.contains('EMAIL LIÊN HỆ'), isFalse, reason: f);
+      expect(s.contains('CONTACT EMAIL'), isFalse, reason: f);
+    }
   });
 }

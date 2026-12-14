@@ -79,6 +79,22 @@ class Native {
     }
   }
 
+  /// Opens the user's own mail app with a new message to [to] already
+  /// filled in. The app sends nothing: the user presses Send in their mail
+  /// app. False when there is no mail app.
+  static Future<bool> emailReport(String to, String subject, String body) async {
+    try {
+      return await _ch.invokeMethod<bool>('emailReport', {
+            'to': to,
+            'subject': subject,
+            'body': body,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Whether the microphone is allowed, without asking.
   static Future<bool> micGranted() async {
     try {

@@ -14,7 +14,7 @@ Mục tiêu: bản ghi âm và lời chép không bao giờ đến được mã 
 | Chia sẻ ra ngoài chỉ khi người dùng bấm, chỉ file xuất tạm trong `cache/export` | `FileProvider` chỉ mở thư mục `export/` |
 | Đặc điểm giọng nói để tách người nói chỉ nằm trong bộ nhớ, không lưu | `transcriber.dart`: chỉ lưu số thứ tự người nói |
 | Chép lời bằng bộ của Google chạy chế độ trên máy | `createOnDeviceSpeechRecognizer`, `EXTRA_PREFER_OFFLINE` |
-| Thống kê chất lượng: mặc định tắt, chỉ số đếm theo tên cố định (ngôn ngữ, bộ chép lời, loại lỗi), chỉ lưu trên máy, không có máy chủ; báo cáo chỉ rời máy khi người dùng xem toàn bộ rồi tự chia sẻ; tắt là xoá | `lib/stats.dart`, `test/stats_test.dart` (báo cáo không chứa chữ, kể cả khi dữ liệu lưu bị sửa) |
+| Thống kê chất lượng: mặc định tắt, chỉ số đếm theo tên cố định (ngôn ngữ, bộ chép lời, loại lỗi), chỉ lưu trên máy, không có máy chủ; báo cáo chỉ rời máy khi người dùng xem toàn bộ thư và người nhận (support@wtemple.app), rồi tự bấm Gửi trong ứng dụng email của mình (app chỉ mở ứng dụng email bằng mailto, không gọi mạng) hoặc tự chia sẻ cách khác; tắt là xoá | `lib/stats.dart`, `test/stats_test.dart` (báo cáo không chứa chữ, kể cả khi dữ liệu lưu bị sửa) |
 
 ## Quy tắc khi thêm quảng cáo sau này
 

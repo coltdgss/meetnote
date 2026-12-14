@@ -101,3 +101,10 @@ Mục tiêu dung lượng cài đặt: khoảng 40–80 MB, cộng các gói ng�
 - Không ghi: chữ, từ riêng, tên, âm thanh, mã thiết bị, giờ phút (chỉ ngày bắt đầu).
 - Báo cáo JSON dựng lại từ tên cố định, bỏ mọi khoá lạ; người dùng xem toàn bộ rồi tự chia sẻ qua bảng chia sẻ của máy (email, Zalo…). Không có máy chủ, không gọi mạng.
 - Chính sách quyền riêng tư và điều khoản lên bản nháp 2 (VI/EN), `legalVersion = 2` nên app hỏi đồng ý lại một lần. Hướng dẫn VI/JA/EN mục 11.
+
+## Cập nhật: gửi báo cáo qua email bằng một nút (14/12/2026)
+- Nút **Gửi báo cáo qua email** → hộp xác nhận hiện người nhận support@wtemple.app, tiêu đề và toàn bộ thư → **Mở ứng dụng email** mở ứng dụng email của người dùng (Android `ACTION_SENDTO` mailto, `Native.emailReport`) với thư điền sẵn. Người dùng tự bấm Gửi trong đó; app không gọi mạng.
+- Máy không có ứng dụng email: chép địa chỉ, tiêu đề và thư vào bộ nhớ tạm, báo cho người dùng. Vẫn giữ **Gửi cách khác** (bảng chia sẻ).
+- Cài đặt > Quyền riêng tư & pháp lý có thêm **Liên hệ nhà phát triển** (support@wtemple.app). Màn đồng ý lần đầu có thêm một dòng về thống kê và việc gửi email.
+- Chính sách và điều khoản lên bản nháp 3 (VI/EN): liên hệ support@wtemple.app; mục 6 nói rõ gửi là tuỳ chọn, chúng tôi nhận báo cáo và địa chỉ email người gửi, chỉ dùng để cải thiện độ chính xác và trả lời, giữ tối đa 24 tháng, xoá khi được yêu cầu. `legalVersion = 3` nên app hỏi đồng ý lại.
+- Bản nháp khai báo An toàn dữ liệu Google Play: `docs/PLAY_DATA_SAFETY.md`. Việc cho luật sư cập nhật trong `docs/LEGAL_REVIEW.md`.

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../i18n.dart';
 import '../langs.dart';
 import '../legal.dart';
+import '../native.dart';
 import '../packs.dart';
 import '../settings.dart';
 import '../widgets/md.dart';
@@ -29,6 +30,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _open(Widget screen) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
     if (mounted) setState(() {});
+  }
+
+  /// Opens the user's mail app with an empty message to us; copies the
+  /// address instead when there is no mail app.
+  Future<void> _contact() async {
+    final ok = await Native.emailReport(supportEmail, 'MeetNote Lite', '');
+    if (ok || !mounted) return;
+    await Clipboard.setData(const ClipboardData(text: supportEmail));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t('settings.contact_copied', {'email': supportEmail}))),
+      );
+    }
   }
 
   Widget _header(String text) => Padding(
@@ -217,6 +231,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: Text(t('stats.title')),
             subtitle: Text(Stats.enabled ? t('stats.state_on') : t('stats.state_off')),
             onTap: () => _open(const StatsScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.mail_outline),
+            title: Text(t('settings.contact')),
+            subtitle: Text(t('settings.contact_sub', {'email': supportEmail})),
+            onTap: _contact,
           ),
           ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),

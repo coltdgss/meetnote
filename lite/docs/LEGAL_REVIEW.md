@@ -20,11 +20,12 @@ Ngày 14/12/2026. Đây là phân tích kỹ thuật để luật sư rà soát,
 | Bộ chép lời của Google | Chạy chế độ trên máy; chính sách nêu rõ dùng dịch vụ của Google theo điều khoản của Google | Luật sư đọc điều khoản dịch vụ nhận dạng giọng nói của Google cho app thương mại có quảng cáo và ngôn ngữ đang thử nghiệm (tiếng Việt) |
 | Giấy phép mô hình và thư viện | Chỉ dùng Apache-2.0 và MIT; có trang Giấy phép mã nguồn mở trong app | Kiểm tra cuối danh sách giấy phép trước khi phát hành |
 | Trẻ em | Đồng ý "từ 18 tuổi"; chính sách nêu không hướng tới trẻ em | Đặt đối tượng 18+ trên Google Play |
+| Báo cáo thống kê gửi qua email tới support@wtemple.app: nhà phát triển nhận địa chỉ email người gửi và các con số | Mặc định tắt; người dùng xem toàn bộ thư và người nhận trước; app chỉ mở ứng dụng email, người dùng tự bấm Gửi; chính sách nêu mục đích, thời hạn giữ 24 tháng, quyền xoá; không dùng email để quảng cáo | Xác nhận vai trò bên kiểm soát dữ liệu với thư nhận được và nghĩa vụ đi kèm; thời hạn giữ; nhà cung cấp hộp thư (chuyển dữ liệu ra nước ngoài) |
 | Quảng cáo sau này | Chưa có; quy tắc cách ly ở `DATA_AND_ADS.md`; test chặn thư viện quảng cáo | Hộp đồng ý quảng cáo, cập nhật chính sách khi bật |
 
 ## 3. Khai báo trên cửa hàng (gợi ý, luật sư và người phát hành kiểm tra)
 
-**Google Play, mục An toàn dữ liệu:** dữ liệu chỉ xử lý trên máy không phải khai là "thu thập". Gợi ý: không thu thập, không chia sẻ dữ liệu nào; dữ liệu không mã hoá khi truyền vì không truyền; người dùng tự xoá được. Khi thêm quảng cáo thì phải khai lại (mã thiết bị, tương tác quảng cáo).
+**Google Play, mục An toàn dữ liệu:** xem bản nháp chi tiết ở `docs/PLAY_DATA_SAFETY.md`. Dữ liệu chỉ xử lý trên máy không phải khai là "thu thập". Riêng báo cáo gửi qua email, bản nháp đề xuất khai thận trọng là có thu thập (địa chỉ email, số liệu hiệu năng ứng dụng), tuỳ chọn, không chia sẻ. Khi thêm quảng cáo thì phải khai lại (mã thiết bị, tương tác quảng cáo).
 
 **Google Play, khác:** khai báo dịch vụ nền loại micro kèm video quay màn hình ghi âm; quyền miễn tối ưu pin cần giải thích (ghi âm họp dài); đối tượng 18+; xếp hạng nội dung; đường dẫn chính sách quyền riêng tư công khai (cần một trang web, ví dụ GitHub Pages).
 
@@ -32,7 +33,7 @@ Ngày 14/12/2026. Đây là phân tích kỹ thuật để luật sư rà soát,
 
 ## 4. Việc cần luật sư
 
-1. Điền tên pháp nhân phát hành, địa chỉ liên hệ, luật áp dụng và nơi giải quyết tranh chấp trong điều khoản.
+1. Điền tên pháp nhân phát hành, luật áp dụng và nơi giải quyết tranh chấp trong điều khoản. Email liên hệ đã điền: support@wtemple.app (cần chắc hộp thư này đang nhận thư).
 2. Xác nhận nhà phát triển không phải bên kiểm soát dữ liệu theo Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP khi app không gửi dữ liệu về máy chủ; có cần hồ sơ đánh giá tác động không.
 3. Xác nhận cách xử lý đặc điểm giọng nói tạm thời không bị coi là xử lý dữ liệu sinh trắc học.
 4. Lời nhắc xin đồng ý ghi âm đã đủ theo luật Việt Nam và Nhật chưa; có cần tick xác nhận mỗi lần ghi.
@@ -40,3 +41,5 @@ Ngày 14/12/2026. Đây là phân tích kỹ thuật để luật sư rà soát,
 6. Điều khoản dịch vụ nhận dạng giọng nói của Google (và ML Kit nếu dùng) cho app thương mại có quảng cáo, nhất là ngôn ngữ đang thử nghiệm.
 7. Nếu phát hành ở Nhật: bản chính sách và điều khoản tiếng Nhật, quy định APPI về chuyển dữ liệu ra nước ngoài (khi có quảng cáo).
 8. Trước khi bật quảng cáo: hộp đồng ý, cập nhật chính sách, khai báo cửa hàng.
+9. Báo cáo gửi qua email: với thư nhận ở support@wtemple.app, nhà phát triển là bên kiểm soát dữ liệu (địa chỉ email). Xác nhận nghĩa vụ theo Luật 91/2025/QH15 (thông báo, thời hạn lưu 24 tháng có hợp lý không, cách xử lý yêu cầu xoá), việc chuyển ra nước ngoài nếu hộp thư đặt máy chủ ở nước ngoài, và APPI nếu người dùng ở Nhật.
+10. Chọn cách khai báo An toàn dữ liệu Google Play cho báo cáo email (khai thận trọng hay không khai) theo `docs/PLAY_DATA_SAFETY.md`.

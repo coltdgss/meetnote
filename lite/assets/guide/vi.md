@@ -67,5 +67,6 @@ Vào **Cài đặt > Từ riêng** (hoặc menu ⋮ trong một cuộc họp > *
 ## 11. Thống kê chất lượng chép lời
 Vào **Cài đặt > Quyền riêng tư & pháp lý > Thống kê chất lượng chép lời** (mặc định tắt).
 - Khi bật, ứng dụng chỉ đếm số trên máy: số cuộc họp, số phút, số dòng chép lại, số dòng được sửa, số lần đổi ngôn ngữ, số lần báo tiếng nhỏ hoặc vỡ tiếng, số lỗi theo loại. Không ghi lời chép, từ riêng, tên hay âm thanh.
-- Bấm **Gửi báo cáo cho nhà phát triển** để xem toàn bộ báo cáo, rồi tự chọn email, Zalo… để gửi. Ứng dụng không tự gửi gì.
+- Bấm **Gửi báo cáo qua email**: ứng dụng hiện người nhận (support@wtemple.app) và toàn bộ thư. Bấm **Mở ứng dụng email**, kiểm tra, rồi tự bấm Gửi trong ứng dụng email. Chưa bấm Gửi thì chưa có gì được gửi. Muốn gửi qua Zalo hay tin nhắn thì chọn **Gửi cách khác**.
+- Khi bạn gửi, chúng tôi nhận báo cáo và địa chỉ email bạn dùng. Gửi là tuỳ bạn. Muốn xoá thư đã gửi, email cho support@wtemple.app.
 - **Xoá thống kê** xoá hết số liệu. Tắt chức năng cũng xoá hết.

@@ -67,5 +67,6 @@ Open **Settings > My words** (or ⋮ in a meeting > **Edit words for this projec
 ## 11. Transcription quality statistics
 Open **Settings > Privacy & legal > Transcription quality statistics** (off by default).
 - When on, the app only counts numbers on the phone: meetings, minutes, lines transcribed again, lines corrected, language changes, quiet and distortion warnings, errors by kind. No transcript text, words, names or audio.
-- Tap **Send report to the developer** to read the full report, then pick email, Zalo… to send it yourself. The app sends nothing by itself.
+- Tap **Send report by email**: the app shows the recipient (support@wtemple.app) and the whole email. Tap **Open mail app**, check it, then press Send in your mail app yourself. Nothing is sent until you press Send. To use a messaging app instead, pick **Send another way**.
+- When you send it, we receive the report and the email address you use. Sending is up to you. To have a sent email deleted, write to support@wtemple.app.
 - **Delete statistics** deletes all counts. Turning the feature off deletes them too.

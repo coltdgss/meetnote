@@ -38,6 +38,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             point(Icons.record_voice_over, noticeRecordingConsent),
             point(Icons.fact_check_outlined, noticeAccuracy),
             point(Icons.send_outlined, noticeSendOut),
+            point(Icons.query_stats, noticeStats),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,

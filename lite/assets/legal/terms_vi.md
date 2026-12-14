@@ -1,6 +1,6 @@
 # Điều khoản sử dụng – MeetNote Lite
 
-Bản nháp số 2, ngày 14/12/2026. Cần luật sư rà soát trước khi phát hành.
+Bản nháp số 3, ngày 14/12/2026. Cần luật sư rà soát trước khi phát hành.
 
 ## 1. Ứng dụng làm gì
 
@@ -23,7 +23,7 @@ Bộ chép lời của điện thoại (Google trên Android), các ứng dụng
 
 ## 5. Dữ liệu của bạn
 
-Dữ liệu nằm trên điện thoại của bạn. Báo cáo thống kê chất lượng (nếu bạn bật) chỉ là các con số và chỉ được gửi khi bạn tự chọn gửi; bạn không bắt buộc phải gửi. Bạn tự sao lưu bằng cách xuất file. Chúng tôi không khôi phục được dữ liệu bị mất do xoá, gỡ ứng dụng, mất hoặc hỏng máy.
+Dữ liệu nằm trên điện thoại của bạn. Báo cáo thống kê chất lượng (nếu bạn bật) chỉ là các con số và chỉ được gửi khi bạn tự bấm Gửi trong ứng dụng email của mình tới support@wtemple.app; bạn không bắt buộc phải gửi. Cách chúng tôi xử lý báo cáo và địa chỉ email của bạn được nêu ở mục 6 của Chính sách quyền riêng tư. Bạn tự sao lưu bằng cách xuất file. Chúng tôi không khôi phục được dữ liệu bị mất do xoá, gỡ ứng dụng, mất hoặc hỏng máy.
 
 ## 6. Giấy phép
 
@@ -41,4 +41,4 @@ Khi điều khoản thay đổi, ứng dụng sẽ hiện thông báo và hỏi 
 
 [Cần luật sư xác định: luật Việt Nam, cơ quan giải quyết tranh chấp, và điều khoản riêng cho người dùng tại Nhật Bản nếu phát hành ở Nhật.]
 
-Liên hệ: [EMAIL LIÊN HỆ]
+Liên hệ: support@wtemple.app

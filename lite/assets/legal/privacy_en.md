@@ -1,17 +1,17 @@
 # Privacy Policy – MeetNote Lite
 
-Draft 2, 14 December 2026. To be reviewed by a lawyer before release.
+Draft 3, 14 December 2026. To be reviewed by a lawyer before release.
 
 Developer: [COMPANY / DEVELOPER NAME]
-Contact: [CONTACT EMAIL]
+Contact: support@wtemple.app
 
 ## 1. Summary
 
 - Recordings and transcripts stay on your phone. We do not receive, store or see them.
 - No account, no ads, no third-party analytics or tracking.
-- Optional transcription quality statistics: numbers only, kept on the phone, never sent automatically (see section 6).
+- Optional transcription quality statistics: numbers only, kept on the phone, never sent automatically. You can choose to email a report to support@wtemple.app (see section 6).
 - The app goes online only when you download a language pack, or once to fetch fonts the first time you export a PDF. These downloads send none of your data.
-- Data leaves your phone only when you choose Share, Send to AI or send the statistics report.
+- Data leaves your phone only when you choose Share, Send to AI, or send the statistics report and press Send in your own mail app.
 
 ## 2. Data the app handles
 
@@ -21,9 +21,10 @@ Contact: [CONTACT EMAIL]
 | Transcripts, meeting and project names, speaker names you set | Showing, editing, exporting | Same |
 | Prompt templates, language choice | Remembering settings | Same |
 | Quality statistics counts (only if you turn them on) | For you to view and choose to send to the developer | Same (see section 6) |
+| The statistics report and your email address (only if you email it yourself) | Improving accuracy, replying to you if needed | Our support@wtemple.app mailbox (see section 6) |
 | Temporary voice features | Grouping lines by speaker (Speaker 1, 2…) | Memory only during transcription; never stored, never used to identify anyone |
 
-We do not collect your name, email, phone number, location, contacts or advertising ID.
+The app does not collect your name, email, phone number, location, contacts or advertising ID. We learn your email address (and display name, if any) only when you email us yourself.
 
 ## 3. Where transcription happens
 
@@ -50,8 +51,11 @@ You can turn on **Keep transcription quality statistics** in Settings > Privacy 
 
 - When on, the app only counts numbers on your phone, per language and engine: meetings transcribed, minutes, lines transcribed again, lines corrected, language changes, quiet and distortion warnings, errors by kind (the kind's name only, never the error's content), and the day counting started.
 - The statistics never include transcript text, corrected words, your word list, meeting or people's names, audio, a device ID or times of day.
-- The statistics are never sent automatically, and we run no server that receives them. You can read the full report and choose to send it to the developer through an app you pick (email, Zalo…). The report then goes through that app, and the recipient sees the email address or account you send from.
-- We use reports you send only to improve the app's accuracy, and delete them when you ask.
+- The statistics are never sent automatically, and we run no server that receives them.
+- Sending a report is up to you and never required. When you tap **Send report by email**, the app shows the whole email and the recipient (support@wtemple.app). If you agree, the app opens your own mail app with the message filled in. It is sent only when you press Send in that mail app. MeetNote Lite itself sends nothing over the network. You can also choose to send it another way (a messaging app and so on).
+- When you send it, we receive: the report (only the numbers described above) and the email address you send from, with a display name if your mail app adds one. The email passes through your email provider and ours, whose servers may be in other countries.
+- We use reports only to improve the app's accuracy, and your email address only to reply to you when needed. We do not use it for marketing, sell it or pass it to anyone else.
+- We keep these emails for at most 24 months, then delete them. You can ask us to delete them sooner, or ask what we hold, by emailing support@wtemple.app.
 - You can delete the statistics at any time with **Delete statistics**. Turning the feature off also deletes them.
 
 ## 7. Backup
@@ -74,7 +78,7 @@ The app is meant for people aged 18 and over and is not directed at children.
 
 ## 11. Your rights
 
-Your data is on your phone, so you can view, edit, export and delete it at any time in the app. You have the rights given by Vietnam's Personal Data Protection Law, Japan's Act on the Protection of Personal Information and the law where you live. Send questions to the contact above.
+Your data is on your phone, so you can view, edit, export and delete it at any time in the app. You have the rights given by Vietnam's Personal Data Protection Law, Japan's Act on the Protection of Personal Information and the law where you live. For the report and email address you sent us, you can ask for access, correction or deletion by emailing support@wtemple.app. Send any other questions there too.
 
 ## 12. Other people in the meeting
 

@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../i18n.dart';
 import '../langs.dart';
+import '../legal.dart' show supportEmail;
+import '../native.dart';
 import '../stats.dart';
 import 'settings_screen.dart' show appVersion;
 
 /// Quality statistics: the switch, what is counted, the counts themselves,
-/// and a report the user reads in full before choosing where to send it.
+/// and a report the user reads in full before choosing to email it.
 class StatsScreen extends StatefulWidget {
   const StatsScreen({super.key});
   @override
@@ -50,24 +53,35 @@ class _StatsScreenState extends State<StatsScreen> {
     _snack(t('stats.cleared'));
   }
 
-  /// Shows the whole report first; only the user's own tap on Share sends
-  /// it, through the phone's share sheet to the app they pick.
+  /// The exact email the user would send: a short line, then the report.
+  String _mailBody(String report) => '${t('stats.mail_intro')}\n\n$report';
+
+  /// One tap, then a confirm that shows the recipient and the whole email.
+  /// On confirm the user's own mail app opens with it filled in; the user
+  /// presses Send there. The app itself sends nothing.
   Future<void> _send() async {
     final report = Stats.report(appVersion: appVersion);
-    final share = await showDialog<bool>(
+    final body = _mailBody(report);
+    final subject = t('stats.share_subject');
+    final choice = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(t('stats.preview_title')),
+        title: Text(t('stats.confirm_title')),
         content: SizedBox(
           width: double.maxFinite,
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(t('stats.confirm_to', {'email': supportEmail}),
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text(t('stats.confirm_subject', {'subject': subject})),
+                const SizedBox(height: 8),
                 Text(t('stats.preview_hint')),
                 const SizedBox(height: 12),
                 SelectableText(
-                  report,
+                  body,
                   style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
                 ),
               ],
@@ -75,15 +89,28 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('common.cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(t('stats.share'))),
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(t('common.cancel'))),
+          TextButton(onPressed: () => Navigator.pop(c, 'share'), child: Text(t('stats.share_other'))),
+          FilledButton(onPressed: () => Navigator.pop(c, 'mail'), child: Text(t('stats.confirm_yes'))),
         ],
       ),
     );
-    if (share != true) return;
-    await SharePlus.instance.share(
-      ShareParams(text: report, subject: t('stats.share_subject')),
-    );
+    if (!mounted || choice == null) return;
+    if (choice == 'share') {
+      await SharePlus.instance.share(ShareParams(text: body, subject: subject));
+      return;
+    }
+    final opened = await Native.emailReport(supportEmail, subject, body);
+    if (!mounted) return;
+    if (opened) {
+      _snack(t('stats.mail_opened'));
+    } else {
+      await Clipboard.setData(ClipboardData(
+        text: '${t('stats.confirm_to', {'email': supportEmail})}\n'
+            '${t('stats.confirm_subject', {'subject': subject})}\n\n$body',
+      ));
+      if (mounted) _snack(t('stats.no_mail', {'email': supportEmail}));
+    }
   }
 
   String _label(String key) {

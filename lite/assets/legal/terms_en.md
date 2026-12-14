@@ -1,6 +1,6 @@
 # Terms of Use – MeetNote Lite
 
-Draft 2, 14 December 2026. To be reviewed by a lawyer before release.
+Draft 3, 14 December 2026. To be reviewed by a lawyer before release.
 
 ## 1. What the app does
 
@@ -23,7 +23,7 @@ The phone's recogniser (Google on Android), AI apps and the apps you share to be
 
 ## 5. Your data
 
-Your data is on your phone. The quality statistics report (if you turn it on) holds numbers only and is sent only when you choose to send it; you never have to. Back it up by exporting files. We cannot recover data lost by deleting, uninstalling, or losing or damaging the phone.
+Your data is on your phone. The quality statistics report (if you turn it on) holds numbers only and is sent only when you press Send in your own mail app to support@wtemple.app; you never have to. Section 6 of the Privacy Policy says how we handle the report and your email address. Back it up by exporting files. We cannot recover data lost by deleting, uninstalling, or losing or damaging the phone.
 
 ## 6. Licence
 
@@ -41,4 +41,4 @@ When these terms change, the app will show a notice and ask you again.
 
 [For a lawyer to decide: Vietnamese law, dispute forum, and any Japan-specific terms if released in Japan.]
 
-Contact: [CONTACT EMAIL]
+Contact: support@wtemple.app

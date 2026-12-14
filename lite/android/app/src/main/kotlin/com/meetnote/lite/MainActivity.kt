@@ -71,6 +71,13 @@ class MainActivity : FlutterActivity() {
                 open(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=$SPEECH_SERVICE"))) ||
                     open(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=$SPEECH_SERVICE"))),
             )
+            "emailReport" -> result.success(
+                emailReport(
+                    call.argument<String>("to") ?: "",
+                    call.argument<String>("subject") ?: "",
+                    call.argument<String>("body") ?: "",
+                ),
+            )
             "micGranted" -> result.success(
                 checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
                     android.content.pm.PackageManager.PERMISSION_GRANTED,
@@ -190,6 +197,25 @@ class MainActivity : FlutterActivity() {
      * Feeds one piece of 16 kHz mono PCM16 to the on-device recogniser
      * through a pipe and returns its text ("" when it heard no words).
      */
+    /**
+     * Opens the user's own mail app with a new message filled in. Nothing is
+     * sent here: the user reads it there and presses Send themselves. False
+     * when the phone has no mail app.
+     */
+    private fun emailReport(to: String, subject: String, body: String): Boolean {
+        if (to.isEmpty()) return false
+        val uri = android.net.Uri.parse(
+            "mailto:" + android.net.Uri.encode(to) +
+                "?subject=" + android.net.Uri.encode(subject) +
+                "&body=" + android.net.Uri.encode(body),
+        )
+        val intent = Intent(Intent.ACTION_SENDTO, uri)
+            .putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
+            .putExtra(Intent.EXTRA_SUBJECT, subject)
+            .putExtra(Intent.EXTRA_TEXT, body)
+        return open(intent)
+    }
+
     private fun open(intent: Intent): Boolean = try {
         startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
