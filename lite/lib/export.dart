@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'langs.dart';
 import 'models.dart';
+import 'native.dart';
 import 'pdf_export.dart';
 import 'store.dart';
 import 'i18n.dart';
@@ -13,12 +14,12 @@ import 'i18n.dart';
 enum ExportFormat { txt, md, docx, pdf, srt }
 
 String formatLabel(ExportFormat f) => switch (f) {
-      ExportFormat.txt => t('export.txt'),
-      ExportFormat.md => 'Markdown (.md)',
-      ExportFormat.docx => 'Word (.docx)',
-      ExportFormat.pdf => 'PDF (.pdf)',
-      ExportFormat.srt => t('export.srt'),
-    };
+  ExportFormat.txt => t('export.txt'),
+  ExportFormat.md => 'Markdown (.md)',
+  ExportFormat.docx => 'Word (.docx)',
+  ExportFormat.pdf => 'PDF (.pdf)',
+  ExportFormat.srt => t('export.srt'),
+};
 
 String _who(Meeting m, Segment s) {
   final n = m.speakerLabel(s.speaker);
@@ -55,7 +56,9 @@ String toMarkdown(Meeting m, List<Segment> segs) {
   for (final (i, s) in segs.indexed) {
     if (marks[i] != null) b.writeln('## ${langOf(marks[i]!).name}\n');
     final who = m.speakerLabel(s.speaker);
-    b.writeln('**[${clock(s.start)}]${who.isEmpty ? '' : ' $who'}:** ${s.text}');
+    b.writeln(
+      '**[${clock(s.start)}]${who.isEmpty ? '' : ' $who'}:** ${s.text}',
+    );
     b.writeln();
   }
   return b.toString();
@@ -66,7 +69,9 @@ String toSrt(Meeting m, List<Segment> segs) {
     final c = clock(v, millis: true).replaceAll('.', ',');
     // SRT wants hh:mm:ss,mmm.
     final parts = c.split(':');
-    return parts.length == 2 ? '00:${parts[0]}:${parts[1]}' : c.padLeft(12, '0');
+    return parts.length == 2
+        ? '00:${parts[0]}:${parts[1]}'
+        : c.padLeft(12, '0');
   }
 
   final b = StringBuffer();
@@ -91,9 +96,32 @@ String _xml(String s) => s
 /// A plain Word document: a title, a date line and one paragraph per line.
 List<int> toDocx(Meeting m, List<Segment> segs) {
   final h = _header(m).split('\n');
-  String p(String text, {bool bold = false, int size = 22}) =>
-      '<w:p><w:r><w:rPr>${bold ? '<w:b/>' : ''}<w:sz w:val="$size"/></w:rPr>'
-      '<w:t xml:space="preserve">${_xml(text)}</w:t></w:r></w:p>';
+  // Word sizes complex scripts (Arabic, Thai, Indic...) by szCs and bolds
+  // them by bCs, so both are set beside sz and b.
+  String props({bool bold = false, int? size, bool rtl = false}) {
+    final p = [
+      if (bold) '<w:b/><w:bCs/>',
+      if (rtl) '<w:rtl/>',
+      if (size != null) '<w:sz w:val="$size"/><w:szCs w:val="$size"/>',
+    ].join();
+    return p.isEmpty ? '' : '<w:rPr>$p</w:rPr>';
+  }
+
+  String run(String text, {bool bold = false, int? size, bool rtl = false}) =>
+      '<w:r>${props(bold: bold, size: size, rtl: rtl)}'
+      '<w:t xml:space="preserve">${_xml(text)}</w:t></w:r>';
+  // A right-to-left paragraph (Arabic, Persian, Urdu, Pashto, Uyghur) runs
+  // and aligns right to left in Word.
+  String para(String runs, {bool rtl = false}) =>
+      '<w:p>${rtl ? '<w:pPr><w:bidi/></w:pPr>' : ''}$runs</w:p>';
+  String p(String text, {bool bold = false, int size = 22}) {
+    final rtl = startsRightToLeft(text);
+    return para(
+      run(text, bold: bold, size: size, rtl: rtl),
+      rtl: rtl,
+    );
+  }
+
   final body = StringBuffer()
     ..write(p(h[0], bold: true, size: 32))
     ..write(p(h[1], size: 20));
@@ -101,20 +129,28 @@ List<int> toDocx(Meeting m, List<Segment> segs) {
   for (final (i, s) in segs.indexed) {
     if (marks[i] != null) body.write(p(langLine(marks[i]!), bold: true));
     final who = m.speakerLabel(s.speaker);
-    body.write('<w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">'
-        '[${clock(s.start)}]${who.isEmpty ? '' : ' ${_xml(who)}'}: </w:t></w:r>'
-        '<w:r><w:t xml:space="preserve">${_xml(s.text)}</w:t></w:r></w:p>');
+    final rtl = startsRightToLeft(s.text);
+    body.write(
+      para(
+        run('[${clock(s.start)}]${who.isEmpty ? '' : ' $who'}: ', bold: true) +
+            run(s.text, rtl: rtl),
+        rtl: rtl,
+      ),
+    );
   }
-  final doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+  final doc =
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
       '<w:body>$body<w:sectPr/></w:body></w:document>';
-  const types = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+  const types =
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
       '<Default Extension="xml" ContentType="application/xml"/>'
       '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
       '</Types>';
-  const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+  const rels =
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
       '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
       '</Relationships>';
@@ -131,11 +167,7 @@ List<int> toDocx(Meeting m, List<Segment> segs) {
 }
 
 /// Writes the transcript in [f] to a file for sharing and returns its path.
-Future<String> exportFile(
-  Meeting m,
-  List<Segment> segs,
-  ExportFormat f,
-) async {
+Future<String> exportFile(Meeting m, List<Segment> segs, ExportFormat f) async {
   final dir = Directory('${(await getTemporaryDirectory()).path}/export');
   await dir.create(recursive: true);
   final base = Store.folderName(m);
@@ -151,13 +183,40 @@ Future<String> exportFile(
     case ExportFormat.docx:
       await file.writeAsBytes(toDocx(m, segs));
     case ExportFormat.pdf:
-      await file.writeAsBytes(
-        await reportPdf(
-          toMarkdown(m, segs),
-          title: m.name,
-          preferJapanese: m.languagesUsed.contains('ja'),
-        ),
+      await writePdf(
+        toMarkdown(m, segs),
+        path,
+        title: m.name,
+        preferJapanese: m.languagesUsed.contains('ja'),
       );
   }
   return path;
+}
+
+/// Writes the report PDF to [path]. On Android the phone's own text engine
+/// lays it out, so every script comes out shaped right (Thai, Arabic,
+/// Indic scripts, Myanmar, Khmer...) with the phone's fonts and nothing to
+/// download. Elsewhere, or if that fails, the Dart layout is used, which
+/// handles Latin, Cyrillic, Greek, Chinese, Japanese and Korean only.
+/// Returns whether the phone's engine made it.
+Future<bool> writePdf(
+  String markdown,
+  String path, {
+  String title = '',
+  bool preferJapanese = false,
+  bool? native,
+}) async {
+  if (native ?? Platform.isAndroid) {
+    if (await Native.markdownPdf(
+      markdown,
+      path: path,
+      preferJapanese: preferJapanese,
+    )) {
+      return true;
+    }
+  }
+  await File(path).writeAsBytes(
+    await reportPdf(markdown, title: title, preferJapanese: preferJapanese),
+  );
+  return false;
 }

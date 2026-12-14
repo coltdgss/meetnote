@@ -78,6 +78,12 @@ class MainActivity : FlutterActivity() {
                     call.argument<String>("body") ?: "",
                 ),
             )
+            "markdownPdf" -> markdownPdf(
+                call.argument<String>("markdown") ?: "",
+                call.argument<String>("path") ?: "",
+                call.argument<Boolean>("preferJapanese") ?: false,
+                result,
+            )
             "micGranted" -> result.success(
                 checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
                     android.content.pm.PackageManager.PERMISSION_GRANTED,
@@ -93,6 +99,26 @@ class MainActivity : FlutterActivity() {
             )
             else -> result.notImplemented()
         }
+    }
+
+    // ---------------- PDF ----------------
+
+    /** Lays the report out with the phone's own text engine, off the main thread. */
+    private fun markdownPdf(markdown: String, path: String, preferJapanese: Boolean, result: MethodChannel.Result) {
+        if (path.isEmpty()) {
+            result.success(false)
+            return
+        }
+        Thread {
+            val ok = try {
+                MarkdownPdf(preferJapanese).write(markdown, File(path)) > 0
+            } catch (e: Exception) {
+                false
+            } catch (e: OutOfMemoryError) {
+                false
+            }
+            main.post { result.success(ok) }
+        }.start()
     }
 
     // ---------------- storage ----------------

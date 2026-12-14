@@ -83,3 +83,20 @@ const rtlLanguages = {'ar', 'fa', 'ur', 'ps', 'ug'};
 
 Lang langOf(String code) =>
     langs.firstWhere((l) => l.code == code, orElse: () => langs.first);
+
+final _rtlLetter = RegExp(
+  r'[\u0590-\u05FF\u0600-\u06FF\u0700-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]',
+);
+final _letter = RegExp(r'\p{L}', unicode: true);
+
+/// Whether [text] reads right to left: its first letter is Arabic-script
+/// (Arabic, Persian, Urdu, Pashto, Uyghur) or Hebrew. The same rule the
+/// phone uses to lay out a paragraph.
+bool startsRightToLeft(String text) {
+  for (final r in text.runes) {
+    final c = String.fromCharCode(r);
+    if (_rtlLetter.hasMatch(c)) return true;
+    if (_letter.hasMatch(c)) return false;
+  }
+  return false;
+}
