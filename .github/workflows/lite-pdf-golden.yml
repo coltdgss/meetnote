@@ -73,3 +73,15 @@ jobs:
         with:
           name: pdf-golden-api${{ matrix.api }}
           path: lite/golden-out/
+
+      # The same pages as text in the log, for reading where the artifact
+      # store can't be reached.
+      - name: Pages in the log
+        if: always()
+        run: |
+          for f in golden-out/samples_*.png golden-out/long_1.png; do
+            [ -f "$f" ] || continue
+            echo "=====BEGIN $f"
+            base64 -w 1000 "$f"
+            echo "=====END $f"
+          done
