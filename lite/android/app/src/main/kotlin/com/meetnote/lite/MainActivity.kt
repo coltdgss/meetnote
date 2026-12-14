@@ -46,7 +46,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        release()
+        releaseRecognizer()
         io.shutdown()
         super.onDestroy()
     }
@@ -61,7 +61,7 @@ class MainActivity : FlutterActivity() {
                 call.argument<String>("locale") ?: "",
                 result,
             )
-            "osRelease" -> { release(); result.success(null) }
+            "osRelease" -> { releaseRecognizer(); result.success(null) }
             "aiApps" -> result.success(AI_APPS.filter { packageManager.getLaunchIntentForPackage(it) != null })
             "shareTo" -> result.success(
                 shareTo(
@@ -94,7 +94,7 @@ class MainActivity : FlutterActivity() {
         return r
     }
 
-    private fun release() {
+    private fun releaseRecognizer() {
         recognizer?.destroy()
         recognizer = null
     }
@@ -192,7 +192,7 @@ class MainActivity : FlutterActivity() {
             // The recogniser went quiet; keep what it gave and start fresh next time.
             if (!done) {
                 end()
-                release()
+                releaseRecognizer()
                 result.success(text())
             }
         }
@@ -233,7 +233,7 @@ class MainActivity : FlutterActivity() {
                 return
             }
             end()
-            release()
+            releaseRecognizer()
             result.error("speech", "Lỗi bộ chép lời của điện thoại ($error).", null)
         }
 
