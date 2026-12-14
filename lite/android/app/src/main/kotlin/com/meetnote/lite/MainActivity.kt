@@ -1,0 +1,280 @@
+package com.meetnote.lite
+
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.Intent
+import android.media.AudioFormat
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.os.StatFs
+import android.speech.RecognitionListener
+import android.speech.RecognitionSupport
+import android.speech.RecognitionSupportCallback
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import androidx.core.content.FileProvider
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.Executors
+
+/**
+ * The few things Flutter plugins don't cover: free space, the phone's own
+ * on-device speech recogniser, and opening a chosen AI app with a file.
+ */
+class MainActivity : FlutterActivity() {
+    private val main = Handler(Looper.getMainLooper())
+    private val io = Executors.newSingleThreadExecutor()
+    private var recognizer: SpeechRecognizer? = null
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote_lite/native")
+            .setMethodCallHandler { call, result ->
+                try {
+                    handle(call, result)
+                } catch (e: Exception) {
+                    result.error("native", e.message, null)
+                }
+            }
+    }
+
+    override fun onDestroy() {
+        release()
+        io.shutdown()
+        super.onDestroy()
+    }
+
+    private fun handle(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "freeBytes" -> result.success(freeBytes(call.argument<String>("path") ?: filesDir.path))
+            "osSpeech" -> osSpeech(result)
+            "osDownload" -> result.success(osDownload(call.argument<String>("locale") ?: ""))
+            "osTranscribe" -> osTranscribe(
+                call.argument<ByteArray>("pcm") ?: ByteArray(0),
+                call.argument<String>("locale") ?: "",
+                result,
+            )
+            "osRelease" -> { release(); result.success(null) }
+            "aiApps" -> result.success(AI_APPS.filter { packageManager.getLaunchIntentForPackage(it) != null })
+            "shareTo" -> result.success(
+                shareTo(
+                    call.argument<String>("package") ?: "",
+                    call.argument<String>("path") ?: "",
+                    call.argument<String>("text") ?: "",
+                ),
+            )
+            else -> result.notImplemented()
+        }
+    }
+
+    // ---------------- storage ----------------
+
+    private fun freeBytes(path: String): Long {
+        var f: File? = File(path)
+        while (f != null && !f.exists()) f = f.parentFile
+        return StatFs((f ?: filesDir).path).availableBytes
+    }
+
+    // ---------------- on-device speech ----------------
+
+    private fun onDeviceAvailable(): Boolean =
+        Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
+
+    private fun recognizer(): SpeechRecognizer {
+        recognizer?.let { return it }
+        val r = SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
+        recognizer = r
+        return r
+    }
+
+    private fun release() {
+        recognizer?.destroy()
+        recognizer = null
+    }
+
+    private fun osSpeech(result: MethodChannel.Result) {
+        if (!onDeviceAvailable()) {
+            result.success(mapOf("available" to false))
+            return
+        }
+        var answered = false
+        fun answer(v: Map<String, Any>) {
+            if (answered) return
+            answered = true
+            result.success(v)
+        }
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        recognizer().checkRecognitionSupport(
+            intent,
+            { main.post(it) },
+            object : RecognitionSupportCallback {
+                override fun onSupportResult(s: RecognitionSupport) {
+                    answer(
+                        mapOf(
+                            "available" to true,
+                            "installed" to s.installedOnDeviceLanguages,
+                            "supported" to s.supportedOnDeviceLanguages,
+                            "pending" to s.pendingOnDeviceLanguages,
+                        ),
+                    )
+                }
+
+                override fun onError(error: Int) {
+                    answer(mapOf("available" to true))
+                }
+            },
+        )
+        main.postDelayed({ answer(mapOf("available" to true)) }, 8000)
+    }
+
+    private fun osDownload(locale: String): Boolean {
+        if (!onDeviceAvailable() || locale.isEmpty()) return false
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale)
+        recognizer().triggerModelDownload(intent)
+        return true
+    }
+
+    /**
+     * Feeds one piece of 16 kHz mono PCM16 to the on-device recogniser
+     * through a pipe and returns its text ("" when it heard no words).
+     */
+    private fun osTranscribe(pcm: ByteArray, locale: String, result: MethodChannel.Result) {
+        if (!onDeviceAvailable()) {
+            result.error("unavailable", "Điện thoại không có bộ chép lời trên máy.", null)
+            return
+        }
+        val pipe = ParcelFileDescriptor.createPipe()
+        val session = Session(result, pipe[0])
+        val r = recognizer()
+        r.setRecognitionListener(session)
+
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale)
+            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, pipe[0])
+            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
+            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, 16000)
+            .putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE)
+        r.startListening(intent)
+
+        // Write the audio on a background thread; closing the pipe ends the session.
+        val write = pipe[1]
+        io.execute {
+            try {
+                ParcelFileDescriptor.AutoCloseOutputStream(write).use { it.write(pcm) }
+            } catch (_: IOException) {
+            }
+        }
+        // Generous limit: the audio's length plus a minute.
+        main.postDelayed(session.timeout, pcm.size / 32L + 60_000L)
+    }
+
+    /** One recognition: collects segment texts and answers Dart once. */
+    private inner class Session(
+        private val result: MethodChannel.Result,
+        private val read: ParcelFileDescriptor,
+    ) : RecognitionListener {
+        private val parts = mutableListOf<String>()
+        private var done = false
+        val timeout = Runnable {
+            // The recogniser went quiet; keep what it gave and start fresh next time.
+            if (!done) {
+                end()
+                release()
+                result.success(text())
+            }
+        }
+
+        private fun text() = parts.joinToString(" ").trim()
+
+        private fun end() {
+            done = true
+            main.removeCallbacks(timeout)
+            try { read.close() } catch (_: IOException) {}
+        }
+
+        private fun complete() {
+            if (done) return
+            end()
+            result.success(text())
+        }
+
+        private fun add(b: Bundle?) {
+            val t = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+            if (!t.isNullOrEmpty()) parts.add(t)
+        }
+
+        override fun onReadyForSpeech(params: Bundle?) {}
+        override fun onBeginningOfSpeech() {}
+        override fun onRmsChanged(rmsdB: Float) {}
+        override fun onBufferReceived(buffer: ByteArray?) {}
+        override fun onEndOfSpeech() {}
+        override fun onPartialResults(partialResults: Bundle?) {}
+        override fun onEvent(eventType: Int, params: Bundle?) {}
+
+        override fun onError(error: Int) {
+            if (done) return
+            if (error == SpeechRecognizer.ERROR_NO_MATCH ||
+                error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+            ) {
+                complete()
+                return
+            }
+            end()
+            release()
+            result.error("speech", "Lỗi bộ chép lời của điện thoại ($error).", null)
+        }
+
+        override fun onResults(results: Bundle?) {
+            add(results)
+            complete()
+        }
+
+        override fun onSegmentResults(segmentResults: Bundle) = add(segmentResults)
+
+        override fun onEndOfSegmentedSession() = complete()
+    }
+
+    // ---------------- sharing ----------------
+
+    private fun shareTo(pkg: String, path: String, text: String): Boolean {
+        if (pkg !in AI_APPS) return false
+        val file = File(path)
+        if (!file.exists()) return false
+        val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_TEXT, text)
+            clipData = ClipData.newUri(contentResolver, file.name, uri)
+            setPackage(pkg)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        return try {
+            startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
+    }
+
+    companion object {
+        val AI_APPS = listOf(
+            "com.openai.chatgpt",
+            "com.google.android.apps.bard",
+            "com.anthropic.claude",
+        )
+    }
+}

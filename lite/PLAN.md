@@ -1,0 +1,54 @@
+# MeetNote Lite – kế hoạch
+
+MeetNote Lite là bản tách từ MeetNote chỉ để **ghi âm và chép lời**, không có phân tích AI.
+App cài riêng bên cạnh MeetNote cũ (app id `com.meetnote.lite`), mã nguồn nằm trong thư mục `lite/`,
+nhánh `main` của MeetNote không bị đụng tới.
+
+## 1. Nguyên tắc
+- Không AI phân tích: không tóm tắt, không biên bản, không hỏi đáp, không RAG, không mã API của nhà cung cấp AI.
+- Chép lời hoàn toàn trên máy, không gửi âm thanh lên máy chủ nào.
+- Chỉ dùng mô hình được phép dùng thương mại (xem `MODEL_REGISTRY` trên Drive).
+- Không bao giờ tự xoá bản ghi. Mọi việc xoá do người dùng chọn và xác nhận.
+
+## 2. Thứ tự bộ chép lời
+1. **Bộ chép lời có sẵn của điện thoại** (Android `SpeechRecognizer` chạy trên máy, Android 13+;
+   iOS SpeechAnalyzer sau). Ngôn ngữ nào máy đã có thì dùng luôn, app không tải gì thêm.
+2. **Gói mô hình của app (sherpa-onnx)** chỉ cho ngôn ngữ máy chưa có, tải khi cần:
+   - Gói tiếng Việt: Zipformer-vi 2025-04-20 (Apache-2.0, ~60 MB).
+   - Gói đa ngôn ngữ châu Á: Dolphin base (Apache-2.0, ~80 MB, 40 ngôn ngữ).
+   - Gói chính xác cao (tuỳ chọn): Qwen3-ASR 0.6B (Apache-2.0, ~880 MB, 30 ngôn ngữ).
+3. Dùng chung: bộ cắt đoạn tiếng nói Silero VAD (0,6 MB, kèm app) và gói phân biệt người nói
+   (pyannote segmentation 3.0 + CAM++, ~35 MB, tải khi cần).
+
+Mục tiêu dung lượng cài đặt: khoảng 40–80 MB, cộng các gói người dùng chọn tải.
+
+## 3. Lưu trữ
+- Mỗi cuộc họp một thư mục trong bộ nhớ app, tên `YYYY-MM-DD_HHmm_<Tên>_<Dự án>_<Thời lượng>_<Ngôn ngữ>`.
+- Bên trong: `audio/part-NNN.wav` (ghi theo từng đoạn 5 phút để không mất dữ liệu khi app bị tắt),
+  `meeting.json`, `transcript.json` (bản đang sửa) và `transcript.original.json` (bản gốc, không bao giờ ghi đè).
+- Thẻ cuộc họp: tên, ngày giờ, thời lượng, số người nói, dung lượng, dòng đầu của lời chép.
+- Sao chép tự động sang Documents hoặc Drive: để bước sau.
+
+## 4. Dọn dẹp (chỉ khi người dùng chọn)
+- Màn hình dung lượng: sắp theo kích thước hoặc độ cũ, chọn nhiều cuộc họp.
+- Hai cách: chỉ xoá âm thanh (giữ lời chép) hoặc chuyển cả cuộc họp vào thùng rác.
+- Hộp xác nhận liệt kê đúng các file sẽ xoá và tổng dung lượng.
+- Thùng rác giữ 30 ngày, khôi phục được; sau 30 ngày mới xoá hẳn.
+
+## 5. Gửi cho AI và xuất file
+- Nút "Gửi cho AI": tạo file lời chép (giờ, tên người nói), chép sẵn câu lệnh mẫu
+  (Tóm tắt, Viết biên bản, Việc cần làm; sửa được) vào bộ nhớ tạm, mở bảng chia sẻ.
+  Trên Android hiện nút riêng cho ChatGPT, Gemini, Claude nếu máy có cài.
+- Chia sẻ thường (Zalo, email, Drive) vẫn giữ.
+- Xuất: TXT, Markdown, DOCX, PDF, SRT.
+
+## 6. Chống rủi ro
+- Ghi theo đoạn, kiểm tra dung lượng trống trước và trong khi ghi, cảnh báo khi dưới 500 MB.
+- Nhắc tắt tối ưu pin cho app, giữ dịch vụ nền khi ghi.
+- Sửa lời chép luôn giữ bản gốc, có nút khôi phục.
+
+## 7. Phần chưa làm trong bản thử đầu
+- iOS (chỉ để sau).
+- Phụ đề trực tiếp trong lúc ghi.
+- Sao chép tự động sang Drive.
+- Nhập file ghi âm có sẵn.
