@@ -1,17 +1,17 @@
-# meetnote_lite
+# MeetNote Lite
 
-A new Flutter project.
+Bản MeetNote chỉ ghi âm và chép lời, không có AI phân tích, không cần khoá API.
+App id riêng `com.meetnote.lite`, cài song song với MeetNote bản đầy đủ.
 
-## Getting Started
+Kế hoạch và các nguyên tắc: xem [PLAN.md](PLAN.md).
 
-This project is a starting point for a Flutter application.
+## Chạy thử
 
-A few resources to get you started if this is your first Flutter project:
+```
+cd lite
+flutter pub get
+flutter run
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+APK thử được GitHub Actions dựng bằng workflow `MeetNote Lite APK`
+(artifact `meetnote-lite-apk`).
