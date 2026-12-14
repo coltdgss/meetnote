@@ -116,8 +116,12 @@ class MarkdownPdf(
         var rtl: Boolean? = null
         LABEL.matchEntire(t)?.let { m ->
             val (label, gap, words) = m.destructured
-            rtl = startsRtl(words)
-            t = "**$FSI$label$PDI**$gap$FSI$words$PDI"
+            val r = startsRtl(words)
+            rtl = r
+            // Right-to-left words: the label is embedded left to right and
+            // the words follow as the line's own direction (isolates in a
+            // right-to-left line moved the closing punctuation on Android).
+            t = if (r) "**$LRE$label$PDF**$gap$words" else "**$FSI$label$PDI**$gap$FSI$words$PDI"
         }
         val sb = SpannableStringBuilder()
         for ((i, part) in t.split("**").withIndex()) {
@@ -263,6 +267,8 @@ class MarkdownPdf(
         private val LABEL = Regex("""^\*\*([^*]+)\*\*(\s+)(.+)$""")
         private const val FSI = "\u2068"
         private const val PDI = "\u2069"
+        private const val LRE = "\u202A"
+        private const val PDF = "\u202C"
         // A4 in points.
         const val PAGE_W = 595
         const val PAGE_H = 842
