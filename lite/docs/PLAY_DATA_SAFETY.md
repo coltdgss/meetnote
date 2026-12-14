@@ -8,7 +8,7 @@ Bản nháp ngày 14/12/2026, khớp với mã trên nhánh `claude/meetnote-lit
 |---|---|
 | Ghi âm, chép lời, lưu cuộc họp | Không. Chỉ ở thư mục riêng của app, tắt sao lưu Android |
 | Chép lời bằng bộ chép lời của máy (Google, chế độ trên máy) | App đưa âm thanh cho dịch vụ nhận dạng giọng nói trên máy; app không gửi ra mạng. Dịch vụ của Google theo điều khoản của Google |
-| Tải gói ngôn ngữ (github.com) và phông chữ PDF (fonts.gstatic.com) | Chỉ tải xuống (GET), không gửi tham số hay dữ liệu người dùng |
+| Tải gói ngôn ngữ (github.com) và phông chữ PDF dự phòng (fonts.gstatic.com, chỉ khi máy không tự dựng được PDF) | Chỉ tải xuống (GET), không gửi tham số hay dữ liệu người dùng |
 | Chia sẻ file, Gửi cho AI | Người dùng tự bấm và tự chọn ứng dụng nhận; app chuyển file cho ứng dụng đó |
 | Thống kê chất lượng (mặc định tắt) | Không, chỉ đếm trên máy |
 | Gửi báo cáo qua email | App chỉ mở ứng dụng email của người dùng với thư điền sẵn tới support@wtemple.app. Thư chỉ đi khi người dùng bấm Gửi. Nhà phát triển nhận: các con số trong báo cáo, địa chỉ email (và tên hiển thị nếu có) của người gửi |

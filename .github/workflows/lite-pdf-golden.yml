@@ -50,7 +50,7 @@ jobs:
 
       - run: flutter pub get
       - run: flutter build apk --debug --target-platform android-x64
-      - run: ./gradlew --no-daemon :app:assembleDebugAndroidTest -Ptarget-platform=android-x64
+      - run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -Ptarget-platform=android-x64
         working-directory: lite/android
 
       - name: Enable KVM

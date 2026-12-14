@@ -10,7 +10,7 @@ Contact: support@wtemple.app
 - Recordings and transcripts stay on your phone. We do not receive, store or see them.
 - No account, no ads, no third-party analytics or tracking.
 - Optional transcription quality statistics: numbers only, kept on the phone, never sent automatically. You can choose to email a report to support@wtemple.app (see section 6).
-- The app goes online only when you download a language pack, or once to fetch fonts the first time you export a PDF. These downloads send none of your data.
+- The app goes online only when you download a language pack, or, rarely, once to fetch fonts when your phone cannot make a PDF itself. These downloads send none of your data.
 - Data leaves your phone only when you choose Share, Send to AI, or send the statistics report and press Send in your own mail app.
 
 ## 2. Data the app handles
@@ -37,7 +37,7 @@ All transcription runs on your phone, in one of two ways:
 
 The app only downloads (never uploads) from:
 - github.com (language packs, when you tap download),
-- Google's fonts.gstatic.com (PDF fonts, once, on your first PDF export).
+- Google's fonts.gstatic.com (PDF fonts, only when your phone cannot make a PDF itself).
 
 As with any download, these servers see your IP address.
 

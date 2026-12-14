@@ -10,7 +10,7 @@ Liên hệ: support@wtemple.app
 - Bản ghi âm và lời chép chỉ nằm trên điện thoại của bạn. Chúng tôi không nhận, không lưu và không xem được.
 - Ứng dụng không cần tài khoản, không có quảng cáo, không dùng công cụ thống kê hay theo dõi của bên thứ ba.
 - Có thể bật thống kê chất lượng chép lời: chỉ là các con số, chỉ lưu trên máy, không tự gửi đi. Bạn có thể tự gửi báo cáo qua email cho support@wtemple.app (xem mục 6).
-- Ứng dụng chỉ kết nối mạng khi bạn bấm tải gói ngôn ngữ hoặc khi xuất PDF lần đầu (tải phông chữ). Các lần tải này không gửi kèm dữ liệu nào của bạn.
+- Ứng dụng chỉ kết nối mạng khi bạn bấm tải gói ngôn ngữ hoặc, hiếm khi, lúc xuất PDF mà máy không tự dựng được PDF (khi đó ứng dụng tải phông chữ một lần). Các lần tải này không gửi kèm dữ liệu nào của bạn.
 - Dữ liệu chỉ rời điện thoại khi chính bạn bấm chia sẻ, Gửi cho AI, hoặc gửi báo cáo thống kê và bấm Gửi trong ứng dụng email của bạn.
 
 ## 2. Dữ liệu ứng dụng xử lý
@@ -37,7 +37,7 @@ Mọi việc chép lời diễn ra trên điện thoại, bằng một trong hai
 
 Ứng dụng chỉ gửi yêu cầu tải xuống (không gửi dữ liệu lên) tới:
 - github.com (gói ngôn ngữ, tải khi bạn bấm),
-- fonts.gstatic.com của Google (phông chữ cho PDF, tải một lần khi xuất PDF đầu tiên).
+- fonts.gstatic.com của Google (phông chữ cho PDF, chỉ tải khi máy không tự dựng được PDF).
 
 Như mọi lần tải trên mạng, các máy chủ này thấy địa chỉ IP của bạn.
 
