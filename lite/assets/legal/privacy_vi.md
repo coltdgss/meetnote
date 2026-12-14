@@ -1,6 +1,6 @@
 # Chính sách quyền riêng tư – MeetNote Lite
 
-Bản nháp số 1, ngày 14/12/2026. Cần luật sư rà soát trước khi phát hành.
+Bản nháp số 2, ngày 14/12/2026. Cần luật sư rà soát trước khi phát hành.
 
 Nhà phát triển: [TÊN CÔNG TY / NHÀ PHÁT TRIỂN]
 Liên hệ: [EMAIL LIÊN HỆ]
@@ -8,9 +8,10 @@ Liên hệ: [EMAIL LIÊN HỆ]
 ## 1. Tóm tắt
 
 - Bản ghi âm và lời chép chỉ nằm trên điện thoại của bạn. Chúng tôi không nhận, không lưu và không xem được.
-- Ứng dụng không cần tài khoản, không có quảng cáo, không có công cụ thống kê hay theo dõi.
+- Ứng dụng không cần tài khoản, không có quảng cáo, không dùng công cụ thống kê hay theo dõi của bên thứ ba.
+- Có thể bật thống kê chất lượng chép lời: chỉ là các con số, chỉ lưu trên máy, không tự gửi đi (xem mục 6).
 - Ứng dụng chỉ kết nối mạng khi bạn bấm tải gói ngôn ngữ hoặc khi xuất PDF lần đầu (tải phông chữ). Các lần tải này không gửi kèm dữ liệu nào của bạn.
-- Dữ liệu chỉ rời điện thoại khi chính bạn bấm chia sẻ hoặc Gửi cho AI.
+- Dữ liệu chỉ rời điện thoại khi chính bạn bấm chia sẻ, Gửi cho AI hoặc gửi báo cáo thống kê.
 
 ## 2. Dữ liệu ứng dụng xử lý
 
@@ -19,6 +20,7 @@ Liên hệ: [EMAIL LIÊN HỆ]
 | Âm thanh từ micro | Ghi lại cuộc họp | Thư mục riêng của ứng dụng trên điện thoại |
 | Lời chép, tên cuộc họp, dự án, tên người nói bạn đặt | Hiển thị, sửa, xuất file | Như trên |
 | Câu lệnh mẫu, lựa chọn ngôn ngữ | Ghi nhớ cài đặt | Như trên |
+| Số đếm thống kê chất lượng (chỉ khi bạn bật) | Cho bạn xem và tự chọn gửi cho nhà phát triển | Như trên (xem mục 6) |
 | Đặc điểm giọng nói tạm thời | Nhóm các câu theo người nói (Người 1, Người 2…) | Chỉ trong bộ nhớ khi đang chép lời, không lưu lại, không dùng để nhận diện danh tính |
 
 Chúng tôi không thu thập tên, email, số điện thoại, vị trí, danh bạ hay mã quảng cáo của bạn.
@@ -42,32 +44,42 @@ Như mọi lần tải trên mạng, các máy chủ này thấy địa chỉ IP
 
 Khi bạn chọn chia sẻ file hoặc Gửi cho AI (ChatGPT, Gemini, Claude, Zalo, email, Drive…), lời chép rời điện thoại và được ứng dụng bạn chọn xử lý theo điều khoản và chính sách của họ. Chúng tôi không nhận được bản sao nào. Đừng gửi nội dung mật, bí mật kinh doanh hay thông tin cá nhân nhạy cảm của người khác nếu chưa được phép.
 
-## 6. Sao lưu
+## 6. Thống kê chất lượng chép lời (tuỳ chọn)
+
+Bạn có thể bật **Ghi thống kê chất lượng chép lời** trong Cài đặt > Quyền riêng tư & pháp lý. Mặc định tắt.
+
+- Khi bật, ứng dụng chỉ đếm các con số trên điện thoại của bạn, theo ngôn ngữ và bộ chép lời: số cuộc họp đã chép, số phút, số dòng chép lại, số dòng được sửa, số lần đổi ngôn ngữ, số lần báo tiếng nhỏ hoặc vỡ tiếng, số lỗi theo loại (chỉ tên loại lỗi, không có nội dung lỗi), và ngày bắt đầu đếm.
+- Ứng dụng không bao giờ ghi vào thống kê: lời chép, chữ đã sửa, danh sách từ riêng, tên cuộc họp, tên người, âm thanh, mã thiết bị hay giờ phút.
+- Thống kê không tự gửi đi đâu và chúng tôi không có máy chủ nhận thống kê. Bạn có thể xem toàn bộ báo cáo, rồi tự chọn gửi cho nhà phát triển qua ứng dụng bạn chọn (email, Zalo…). Khi đó báo cáo đi qua ứng dụng bạn chọn, và người nhận thấy địa chỉ email hoặc tài khoản bạn dùng để gửi.
+- Chúng tôi chỉ dùng báo cáo bạn gửi để cải thiện độ chính xác của ứng dụng, và xoá khi bạn yêu cầu.
+- Bạn xoá thống kê bất cứ lúc nào bằng nút **Xoá thống kê**. Tắt chức năng này cũng xoá hết số liệu.
+
+## 7. Sao lưu
 
 Ứng dụng tắt chức năng tự sao lưu của Android, nên bản ghi âm và lời chép không tự lên đám mây và không tự chuyển sang máy mới. Muốn giữ, bạn tự xuất file.
 
-## 7. Thời gian lưu và xoá
+## 8. Thời gian lưu và xoá
 
 - Dữ liệu ở lại trên máy cho tới khi bạn xoá. Ứng dụng không bao giờ tự xoá cuộc họp.
 - Cuộc họp bạn chuyển vào thùng rác được giữ 30 ngày rồi tự xoá hẳn.
 - Gỡ ứng dụng sẽ xoá toàn bộ dữ liệu của ứng dụng trên máy.
 
-## 8. Quảng cáo
+## 9. Quảng cáo
 
 Phiên bản hiện tại không có quảng cáo. Nếu sau này có, chúng tôi sẽ cập nhật chính sách này và xin đồng ý của bạn trước khi hiện quảng cáo. Dù thế nào, bản ghi âm và lời chép sẽ không bao giờ được chuyển cho đối tác quảng cáo.
 
-## 9. Trẻ em
+## 10. Trẻ em
 
 Ứng dụng dành cho người từ 18 tuổi trở lên và không hướng tới trẻ em.
 
-## 10. Quyền của bạn
+## 11. Quyền của bạn
 
 Vì dữ liệu chỉ nằm trên máy bạn, bạn tự xem, sửa, xuất và xoá được bất cứ lúc nào trong ứng dụng. Bạn có các quyền theo Luật Bảo vệ dữ liệu cá nhân của Việt Nam, Luật Bảo vệ thông tin cá nhân của Nhật Bản và luật nơi bạn sống. Mọi câu hỏi gửi về địa chỉ liên hệ ở trên.
 
-## 11. Người khác trong cuộc họp
+## 12. Người khác trong cuộc họp
 
 Giọng nói và lời nói của người tham gia cũng là dữ liệu cá nhân của họ. Bạn chịu trách nhiệm thông báo và xin đồng ý của họ trước khi ghi âm, và chỉ dùng bản ghi cho mục đích đã báo.
 
-## 12. Thay đổi
+## 13. Thay đổi
 
 Khi chính sách thay đổi, ứng dụng sẽ hiện thông báo và hỏi lại bạn.

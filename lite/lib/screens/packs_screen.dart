@@ -5,6 +5,7 @@ import '../langs.dart';
 import '../models.dart';
 import '../native.dart';
 import '../packs.dart';
+import '../stats.dart';
 
 /// Shows which languages the phone already transcribes by itself, and the
 /// app's own packs for the rest. Nothing is downloaded without a tap.
@@ -52,7 +53,10 @@ class _PacksScreenState extends State<PacksScreen> {
       );
       _snack(t('packs.installed', {'pack': p.title}));
     } catch (e) {
-      if (!isCancel(e)) _snack(t('packs.install_failed', {'pack': p.title, 'e': e}));
+      if (!isCancel(e)) {
+        await Stats.error('pack', e);
+        _snack(t('packs.install_failed', {'pack': p.title, 'e': e}));
+      }
     } finally {
       _cancel.remove(p.id);
       if (mounted) setState(() => _progress.remove(p.id));

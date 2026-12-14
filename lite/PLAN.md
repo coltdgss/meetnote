@@ -94,3 +94,10 @@ Mục tiêu dung lượng cài đặt: khoảng 40–80 MB, cộng các gói ng�
 - **Gói tiếng Việt viết toàn chữ hoa**: nay hạ về chữ thường, viết hoa đầu dòng.
 - **Gói ngôn ngữ**: gói của app hiện phiên bản (ngày phát hành), ngày cài, và *Cập nhật* khi app có bản mới hơn (so sha256 trong dấu cài đặt; bản cũ chỉ bị xoá sau khi tải xong). Gói của máy: nút *Kiểm tra* (nhờ máy tải lại/kiểm tra), mở trang cập nhật Speech Services by Google trên Play và cài đặt nhập giọng nói. Ứng dụng không xem được số phiên bản gói của máy.
 - **Chưa thử trên máy thật**: Samsung có theo gợi ý từ hay không; hotwords gói Việt (tốc độ, độ chính xác); Bluetooth SCO và micro USB trên S25; nút Kiểm tra gói của máy làm gì khi gói đã có.
+
+## Cập nhật: thống kê chất lượng chép lời, không máy chủ (14/12/2026)
+- Cài đặt > Quyền riêng tư & pháp lý > **Thống kê chất lượng chép lời**: mặc định tắt; tắt là xoá hết.
+- Khi bật, chỉ đếm trên máy (`lib/stats.dart`), theo ngôn ngữ và bộ chép lời: cuộc họp đã chép, số giây (chia theo các lần đổi ngôn ngữ), dòng chép lại, dòng sửa tự động theo từ riêng, dòng tự sửa, lần đổi ngôn ngữ, lần báo tiếng nhỏ / vỡ tiếng, lỗi theo loại (tên kiểu lỗi, không có nội dung) gồm cả lỗi làm app dừng.
+- Không ghi: chữ, từ riêng, tên, âm thanh, mã thiết bị, giờ phút (chỉ ngày bắt đầu).
+- Báo cáo JSON dựng lại từ tên cố định, bỏ mọi khoá lạ; người dùng xem toàn bộ rồi tự chia sẻ qua bảng chia sẻ của máy (email, Zalo…). Không có máy chủ, không gọi mạng.
+- Chính sách quyền riêng tư và điều khoản lên bản nháp 2 (VI/EN), `legalVersion = 2` nên app hỏi đồng ý lại một lần. Hướng dẫn VI/JA/EN mục 11.

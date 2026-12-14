@@ -63,3 +63,9 @@ Vào **Cài đặt > Từ riêng** (hoặc menu ⋮ trong một cuộc họp > *
 ## 10. Cập nhật gói ngôn ngữ
 - Gói của điện thoại cập nhật cùng dịch vụ giọng nói của máy. Trong **Cài đặt > Bộ chép lời và gói ngôn ngữ** có nút mở trang cập nhật dịch vụ giọng nói và cài đặt nhập giọng nói, và nút **Kiểm tra** cho từng ngôn ngữ đã có.
 - Gói của ứng dụng ghi phiên bản (ngày phát hành). Khi ứng dụng có bản gói mới hơn, gói hiện **Cập nhật**.
+
+## 11. Thống kê chất lượng chép lời
+Vào **Cài đặt > Quyền riêng tư & pháp lý > Thống kê chất lượng chép lời** (mặc định tắt).
+- Khi bật, ứng dụng chỉ đếm số trên máy: số cuộc họp, số phút, số dòng chép lại, số dòng được sửa, số lần đổi ngôn ngữ, số lần báo tiếng nhỏ hoặc vỡ tiếng, số lỗi theo loại. Không ghi lời chép, từ riêng, tên hay âm thanh.
+- Bấm **Gửi báo cáo cho nhà phát triển** để xem toàn bộ báo cáo, rồi tự chọn email, Zalo… để gửi. Ứng dụng không tự gửi gì.
+- **Xoá thống kê** xoá hết số liệu. Tắt chức năng cũng xoá hết.

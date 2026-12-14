@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +11,7 @@ import 'screens/legal_screens.dart';
 import 'screens/setup_screens.dart';
 import 'settings.dart';
 import 'words.dart';
+import 'stats.dart';
 import 'store.dart';
 
 Future<void> main() async {
@@ -18,12 +21,29 @@ Future<void> main() async {
   registerModelLicenses();
   await Settings.init();
   Words.load();
+  Stats.load();
+  _countCrashes();
   await I18n.load(Settings.uiLanguage);
   await Store.init();
   // Trash older than 30 days is removed; nothing else is deleted by itself.
   await Store.i.purgeOldTrash();
   final accepted = await Legal.accepted();
   runApp(LiteApp(accepted: accepted));
+}
+
+/// When the user turned statistics on, counts crashes by kind only (the
+/// message is never kept). The usual error handling still runs.
+void _countCrashes() {
+  final flutter = FlutterError.onError;
+  FlutterError.onError = (d) {
+    Stats.error('crash', d.exception);
+    flutter?.call(d);
+  };
+  final platform = PlatformDispatcher.instance.onError;
+  PlatformDispatcher.instance.onError = (e, st) {
+    Stats.error('crash', e);
+    return platform?.call(e, st) ?? false;
+  };
 }
 
 /// First start goes: display language, then privacy and terms, then the

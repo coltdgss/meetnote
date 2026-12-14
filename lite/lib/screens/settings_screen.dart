@@ -11,6 +11,8 @@ import 'legal_screens.dart';
 import 'packs_screen.dart';
 import 'setup_screens.dart';
 import 'words_screen.dart';
+import 'stats_screen.dart';
+import '../stats.dart';
 import 'storage_screen.dart';
 import 'templates_screen.dart';
 
@@ -209,6 +211,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             leading: const Icon(Icons.lock_outline),
             title: Text(t('settings.on_device')),
             subtitle: Text(noticeOnDevice),
+          ),
+          ListTile(
+            leading: const Icon(Icons.query_stats),
+            title: Text(t('stats.title')),
+            subtitle: Text(Stats.enabled ? t('stats.state_on') : t('stats.state_off')),
+            onTap: () => _open(const StatsScreen()),
           ),
           ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),

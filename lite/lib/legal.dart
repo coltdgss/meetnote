@@ -6,7 +6,7 @@ import 'i18n.dart';
 
 /// Version of the privacy policy and terms the user must accept. Raise it
 /// whenever either text changes in a way that matters, and the app asks again.
-const legalVersion = 1;
+const legalVersion = 2;
 const _acceptedKey = 'legal_accepted_version';
 
 class Legal {

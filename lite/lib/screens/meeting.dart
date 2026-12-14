@@ -14,6 +14,7 @@ import '../settings.dart';
 import '../store.dart';
 import '../transcriber.dart';
 import '../words.dart';
+import '../stats.dart';
 import 'words_screen.dart';
 import 'packs_screen.dart';
 import 'templates_screen.dart';
@@ -294,6 +295,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
     if (text == _relangToken) return _relang(i);
     if (text == null || text == _segs[i].text) return;
     setState(() => _segs[i].text = text);
+    await Stats.add(StatKey.manualEdits, lang: m.segLang(_segs[i]));
     await Store.i.saveTranscript(m, _segs);
   }
 
@@ -453,6 +455,11 @@ class _MeetingScreenState extends State<MeetingScreen> {
     if (n == 0) {
       _snack(t('meeting.words_none'));
       return;
+    }
+    for (var i = 0; i < fixed.length; i++) {
+      if (fixed[i].text != _segs[i].text) {
+        await Stats.add(StatKey.autoFixes, lang: m.segLang(_segs[i]));
+      }
     }
     await Store.i.saveTranscript(m, fixed);
     setState(() => _segs = fixed);

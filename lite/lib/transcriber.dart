@@ -15,6 +15,7 @@ import 'settings.dart';
 import 'store.dart';
 import 'wav.dart';
 import 'words.dart';
+import 'stats.dart';
 import 'bpe_vocab.dart';
 import 'i18n.dart';
 
@@ -121,9 +122,11 @@ class TranscribeJob {
         // into the working copy only.
         final (fixed, _) = applyWordsTo(segs, job.words);
         await Store.i.saveNewTranscript(m, segs, working: fixed);
+        await _count(m, plan, segs, fixed);
       }
       await Store.i.save(m);
     } catch (err) {
+      await Stats.error('transcribe', err);
       m.status = 'failed';
       await Store.i.save(m);
       job.message.value = t('common.error', {'e': err});
@@ -132,6 +135,27 @@ class TranscribeJob {
       if (plan.values.contains(Engine.os)) await Native.osRelease();
       await KeepAwake.stop();
       current.value = null;
+    }
+  }
+
+  /// Quality statistics for one transcription (only when turned on).
+  static Future<void> _count(
+    Meeting m,
+    Map<String, Engine> plan,
+    List<Segment> raw,
+    List<Segment> fixed,
+  ) async {
+    if (!Stats.enabled) return;
+    for (final e in secondsPerLanguage(m).entries) {
+      final engine = plan[e.key]?.name ?? '';
+      await Stats.add(StatKey.meetings, lang: e.key, engine: engine);
+      await Stats.add(StatKey.seconds,
+          lang: e.key, engine: engine, by: e.value.round());
+    }
+    for (var i = 0; i < raw.length && i < fixed.length; i++) {
+      if (raw[i].text == fixed[i].text) continue;
+      final l = m.segLang(raw[i]);
+      await Stats.add(StatKey.autoFixes, lang: l, engine: plan[l]?.name ?? '');
     }
   }
 
@@ -195,7 +219,11 @@ class TranscribeJob {
         offset += len;
       }
       toWorker.send(null);
+      await Stats.add(StatKey.redone, lang: lang, engine: engine.name);
       return capFirst(applyWords(texts.join(' '), words));
+    } catch (e) {
+      await Stats.error('redo', e);
+      rethrow;
     } finally {
       rx.close();
       iso?.kill(priority: Isolate.beforeNextEvent);

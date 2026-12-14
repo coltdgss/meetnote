@@ -10,6 +10,7 @@ import '../native.dart';
 import '../packs.dart';
 import '../recorder.dart';
 import '../settings.dart';
+import '../stats.dart';
 import '../setup.dart';
 import '../store.dart';
 import '../transcriber.dart';
@@ -213,6 +214,7 @@ class _RecordScreenState extends State<RecordScreen> {
     if (r == null || m == null || lang == _now) return;
     m.switchLanguage(r.elapsed.value, lang);
     setState(() => _now = lang);
+    await Stats.add(StatKey.langSwitches, lang: lang);
     await Store.i.save(m);
     await KeepAwake.update(
       t('record.recording_lang', {'lang': langOf(lang).name}),

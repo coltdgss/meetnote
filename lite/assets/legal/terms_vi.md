@@ -1,6 +1,6 @@
 # Điều khoản sử dụng – MeetNote Lite
 
-Bản nháp số 1, ngày 14/12/2026. Cần luật sư rà soát trước khi phát hành.
+Bản nháp số 2, ngày 14/12/2026. Cần luật sư rà soát trước khi phát hành.
 
 ## 1. Ứng dụng làm gì
 
@@ -23,7 +23,7 @@ Bộ chép lời của điện thoại (Google trên Android), các ứng dụng
 
 ## 5. Dữ liệu của bạn
 
-Dữ liệu nằm trên điện thoại của bạn. Bạn tự sao lưu bằng cách xuất file. Chúng tôi không khôi phục được dữ liệu bị mất do xoá, gỡ ứng dụng, mất hoặc hỏng máy.
+Dữ liệu nằm trên điện thoại của bạn. Báo cáo thống kê chất lượng (nếu bạn bật) chỉ là các con số và chỉ được gửi khi bạn tự chọn gửi; bạn không bắt buộc phải gửi. Bạn tự sao lưu bằng cách xuất file. Chúng tôi không khôi phục được dữ liệu bị mất do xoá, gỡ ứng dụng, mất hoặc hỏng máy.
 
 ## 6. Giấy phép
 

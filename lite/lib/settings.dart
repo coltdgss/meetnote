@@ -58,4 +58,10 @@ class Settings {
   /// The user's own words and fixes, as JSON (see words.dart).
   static String get wordsJson => _p.getString('words') ?? '';
   static Future<void> setWordsJson(String v) => _p.setString('words', v);
+
+  /// The user chose to keep quality statistics on the phone (off by default).
+  static bool get statsEnabled => _p.getBool('stats_enabled') ?? false;
+  static Future<void> setStatsEnabled(bool v) => _p.setBool('stats_enabled', v);
+  static String get statsJson => _p.getString('stats') ?? '';
+  static Future<void> setStatsJson(String v) => _p.setString('stats', v);
 }

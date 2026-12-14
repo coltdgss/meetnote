@@ -63,3 +63,9 @@ Open **Settings > My words** (or ⋮ in a meeting > **Edit words for this projec
 ## 10. Updating language packs
 - The phone's languages update with its speech service. **Settings > Speech engines and packs** has buttons to open the speech service update page and the voice input settings, and a **Check** button for each language you have.
 - The app's packs show their version (release date). When the app has a newer one, the pack shows **Update**.
+
+## 11. Transcription quality statistics
+Open **Settings > Privacy & legal > Transcription quality statistics** (off by default).
+- When on, the app only counts numbers on the phone: meetings, minutes, lines transcribed again, lines corrected, language changes, quiet and distortion warnings, errors by kind. No transcript text, words, names or audio.
+- Tap **Send report to the developer** to read the full report, then pick email, Zalo… to send it yourself. The app sends nothing by itself.
+- **Delete statistics** deletes all counts. Turning the feature off deletes them too.

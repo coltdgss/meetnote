@@ -9,6 +9,7 @@ import 'package:record/record.dart';
 
 import 'native.dart';
 import 'settings.dart';
+import 'stats.dart';
 import 'wav.dart';
 import 'i18n.dart';
 
@@ -196,7 +197,12 @@ class LiteRecorder {
     final rms = n == 0 ? 0.0 : math.sqrt(sum / n);
     level.value = math.min(1, rms * 4);
     if (!paused && n > 0) {
-      quality.value = _check.add(rms, clipped / n, n / sampleRate);
+      final q = _check.add(rms, clipped / n, n / sampleRate);
+      if (q != quality.value) {
+        if (q == AudioQuality.quiet) Stats.add(StatKey.quietWarnings);
+        if (q == AudioQuality.clipping) Stats.add(StatKey.clipWarnings);
+      }
+      quality.value = q;
     }
     elapsed.value = _doneSeconds + part.seconds;
     if (part.seconds >= partSeconds) {
