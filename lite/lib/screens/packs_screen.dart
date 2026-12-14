@@ -97,8 +97,10 @@ class _PacksScreenState extends State<PacksScreen> {
               title: Text(t('packs.os_unavailable')),
               subtitle: Text(t('packs.os_unavailable_hint')),
             )
-          else
+          else ...[
+            _osUpdateCard(),
             for (final l in langs) _osTile(os, l),
+          ],
           _Header(t('packs.app_header')),
           for (final p in allPacks) _packTile(p),
         ],
@@ -109,12 +111,22 @@ class _PacksScreenState extends State<PacksScreen> {
   Widget _packTile(Pack p) {
     final busy = _progress[p.id];
     final installed = Packs.installed(p);
+    final outdated = Packs.outdated(p);
+    final at = Packs.installedAt(p);
+    final version = p.version.isEmpty ? '' : ' · ${t('packs.version', {'v': p.version})}';
     return ListTile(
       title: Text(p.title),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${p.about}\n${sizeLabel(p.bytes)} · ${p.license}'),
+          Text('${p.about}\n${sizeLabel(p.bytes)} · ${p.license}$version'),
+          if (installed && at != null)
+            Text(t('packs.installed_on', {'date': _date(at)})),
+          if (outdated)
+            Text(
+              t('packs.update_available'),
+              style: TextStyle(color: Theme.of(context).colorScheme.primary),
+            ),
           if (busy != null) ...[
             const SizedBox(height: 6),
             LinearProgressIndicator(value: busy > 0 ? busy : null),
@@ -134,13 +146,59 @@ class _PacksScreenState extends State<PacksScreen> {
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () => _remove(p),
                 )
-              : IconButton(
-                  tooltip: t('packs.download'),
-                  icon: const Icon(Icons.download),
-                  onPressed: () => _install(p),
-                ),
+              : outdated
+                  ? TextButton(
+                      onPressed: () => _install(p),
+                      child: Text(t('packs.update')),
+                    )
+                  : IconButton(
+                      tooltip: t('packs.download'),
+                      icon: const Icon(Icons.download),
+                      onPressed: () => _install(p),
+                    ),
     );
   }
+
+  static String _date(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+  /// The phone's own languages update with its speech service, not with
+  /// this app: say so, and open the places where the user can update them.
+  Widget _osUpdateCard() => Card(
+        margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t('packs.os_update_hint')),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  OutlinedButton(
+                    onPressed: () async {
+                      if (!await Native.openSpeechServiceStore()) {
+                        _snack(t('packs.os_open_failed'));
+                      }
+                    },
+                    child: Text(t('packs.os_open_store')),
+                  ),
+                  OutlinedButton(
+                    onPressed: () async {
+                      if (!await Native.openVoiceSettings()) {
+                        _snack(t('packs.os_open_failed'));
+                      }
+                    },
+                    child: Text(t('packs.os_open_settings')),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
 
   Widget _osTile(OsSpeech os, Lang l) {
     final has = os.has(l.locale);
@@ -174,7 +232,18 @@ class _PacksScreenState extends State<PacksScreen> {
               child: Text(t('packs.get')),
             )
           : has
-              ? const Icon(Icons.check_circle_outline)
+              ? TextButton(
+                  onPressed: () async {
+                    final ok = await Native.osDownload(l.locale);
+                    _snack(
+                      ok
+                          ? t('packs.os_check_requested', {'lang': l.name})
+                          : t('packs.os_failed'),
+                    );
+                    await _load();
+                  },
+                  child: Text(t('packs.os_check')),
+                )
               : null,
     );
   }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
 
@@ -13,6 +14,8 @@ import 'recorder.dart';
 import 'settings.dart';
 import 'store.dart';
 import 'wav.dart';
+import 'words.dart';
+import 'bpe_vocab.dart';
 import 'i18n.dart';
 
 /// Which engine writes the words.
@@ -31,6 +34,17 @@ Pack? packOf(Engine e) => switch (e) {
       Engine.dolphin => packDolphin,
       Engine.qwen => packQwen,
     };
+
+/// What [e] does with the user's own words, as a line for the screens.
+String wordSupport(Engine e) => switch (e) {
+      Engine.os => t('words.support_os'),
+      Engine.vi => t('words.support_vi'),
+      Engine.qwen => t('words.support_qwen'),
+      Engine.dolphin => t('words.support_dolphin'),
+    };
+
+/// At most this many words go to the phone's recogniser as hints.
+const maxHintWords = 50;
 
 /// Engines that can transcribe [lang] right now, best first: the phone's
 /// own recogniser when it already has the language, then the app's packs
@@ -68,8 +82,11 @@ class TranscribeJob {
   static final current = ValueNotifier<TranscribeJob?>(null);
   static bool _redoing = false;
 
-  TranscribeJob(this.meeting, this.plan);
+  TranscribeJob(this.meeting, this.plan) : words = Words.forMeeting(meeting);
   final Meeting meeting;
+
+  /// The user's words for this meeting: global plus its project's.
+  final WordList words;
 
   /// Which engine writes each language of the meeting.
   final Map<String, Engine> plan;
@@ -100,7 +117,10 @@ class TranscribeJob {
         final used = {for (final l in m.languagesUsed) plan[l]!};
         m.engine = used.map(engineLabel).join(' + ');
         m.status = 'done';
-        await Store.i.saveNewTranscript(m, segs);
+        // The engine's own words stay as the original; the user's fixes go
+        // into the working copy only.
+        final (fixed, _) = applyWordsTo(segs, job.words);
+        await Store.i.saveNewTranscript(m, segs, working: fixed);
       }
       await Store.i.save(m);
     } catch (err) {
@@ -132,11 +152,13 @@ class TranscribeJob {
     try {
       final parts = Store.i.audioParts(m);
       if (parts.isEmpty) throw StateError(t('meeting.no_audio'));
+      final words = Words.forMeeting(m);
       final cfg = _WorkerConfig(
         vad: await Packs.vadModel(),
         speaker: '',
         engines: [_spec(engine)],
         timeline: [0, 0],
+        terms: words.terms,
       );
       iso = await Isolate.spawn(_worker, [rx.sendPort, cfg.toList()]);
       final events = StreamIterator(rx);
@@ -161,7 +183,11 @@ class TranscribeJob {
               final pcm = (msg[4] as TransferableTypedData)
                   .materialize()
                   .asUint8List();
-              text = await Native.osTranscribe(pcm, locale);
+              text = await Native.osTranscribe(
+                pcm,
+                locale,
+                bias: words.terms.take(maxHintWords).toList(),
+              );
             }
             if (text.trim().isNotEmpty) texts.add(text.trim());
           }
@@ -169,7 +195,7 @@ class TranscribeJob {
         offset += len;
       }
       toWorker.send(null);
-      return texts.join(' ');
+      return capFirst(applyWords(texts.join(' '), words));
     } finally {
       rx.close();
       iso?.kill(priority: Isolate.beforeNextEvent);
@@ -198,6 +224,7 @@ class TranscribeJob {
           : '',
       engines: [for (final e in engines) _spec(e)],
       timeline: timeline,
+      terms: words.terms,
     );
     final multi = meeting.multiLanguage;
     final rx = ReceivePort();
@@ -228,7 +255,11 @@ class TranscribeJob {
                 .materialize()
                 .asUint8List();
             try {
-              text = await Native.osTranscribe(pcm, langOf(lang).locale);
+              text = await Native.osTranscribe(
+                pcm,
+                langOf(lang).locale,
+                bias: words.terms.take(maxHintWords).toList(),
+              );
             } catch (e) {
               text = '';
               debugPrint('os stt: $e');
@@ -276,7 +307,7 @@ class TranscribeJob {
         segs.add(Segment(
           start: r.start,
           end: r.end,
-          text: r.text,
+          text: capFirst(r.text),
           speaker: sp,
           lang: r.lang,
         ));
@@ -367,6 +398,7 @@ class _WorkerConfig {
     required this.speaker,
     required this.engines,
     required this.timeline,
+    this.terms = const [],
   });
   final String vad;
   final String speaker;
@@ -376,13 +408,56 @@ class _WorkerConfig {
 
   /// Flat [seconds, engine index, ...] in time order.
   final List<num> timeline;
-  List<Object> toList() => [vad, speaker, engines, timeline];
+
+  /// The user's own words, for engines that can listen for them.
+  final List<String> terms;
+  List<Object> toList() => [vad, speaker, engines, timeline, terms];
 }
 
-sherpa.OfflineRecognizer? _recognizer(String engine, String dir) {
+/// Hotword lines for the Vietnamese pack: its words are written in
+/// capitals, and ':' would be read as a score.
+@visibleForTesting
+String viHotwords(List<String> terms) => terms
+    .map((w) => w.replaceAll(RegExp(r'[:\r\n]'), ' ').trim().toUpperCase())
+    .where((w) => w.isNotEmpty)
+    .join('\n');
+
+/// The words for Qwen, comma-separated and kept short: they go into the
+/// model's prompt, which has a fixed length.
+@visibleForTesting
+String qwenHotwords(List<String> terms) {
+  final out = <String>[];
+  var len = 0;
+  for (final w in terms) {
+    final x = w.replaceAll(',', ' ').trim();
+    if (x.isEmpty || len + x.length > 200) continue;
+    out.add(x);
+    len += x.length + 1;
+  }
+  return out.join(',');
+}
+
+sherpa.OfflineRecognizer? _recognizer(
+  String engine,
+  String dir, [
+  List<String> terms = const [],
+]) {
   sherpa.OfflineModelConfig model;
+  var decoding = 'greedy_search';
+  var hotwordsFile = '';
   switch (engine) {
     case 'vi':
+      var vocab = '';
+      if (terms.isNotEmpty) {
+        final v = ensureBpeVocab('$dir/bpe.model');
+        final lines = viHotwords(terms);
+        if (v != null && lines.isNotEmpty) {
+          final f = File('$dir/hotwords.txt')..writeAsStringSync('$lines\n');
+          vocab = v;
+          hotwordsFile = f.path;
+          decoding = 'modified_beam_search';
+        }
+      }
       model = sherpa.OfflineModelConfig(
         transducer: sherpa.OfflineTransducerModelConfig(
           encoder: '$dir/encoder-epoch-12-avg-8.int8.onnx',
@@ -392,6 +467,8 @@ sherpa.OfflineRecognizer? _recognizer(String engine, String dir) {
         tokens: '$dir/tokens.txt',
         numThreads: 4,
         debug: false,
+        modelingUnit: vocab.isEmpty ? '' : 'bpe',
+        bpeVocab: vocab,
       );
     case 'dolphin':
       model = sherpa.OfflineModelConfig(
@@ -407,6 +484,7 @@ sherpa.OfflineRecognizer? _recognizer(String engine, String dir) {
           encoder: '$dir/encoder.int8.onnx',
           decoder: '$dir/decoder.int8.onnx',
           tokenizer: '$dir/tokenizer',
+          hotwords: qwenHotwords(terms),
         ),
         tokens: '',
         numThreads: 4,
@@ -415,7 +493,12 @@ sherpa.OfflineRecognizer? _recognizer(String engine, String dir) {
     default:
       return null;
   }
-  return sherpa.OfflineRecognizer(sherpa.OfflineRecognizerConfig(model: model));
+  return sherpa.OfflineRecognizer(sherpa.OfflineRecognizerConfig(
+    model: model,
+    decodingMethod: decoding,
+    hotwordsFile: hotwordsFile,
+    hotwordsScore: 2.0,
+  ));
 }
 
 /// Runs on its own isolate: finds speech with the VAD, takes a voice print
@@ -430,6 +513,7 @@ Future<void> _worker(List<Object> args) async {
   final speakerPath = c[1] as String;
   final engines = [for (final e in c[2] as List) (e as List).cast<String>()];
   final timeline = [for (final x in c[3] as List) (x as num).toDouble()];
+  final terms = (c[4] as List).cast<String>();
   final rx = ReceivePort();
   out.send(rx.sendPort);
   late final sherpa.VoiceActivityDetector vad;
@@ -476,7 +560,7 @@ Future<void> _worker(List<Object> args) async {
     }
     if (idx == loaded) return rec;
     rec?.free();
-    rec = _recognizer(engines[idx][0], engines[idx][1]);
+    rec = _recognizer(engines[idx][0], engines[idx][1], terms);
     loaded = idx;
     return rec;
   }
@@ -491,6 +575,7 @@ Future<void> _worker(List<Object> args) async {
       r.decode(s);
       text = r.getResult(s).text;
       s.free();
+      if (engines[loaded][0] == 'vi') text = text.toLowerCase();
     }
     List<double>? emb;
     if (x != null && samples.length >= sampleRate) {

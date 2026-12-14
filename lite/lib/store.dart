@@ -155,9 +155,14 @@ class Store {
     await save(m);
   }
 
-  /// A new transcript from the engine: becomes both the working copy and
-  /// the original. An earlier original is kept beside it with a date.
-  Future<void> saveNewTranscript(Meeting m, List<Segment> segs) async {
+  /// A new transcript from the engine: becomes the original and, with the
+  /// user's word fixes in [working] when given, the working copy. An
+  /// earlier original is kept beside it with a date.
+  Future<void> saveNewTranscript(
+    Meeting m,
+    List<Segment> segs, {
+    List<Segment>? working,
+  }) async {
     final o = File(_oPath(m));
     if (await o.exists()) {
       final stamp = DateTime.now().millisecondsSinceEpoch;
@@ -165,7 +170,7 @@ class Store {
     }
     await o.writeAsString(jsonEncode([for (final s in segs) s.toJson()]),
         flush: true);
-    await saveTranscript(m, segs);
+    await saveTranscript(m, working ?? segs);
   }
 
   Future<List<Segment>> restoreOriginal(Meeting m) async {

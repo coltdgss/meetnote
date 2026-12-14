@@ -8,6 +8,7 @@ import 'screens/home.dart';
 import 'screens/legal_screens.dart';
 import 'screens/setup_screens.dart';
 import 'settings.dart';
+import 'words.dart';
 import 'store.dart';
 
 Future<void> main() async {
@@ -16,6 +17,7 @@ Future<void> main() async {
   initKeepAlive();
   registerModelLicenses();
   await Settings.init();
+  Words.load();
   await I18n.load(Settings.uiLanguage);
   await Store.init();
   // Trash older than 30 days is removed; nothing else is deleted by itself.

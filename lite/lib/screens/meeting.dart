@@ -13,6 +13,8 @@ import '../prompts.dart';
 import '../settings.dart';
 import '../store.dart';
 import '../transcriber.dart';
+import '../words.dart';
+import 'words_screen.dart';
 import 'packs_screen.dart';
 import 'templates_screen.dart';
 
@@ -439,6 +441,24 @@ class _MeetingScreenState extends State<MeetingScreen> {
     setState(() {});
   }
 
+  /// Runs the user's word list and fixes over the transcript. The engine's
+  /// original stays untouched, so this can be undone with "restore".
+  Future<void> _applyWords() async {
+    final words = Words.forMeeting(m);
+    if (words.isEmpty) {
+      _snack(t('meeting.words_empty'));
+      return;
+    }
+    final (fixed, n) = applyWordsTo(_segs, words);
+    if (n == 0) {
+      _snack(t('meeting.words_none'));
+      return;
+    }
+    await Store.i.saveTranscript(m, fixed);
+    setState(() => _segs = fixed);
+    _snack(t('meeting.words_applied', {'n': n}));
+  }
+
   Future<void> _restoreOriginal() async {
     final ok = await _confirm(
       t('meeting.restore_title'),
@@ -535,6 +555,13 @@ class _MeetingScreenState extends State<MeetingScreen> {
                   await _renameMeeting();
                 case 'original':
                   await _restoreOriginal();
+                case 'words':
+                  await _applyWords();
+                case 'words_edit':
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => WordsScreen(project: m.project)),
+                  );
                 default:
                   final f = ExportFormat.values.byName(v);
                   await _export(f);
@@ -544,6 +571,9 @@ class _MeetingScreenState extends State<MeetingScreen> {
               PopupMenuItem(value: 'transcribe', child: Text(t('meeting.menu_transcribe'))),
               PopupMenuItem(value: 'speakers', child: Text(t('meeting.name_speakers'))),
               PopupMenuItem(value: 'rename', child: Text(t('meeting.menu_rename'))),
+              if (_segs.isNotEmpty)
+                PopupMenuItem(value: 'words', child: Text(t('meeting.menu_words'))),
+              PopupMenuItem(value: 'words_edit', child: Text(t('meeting.menu_words_edit'))),
               if (Store.i.hasOriginal(m))
                 PopupMenuItem(value: 'original', child: Text(t('meeting.menu_restore'))),
               const PopupMenuDivider(),

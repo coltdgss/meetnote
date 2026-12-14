@@ -81,3 +81,16 @@ Mục tiêu dung lượng cài đặt: khoảng 40–80 MB, cộng các gói ng�
 - **Sửa sau:** mở một đoạn → "Ngôn ngữ" → chọn ngôn ngữ đúng → chỉ đoạn đó được chép lại.
 - Cuộc họp cũ (một ngôn ngữ) mở và chép lời như trước.
 - Chưa có: tự nhận biết ngôn ngữ (không cần bấm); chữ hiện ngay khi ghi.
+
+## Cập nhật: hỗ trợ chép lời chính xác hơn (14/12/2026)
+- **Âm thanh**: thẻ mẹo trên màn ghi (ẩn/bật trong Cài đặt). Khi đang ghi, ứng dụng đo từng đoạn: báo *tiếng rất nhỏ* khi 8 giây liền không có tiếng nào trên khoảng −40 dBFS (khoảng lặng ngắn giữa người nói không tính), báo *vỡ tiếng* khi hơn 0,2% mẫu chạm mức tối đa (giữ 3 giây).
+- **Micro rời**: khi bắt đầu ghi, ứng dụng chọn micro dây/USB trước, rồi Bluetooth (plugin `record` tự bật Bluetooth SCO). Tên micro hiện trên màn hình. Cắm/rút giữa chừng chưa tự chuyển.
+- **Từ riêng** (`lib/words.dart`, Cài đặt > Từ riêng): danh sách chung + theo dự án, và bảng sửa từ.
+  - Bộ chép lời của máy: gửi `EXTRA_BIASING_STRINGS` (Android 13+, tối đa 50 từ). Máy có theo hay không tuỳ hãng.
+  - Gói Tiếng Việt (zipformer): hotwords với `modified_beam_search`; ứng dụng tự tạo `bpe.vocab` từ `bpe.model` (`lib/bpe_vocab.dart`, đã đối chiếu 2000/2000 mảnh với tokens.txt).
+  - Qwen3-ASR: đưa từ vào ngữ cảnh (`hotwords`, tối đa ~200 ký tự).
+  - Dolphin: không nhận; chỉ có bảng sửa từ.
+  - Sau khi chép: bảng sửa từ (cả từ, không phân biệt hoa thường; tiếng Nhật/Trung/Hàn so khớp không cần khoảng trắng) và cách viết của từ riêng được áp vào bản làm việc. `transcript.original.json` giữ nguyên bản của bộ chép lời. Menu cuộc họp có *Áp dụng từ riêng* cho bản đã chép.
+- **Gói tiếng Việt viết toàn chữ hoa**: nay hạ về chữ thường, viết hoa đầu dòng.
+- **Gói ngôn ngữ**: gói của app hiện phiên bản (ngày phát hành), ngày cài, và *Cập nhật* khi app có bản mới hơn (so sha256 trong dấu cài đặt; bản cũ chỉ bị xoá sau khi tải xong). Gói của máy: nút *Kiểm tra* (nhờ máy tải lại/kiểm tra), mở trang cập nhật Speech Services by Google trên Play và cài đặt nhập giọng nói. Ứng dụng không xem được số phiên bản gói của máy.
+- **Chưa thử trên máy thật**: Samsung có theo gợi ý từ hay không; hotwords gói Việt (tốc độ, độ chính xác); Bluetooth SCO và micro USB trên S25; nút Kiểm tra gói của máy làm gì khi gói đã có.

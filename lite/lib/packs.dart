@@ -44,6 +44,10 @@ class Pack {
 
   bool get isArchive => url.endsWith('.tar.bz2');
   String get fileName => url.split('/').last;
+
+  /// The release date in the file name (e.g. 2025-04-20), or ''.
+  String get version =>
+      RegExp(r'\d{4}-\d{2}-\d{2}').firstMatch(fileName)?.group(0) ?? '';
 }
 
 const dolphinLangs = [
@@ -106,9 +110,40 @@ class Packs {
   static String path(Pack p) =>
       p.isArchive ? '${root()}/${p.id}/${p.dir}' : '${root()}/${p.id}/${p.fileName}';
 
+  /// The version this app knows is on the phone, and complete.
   static bool installed(Pack p) {
-    if (p.isArchive) return File('${root()}/${p.id}/.ok').existsSync();
+    if (p.isArchive) {
+      return _marker(p)?['sha256'] == p.sha256 &&
+          Directory(path(p)).existsSync();
+    }
     return File(path(p)).existsSync();
+  }
+
+  /// An older version is on the phone: the app has a newer one to offer.
+  /// Packs only change with an app update, never by themselves.
+  static bool outdated(Pack p) {
+    if (installed(p)) return false;
+    final dir = Directory('${root()}/${p.id}');
+    if (!dir.existsSync()) return false;
+    return dir.listSync().any((e) => !e.path.endsWith('.part'));
+  }
+
+  /// When the pack was put on this phone, if known.
+  static DateTime? installedAt(Pack p) {
+    final s = _marker(p)?['installed'];
+    if (s is String) return DateTime.tryParse(s);
+    if (installed(p)) return File(path(p)).lastModifiedSync();
+    return null;
+  }
+
+  static Map<String, dynamic>? _marker(Pack p) {
+    final f = File('${root()}/${p.id}/.ok');
+    if (!f.existsSync()) return null;
+    try {
+      return jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
+    } catch (_) {
+      return const {};
+    }
   }
 
   static int sizeOnDisk(Pack p) => Store.dirBytes('${root()}/${p.id}');
@@ -169,6 +204,7 @@ class Packs {
     }
     if (!p.isArchive) {
       await dl.rename(path(p));
+      await _dropOld(p);
       onProgress?.call(1);
       return;
     }
@@ -185,7 +221,18 @@ class Packs {
       'sha256': p.sha256,
       'installed': DateTime.now().toIso8601String(),
     }));
+    await _dropOld(p);
     onProgress?.call(1);
+  }
+
+  /// After an update, removes the files of the version it replaced.
+  static Future<void> _dropOld(Pack p) async {
+    final keep = path(p);
+    for (final e in Directory('${root()}/${p.id}').listSync()) {
+      final name = e.path.split('/').last;
+      if (e.path == keep || name == '.ok' || name.endsWith('.part')) continue;
+      await e.delete(recursive: true);
+    }
   }
 
   static Future<void> remove(Pack p) async {

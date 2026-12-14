@@ -1,5 +1,6 @@
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:record/record.dart' show InputDevice, InputDeviceType;
 
 import '../i18n.dart';
 import '../langs.dart';
@@ -33,6 +34,8 @@ class _RecordScreenState extends State<RecordScreen> {
   int _free = -1;
   OsSpeech? _os;
   bool _asked = false;
+  InputDevice? _mic;
+  bool _tips = Settings.recordTips;
 
   /// Languages the one-tap chips and the in-meeting button go through.
   late final List<String> _quick = SetupStatus.myLanguages();
@@ -55,6 +58,8 @@ class _RecordScreenState extends State<RecordScreen> {
     _free = await Native.freeBytes(Store.i.root);
     if (mounted) setState(() {});
     _os = await Native.osSpeech();
+    if (mounted) setState(() {});
+    _mic = await LiteRecorder.externalMic();
     if (mounted) setState(() {});
   }
 
@@ -308,7 +313,10 @@ class _RecordScreenState extends State<RecordScreen> {
         ],
         const SizedBox(height: 8),
         _langStatus(),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        _micLine(_mic),
+        const SizedBox(height: 12),
+        if (_tips) ...[_tipsCard(), const SizedBox(height: 16)],
         if (Settings.consentReminder) ...[
           Card(
             child: Padding(
@@ -410,6 +418,15 @@ class _RecordScreenState extends State<RecordScreen> {
               minHeight: 10,
             ),
           ),
+          const SizedBox(height: 8),
+          ValueListenableBuilder<AudioQuality>(
+            valueListenable: r.quality,
+            builder: (_, q, _) => _qualityLine(r.paused ? AudioQuality.ok : q),
+          ),
+          ValueListenableBuilder<InputDevice?>(
+            valueListenable: r.mic,
+            builder: (_, d, _) => _micLine(d, center: true),
+          ),
           const SizedBox(height: 12),
           if (r.paused)
             Text(t('record.paused'), textAlign: TextAlign.center),
@@ -435,6 +452,95 @@ class _RecordScreenState extends State<RecordScreen> {
       ),
     );
   }
+
+  static String micName(InputDevice? d) {
+    if (d == null) return t('record.mic_phone');
+    final kind = switch (d.type) {
+      InputDeviceType.wiredHeadset || InputDeviceType.lineIn =>
+        t('record.mic_wired'),
+      InputDeviceType.usb => t('record.mic_usb'),
+      _ => t('record.mic_bluetooth'),
+    };
+    return d.label.trim().isEmpty ? kind : '$kind (${d.label.trim()})';
+  }
+
+  Widget _micLine(InputDevice? d, {bool center = false}) => Row(
+        mainAxisAlignment:
+            center ? MainAxisAlignment.center : MainAxisAlignment.start,
+        children: [
+          Icon(d == null ? Icons.smartphone : Icons.headset_mic, size: 18),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              t('record.mic_now', {'mic': micName(d)}),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
+      );
+
+  Widget _qualityLine(AudioQuality q) {
+    final cs = Theme.of(context).colorScheme;
+    final (icon, text, color) = switch (q) {
+      AudioQuality.ok => (Icons.check_circle_outline, t('record.sound_ok'), cs.primary),
+      AudioQuality.quiet => (Icons.volume_down, t('record.sound_quiet'), cs.error),
+      AudioQuality.clipping => (Icons.warning_amber, t('record.sound_clipping'), cs.error),
+    };
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: color),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _tipsCard() => Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 4, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.tips_and_updates_outlined),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      t('record.tips_title'),
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              for (final k in ['near', 'mic', 'quiet', 'one', 'words'])
+                Padding(
+                  padding: const EdgeInsets.only(left: 36, right: 8, bottom: 4),
+                  child: Text('• ${t('record.tip_$k')}'),
+                ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () async {
+                    await Settings.setRecordTips(false);
+                    setState(() => _tips = false);
+                    _snack(t('record.tips_hidden'));
+                  },
+                  child: Text(t('record.tips_hide')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 
   /// One big button: shows the language being spoken and moves to the next
   /// of the user's languages; a long press opens the full list.

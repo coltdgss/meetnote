@@ -44,12 +44,39 @@ class Native {
   }
 
   /// Transcribes 16 kHz mono PCM16 with the phone's on-device recogniser.
-  static Future<String> osTranscribe(Uint8List pcm, String locale) async {
+  /// [bias] is the user's word list, passed as a hint (Android 13+); the
+  /// phone's recogniser may or may not use it.
+  static Future<String> osTranscribe(
+    Uint8List pcm,
+    String locale, {
+    List<String> bias = const [],
+  }) async {
     final r = await _ch.invokeMethod<String>('osTranscribe', {
       'pcm': pcm,
       'locale': locale,
+      'bias': bias,
     });
     return r ?? '';
+  }
+
+  /// Opens the phone's voice input settings, where its offline speech
+  /// languages are managed. False when the phone has no such screen.
+  static Future<bool> openVoiceSettings() async {
+    try {
+      return await _ch.invokeMethod<bool>('openVoiceSettings') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Opens the store page of the phone's speech service, where its updates
+  /// are installed. The user decides there; the app installs nothing.
+  static Future<bool> openSpeechServiceStore() async {
+    try {
+      return await _ch.invokeMethod<bool>('openSpeechServiceStore') ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Whether the microphone is allowed, without asking.

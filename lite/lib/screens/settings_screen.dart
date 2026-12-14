@@ -10,6 +10,7 @@ import '../widgets/md.dart';
 import 'legal_screens.dart';
 import 'packs_screen.dart';
 import 'setup_screens.dart';
+import 'words_screen.dart';
 import 'storage_screen.dart';
 import 'templates_screen.dart';
 
@@ -120,6 +121,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => _open(const SetupScreen()),
           ),
           ListTile(
+            leading: const Icon(Icons.spellcheck),
+            title: Text(t('settings.words')),
+            subtitle: Text(t('settings.words_sub')),
+            onTap: () => _open(const WordsScreen()),
+          ),
+          ListTile(
             leading: const Icon(Icons.translate),
             title: Text(t('settings.packs')),
             subtitle: Text(t('settings.packs_sub')),
@@ -146,6 +153,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
             value: Settings.consentReminder,
             onChanged: (v) async {
               await Settings.setConsentReminder(v);
+              setState(() {});
+            },
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.headset_mic_outlined),
+            title: Text(t('settings.external_mic')),
+            subtitle: Text(t('settings.external_mic_sub')),
+            value: Settings.preferExternalMic,
+            onChanged: (v) async {
+              await Settings.setPreferExternalMic(v);
+              setState(() {});
+            },
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.tips_and_updates_outlined),
+            title: Text(t('settings.record_tips')),
+            subtitle: Text(t('settings.record_tips_sub')),
+            value: Settings.recordTips,
+            onChanged: (v) async {
+              await Settings.setRecordTips(v);
               setState(() {});
             },
           ),

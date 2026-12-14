@@ -50,3 +50,16 @@ MeetNote Lite ghi âm cuộc họp và chép lời ngay trên điện thoại. K
 - Mỗi lúc một người nói, nói rõ, không quá nhanh.
 - Chọn đúng ngôn ngữ chính của cuộc họp.
 - Họp dài nhiều ngôn ngữ: chọn ngôn ngữ dùng nhiều nhất, hoặc dùng gói Chính xác cao (Qwen3-ASR).
+- Đặt điện thoại gần người nói nhiều nhất, mặt micro hướng về họ. Khi đang ghi, dòng dưới thanh âm lượng báo **Tiếng rất nhỏ** hoặc **Tiếng đang bị vỡ** để bạn chỉnh vị trí máy.
+- Có micro rời (cắm dây, USB, Bluetooth) thì cắm trước khi bấm ghi. Ứng dụng tự dùng micro đó và hiện tên trên màn hình (tắt được trong Cài đặt > Ghi âm).
+
+## 9. Từ riêng và bảng sửa từ
+Vào **Cài đặt > Từ riêng** (hoặc menu ⋮ trong một cuộc họp > **Sửa từ riêng của dự án**).
+- **Từ cần nhận đúng**: tên người, công ty, thuật ngữ như Tokutei, Ikusei Shuro. Có danh sách chung cho mọi cuộc họp và danh sách riêng cho từng dự án.
+- **Bảng sửa từ**: chữ hay bị chép sai → chữ đúng. Ứng dụng thay sau khi chép xong, với mọi bộ chép lời.
+- Mỗi bộ chép lời dùng danh sách khác nhau: gói Tiếng Việt và gói Qwen3-ASR ưu tiên các từ này khi nghe; bộ chép lời của điện thoại chỉ nhận làm gợi ý (tuỳ hãng máy); gói Dolphin chỉ dùng bảng sửa từ.
+- Với cuộc họp đã chép rồi: menu ⋮ > **Áp dụng từ riêng**. Bản gốc luôn được giữ, có thể khôi phục.
+
+## 10. Cập nhật gói ngôn ngữ
+- Gói của điện thoại cập nhật cùng dịch vụ giọng nói của máy. Trong **Cài đặt > Bộ chép lời và gói ngôn ngữ** có nút mở trang cập nhật dịch vụ giọng nói và cài đặt nhập giọng nói, và nút **Kiểm tra** cho từng ngôn ngữ đã có.
+- Gói của ứng dụng ghi phiên bản (ngày phát hành). Khi ứng dụng có bản gói mới hơn, gói hiện **Cập nhật**.

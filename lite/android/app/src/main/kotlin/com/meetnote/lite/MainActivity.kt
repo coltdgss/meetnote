@@ -60,7 +60,16 @@ class MainActivity : FlutterActivity() {
             "osTranscribe" -> osTranscribe(
                 call.argument<ByteArray>("pcm") ?: ByteArray(0),
                 call.argument<String>("locale") ?: "",
+                call.argument<List<String>>("bias") ?: emptyList(),
                 result,
+            )
+            "openVoiceSettings" -> result.success(
+                open(Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS)) ||
+                    open(Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS)),
+            )
+            "openSpeechServiceStore" -> result.success(
+                open(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=$SPEECH_SERVICE"))) ||
+                    open(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=$SPEECH_SERVICE"))),
             )
             "micGranted" -> result.success(
                 checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
@@ -181,7 +190,16 @@ class MainActivity : FlutterActivity() {
      * Feeds one piece of 16 kHz mono PCM16 to the on-device recogniser
      * through a pipe and returns its text ("" when it heard no words).
      */
-    private fun osTranscribe(pcm: ByteArray, locale: String, result: MethodChannel.Result) {
+    private fun open(intent: Intent): Boolean = try {
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
+    } catch (e: SecurityException) {
+        false
+    }
+
+    private fun osTranscribe(pcm: ByteArray, locale: String, bias: List<String>, result: MethodChannel.Result) {
         if (!onDeviceAvailable()) {
             result.error("unavailable", "Điện thoại không có bộ chép lời trên máy.", null)
             return
@@ -200,6 +218,10 @@ class MainActivity : FlutterActivity() {
             .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
             .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, 16000)
             .putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE)
+        if (bias.isNotEmpty() && Build.VERSION.SDK_INT >= 33) {
+            // A hint only: each phone's recogniser decides whether to use it.
+            intent.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(bias))
+        }
         r.startListening(intent)
 
         // Write the audio on a background thread; closing the pipe ends the session.
@@ -304,6 +326,7 @@ class MainActivity : FlutterActivity() {
     }
 
     companion object {
+        const val SPEECH_SERVICE = "com.google.android.tts"
         val AI_APPS = listOf(
             "com.openai.chatgpt",
             "com.google.android.apps.bard",

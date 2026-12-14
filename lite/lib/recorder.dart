@@ -8,6 +8,7 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:record/record.dart';
 
 import 'native.dart';
+import 'settings.dart';
 import 'wav.dart';
 import 'i18n.dart';
 
@@ -104,9 +105,31 @@ class LiteRecorder {
   /// Set when recording stopped by itself, e.g. the phone ran out of space.
   final stoppedReason = ValueNotifier<String?>(null);
 
+  /// Whether the sound is good enough to transcribe, for the hint on screen.
+  final quality = ValueNotifier<AudioQuality>(AudioQuality.ok);
+  final _check = AudioCheck();
+
+  /// The microphone in use: null for the phone's own, else the external one.
+  final mic = ValueNotifier<InputDevice?>(null);
+
   static const minFreeBytes = 200 * 1024 * 1024;
 
   Future<bool> hasPermission() => _rec.hasPermission();
+
+  /// The external microphone recording would use now, if any. Needs the
+  /// microphone permission; null without it.
+  static Future<InputDevice?> externalMic() async {
+    if (!Settings.preferExternalMic) return null;
+    final r = AudioRecorder();
+    try {
+      if (!await r.hasPermission(request: false)) return null;
+      return pickExternalMic(await r.listInputDevices());
+    } catch (_) {
+      return null;
+    } finally {
+      await r.dispose();
+    }
+  }
 
   Future<void> start() async {
     await Directory(audioDir).create(recursive: true);
@@ -119,12 +142,22 @@ class LiteRecorder {
       if (f.path.endsWith('.wav')) _doneSeconds += wavSeconds(f.path);
     }
     await _openPart();
+    InputDevice? device;
+    if (Settings.preferExternalMic) {
+      try {
+        device = pickExternalMic(await _rec.listInputDevices());
+      } catch (e) {
+        debugPrint('mics: $e');
+      }
+    }
+    mic.value = device;
     final stream = await _rec.startStream(
-      const RecordConfig(
+      RecordConfig(
         encoder: AudioEncoder.pcm16bits,
         sampleRate: sampleRate,
         numChannels: 1,
-        androidConfig: AndroidRecordConfig(
+        device: device,
+        androidConfig: const AndroidRecordConfig(
           audioSource: AndroidAudioSource.voiceRecognition,
         ),
       ),
@@ -152,13 +185,19 @@ class LiteRecorder {
     if (part == null) return;
     await part.add(chunk);
     var sum = 0.0;
+    var clipped = 0;
     final d = ByteData.sublistView(chunk);
     final n = chunk.length ~/ 2;
-    for (var i = 0; i < n; i += 4) {
+    for (var i = 0; i < n; i++) {
       final v = d.getInt16(i * 2, Endian.little) / 32768.0;
       sum += v * v;
+      if (v >= 0.99 || v <= -0.99) clipped++;
     }
-    level.value = n == 0 ? 0 : math.min(1, math.sqrt(sum / (n / 4)) * 4);
+    final rms = n == 0 ? 0.0 : math.sqrt(sum / n);
+    level.value = math.min(1, rms * 4);
+    if (!paused && n > 0) {
+      quality.value = _check.add(rms, clipped / n, n / sampleRate);
+    }
     elapsed.value = _doneSeconds + part.seconds;
     if (part.seconds >= partSeconds) {
       _doneSeconds += part.seconds;
@@ -197,4 +236,51 @@ class LiteRecorder {
     await stop();
     await _rec.dispose();
   }
+}
+
+
+enum AudioQuality { ok, quiet, clipping }
+
+/// Judges the sound from each chunk's loudness (RMS, 0..1) and the share of
+/// samples at full scale. Quiet only when nothing louder than a whisper came
+/// in for a while, so ordinary pauses between speakers don't count.
+class AudioCheck {
+  /// Below this RMS (about -40 dBFS) speech is hard to transcribe.
+  static const quietRms = 0.01;
+  static const quietSeconds = 8.0;
+
+  /// More than this share of samples at full scale means distortion.
+  static const clipShare = 0.002;
+  static const clipHoldSeconds = 3.0;
+
+  double _t = 0;
+  double _lastLoud = 0;
+  double _lastClip = -100;
+
+  AudioQuality add(double rms, double clippedShare, double seconds) {
+    _t += seconds;
+    if (rms >= quietRms) _lastLoud = _t;
+    if (clippedShare > clipShare) _lastClip = _t;
+    if (_t - _lastClip < clipHoldSeconds) return AudioQuality.clipping;
+    if (_t - _lastLoud >= quietSeconds) return AudioQuality.quiet;
+    return AudioQuality.ok;
+  }
+}
+
+/// The external microphone to prefer: wired or USB first, then Bluetooth.
+/// Null when only the phone's own microphone is there.
+InputDevice? pickExternalMic(List<InputDevice> devices) {
+  const order = [
+    InputDeviceType.wiredHeadset,
+    InputDeviceType.usb,
+    InputDeviceType.lineIn,
+    InputDeviceType.bluetoothSco,
+    InputDeviceType.bluetoothLe,
+  ];
+  for (final type in order) {
+    for (final d in devices) {
+      if (d.type == type) return d;
+    }
+  }
+  return null;
 }

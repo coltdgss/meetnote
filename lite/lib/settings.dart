@@ -45,4 +45,17 @@ class Settings {
   static bool get setupBannerHidden => _p.getBool('setup_banner_hidden') ?? false;
   static Future<void> setSetupBannerHidden(bool v) =>
       _p.setBool('setup_banner_hidden', v);
+
+  /// Record from a wired or Bluetooth microphone when one is connected.
+  static bool get preferExternalMic => _p.getBool('prefer_external_mic') ?? true;
+  static Future<void> setPreferExternalMic(bool v) =>
+      _p.setBool('prefer_external_mic', v);
+
+  /// Show the tips for clear sound on the record screen.
+  static bool get recordTips => _p.getBool('record_tips') ?? true;
+  static Future<void> setRecordTips(bool v) => _p.setBool('record_tips', v);
+
+  /// The user's own words and fixes, as JSON (see words.dart).
+  static String get wordsJson => _p.getString('words') ?? '';
+  static Future<void> setWordsJson(String v) => _p.setString('words', v);
 }

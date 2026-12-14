@@ -50,3 +50,16 @@ MeetNote Lite records meetings and transcribes them right on your phone. No acco
 - One person speaks at a time, clearly and not too fast.
 - Pick the right main language for the meeting.
 - For long multilingual meetings, pick the most-used language, or use the High accuracy (Qwen3-ASR) pack.
+- Put the phone closest to whoever talks most, microphone facing them. While recording, the line under the level bar says **Very quiet** or **The sound is distorting** so you can move the phone.
+- Plug in an external mic (wired, USB or Bluetooth) before you start. The app uses it and shows its name (you can turn this off in Settings > Recording).
+
+## 9. My words and fixes
+Open **Settings > My words** (or ⋮ in a meeting > **Edit words for this project**).
+- **Words to get right**: names, companies, terms such as Tokutei or Ikusei Shuro. There is a general list for every meeting and a list per project.
+- **Fixes**: a word that keeps coming out wrong → the right word. The app replaces it after transcribing, with every engine.
+- Engines use the list differently: the Vietnamese pack and the Qwen3-ASR pack listen for these words; the phone's recogniser only gets them as a hint (up to the phone maker); the Dolphin pack only gets the fixes.
+- For a meeting already transcribed: ⋮ > **Apply my words**. The original is always kept and can be restored.
+
+## 10. Updating language packs
+- The phone's languages update with its speech service. **Settings > Speech engines and packs** has buttons to open the speech service update page and the voice input settings, and a **Check** button for each language you have.
+- The app's packs show their version (release date). When the app has a newer one, the pack shows **Update**.
