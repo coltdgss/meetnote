@@ -9,6 +9,7 @@ import '../native.dart';
 import '../packs.dart';
 import '../recorder.dart';
 import '../settings.dart';
+import '../setup.dart';
 import '../store.dart';
 import '../transcriber.dart';
 import 'meeting.dart';
@@ -32,6 +33,12 @@ class _RecordScreenState extends State<RecordScreen> {
   int _free = -1;
   OsSpeech? _os;
   bool _asked = false;
+
+  /// Languages the one-tap chips and the in-meeting button go through.
+  late final List<String> _quick = SetupStatus.myLanguages();
+
+  /// Language being spoken now, changed with the big button while recording.
+  String _now = 'vi';
 
   @override
   void initState() {
@@ -124,6 +131,7 @@ class _RecordScreenState extends State<RecordScreen> {
       setState(() {
         _meeting = m;
         _rec = rec;
+        _now = _lang;
       });
     } catch (e) {
       _snack(t('record.start_failed', {'e': e}));
@@ -161,6 +169,59 @@ class _RecordScreenState extends State<RecordScreen> {
         builder: (_) => MeetingScreen(meeting: m, offerTranscribe: true),
       ),
     );
+  }
+
+  Future<String?> _pickLanguage() => showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (c) => SafeArea(
+          child: DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.6,
+            builder: (_, scroll) => ListView(
+              controller: scroll,
+              children: [
+                for (final l in langs)
+                  ListTile(
+                    title: Text(l.name),
+                    trailing: l.code == (_recording ? _now : _lang)
+                        ? const Icon(Icons.check)
+                        : null,
+                    onTap: () => Navigator.pop(c, l.code),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  /// The languages the big button goes round, the starting one included.
+  List<String> get _cycle => [
+        ..._quick,
+        if (!_quick.contains(_lang)) _lang,
+      ];
+
+  Future<void> _switchTo(String lang) async {
+    final r = _rec;
+    final m = _meeting;
+    if (r == null || m == null || lang == _now) return;
+    m.switchLanguage(r.elapsed.value, lang);
+    setState(() => _now = lang);
+    await Store.i.save(m);
+    await KeepAwake.update(
+      t('record.recording_lang', {'lang': langOf(lang).name}),
+    );
+  }
+
+  Future<void> _nextLanguage() async {
+    final c = _cycle;
+    if (c.length < 2) {
+      final v = await _pickLanguage();
+      if (v != null) await _switchTo(v);
+      return;
+    }
+    await _switchTo(c[(c.indexOf(_now) + 1) % c.length]);
   }
 
   void _snack(String s) {
@@ -206,18 +267,45 @@ class _RecordScreenState extends State<RecordScreen> {
           decoration: InputDecoration(labelText: t('record.project_label')),
         ),
         const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
-          initialValue: _lang,
-          decoration: InputDecoration(labelText: t('record.language_label')),
-          items: [
-            for (final l in langs)
-              DropdownMenuItem(value: l.code, child: Text(l.name)),
+        Text(t('record.language_label'), style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final code in {..._quick, _lang})
+              ChoiceChip(
+                label: Text(langOf(code).name),
+                selected: code == _lang,
+                onSelected: (_) => setState(() {
+                  _lang = code;
+                  _asked = false;
+                }),
+              ),
+            ActionChip(
+              avatar: const Icon(Icons.more_horiz, size: 18),
+              label: Text(t('record.other_lang')),
+              onPressed: () async {
+                final v = await _pickLanguage();
+                if (v != null) {
+                  setState(() {
+                    _lang = v;
+                    _asked = false;
+                  });
+                }
+              },
+            ),
           ],
-          onChanged: (v) => setState(() {
-            _lang = v ?? 'vi';
-            _asked = false;
-          }),
         ),
+        if (_quick.length > 1) ...[
+          const SizedBox(height: 4),
+          Text(
+            t('record.switch_hint', {
+              'langs': _quick.map((l) => langOf(l).name).join(' → '),
+            }),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
         const SizedBox(height: 8),
         _langStatus(),
         const SizedBox(height: 16),
@@ -323,13 +411,11 @@ class _RecordScreenState extends State<RecordScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Text(
-            r.paused
-                ? t('record.paused')
-                : t('record.recording_lang', {'lang': langOf(_lang).name}),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 48),
+          if (r.paused)
+            Text(t('record.paused'), textAlign: TextAlign.center),
+          const SizedBox(height: 32),
+          _langButton(),
+          const SizedBox(height: 32),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
@@ -347,6 +433,61 @@ class _RecordScreenState extends State<RecordScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// One big button: shows the language being spoken and moves to the next
+  /// of the user's languages; a long press opens the full list.
+  Widget _langButton() {
+    final m = _meeting;
+    final cs = Theme.of(context).colorScheme;
+    final c = _cycle;
+    final next = c.length < 2 ? null : c[(c.indexOf(_now) + 1) % c.length];
+    return Column(
+      children: [
+        SizedBox(
+          height: 96,
+          width: double.infinity,
+          child: FilledButton.tonal(
+            onPressed: _nextLanguage,
+            onLongPress: () async {
+              final v = await _pickLanguage();
+              if (v != null) await _switchTo(v);
+            },
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  _now.toUpperCase(),
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                        color: cs.onSecondaryContainer,
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                Text(langOf(_now).name),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          next == null
+              ? t('record.switch_pick')
+              : t('record.switch_next', {'lang': langOf(next).name}),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        if (m != null && m.langSwitches.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            m.langSwitches
+                .map((s) => '${clock(s.at)} → ${s.lang.toUpperCase()}')
+                .join('   '),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ],
     );
   }
 }

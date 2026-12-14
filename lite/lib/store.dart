@@ -50,7 +50,7 @@ class Store {
       if (_safe(m.name).isNotEmpty) _safe(m.name),
       if (_safe(m.project).isNotEmpty) _safe(m.project),
       dur,
-      m.language,
+      m.languagesUsed.join('-'),
     ];
     final name = parts.join('_');
     return name.length > 120 ? name.substring(0, 120) : name;

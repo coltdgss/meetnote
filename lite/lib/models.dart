@@ -8,6 +8,7 @@ class Segment {
     required this.end,
     required this.text,
     this.speaker = 0,
+    this.lang = '',
   });
 
   /// Seconds from the start of the meeting.
@@ -18,11 +19,16 @@ class Segment {
   /// 0 when speakers were not told apart, otherwise 1, 2, 3...
   int speaker;
 
+  /// Language this line was transcribed in; empty means the meeting's
+  /// language (older transcripts have none).
+  String lang;
+
   Map<String, dynamic> toJson() => {
         'start': start,
         'end': end,
         'text': text,
         'speaker': speaker,
+        if (lang.isNotEmpty) 'lang': lang,
       };
 
   factory Segment.fromJson(Map<String, dynamic> j) => Segment(
@@ -30,10 +36,27 @@ class Segment {
         end: (j['end'] as num).toDouble(),
         text: j['text'] as String? ?? '',
         speaker: j['speaker'] as int? ?? 0,
+        lang: j['lang'] as String? ?? '',
       );
 
-  Segment copy() =>
-      Segment(start: start, end: end, text: text, speaker: speaker);
+  Segment copy() => Segment(
+        start: start,
+        end: end,
+        text: text,
+        speaker: speaker,
+        lang: lang,
+      );
+}
+
+/// The language was changed during recording at [at] seconds of audio.
+class LangSwitch {
+  const LangSwitch(this.at, this.lang);
+  final double at;
+  final String lang;
+
+  Map<String, dynamic> toJson() => {'at': at, 'lang': lang};
+  factory LangSwitch.fromJson(Map<String, dynamic> j) =>
+      LangSwitch((j['at'] as num).toDouble(), j['lang'] as String);
 }
 
 /// What a meeting folder holds besides its audio and transcript.
@@ -51,7 +74,11 @@ class Meeting {
     this.speakerCount = 0,
     this.firstLine = '',
     this.status = 'recorded',
-  }) : speakerNames = speakerNames ?? {};
+    List<LangSwitch>? langSwitches,
+    List<String>? extraLanguages,
+  })  : speakerNames = speakerNames ?? {},
+        langSwitches = langSwitches ?? [],
+        extraLanguages = extraLanguages ?? [];
 
   final String id;
 
@@ -61,8 +88,51 @@ class Meeting {
   String project;
   final DateTime created;
 
-  /// Main language code of the meeting, e.g. vi, ja, en.
+  /// Language the meeting started in, e.g. vi, ja, en.
   String language;
+
+  /// Changes of language pressed during recording, in time order. Empty for
+  /// one-language meetings and for meetings from before this existed.
+  List<LangSwitch> langSwitches;
+
+  /// Languages given to single lines afterwards, so file names and exports
+  /// list them too.
+  List<String> extraLanguages;
+
+  /// Language spoken at [sec] seconds into the meeting.
+  String languageAt(double sec) {
+    var l = language;
+    for (final s in langSwitches) {
+      if (s.at <= sec + 0.001) {
+        l = s.lang;
+      } else {
+        break;
+      }
+    }
+    return l;
+  }
+
+  /// Every language of the meeting, first one first.
+  List<String> get languagesUsed {
+    final out = <String>[language];
+    for (final l in [for (final s in langSwitches) s.lang, ...extraLanguages]) {
+      if (!out.contains(l)) out.add(l);
+    }
+    return out;
+  }
+
+  bool get multiLanguage => languagesUsed.length > 1;
+
+  /// Adds a switch at [sec] unless the language is already [lang] there.
+  void switchLanguage(double sec, String lang) {
+    if (languageAt(sec) == lang) return;
+    langSwitches
+      ..removeWhere((s) => s.at >= sec)
+      ..add(LangSwitch(sec, lang));
+  }
+
+  /// The language of [s], falling back to the meeting's.
+  String segLang(Segment s) => s.lang.isNotEmpty ? s.lang : languageAt(s.start);
   double durationSec;
 
   /// Which engine made the transcript, shown to the user.
@@ -91,6 +161,9 @@ class Meeting {
         'speakerCount': speakerCount,
         'firstLine': firstLine,
         'status': status,
+        if (langSwitches.isNotEmpty)
+          'langSwitches': [for (final s in langSwitches) s.toJson()],
+        if (extraLanguages.isNotEmpty) 'extraLanguages': extraLanguages,
       };
 
   factory Meeting.fromJson(String folder, Map<String, dynamic> j) => Meeting(
@@ -109,9 +182,33 @@ class Meeting {
         speakerCount: j['speakerCount'] as int? ?? 0,
         firstLine: j['firstLine'] as String? ?? '',
         status: j['status'] as String? ?? 'recorded',
+        langSwitches: [
+          for (final s in (j['langSwitches'] as List?) ?? const [])
+            LangSwitch.fromJson((s as Map).cast<String, dynamic>()),
+        ],
+        extraLanguages: [
+          for (final l in (j['extraLanguages'] as List?) ?? const []) l as String,
+        ],
       );
 
   String encode() => const JsonEncoder.withIndent('  ').convert(toJson());
+}
+
+/// For each line, the language to label it with when it differs from the
+/// line before; null otherwise. One-language meetings get no labels.
+List<String?> langMarks(Meeting m, List<Segment> segs) {
+  final used = {m.language, for (final s in segs) m.segLang(s), ...m.languagesUsed};
+  if (used.length < 2) return List.filled(segs.length, null);
+  String? prev;
+  return [
+    for (final s in segs)
+      () {
+        final l = m.segLang(s);
+        final mark = l == prev ? null : l;
+        prev = l;
+        return mark;
+      }(),
+  ];
 }
 
 /// mm:ss or h:mm:ss.

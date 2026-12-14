@@ -15,6 +15,12 @@ MeetNote Lite records meetings and transcribes them right on your phone. No acco
 - You can **Pause** and **Resume**. Audio is saved in 5-minute parts, so a sudden shutdown loses only the last few minutes.
 - Tap **Stop and save** when you are done.
 
+## 2b. Meetings in several languages (e.g. Vietnamese and Japanese with an interpreter)
+- Before recording, tap one of your usual language buttons; other languages are under **Other**. The buttons come from **Your meeting languages** in Settings.
+- While recording, tap the **big language button** whenever speakers switch language: it moves through your languages and notes the time. Long press to pick another language.
+- When transcribing, each part is written in the language chosen at that moment, with a label at each change.
+- Forgot to tap? Open that line and tap **Language** to transcribe just that line again in the right language.
+
 ## 3. Transcribing
 - Open the meeting and tap **Transcribe**. The app uses the phone's own recognizer first and its packs only as a fallback.
 - You can turn the screen off; progress shows in the notification bar.

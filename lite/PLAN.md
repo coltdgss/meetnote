@@ -71,3 +71,13 @@ Mục tiêu dung lượng cài đặt: khoảng 40–80 MB, cộng các gói ng�
 - **Cài đặt:** Ngôn ngữ ứng dụng · Chép lời & gói ngôn ngữ · Ghi âm · Lưu trữ & dọn dẹp · Chia sẻ & Gửi cho AI · Quyền riêng tư & pháp lý · Hướng dẫn & trợ giúp · Giới thiệu.
 - Chính sách và điều khoản hiện có tiếng Việt và tiếng Anh; người dùng tiếng Nhật xem bản tiếng Anh cho tới khi có bản dịch đã được luật sư xem.
 - Còn lại: dịch thêm ngôn ngữ giao diện (hàng chục ngôn ngữ như Google Dịch, mỗi ngôn ngữ một file), iOS.
+
+## Cập nhật: đổi ngôn ngữ chép lời ngay trong cuộc họp (14/12/2026)
+
+- **Trước khi ghi:** các nút chọn nhanh lấy từ "Ngôn ngữ cuộc họp của bạn" (Cài đặt), thêm mục "Khác" cho đủ 23 ngôn ngữ.
+- **Đang ghi:** một nút lớn hiện ngôn ngữ đang nói; mỗi lần bấm chuyển vòng VI → JA → EN…, giữ lâu để chọn ngôn ngữ bất kỳ. Mỗi lần đổi lưu `{at: giây, lang}` vào `meeting.json` (`langSwitches`) ngay, nên mất điện vẫn còn.
+- **Chép lời:** từng đoạn nói (VAD) dùng ngôn ngữ tại thời điểm bắt đầu đoạn đó; mỗi ngôn ngữ dùng bộ chép lời tốt nhất có sẵn (điện thoại trước, gói sau). Trong bộ nhớ chỉ giữ một mô hình, đổi khi cần. Dòng khác ngôn ngữ không bị ghép chung.
+- **Hiển thị và xuất:** nhãn ngôn ngữ ở mỗi chỗ đổi (màn cuộc họp, TXT, MD, Word, PDF, SRT, Gửi cho AI); tên file liệt kê mọi ngôn ngữ, ví dụ `..._vi-ja`.
+- **Sửa sau:** mở một đoạn → "Ngôn ngữ" → chọn ngôn ngữ đúng → chỉ đoạn đó được chép lại.
+- Cuộc họp cũ (một ngôn ngữ) mở và chép lời như trước.
+- Chưa có: tự nhận biết ngôn ngữ (không cần bấm); chữ hiện ngay khi ghi.

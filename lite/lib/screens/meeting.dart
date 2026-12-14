@@ -10,6 +10,7 @@ import '../models.dart';
 import '../native.dart';
 import '../packs.dart';
 import '../prompts.dart';
+import '../settings.dart';
 import '../store.dart';
 import '../transcriber.dart';
 import 'packs_screen.dart';
@@ -81,10 +82,119 @@ class _MeetingScreenState extends State<MeetingScreen> {
       return;
     }
     final os = await Native.osSpeech();
-    final engines = enginesFor(m.language, os);
     if (!mounted) return;
+    final Map<String, Engine>? plan;
+    if (m.multiLanguage) {
+      plan = await _multiPlan(os);
+    } else {
+      final e = await _pickEngine(os);
+      plan = e == null ? null : {m.language: e};
+    }
+    if (plan == null) return;
+    if (_segs.isNotEmpty && mounted) {
+      final ok = await _confirm(
+        t('meeting.retranscribe_title'),
+        t('meeting.retranscribe_body'),
+        t('meeting.retranscribe_yes'),
+      );
+      if (!ok) return;
+    }
+    TranscribeJob.start(m, plan).catchError((Object e) {
+      _snack(t('meeting.transcribe_failed', {'e': e}));
+    });
+    setState(() {});
+  }
+
+  void _openPacks() => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const PacksScreen()),
+      );
+
+  Future<void> _askPhone(Lang lang) async {
+    final ok = await Native.osDownload(lang.locale);
+    _snack(ok
+        ? t('meeting.os_downloading', {'lang': lang.name})
+        : t('meeting.os_download_failed', {'lang': lang.name}));
+  }
+
+  /// Meetings in several languages: shows the engine each language will use
+  /// and what is missing, then transcribes them all in one go.
+  Future<Map<String, Engine>?> _multiPlan(OsSpeech os) {
+    final plan = autoPlan(m, os);
+    final missing = m.languagesUsed.where((l) => !plan.containsKey(l)).toList();
+    return showModalBottomSheet<Map<String, Engine>>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            ListTile(
+              title: Text(t('meeting.multi_title', {'n': m.languagesUsed.length})),
+              subtitle: Text(t('meeting.multi_hint')),
+            ),
+            for (final code in m.languagesUsed)
+              () {
+                final lang = langOf(code);
+                final e = plan[code];
+                final p = suggestPack(code);
+                return ListTile(
+                  leading: Icon(e == null
+                      ? Icons.error_outline
+                      : e == Engine.os
+                          ? Icons.phone_android
+                          : Icons.memory),
+                  title: Text(lang.name),
+                  subtitle: Text(e != null
+                      ? engineLabel(e)
+                      : os.canDownload(lang.locale)
+                          ? t('meeting.os_download_hint')
+                          : p != null
+                              ? t('meeting.get_pack_hint', {'size': sizeLabel(p.bytes)})
+                              : t('meeting.no_engine')),
+                  trailing: e != null
+                      ? null
+                      : os.canDownload(lang.locale)
+                          ? TextButton(
+                              onPressed: () {
+                                Navigator.pop(c);
+                                _askPhone(lang);
+                              },
+                              child: Text(t('setup.lang_ask_phone')),
+                            )
+                          : p != null
+                              ? TextButton(
+                                  onPressed: () {
+                                    Navigator.pop(c);
+                                    _openPacks();
+                                  },
+                                  child: Text(t('setup.get_pack')),
+                                )
+                              : null,
+                );
+              }(),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: FilledButton.icon(
+                onPressed: missing.isEmpty ? () => Navigator.pop(c, plan) : null,
+                icon: const Icon(Icons.subtitles),
+                label: Text(missing.isEmpty
+                    ? t('meeting.transcribe')
+                    : t('meeting.multi_missing', {
+                        'langs': missing.map((l) => langOf(l).name).join(', '),
+                      })),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<Engine?> _pickEngine(OsSpeech os) async {
+    final engines = enginesFor(m.language, os);
     final lang = langOf(m.language);
-    final engine = await showModalBottomSheet<Engine>(
+    return showModalBottomSheet<Engine>(
       context: context,
       showDragHandle: true,
       builder: (c) => SafeArea(
@@ -155,19 +265,6 @@ class _MeetingScreenState extends State<MeetingScreen> {
         ),
       ),
     );
-    if (engine == null) return;
-    if (_segs.isNotEmpty && mounted) {
-      final ok = await _confirm(
-        t('meeting.retranscribe_title'),
-        t('meeting.retranscribe_body'),
-        t('meeting.retranscribe_yes'),
-      );
-      if (!ok) return;
-    }
-    TranscribeJob.start(m, engine).catchError((Object e) {
-      _snack(t('meeting.transcribe_failed', {'e': e}));
-    });
-    setState(() {});
   }
 
   // ---------- editing ----------
@@ -180,6 +277,10 @@ class _MeetingScreenState extends State<MeetingScreen> {
         title: Text(t('meeting.edit_segment', {'time': clock(_segs[i].start)})),
         content: TextField(controller: ctl, maxLines: null, autofocus: true),
         actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, _relangToken),
+            child: Text(t('meeting.relang', {'lang': langOf(m.segLang(_segs[i])).name})),
+          ),
           TextButton(onPressed: () => Navigator.pop(c), child: Text(t('meeting.cancel'))),
           FilledButton(
             onPressed: () => Navigator.pop(c, ctl.text),
@@ -188,9 +289,81 @@ class _MeetingScreenState extends State<MeetingScreen> {
         ],
       ),
     );
+    if (text == _relangToken) return _relang(i);
     if (text == null || text == _segs[i].text) return;
     setState(() => _segs[i].text = text);
     await Store.i.saveTranscript(m, _segs);
+  }
+
+  static const _relangToken = '\u0000relang';
+  int? _redoing;
+
+  /// Transcribes one line again in another language, for when the language
+  /// button was pressed late or not at all.
+  Future<void> _relang(int i) async {
+    final seg = _segs[i];
+    final current = m.segLang(seg);
+    final quick = <String>{...Settings.myLanguages, ...m.languagesUsed};
+    final lang = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.6,
+          builder: (_, scroll) => ListView(
+            controller: scroll,
+            children: [
+              ListTile(
+                title: Text(t('meeting.relang_title', {'time': clock(seg.start)})),
+                subtitle: Text(t('meeting.relang_hint')),
+              ),
+              for (final code in quick)
+                ListTile(
+                  title: Text(langOf(code).name),
+                  trailing: code == current ? const Icon(Icons.check) : null,
+                  onTap: () => Navigator.pop(c, code),
+                ),
+              const Divider(),
+              for (final l in langs)
+                if (!quick.contains(l.code))
+                  ListTile(
+                    title: Text(l.name),
+                    onTap: () => Navigator.pop(c, l.code),
+                  ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (lang == null || !mounted) return;
+    final os = await Native.osSpeech();
+    final engines = enginesFor(lang, os);
+    if (engines.isEmpty) {
+      _snack(t('meeting.relang_no_engine', {'lang': langOf(lang).name}));
+      return;
+    }
+    setState(() => _redoing = i);
+    try {
+      final text = await TranscribeJob.redoSegment(m, seg, lang, engines.first);
+      if (text.isEmpty) {
+        _snack(t('meeting.relang_empty', {'lang': langOf(lang).name}));
+        return;
+      }
+      seg
+        ..text = text
+        ..lang = lang;
+      if (!m.languagesUsed.contains(lang)) {
+        m.extraLanguages.add(lang);
+        await Store.i.save(m);
+      }
+      await Store.i.saveTranscript(m, _segs);
+    } catch (e) {
+      _snack(t('meeting.transcribe_failed', {'e': e}));
+    } finally {
+      if (mounted) setState(() => _redoing = null);
+    }
   }
 
   Future<void> _renameSpeakers() async {
@@ -393,7 +566,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
   Widget _infoBar() {
     final parts = [
       clock(m.durationSec),
-      langOf(m.language).name,
+      m.languagesUsed.map((l) => langOf(l).name).join(', '),
       if (m.project.isNotEmpty) m.project,
       if (m.engine.isNotEmpty) m.engine,
     ];
@@ -462,6 +635,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
         ),
       );
     }
+    final marks = langMarks(m, _segs);
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       itemCount: _segs.length + 1,
@@ -473,11 +647,22 @@ class _MeetingScreenState extends State<MeetingScreen> {
         final i = j - 1;
         final s = _segs[i];
         final who = m.speakerLabel(s.speaker);
+        final mark = marks[i];
         return InkWell(
-          onTap: () => _editSegment(i),
+          onTap: _redoing == null ? () => _editSegment(i) : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (mark != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Chip(
+                    avatar: const Icon(Icons.translate, size: 16),
+                    label: Text(langOf(mark).name),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+              if (_redoing == i) const LinearProgressIndicator(),
               Text(
                 [clock(s.start), if (who.isNotEmpty) who].join(' · '),
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(

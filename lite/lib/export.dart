@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'langs.dart';
 import 'models.dart';
 import 'pdf_export.dart';
 import 'store.dart';
@@ -30,12 +31,18 @@ String _header(Meeting m) {
   return '${m.name.isEmpty ? t('meeting.untitled') : m.name}\n'
       '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}'
       ' · ${clock(m.durationSec)}'
+      ' · ${[for (final l in m.languagesUsed) langOf(l).name].join(', ')}'
       '${m.project.isEmpty ? '' : ' · ${m.project}'}';
 }
 
+/// The line that marks where the language changes, e.g. "— 日本語 —".
+String langLine(String code) => '— ${langOf(code).name} —';
+
 String toTxt(Meeting m, List<Segment> segs) {
   final b = StringBuffer('${_header(m)}\n\n');
-  for (final s in segs) {
+  final marks = langMarks(m, segs);
+  for (final (i, s) in segs.indexed) {
+    if (marks[i] != null) b.writeln('\n${langLine(marks[i]!)}');
     b.writeln('[${clock(s.start)}] ${_who(m, s)}${s.text}');
   }
   return b.toString();
@@ -44,7 +51,9 @@ String toTxt(Meeting m, List<Segment> segs) {
 String toMarkdown(Meeting m, List<Segment> segs) {
   final h = _header(m).split('\n');
   final b = StringBuffer('# ${h[0]}\n\n_${h[1]}_\n\n---\n\n');
-  for (final s in segs) {
+  final marks = langMarks(m, segs);
+  for (final (i, s) in segs.indexed) {
+    if (marks[i] != null) b.writeln('## ${langOf(marks[i]!).name}\n');
     final who = m.speakerLabel(s.speaker);
     b.writeln('**[${clock(s.start)}]${who.isEmpty ? '' : ' $who'}:** ${s.text}');
     b.writeln();
@@ -61,11 +70,13 @@ String toSrt(Meeting m, List<Segment> segs) {
   }
 
   final b = StringBuffer();
+  final marks = langMarks(m, segs);
   for (final (i, s) in segs.indexed) {
+    final tag = marks[i] == null ? '' : '[${marks[i]!.toUpperCase()}] ';
     b
       ..writeln(i + 1)
       ..writeln('${t(s.start)} --> ${t(s.end)}')
-      ..writeln('${_who(m, s)}${s.text}')
+      ..writeln('$tag${_who(m, s)}${s.text}')
       ..writeln();
   }
   return b.toString();
@@ -86,7 +97,9 @@ List<int> toDocx(Meeting m, List<Segment> segs) {
   final body = StringBuffer()
     ..write(p(h[0], bold: true, size: 32))
     ..write(p(h[1], size: 20));
-  for (final s in segs) {
+  final marks = langMarks(m, segs);
+  for (final (i, s) in segs.indexed) {
+    if (marks[i] != null) body.write(p(langLine(marks[i]!), bold: true));
     final who = m.speakerLabel(s.speaker);
     body.write('<w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">'
         '[${clock(s.start)}]${who.isEmpty ? '' : ' ${_xml(who)}'}: </w:t></w:r>'
@@ -142,7 +155,7 @@ Future<String> exportFile(
         await reportPdf(
           toMarkdown(m, segs),
           title: m.name,
-          preferJapanese: m.language == 'ja',
+          preferJapanese: m.languagesUsed.contains('ja'),
         ),
       );
   }

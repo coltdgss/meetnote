@@ -15,6 +15,12 @@ MeetNote Lite ghi âm cuộc họp và chép lời ngay trên điện thoại. K
 - Có thể **Tạm dừng** và **Ghi tiếp**. Âm thanh được lưu từng đoạn 5 phút nên tắt máy đột ngột chỉ mất vài phút cuối.
 - Bấm **Dừng và lưu** khi xong.
 
+## 2b. Họp nhiều ngôn ngữ (ví dụ Việt – Nhật có phiên dịch)
+- Trước khi ghi, chạm một nút ngôn ngữ hay dùng; ngôn ngữ khác ở mục **Khác**. Danh sách nút lấy từ **Ngôn ngữ cuộc họp của bạn** trong Cài đặt.
+- Trong lúc ghi, mỗi khi người nói đổi ngôn ngữ thì bấm **nút ngôn ngữ lớn**: nó chuyển vòng qua các ngôn ngữ của bạn và ghi lại thời điểm đổi. Giữ lâu để chọn ngôn ngữ khác.
+- Khi chép lời, mỗi đoạn được chép bằng ngôn ngữ đã chọn lúc đó, và lời chép có nhãn ở mỗi chỗ đổi.
+- Quên bấm? Mở đoạn đó, bấm **Ngôn ngữ** để chép lại đoạn ấy bằng ngôn ngữ đúng.
+
 ## 3. Chép lời
 - Mở cuộc họp và bấm **Chép lời**. Ứng dụng dùng bộ chép lời của điện thoại trước, thiếu mới dùng gói của ứng dụng.
 - Có thể tắt màn hình, ứng dụng vẫn chạy và báo trên thanh thông báo.

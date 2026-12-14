@@ -155,7 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 [
                   when,
                   clock(m.durationSec),
-                  langOf(m.language).name,
+                  m.languagesUsed.map((l) => langOf(l).name).join(', '),
                   if (m.project.isNotEmpty) m.project,
                   sizeLabel(_sizes[m.id] ?? 0),
                   if (status.isNotEmpty) status,
