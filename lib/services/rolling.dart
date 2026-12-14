@@ -57,14 +57,18 @@ class RollingNotes extends ChangeNotifier {
 
   /// Notes for a live transcription, or null when they are off (free plan,
   /// no analysis key, or switched off in Settings).
-  static RollingNotes? forLive(LiveTranscriber live, Settings s) {
+  static RollingNotes? forLive(
+    LiveTranscriber live,
+    Settings s, {
+    String? outputLang,
+  }) {
     if (!s.liveNotesOn) return null;
     final ai = Analyzer.fromSettings(s, fast: true);
     final r = RollingNotes(
       lines: () => live.lines,
       clock: () => live.seconds,
       request: ai.chunkNotes,
-      system: chunkSystemPrompt(s.outputLang),
+      system: chunkSystemPrompt(outputLang ?? s.outputLang),
       header: knownTermsHeader(s),
     );
     live.addListener(r.poll);

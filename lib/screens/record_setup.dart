@@ -1,0 +1,491 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../languages.dart';
+import '../l10n.dart';
+import '../models.dart';
+import '../platform.dart';
+import '../projects.dart';
+import '../services/calendar.dart';
+import '../services/prompts.dart';
+import '../services/record_habits.dart';
+import '../services/system_audio.dart';
+import '../settings.dart';
+import 'meeting_type_picker.dart';
+import 'projects_ui.dart';
+
+/// Suggestions for a recording starting now, from [meetings] already
+/// recorded. [calendarEvent] is the event going on now, if known.
+RecordSuggestion suggestFor(
+  List<Meeting> meetings, {
+  String? calendarEvent,
+  bool systemOk = true,
+}) {
+  final s = Settings.instance;
+  final tree = ProjectStore.instance.tree;
+  final sources = {
+    SoundSource.mic.name,
+    if (systemOk) ...[SoundSource.system.name, SoundSource.both.name],
+  };
+  var source = s.audioSource;
+  if (!sources.contains(source)) source = SoundSource.mic.name;
+  return suggestRecordSetup(
+    now: DateTime.now(),
+    history: [
+      for (final m in meetings)
+        if (m.status != MeetingStatus.recording)
+          PastRecording.of(m, projectId: tree.projectOf(m.id)),
+    ],
+    defaults: RecordDefaults(
+      meetingType: s.meetingType,
+      meetingLang: s.meetingLang,
+      outputLang: s.outputLang,
+      source: source,
+      projectId: ProjectStore.instance.current,
+    ),
+    calendarEvent: calendarEvent,
+    meetingTypes: meetingTypes.toSet(),
+    meetingLangs: _meetingLangOptions().keys.toSet(),
+    outputLangs: _outputLangOptions().keys.toSet(),
+    sources: sources,
+    projects: {
+      for (final p in tree.projects.values)
+        if (!p.deleted) p.id,
+    },
+  );
+}
+
+Map<String, String> _meetingLangOptions() => {
+  'auto': t('lang_auto'),
+  ...languageOptions,
+};
+
+Map<String, String> _outputLangOptions() => {
+  ...languageOptions,
+  'meeting': t('lang_meeting'),
+  'both': t('lang_both'),
+};
+
+/// Asks how to record before starting, with every choice already filled in
+/// from the user's habits, so one tap on Start is enough. Returns null when
+/// closed without starting.
+Future<RecordSetup?> showRecordSetup(
+  BuildContext context,
+  List<Meeting> meetings,
+) async {
+  await ProjectStore.instance.load();
+  final systemOk = await SystemAudio.instance.supported();
+  if (!context.mounted) return null;
+  return showModalBottomSheet<RecordSetup>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => RecordSetupSheet(meetings: meetings, systemOk: systemOk),
+  );
+}
+
+class RecordSetupSheet extends StatefulWidget {
+  const RecordSetupSheet({
+    super.key,
+    required this.meetings,
+    required this.systemOk,
+    this.findEvent,
+  });
+
+  final List<Meeting> meetings;
+
+  /// Whether this device can record its own sound.
+  final bool systemOk;
+
+  /// Finds the calendar event going on now (tests replace it).
+  final Future<String?> Function()? findEvent;
+
+  @override
+  State<RecordSetupSheet> createState() => _RecordSetupSheetState();
+}
+
+class _RecordSetupSheetState extends State<RecordSetupSheet> {
+  late RecordSuggestion _suggestion;
+  late RecordSetup _setup;
+  final _title = TextEditingController();
+  String? _event;
+
+  /// Choices the user changed by hand; a later suggestion (the calendar
+  /// answering) must not overwrite them.
+  final _touched = <String>{};
+  bool _dontAsk = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _suggestion = suggestFor(widget.meetings, systemOk: widget.systemOk);
+    _setup = _suggestion.toSetup();
+    _title.text = _setup.title;
+    // The sheet shows at once; the calendar fills in when it answers.
+    unawaited(_lookUpEvent());
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  Future<void> _lookUpEvent() async {
+    String? name;
+    try {
+      name = await (widget.findEvent ?? _eventNow)().timeout(
+        const Duration(seconds: 5),
+      );
+    } catch (e) {
+      debugPrint('calendar look-up before recording failed: $e');
+    }
+    if (name == null || name.isEmpty || !mounted) return;
+    final next = suggestFor(
+      widget.meetings,
+      calendarEvent: name,
+      systemOk: widget.systemOk,
+    );
+    setState(() {
+      _event = name;
+      _suggestion = next;
+      final s = next.toSetup(calendarEvent: name);
+      _setup.calendarEvent = name;
+      if (!_touched.contains('type')) _setup.meetingType = s.meetingType;
+      if (!_touched.contains('lang')) _setup.meetingLang = s.meetingLang;
+      if (!_touched.contains('out')) _setup.outputLang = s.outputLang;
+      if (!_touched.contains('source')) _setup.source = s.source;
+      if (!_touched.contains('project')) _setup.projectId = s.projectId;
+      if (!_touched.contains('title')) _title.text = s.title;
+    });
+  }
+
+  /// Name of the calendar event happening now, when the calendar is linked
+  /// and readable without asking.
+  static Future<String?> _eventNow() async {
+    if (!Settings.instance.calendarLink) return null;
+    final cal = CalendarService.instance;
+    if (!await cal.ready()) return null;
+    final now = DateTime.now();
+    final list = await cal.events(
+      now.subtract(const Duration(hours: 2)),
+      now.add(const Duration(hours: 1)),
+    );
+    return matchEvent(list, now, now.add(const Duration(minutes: 30)))?.title;
+  }
+
+  void _start() {
+    if (_dontAsk) Settings.instance.setBool('askBeforeRecord', false);
+    _setup.title = _title.text.trim();
+    Navigator.pop(context, _setup);
+  }
+
+  /// Badge for why a value was chosen; null once the user changed it or
+  /// when it is simply the setting.
+  String? _why(String key, HabitReason reason) {
+    if (_touched.contains(key)) return null;
+    return switch (reason) {
+      HabitReason.calendar => t('why_calendar'),
+      HabitReason.timeSlot => t('why_time_slot'),
+      HabitReason.usual => t('why_usual'),
+      HabitReason.setting => null,
+    };
+  }
+
+  Future<String?> _pick(
+    String title,
+    Map<String, String> options,
+    String current,
+  ) => showDialog<String>(
+    context: context,
+    builder: (c) => SimpleDialog(
+      title: Text(title),
+      children: [
+        for (final e in options.entries)
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(c, e.key),
+            child: Row(
+              children: [
+                Icon(
+                  e.key == current
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  size: 20,
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(e.value)),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final tree = ProjectStore.instance.tree;
+    final langs = _meetingLangOptions(), outs = _outputLangOptions();
+    final sug = _suggestion;
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              // The choices scroll; Start stays in sight on small screens.
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            t('record_setup_title'),
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            t('record_setup_hint'),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          if (_event case final e?) ...[
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.event,
+                                  size: 18,
+                                  color: scheme.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    t('record_setup_event')
+                                        .replaceAll('{e}', e),
+                                    style: TextStyle(color: scheme.primary),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _title,
+                            textInputAction: TextInputAction.go,
+                            onChanged: (_) => _touched.add('title'),
+                            onSubmitted: (_) => _start(),
+                            decoration: InputDecoration(
+                              labelText: t('record_setup_name'),
+                              hintText: t('record_setup_name_hint'),
+                              border: const OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          _Option(
+                            icon: Icons.article_outlined,
+                            label: t('meeting_type'),
+                            value: t('type_${_setup.meetingType}'),
+                            why: _why('type', sug.meetingType.reason),
+                            onTap: () async {
+                              final v = await pickMeetingType(
+                                context,
+                                _setup.meetingType,
+                              );
+                              if (v == null || !mounted) return;
+                              setState(() {
+                                _touched.add('type');
+                                _setup.meetingType = v;
+                              });
+                            },
+                          ),
+                          _Option(
+                            icon: Icons.record_voice_over_outlined,
+                            label: t('meeting_lang'),
+                            value:
+                                langs[_setup.meetingLang] ?? _setup.meetingLang,
+                            why: _why('lang', sug.meetingLang.reason),
+                            onTap: () async {
+                              final v = await _pick(
+                                t('meeting_lang'),
+                                langs,
+                                _setup.meetingLang,
+                              );
+                              if (v == null || !mounted) return;
+                              setState(() {
+                                _touched.add('lang');
+                                _setup.meetingLang = v;
+                              });
+                            },
+                          ),
+                          _Option(
+                            icon: Icons.translate,
+                            label: t('output_lang'),
+                            value: outs[_setup.outputLang] ?? _setup.outputLang,
+                            why: _why('out', sug.outputLang.reason),
+                            onTap: () async {
+                              final v = await _pick(
+                                t('output_lang'),
+                                outs,
+                                _setup.outputLang,
+                              );
+                              if (v == null || !mounted) return;
+                              setState(() {
+                                _touched.add('out');
+                                _setup.outputLang = v;
+                              });
+                            },
+                          ),
+                          if (widget.systemOk)
+                            _Option(
+                              icon: Icons.graphic_eq,
+                              label: t('sound_source'),
+                              value: t('source_${_setup.source}'),
+                              why: _why('source', sug.source.reason),
+                              onTap: () async {
+                                final v = await _pick(t('sound_source'), {
+                                  for (final x in SoundSource.values)
+                                    x.name: t('source_${x.name}'),
+                                }, _setup.source);
+                                if (v == null || !mounted) return;
+                                setState(() {
+                                  _touched.add('source');
+                                  _setup.source = v;
+                                });
+                              },
+                            ),
+                          if (tree.projects.values.any((p) => !p.deleted))
+                            _Option(
+                              icon: Icons.folder_outlined,
+                              label: t('projects'),
+                              value: _setup.projectId == null
+                                  ? t('project_none')
+                                  : tree.pathLabel(_setup.projectId),
+                              why: _why('project', sug.project.reason),
+                              onTap: () async {
+                                final v = await pickProject(
+                                  context,
+                                  title: t('projects'),
+                                  selected: _setup.projectId,
+                                  noneLabel: t('project_none'),
+                                );
+                                if (v == null || !mounted) return;
+                                setState(() {
+                                  _touched.add('project');
+                                  _setup.projectId = v.id;
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: _dontAsk,
+                    onChanged: (v) => setState(() => _dontAsk = v ?? false),
+                    title: Text(t('record_setup_dont_ask')),
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton.icon(
+                    autofocus: true,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                    ),
+                    icon: const Icon(Icons.fiber_manual_record),
+                    label: Text(t('record_setup_start')),
+                    onPressed: _start,
+                  ),
+                  if (!isAndroid)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        t('record_setup_enter'),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One choice: what it is, the value picked, and why it was suggested.
+class _Option extends StatelessWidget {
+  const _Option({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+    this.why,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String? why;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      leading: Icon(icon),
+      title: Text(label),
+      subtitle: Text(value, style: TextStyle(color: scheme.onSurface)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (why != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: scheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.auto_awesome,
+                    size: 12,
+                    color: scheme.onSecondaryContainer,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    why!,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSecondaryContainer,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
+      onTap: onTap,
+    );
+  }
+}

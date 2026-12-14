@@ -343,6 +343,13 @@ class SettingsScreen extends StatelessWidget {
                       value: s.autoProcess,
                       onChanged: s.setAutoProcess,
                     ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(t('ask_before_record')),
+                      subtitle: Text(t('ask_before_record_desc')),
+                      value: s.askBeforeRecord,
+                      onChanged: (v) => s.setBool('askBeforeRecord', v),
+                    ),
                   ],
                 ),
                 _Group(

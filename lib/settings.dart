@@ -119,6 +119,10 @@ class Settings extends ChangeNotifier {
   /// Start transcription and analysis as soon as a recording stops.
   bool autoProcess = true;
 
+  /// Show the setup sheet (type, languages, sound, project) with choices
+  /// suggested from past meetings before each recording starts.
+  bool askBeforeRecord = true;
+
   /// Recognise saved people by their voice after transcription.
   bool voiceMatch = true;
 
@@ -217,6 +221,7 @@ class Settings extends ChangeNotifier {
     emailTo = _prefs.getString('emailTo') ?? emailTo;
     audioKeepDays = _prefs.getInt('audioKeepDays') ?? audioKeepDays;
     autoProcess = _prefs.getBool('autoProcess') ?? autoProcess;
+    askBeforeRecord = _prefs.getBool('askBeforeRecord') ?? askBeforeRecord;
     calendarLink = _prefs.getBool('calendarLink') ?? calendarLink;
     voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
     micMode = _prefs.getString('micMode') ?? micMode;
@@ -418,6 +423,8 @@ class Settings extends ChangeNotifier {
         calendarLink = v;
       case 'autoProcess':
         autoProcess = v;
+      case 'askBeforeRecord':
+        askBeforeRecord = v;
       case 'useBluetoothMic':
         useBluetoothMic = v;
       case 'batteryGuideShown':

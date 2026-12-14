@@ -484,6 +484,28 @@ const Map<String, List<String>> _strings = {
     'Tắt nếu muốn tự chọn chế độ trước khi phân tích.',
     '分析前にモードを選びたい場合はオフ。',
   ],
+  'ask_before_record': ['Hỏi tuỳ chọn trước khi ghi', '録音前に設定を確認'],
+  'ask_before_record_desc': [
+    'Trước mỗi lần ghi, hiện loại cuộc họp, ngôn ngữ, nguồn ghi và dự án đã chọn sẵn theo thói quen. Tắt để bấm là ghi ngay với các gợi ý đó.',
+    '録音のたびに、会議の種類・言語・録音する音・プロジェクトを普段の使い方から選んだ状態で表示します。オフにすると、その提案のまますぐ録音します。',
+  ],
+  'record_setup_title': ['Chuẩn bị ghi âm', '録音の準備'],
+  'record_setup_hint': [
+    'Đã chọn sẵn theo thói quen của bạn. Bấm Bắt đầu, hoặc chạm vào một mục để đổi.',
+    '普段の使い方から選んであります。「開始」を押すか、項目をタップして変更します。',
+  ],
+  'record_setup_event': ['Đang có lịch: {e}', '予定あり: {e}'],
+  'record_setup_name': ['Tên cuộc họp', '会議名'],
+  'record_setup_name_hint': ['Để trống: app tự đặt tên', '空欄: 自動で名前を付けます'],
+  'record_setup_dont_ask': [
+    'Lần sau ghi ngay, không hỏi (bật lại trong Cài đặt)',
+    '次回からすぐ録音し、確認しない（設定で戻せます）',
+  ],
+  'record_setup_start': ['Bắt đầu ghi', '録音を開始'],
+  'record_setup_enter': ['Nhấn Enter để bắt đầu', 'Enter で開始'],
+  'why_calendar': ['Theo lịch', '予定から'],
+  'why_time_slot': ['Hay dùng giờ này', 'この時間によく使う'],
+  'why_usual': ['Hay dùng', 'よく使う'],
   'recommendations': ['Đề xuất', '提言'],
   'choose_mode': ['Chọn chế độ phân tích', '分析モードを選択'],
   'rerun_note': [

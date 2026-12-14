@@ -342,6 +342,21 @@ const Map<String, String> enStrings = {
   'custom_template_empty': 'No template yet: write one in Settings > Analysis.',
   'auto_process': 'Process automatically after recording',
   'auto_process_desc': 'Turn off to choose the mode yourself before analysis.',
+  'ask_before_record': 'Ask before recording',
+  'ask_before_record_desc': 'Before each recording, show meeting type, languages, sound source and project, pre-filled from your habits. Turn off to start at once with those suggestions.',
+  'record_setup_title': 'Get ready to record',
+  'record_setup_hint':
+      'Pre-filled from your habits. Tap Start, or tap an item to change it.',
+  'record_setup_event': 'Calendar event now: {e}',
+  'record_setup_name': 'Meeting name',
+  'record_setup_name_hint': 'Leave empty to name it automatically',
+  'record_setup_dont_ask':
+      'Next time start right away, don\'t ask (turn back on in Settings)',
+  'record_setup_start': 'Start recording',
+  'record_setup_enter': 'Press Enter to start',
+  'why_calendar': 'From calendar',
+  'why_time_slot': 'Usual at this time',
+  'why_usual': 'Most used',
   'recommendations': 'Recommendations',
   'choose_mode': 'Choose analysis mode',
   'rerun_note':

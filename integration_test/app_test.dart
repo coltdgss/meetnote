@@ -294,6 +294,12 @@ void main() {
     // Record about 4 seconds with the real microphone.
     _step('Record about 4 seconds with the real microphone.');
     await tester.tap(findText('Ghi âm'));
+    // The setup sheet comes first, already filled in (no past meetings:
+    // the template from Settings); one tap starts.
+    _step('Setup sheet before recording: start with the suggestions.');
+    await waitFor(tester, findText('Chuẩn bị ghi âm'));
+    expect(findText('Bán hàng / khách hàng'), findsOneWidget);
+    await tester.tap(findText('Bắt đầu ghi'));
     await waitFor(tester, findText('Đang ghi âm'));
     // The timer starts once the microphone really records.
     await waitFor(

@@ -12,7 +12,9 @@ import '../search.dart';
 import '../services/audio_info.dart';
 import '../services/local_backup.dart';
 import '../services/pipeline.dart';
+import '../services/record_habits.dart';
 import '../services/sync.dart';
+import '../services/system_audio.dart';
 import '../services/update_check.dart';
 import '../settings.dart';
 import '../storage.dart';
@@ -21,6 +23,7 @@ import 'dictionary_screen.dart';
 import 'meeting_screen.dart';
 import 'projects_ui.dart';
 import 'record_screen.dart';
+import 'record_setup.dart';
 import 'settings_screen.dart';
 import 'widgets.dart';
 
@@ -234,8 +237,21 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _record() async {
-    final id = await Navigator.of(context)
-        .push<String>(MaterialPageRoute(builder: (_) => const RecordScreen()));
+    // Choices are filled in from past meetings; the sheet only asks when
+    // the user wants it (Settings > ask before recording).
+    final RecordSetup? setup;
+    if (Settings.instance.askBeforeRecord) {
+      setup = await showRecordSetup(context, _all);
+      if (setup == null || !mounted) return;
+    } else {
+      await ProjectStore.instance.load();
+      final systemOk = await SystemAudio.instance.supported();
+      setup = suggestFor(_all, systemOk: systemOk).toSetup();
+      if (!mounted) return;
+    }
+    final id = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => RecordScreen(setup: setup)),
+    );
     await _reload();
     if (id == null || !mounted) return;
     final nav = Navigator.of(context);
