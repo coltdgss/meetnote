@@ -64,6 +64,7 @@ _One line per meeting language. Each says: "Hello everyone, today we will discus
 - **[00:05] Kenji:** はい、Vietnamese team の予算は 1,200 万円です。
 - **[00:09] Lan:** Ngân sách gồm phần dịch: «مرحباً بالجميع» và phần tiếng Việt.
 - مرحباً، الاجتماع مع فريق Việt Nam يبدأ الساعة 10:30 اليوم.
+- **[00:12] Ahmed:** مرحباً بالجميع، نبدأ الاجتماع الآن (الساعة 10:30).
 - **[00:14] Somchai:** ขอบคุณครับ, cảm ơn anh, ありがとうございます.
 ## العنوان بالعربية
 ## မြန်မာ ခေါင်းစဉ်

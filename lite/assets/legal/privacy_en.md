@@ -49,7 +49,8 @@ When you share a file or use Send to AI (ChatGPT, Gemini, Claude, messaging, ema
 
 You can turn on **Keep transcription quality statistics** in Settings > Privacy & legal. It is off by default.
 
-- When on, the app only counts numbers on your phone, per language and engine: meetings transcribed, minutes, lines transcribed again, lines corrected, language changes, quiet and distortion warnings, errors by kind (the kind's name only, never the error's content), and the day counting started.
+- When on, the app only counts numbers on your phone, per language and engine: meetings transcribed, minutes, lines transcribed again, lines corrected, language changes, quiet and distortion warnings, recording hold-ups and parts that could not be noise-cleaned (with the near/far mic mode and how strong the phone is: low, mid or high), errors by kind (the kind's name only, never the error's content), and the day counting started.
+- To pick the best way to record on your phone, the app reads how many microphones it has, its memory, its processor cores and which sound filters it offers. This stays on your phone and is never sent; a report only says low, mid or high.
 - The statistics never include transcript text, corrected words, your word list, meeting or people's names, audio, a device ID or times of day.
 - The statistics are never sent automatically, and we run no server that receives them.
 - Sending a report is up to you and never required. When you tap **Send report by email**, the app shows the whole email and the recipient (support@wtemple.app). If you agree, the app opens your own mail app with the message filled in. It is sent only when you press Send in that mail app. MeetNote Lite itself sends nothing over the network. You can also choose to send it another way (a messaging app and so on).

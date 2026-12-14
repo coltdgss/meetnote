@@ -539,6 +539,11 @@ class _MeetingScreenState extends State<MeetingScreen> {
                   await _restoreOriginal();
                 case 'words':
                   await _applyWords();
+                case 'clean':
+                  m.cleanAudio = !m.cleanAudio;
+                  await Store.i.save(m);
+                  setState(() {});
+                  _snack(m.cleanAudio ? t('mic.clean_on') : t('mic.clean_off'));
                 case 'words_edit':
                   await Navigator.push(
                     context,
@@ -551,6 +556,11 @@ class _MeetingScreenState extends State<MeetingScreen> {
             },
             itemBuilder: (_) => [
               PopupMenuItem(value: 'transcribe', child: Text(t('meeting.menu_transcribe'))),
+              CheckedPopupMenuItem(
+                value: 'clean',
+                checked: m.cleanAudio,
+                child: Text(t('mic.clean')),
+              ),
               PopupMenuItem(value: 'speakers', child: Text(t('meeting.name_speakers'))),
               PopupMenuItem(value: 'rename', child: Text(t('meeting.menu_rename'))),
               if (_segs.isNotEmpty)

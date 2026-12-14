@@ -62,6 +62,8 @@ class Store {
     required String name,
     required String project,
     required String language,
+    String micMode = '',
+    bool cleanAudio = true,
   }) async {
     final now = DateTime.now();
     final m = Meeting(
@@ -71,6 +73,8 @@ class Store {
       project: project,
       created: now,
       language: language,
+      micMode: micMode,
+      cleanAudio: cleanAudio,
     );
     var dir = '$meetingsDir/${folderName(m)}';
     if (await Directory(dir).exists()) dir = '${dir}_${m.id}';

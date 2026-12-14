@@ -30,7 +30,7 @@ Lý do khai thận trọng: app tự nó không gửi gì, nhưng nhà phát tri
 | Loại (theo Google Play) | Thu thập | Chia sẻ | Tuỳ chọn hay bắt buộc | Mục đích | Xử lý tạm thời |
 |---|---|---|---|---|---|
 | Thông tin cá nhân > Địa chỉ email | Có, chỉ khi người dùng tự gửi email báo cáo hoặc email liên hệ | Không | Tuỳ chọn | Giao tiếp của nhà phát triển (trả lời người dùng) | Không |
-| Thông tin và hiệu suất ứng dụng > Chẩn đoán | Có, các con số trong báo cáo (số lỗi theo loại, cảnh báo âm thanh) | Không | Tuỳ chọn | Phân tích (cải thiện độ chính xác) | Không |
+| Thông tin và hiệu suất ứng dụng > Chẩn đoán | Có, các con số trong báo cáo (số lỗi theo loại, cảnh báo âm thanh, số lần ghi âm bị khựng, mức mạnh yếu của máy: yếu/vừa/mạnh) | Không | Tuỳ chọn | Phân tích (cải thiện độ chính xác) | Không |
 | Thông tin và hiệu suất ứng dụng > Dữ liệu hiệu suất khác | Có, các con số trong báo cáo (số cuộc họp, số phút, số dòng sửa, theo ngôn ngữ và bộ chép lời) | Không | Tuỳ chọn | Phân tích | Không |
 | Âm thanh > Bản ghi giọng nói hoặc âm thanh | Không (chỉ xử lý trên máy) | Không (người dùng tự chia sẻ không tính là chia sẻ) | Không áp dụng | Không áp dụng | Không áp dụng |
 | Tệp và tài liệu, Tin nhắn, Vị trí, Danh bạ, Mã thiết bị | Không | Không | Không áp dụng | Không áp dụng | Không áp dụng |

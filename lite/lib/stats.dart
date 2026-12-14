@@ -31,6 +31,15 @@ enum StatKey {
 
   /// Errors, by kind only (see [errorKind]).
   errors,
+
+  /// Times recording was held up or the microphone had to be reopened, by
+  /// kind (stall, restart), microphone mode and phone strength (low, mid,
+  /// high).
+  recordGaps,
+
+  /// Meeting parts transcribed without noise removal because the phone
+  /// was too slow for it, by microphone mode and phone strength.
+  denoiseSkipped,
 }
 
 /// Counts kept on this phone only, when the user turns them on. They never

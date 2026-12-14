@@ -52,6 +52,18 @@ class Settings {
       _p.setBool('prefer_external_mic', v);
 
   /// Show the tips for clear sound on the record screen.
+  /// What this phone's microphones can do, as last read (JSON).
+  static String get deviceAudioJson => _p.getString('device_audio') ?? '';
+  static Future<void> setDeviceAudioJson(String v) => _p.setString('device_audio', v);
+
+  /// "near" (close, the default) or "far" (meeting room).
+  static String get micMode => _p.getString('mic_mode') ?? 'near';
+  static Future<void> setMicMode(String v) => _p.setString('mic_mode', v);
+
+  /// Remove noise and even out the level before transcribing new meetings.
+  static bool get cleanAudio => _p.getBool('clean_audio') ?? true;
+  static Future<void> setCleanAudio(bool v) => _p.setBool('clean_audio', v);
+
   static bool get recordTips => _p.getBool('record_tips') ?? true;
   static Future<void> setRecordTips(bool v) => _p.setBool('record_tips', v);
 

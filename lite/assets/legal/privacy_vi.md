@@ -49,7 +49,8 @@ Khi bạn chọn chia sẻ file hoặc Gửi cho AI (ChatGPT, Gemini, Claude, Za
 
 Bạn có thể bật **Ghi thống kê chất lượng chép lời** trong Cài đặt > Quyền riêng tư & pháp lý. Mặc định tắt.
 
-- Khi bật, ứng dụng chỉ đếm các con số trên điện thoại của bạn, theo ngôn ngữ và bộ chép lời: số cuộc họp đã chép, số phút, số dòng chép lại, số dòng được sửa, số lần đổi ngôn ngữ, số lần báo tiếng nhỏ hoặc vỡ tiếng, số lỗi theo loại (chỉ tên loại lỗi, không có nội dung lỗi), và ngày bắt đầu đếm.
+- Khi bật, ứng dụng chỉ đếm các con số trên điện thoại của bạn, theo ngôn ngữ và bộ chép lời: số cuộc họp đã chép, số phút, số dòng chép lại, số dòng được sửa, số lần đổi ngôn ngữ, số lần báo tiếng nhỏ hoặc vỡ tiếng, số lần ghi âm bị khựng và số đoạn không lọc được tiếng ồn (kèm chế độ micro gần/xa và mức mạnh yếu của máy: yếu, vừa, mạnh), số lỗi theo loại (chỉ tên loại lỗi, không có nội dung lỗi), và ngày bắt đầu đếm.
+- Để chọn cách ghi âm hợp với máy, ứng dụng đọc số micro, bộ nhớ, số nhân xử lý và các bộ lọc âm thanh có sẵn của máy. Thông tin này chỉ lưu trên máy, không gửi đi; báo cáo chỉ có mức yếu, vừa hoặc mạnh.
 - Ứng dụng không bao giờ ghi vào thống kê: lời chép, chữ đã sửa, danh sách từ riêng, tên cuộc họp, tên người, âm thanh, mã thiết bị hay giờ phút.
 - Thống kê không tự gửi đi đâu và chúng tôi không có máy chủ nhận thống kê.
 - Gửi báo cáo là tuỳ bạn, không bắt buộc. Khi bạn bấm **Gửi báo cáo qua email**, ứng dụng hiện toàn bộ nội dung email và người nhận (support@wtemple.app). Nếu bạn đồng ý, ứng dụng mở ứng dụng email của chính bạn với thư đã điền sẵn. Thư chỉ được gửi khi bạn bấm Gửi trong ứng dụng email đó. Ứng dụng MeetNote Lite tự nó không gửi gì qua mạng. Bạn cũng có thể chọn gửi cách khác (Zalo, tin nhắn…).

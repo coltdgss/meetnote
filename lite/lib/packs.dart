@@ -159,6 +159,18 @@ class Packs {
     return f.path;
   }
 
+  /// The noise-removal model (GTCRN, MIT licence, 0.5 MB), shipped with the
+  /// app and copied out once.
+  static Future<String> denoiseModel() async {
+    final f = File('${root()}/gtcrn_simple.onnx');
+    if (!await f.exists()) {
+      await f.parent.create(recursive: true);
+      final data = await rootBundle.load('assets/models/gtcrn_simple.onnx');
+      await f.writeAsBytes(data.buffer.asUint8List(), flush: true);
+    }
+    return f.path;
+  }
+
   /// Downloads, checks the sha256 and unpacks [p]. [onProgress] gets 0..1.
   static Future<void> install(
     Pack p, {

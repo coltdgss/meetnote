@@ -110,6 +110,15 @@ class MarkdownPdf(
             muted = true
             t = t.substring(1, t.length - 1).trimEnd()
         }
+        // "**[00:01] Lan:** words": the line runs in the direction of its
+        // words, so an Arabic line reads right to left with its label on
+        // the right, and each part is kept whole (isolated) inside it.
+        var rtl: Boolean? = null
+        LABEL.matchEntire(t)?.let { m ->
+            val (label, gap, words) = m.destructured
+            rtl = startsRtl(words)
+            t = "**$FSI$label$PDI**$gap$FSI$words$PDI"
+        }
         val sb = SpannableStringBuilder()
         for ((i, part) in t.split("**").withIndex()) {
             if (part.isEmpty()) continue
@@ -121,8 +130,8 @@ class MarkdownPdf(
         }
         val paint = paint(if (muted) size - 1.5f else size, if (muted) MUTED else color)
         val indent = if (bullet) 20f else 0f
-        val layout = layout(sb, paint, CONTENT_W - indent)
-        val bulletLayout = if (bullet) layout("•", paint(size, color), 10f) else null
+        val layout = layout(sb, paint, CONTENT_W - indent, rtl)
+        val bulletLayout = if (bullet) layout("•", paint(size, color), 10f, false) else null
         return TextBlock(layout, indent, bulletLayout, top, bottom)
     }
 
@@ -135,12 +144,18 @@ class MarkdownPdf(
         }
     }
 
-    private fun layout(text: CharSequence, paint: TextPaint, width: Float): StaticLayout {
+    private fun layout(text: CharSequence, paint: TextPaint, width: Float, rtl: Boolean? = null): StaticLayout {
         val b = StaticLayout.Builder.obtain(text, 0, text.length, paint, width.toInt())
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
             // Each paragraph takes the direction of its first strong letter,
             // so Arabic, Persian, Urdu, Pashto and Uyghur lines run right to left.
-            .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
+            .setTextDirection(
+                when (rtl) {
+                    true -> TextDirectionHeuristics.RTL
+                    false -> TextDirectionHeuristics.LTR
+                    null -> TextDirectionHeuristics.FIRSTSTRONG_LTR
+                },
+            )
             .setLineSpacing(2f, 1f)
             // Room for tall marks above and below (Myanmar, Thai, Indic, Lao).
             .setIncludePad(true)
@@ -233,7 +248,21 @@ class MarkdownPdf(
         c.drawText(text, PAGE_W - MARGIN, PAGE_H - 24f, paint)
     }
 
+    private fun startsRtl(text: String): Boolean {
+        for (c in text) {
+            when (Character.getDirectionality(c)) {
+                Character.DIRECTIONALITY_RIGHT_TO_LEFT,
+                Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> return true
+                Character.DIRECTIONALITY_LEFT_TO_RIGHT -> return false
+            }
+        }
+        return false
+    }
+
     companion object {
+        private val LABEL = Regex("""^\*\*([^*]+)\*\*(\s+)(.+)$""")
+        private const val FSI = "\u2068"
+        private const val PDI = "\u2069"
         // A4 in points.
         const val PAGE_W = 595
         const val PAGE_H = 842

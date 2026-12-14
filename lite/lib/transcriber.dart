@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
+import 'audio_setup.dart';
 import 'langs.dart';
 import 'models.dart';
 import 'native.dart';
@@ -100,6 +101,11 @@ class TranscribeJob {
     if (current.value != null || _redoing) {
       throw StateError(t('transcribe.busy'));
     }
+    // A weak phone records and transcribes one after the other, so the
+    // recording never has to share the processor.
+    if (LiteRecorder.active.value && DeviceAudio.current.tier == DeviceTier.low) {
+      throw StateError(t('transcribe.wait_recording'));
+    }
     for (final l in m.languagesUsed) {
       if (!plan.containsKey(l)) {
         throw StateError(t('transcribe.no_engine_for', {'lang': langOf(l).name}));
@@ -179,6 +185,12 @@ class TranscribeJob {
       final words = Words.forMeeting(m);
       final cfg = _WorkerConfig(
         vad: await Packs.vadModel(),
+        denoiser: m.cleanAudio ? await Packs.denoiseModel() : '',
+        clean: m.cleanAudio,
+        maxGainDb: micPlan(
+          DeviceAudio.current,
+          m.micMode == 'far' ? MicMode.far : MicMode.near,
+        ).maxGainDb,
         speaker: '',
         engines: [_spec(engine)],
         timeline: [0, 0],
@@ -201,6 +213,7 @@ class TranscribeJob {
             final ev = events.current;
             if (ev is String) throw StateError(ev);
             if (ev == null) break;
+            if (ev is Map) continue;
             final msg = ev as List;
             var text = msg[2] as String;
             if (engine == Engine.os) {
@@ -245,8 +258,20 @@ class TranscribeJob {
     for (final sw in meeting.langSwitches) {
       timeline.addAll([sw.at, engines.indexOf(plan[sw.lang]!)]);
     }
+    final clean = meeting.cleanAudio;
+    final tier = DeviceAudio.current.tier;
+    final cp = cleanPlan(tier);
     final cfg = _WorkerConfig(
       vad: await Packs.vadModel(),
+      denoiser: clean && cp.denoise ? await Packs.denoiseModel() : '',
+      clean: clean,
+      maxGainDb: micPlan(
+        DeviceAudio.current,
+        meeting.micMode == 'far' ? MicMode.far : MicMode.near,
+      ).maxGainDb,
+      // Fewer threads while a recording is running, so it keeps the
+      // processor it needs.
+      threads: LiteRecorder.active.value ? cp.threads : (tier == DeviceTier.low ? 2 : 4),
       speaker: Settings.splitSpeakers && Packs.installed(packSpeaker)
           ? Packs.path(packSpeaker)
           : '',
@@ -272,6 +297,15 @@ class TranscribeJob {
           final ev = events.current;
           if (ev is String) throw StateError(ev);
           if (ev == null) break; // part finished
+          if (ev is Map) {
+            if (ev['denoiseSkipped'] == true) {
+              await Stats.add(
+                StatKey.denoiseSkipped,
+                kind: 'slow.${meeting.micMode == 'far' ? 'far' : 'near'}_${tier.name}',
+              );
+            }
+            continue;
+          }
           final m = ev as List;
           final start = m[0] as double;
           final end = m[1] as double;
@@ -427,9 +461,24 @@ class _WorkerConfig {
     required this.engines,
     required this.timeline,
     this.terms = const [],
+    this.denoiser = '',
+    this.clean = false,
+    this.maxGainDb = 12,
+    this.threads = 4,
   });
   final String vad;
   final String speaker;
+
+  /// Noise-removal model file; empty to skip noise removal.
+  final String denoiser;
+
+  /// Clean the sound before transcribing (noise removal where [denoiser]
+  /// is set, then level evening). The recording itself is never changed.
+  final bool clean;
+  final double maxGainDb;
+
+  /// Processor threads for the engines.
+  final int threads;
 
   /// [name, model folder] per engine; 'os' has no folder.
   final List<List<String>> engines;
@@ -439,7 +488,8 @@ class _WorkerConfig {
 
   /// The user's own words, for engines that can listen for them.
   final List<String> terms;
-  List<Object> toList() => [vad, speaker, engines, timeline, terms];
+  List<Object> toList() =>
+      [vad, speaker, engines, timeline, terms, denoiser, clean, maxGainDb, threads];
 }
 
 /// Hotword lines for the Vietnamese pack: its words are written in
@@ -469,6 +519,7 @@ sherpa.OfflineRecognizer? _recognizer(
   String engine,
   String dir, [
   List<String> terms = const [],
+  int threads = 4,
 ]) {
   sherpa.OfflineModelConfig model;
   var decoding = 'greedy_search';
@@ -493,7 +544,7 @@ sherpa.OfflineRecognizer? _recognizer(
           joiner: '$dir/joiner-epoch-12-avg-8.int8.onnx',
         ),
         tokens: '$dir/tokens.txt',
-        numThreads: 4,
+        numThreads: threads,
         debug: false,
         modelingUnit: vocab.isEmpty ? '' : 'bpe',
         bpeVocab: vocab,
@@ -502,7 +553,7 @@ sherpa.OfflineRecognizer? _recognizer(
       model = sherpa.OfflineModelConfig(
         dolphin: sherpa.OfflineDolphinModelConfig(model: '$dir/model.int8.onnx'),
         tokens: '$dir/tokens.txt',
-        numThreads: 4,
+        numThreads: threads,
         debug: false,
       );
     case 'qwen':
@@ -515,7 +566,7 @@ sherpa.OfflineRecognizer? _recognizer(
           hotwords: qwenHotwords(terms),
         ),
         tokens: '',
-        numThreads: 4,
+        numThreads: threads,
         debug: false,
       );
     default:
@@ -542,6 +593,10 @@ Future<void> _worker(List<Object> args) async {
   final engines = [for (final e in c[2] as List) (e as List).cast<String>()];
   final timeline = [for (final x in c[3] as List) (x as num).toDouble()];
   final terms = (c[4] as List).cast<String>();
+  final denoiserPath = c[5] as String;
+  final clean = c[6] as bool;
+  final maxGainDb = (c[7] as num).toDouble();
+  final threads = c[8] as int;
   final rx = ReceivePort();
   out.send(rx.sendPort);
   late final sherpa.VoiceActivityDetector vad;
@@ -574,6 +629,48 @@ Future<void> _worker(List<Object> args) async {
     out.send('model: $e');
     return;
   }
+  sherpa.OfflineSpeechDenoiser? denoiser;
+  if (clean && denoiserPath.isNotEmpty) {
+    try {
+      denoiser = sherpa.OfflineSpeechDenoiser(
+        sherpa.OfflineSpeechDenoiserConfig(
+          model: sherpa.OfflineSpeechDenoiserModelConfig(
+            gtcrn: sherpa.OfflineSpeechDenoiserGtcrnModelConfig(model: denoiserPath),
+            numThreads: math.min(threads, 2),
+            debug: false,
+          ),
+        ),
+      );
+    } catch (_) {
+      denoiser = null; // Level evening still runs.
+    }
+  }
+
+  /// Noise removal (until it proves too slow on this phone), then level
+  /// evening. Works on a copy; the recording on disk is not touched.
+  Float32List cleanUp(Float32List x) {
+    if (!clean || x.isEmpty) return x;
+    var y = x;
+    final d = denoiser;
+    if (d != null) {
+      final watch = Stopwatch()..start();
+      final r = d.run(samples: x, sampleRate: sampleRate);
+      watch.stop();
+      if (r.sampleRate == sampleRate && r.samples.length >= x.length - sampleRate ~/ 10) {
+        y = r.samples.length == x.length
+            ? r.samples
+            : (Float32List(x.length)..setRange(0, math.min(x.length, r.samples.length), r.samples));
+      }
+      final seconds = x.length / sampleRate;
+      if (seconds >= 30 && watch.elapsedMilliseconds / 1000 > seconds * CleanPlan.tooSlow) {
+        d.free();
+        denoiser = null;
+        out.send({'denoiseSkipped': true});
+      }
+    }
+    return evenLevel(y, sampleRate: sampleRate, maxGainDb: maxGainDb);
+  }
+
   final v = vad;
   final x = ex;
 
@@ -588,7 +685,7 @@ Future<void> _worker(List<Object> args) async {
     }
     if (idx == loaded) return rec;
     rec?.free();
-    rec = _recognizer(engines[idx][0], engines[idx][1], terms);
+    rec = _recognizer(engines[idx][0], engines[idx][1], terms, threads);
     loaded = idx;
     return rec;
   }
@@ -628,19 +725,21 @@ Future<void> _worker(List<Object> args) async {
     final path = job[0] as String;
     final offset = job[1] as double;
     try {
-      final samples = readWavSamples(path);
+      final raw = readWavSamples(path);
       if (job.length == 4) {
+        final samples = raw;
         // One stretch of the file, decoded as a single piece.
         final from = ((job[2] as double) - offset) * sampleRate;
         final to = ((job[3] as double) - offset) * sampleRate;
         final a = from.round().clamp(0, samples.length);
         final b = to.round().clamp(a, samples.length);
         if (b > a) {
-          handle(Float32List.sublistView(samples, a, b), offset + a / sampleRate);
+          handle(cleanUp(Float32List.sublistView(samples, a, b)), offset + a / sampleRate);
         }
         out.send(null);
         continue;
       }
+      final samples = cleanUp(raw);
       v.reset();
       const win = 512;
       void drain() {
@@ -664,5 +763,6 @@ Future<void> _worker(List<Object> args) async {
   }
   rec?.free();
   x?.free();
+  denoiser?.free();
   v.free();
 }

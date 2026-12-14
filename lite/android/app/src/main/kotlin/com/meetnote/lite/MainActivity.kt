@@ -19,6 +19,7 @@ import android.speech.SpeechRecognizer
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -33,6 +34,8 @@ class MainActivity : FlutterActivity() {
     private val main = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
     private var recognizer: SpeechRecognizer? = null
+    private var recorder: NativeRecorder? = null
+    private var recEvents: EventChannel.EventSink? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -44,10 +47,22 @@ class MainActivity : FlutterActivity() {
                     result.error("native", e.message, null)
                 }
             }
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote_lite/recorder")
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    recEvents = events
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    recEvents = null
+                }
+            })
     }
 
     override fun onDestroy() {
         releaseRecognizer()
+        recorder?.stop()
+        recorder = null
         io.shutdown()
         super.onDestroy()
     }
@@ -84,6 +99,29 @@ class MainActivity : FlutterActivity() {
                 call.argument<Boolean>("preferJapanese") ?: false,
                 result,
             )
+            "deviceAudio" -> result.success(DeviceAudio.read(this))
+            "recStart" -> result.success(
+                recStart(
+                    call.argument<String>("dir") ?: "",
+                    call.argument<Int>("partIndex") ?: 0,
+                    call.argument<Int>("partSeconds") ?: 300,
+                    call.argument<Int>("source") ?: android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                    call.argument<Boolean>("noiseSuppressor") ?: false,
+                    call.argument<Boolean>("autoGain") ?: false,
+                    call.argument<Boolean>("external") ?: false,
+                ),
+            )
+            "recPause" -> { recorder?.paused = true; result.success(null) }
+            "recResume" -> { recorder?.paused = false; result.success(null) }
+            "recStop" -> {
+                val r = recorder
+                recorder = null
+                if (r == null) {
+                    result.success(-1.0)
+                } else {
+                    Thread { val sec = r.stop(); main.post { result.success(sec) } }.start()
+                }
+            }
             "micGranted" -> result.success(
                 checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
                     android.content.pm.PackageManager.PERMISSION_GRANTED,
@@ -99,6 +137,27 @@ class MainActivity : FlutterActivity() {
             )
             else -> result.notImplemented()
         }
+    }
+
+    // ---------------- recording ----------------
+
+    /** Starts the app's own recorder. Null if the microphone won't open. */
+    private fun recStart(
+        dir: String,
+        partIndex: Int,
+        partSeconds: Int,
+        source: Int,
+        noiseSuppressor: Boolean,
+        autoGain: Boolean,
+        external: Boolean,
+    ): Map<String, Any>? {
+        recorder?.stop()
+        val r = NativeRecorder(
+            this, File(dir), partIndex, partSeconds, source, noiseSuppressor, autoGain, external,
+        ) { e -> recEvents?.success(e) }
+        if (!r.start()) return null
+        recorder = r
+        return mapOf("source" to r.usedSource)
     }
 
     // ---------------- PDF ----------------

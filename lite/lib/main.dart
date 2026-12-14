@@ -3,6 +3,7 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'audio_setup.dart';
 import 'i18n.dart';
 import 'langs.dart';
 import 'legal.dart';
@@ -21,6 +22,8 @@ Future<void> main() async {
   initKeepAlive();
   registerModelLicenses();
   await Settings.init();
+  // What the microphones can do; read again each start (a few ms).
+  await DeviceAudio.load();
   Words.load();
   Stats.load();
   _countCrashes();

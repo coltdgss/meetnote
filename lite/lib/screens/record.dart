@@ -2,6 +2,7 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:record/record.dart' show InputDevice, InputDeviceType;
 
+import '../audio_setup.dart';
 import '../i18n.dart';
 import '../langs.dart';
 import '../widgets/lang_picker.dart';
@@ -38,6 +39,7 @@ class _RecordScreenState extends State<RecordScreen> {
   bool _asked = false;
   InputDevice? _mic;
   bool _tips = Settings.recordTips;
+  MicMode _mode = Settings.micMode == 'far' ? MicMode.far : MicMode.near;
 
   /// Languages the one-tap chips and the in-meeting button go through.
   late final List<String> _quick = SetupStatus.myLanguages();
@@ -117,8 +119,10 @@ class _RecordScreenState extends State<RecordScreen> {
         name: _name.text.trim(),
         project: _project.text.trim(),
         language: _lang,
+        micMode: _mode.name,
+        cleanAudio: Settings.cleanAudio,
       );
-      final rec = LiteRecorder('${m.folder}/audio');
+      final rec = LiteRecorder('${m.folder}/audio', mode: _mode);
       if (!await rec.hasPermission()) {
         await Store.i.deleteMeetingFolder(m);
         _snack(t('record.need_mic'));
@@ -128,6 +132,11 @@ class _RecordScreenState extends State<RecordScreen> {
       await Settings.setLastProject(_project.text.trim());
       await KeepAwake.start(t('record.recording'), mic: true);
       await rec.start();
+      final src = rec.usedSource;
+      if (src != null) {
+        m.micSource = AndroidSource.name(src);
+        await Store.i.save(m);
+      }
       rec.stoppedReason.addListener(() {
         final r = rec.stoppedReason.value;
         if (r != null) {
@@ -299,7 +308,26 @@ class _RecordScreenState extends State<RecordScreen> {
         const SizedBox(height: 8),
         _langStatus(),
         const SizedBox(height: 12),
+        _modePicker(),
+        const SizedBox(height: 12),
         _micLine(_mic),
+        if (suggestExternalMic(DeviceAudio.current, _mode, external: _mic != null)) ...[
+          const SizedBox(height: 8),
+          Card(
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.mic_external_on),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(t('mic.external_hint'))),
+                ],
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         if (_tips) ...[_tipsCard(), const SizedBox(height: 16)],
         if (Settings.consentReminder) ...[
@@ -412,6 +440,21 @@ class _RecordScreenState extends State<RecordScreen> {
             valueListenable: r.mic,
             builder: (_, d, _) => _micLine(d, center: true),
           ),
+          Text(
+            t('mic.mode_now', {'mode': t('mic.${_mode.name}')}),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          ValueListenableBuilder<int>(
+            valueListenable: r.gapCount,
+            builder: (_, n, _) => n == 0
+                ? const SizedBox.shrink()
+                : Text(
+                    t('record.gaps', {'n': n}),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+          ),
           const SizedBox(height: 12),
           if (r.paused)
             Text(t('record.paused'), textAlign: TextAlign.center),
@@ -437,6 +480,40 @@ class _RecordScreenState extends State<RecordScreen> {
       ),
     );
   }
+
+  /// Close by, or a meeting room: picks how the phone listens.
+  Widget _modePicker() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(t('mic.mode_title'), style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 6),
+          SegmentedButton<MicMode>(
+            segments: [
+              for (final mode in MicMode.values)
+                ButtonSegment(
+                  value: mode,
+                  icon: Icon(mode == MicMode.near ? Icons.person : Icons.groups),
+                  label: Text(t('mic.${mode.name}')),
+                ),
+            ],
+            selected: {_mode},
+            onSelectionChanged: (v) async {
+              setState(() => _mode = v.first);
+              await Settings.setMicMode(v.first.name);
+            },
+          ),
+          const SizedBox(height: 4),
+          Text(
+            t('mic.${_mode.name}_hint'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          if (DeviceAudio.current.tier == DeviceTier.low)
+            Text(
+              t('mic.device_low_note'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+        ],
+      );
 
   static String micName(InputDevice? d) {
     if (d == null) return t('record.mic_phone');

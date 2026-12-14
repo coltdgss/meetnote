@@ -76,6 +76,9 @@ class Meeting {
     this.status = 'recorded',
     List<LangSwitch>? langSwitches,
     List<String>? extraLanguages,
+    this.micMode = '',
+    this.micSource = '',
+    this.cleanAudio = true,
   })  : speakerNames = speakerNames ?? {},
         langSwitches = langSwitches ?? [],
         extraLanguages = extraLanguages ?? [];
@@ -144,6 +147,16 @@ class Meeting {
   /// recorded, transcribing, done, failed.
   String status;
 
+  /// How it was recorded: "near" or "far" ('' for meetings from before),
+  /// and the Android source the phone used.
+  String micMode;
+  String micSource;
+
+  /// Transcribe from a cleaned copy of the sound (noise removed, level
+  /// evened). Off: from the sound exactly as recorded. The recording
+  /// itself is kept as it was either way.
+  bool cleanAudio;
+
   String speakerLabel(int s) =>
       s == 0 ? '' : (speakerNames[s] ?? t('speaker.n', {'n': s}));
 
@@ -164,6 +177,9 @@ class Meeting {
         if (langSwitches.isNotEmpty)
           'langSwitches': [for (final s in langSwitches) s.toJson()],
         if (extraLanguages.isNotEmpty) 'extraLanguages': extraLanguages,
+        if (micMode.isNotEmpty) 'micMode': micMode,
+        if (micSource.isNotEmpty) 'micSource': micSource,
+        'cleanAudio': cleanAudio,
       };
 
   factory Meeting.fromJson(String folder, Map<String, dynamic> j) => Meeting(
@@ -189,6 +205,10 @@ class Meeting {
         extraLanguages: [
           for (final l in (j['extraLanguages'] as List?) ?? const []) l as String,
         ],
+        micMode: j['micMode'] as String? ?? '',
+        micSource: j['micSource'] as String? ?? '',
+        // Meetings from before cleaning existed keep the old behaviour.
+        cleanAudio: j['cleanAudio'] as bool? ?? false,
       );
 
   String encode() => const JsonEncoder.withIndent('  ').convert(toJson());

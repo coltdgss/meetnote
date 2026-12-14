@@ -119,3 +119,28 @@ Mục tiêu dung lượng cài đặt: khoảng 40–80 MB, cộng các gói ng�
 - Xuất PDF trên Android dùng bộ dựng chữ của chính máy (PdfDocument + StaticLayout, `MarkdownPdf.kt`): ghép chữ đúng cho mọi bộ chữ máy hiển thị được (Thái, Ả Rập và các chữ phải sang trái, chữ Ấn, Myanmar, Khmer, Lào, Sinhala, Hán, Nhật, Hàn), trộn nhiều thứ tiếng trong một dòng, không đóng gói phông, không tải gì. Chữ Hán trong họp tiếng Nhật lấy nét Nhật. Nếu máy không dựng được thì quay về bản Dart cũ (chỉ đúng cho Latin, Kirin, Hy Lạp, Hán, Nhật, Hàn).
 - Kiểm tra: workflow "MeetNote Lite PDF scripts" chạy máy Android ảo (Android 7 và 14), in một câu mẫu cho cả 53 ngôn ngữ (`android/app/src/androidTest/assets/script_samples.md`) ra PDF rồi ra ảnh để soát bằng mắt.
 - Word: dòng tiếng Ả Rập, Ba Tư, Urdu, Pashto, Uyghur được đánh dấu phải sang trái; cỡ chữ và chữ đậm đặt cả cho chữ phức tạp (szCs, bCs). Khoảng cách dòng để Word tự tính nên chữ cao không bị cắt.
+
+## Cập nhật: micro cho mọi máy Android, lọc ồn, không đứng máy (14/12/2026)
+Nhắm mọi máy Android từ Android 7 (minSdk 24) đến máy cao cấp, không chỉ S25.
+
+- **Đo máy khi mở app** (`DeviceAudio`, `NativeRecorder.kt`): số micro trong máy (Android 9 trở lên), có nguồn thu thô (UNPROCESSED) không, có bộ lọc ồn / tự chỉnh âm lượng / khử vọng của máy không, số nhân, bộ nhớ, máy Android Go. Lưu trên máy để màn ghi âm có ngay. Xếp máy: **yếu** (Android Go, dưới ~3 GB hoặc ≤4 nhân), **mạnh** (≥~5 GB và ≥8 nhân), còn lại **vừa**.
+- **Chế độ micro** (Cài đặt và màn ghi âm, mặc định "Họp gần"):
+  - *Họp gần* (1–3 người gần máy, hoặc tai nghe): nguồn VOICE_RECOGNITION, không bật hiệu ứng của máy, nâng tiếng tối đa +12 dB khi chép.
+  - *Phòng họp, nói xa*: máy nhiều micro dùng nguồn CAMCORDER (thu cả phòng), máy một micro giữ VOICE_RECOGNITION; bật tự chỉnh âm lượng của máy nếu có; nâng tiếng xa tối đa +24 dB khi chép.
+  - Cắm micro ngoài (dây, USB): coi như họp gần và ưu tiên micro đó. Micro Bluetooth vẫn đi đường ghi cũ.
+  - Máy không mở được nguồn đã chọn thì lùi về VOICE_RECOGNITION rồi MIC. Nguồn thực dùng được lưu vào cuộc họp.
+- **Lọc ồn trên máy**: GTCRN (MIT, 0,5 MB, `assets/models/gtcrn_simple.onnx`, bản ONNX của k2-fsa/sherpa-onnx) chạy bằng sherpa-onnx có sẵn, sau đó cân âm lượng (`evenLevel`: không nâng chỗ im lặng, đổi mức mượt, chặn vỡ tiếng). **File ghi âm gốc không bao giờ bị sửa**: chỉ bản đưa vào bộ chép lời được lọc. Mỗi cuộc họp có công tắc "Lọc ồn trước khi chép" (menu ⋮) để chép lại từ âm gốc. Cuộc họp cũ giữ cách cũ (không lọc).
+- **Theo sức máy**: yếu lọc 1 luồng và không chép trong lúc đang ghi; vừa và mạnh lọc 2 luồng; khi không ghi, bộ chép dùng 2 luồng (yếu) hoặc 4 luồng. Nếu lọc chậm hơn 0,35 lần độ dài âm thanh (đo sau 30 giây đầu), phần còn lại chỉ cân âm lượng và ghi vào thống kê "denoiseSkipped".
+- **Không đứng máy khi ghi** (Android): luồng ghi riêng ưu tiên âm thanh (URGENT_AUDIO) đọc khung 100 ms, bộ đệm 1 giây, ghi WAV từng phần 5 phút (cập nhật đầu file mỗi 2 giây nên tắt ngang vẫn mở được), giao diện và chép lời ở luồng khác; ghi vẫn chạy trong dịch vụ nền có thông báo như trước. Theo dõi: chờ quá 1 giây = "khựng", micro hỏng = mở lại (quá 5 lần thì dừng và báo); số lần và tổng giây khựng hiện trên màn ghi, ghi vào thống kê (nếu bật) theo chế độ và sức máy.
+- **Gợi ý micro ngoài**: ở chế độ nói xa, máy một micro hoặc máy yếu hiện lời khuyên dùng micro cài áo / micro hội nghị USB.
+- **Thống kê thêm** (chỉ khi người dùng bật): `recordGaps` (khựng/mở lại) và `denoiseSkipped`, kèm chế độ và mức máy, ví dụ `stall.far_low`. Chính sách riêng tư VI/EN và bản khai Play đã cập nhật.
+- **Giấy phép**: GTCRN mã MIT (Rong Xiaobin), bản ONNX từ sherpa-onnx (Apache-2.0), đã thêm vào màn Giấy phép. Mô hình được huấn luyện trên DNS Challenge 3 và VCTK-DEMAND: **ghi chú cho luật sư** xem điều khoản bộ dữ liệu có ảnh hưởng tới trọng số dùng thương mại không (nhiều bên vẫn dùng thương mại, nhưng cần xác nhận).
+- **Chưa thử**: máy thật (đặc biệt máy yếu, Android 7–8), so sánh CAMCORDER với VOICE_RECOGNITION trong phòng họp thật, tốc độ lọc trên máy yếu, phát hiện khựng trên máy thật.
+
+### Kế hoạch iOS (chưa làm)
+- AVAudioSession category `.playAndRecord`, mode `.measurement` cho "Họp gần" (âm sạch nhất cho chép lời) và `.voiceChat` hoặc `setVoiceProcessingEnabled(true)` trên AVAudioEngine input node cho "Phòng họp, nói xa" (lọc ồn, tự chỉnh âm lượng, khử vọng của Apple, miễn phí). Chọn micro hướng (`preferredDataSource` / polar pattern) trên iPhone có nhiều micro.
+- Dùng chung GTCRN + `evenLevel` qua sherpa-onnx (có bản iOS). Ghi trong luồng âm thanh của AVAudioEngine, chia file như Android, nền bằng background mode "audio".
+
+### Kế hoạch Windows (máy tính, chưa làm)
+- WASAPI (shared mode, 16 kHz mono), category Communications để Windows bật xử lý giọng nói của driver khi ở chế độ nói xa; chế độ gần dùng Raw nếu driver hỗ trợ. Cùng GTCRN + `evenLevel`, sherpa-onnx có bản Windows.
+- **Windows Phone: ngoài phạm vi.** Microsoft đã ngừng hỗ trợ Windows 10 Mobile từ tháng 1/2020, không còn cửa hàng ứng dụng.

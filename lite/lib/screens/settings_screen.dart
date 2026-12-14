@@ -6,6 +6,7 @@ import '../langs.dart';
 import '../legal.dart';
 import '../native.dart';
 import '../packs.dart';
+import '../audio_setup.dart';
 import '../settings.dart';
 import '../widgets/md.dart';
 import 'legal_screens.dart';
@@ -169,6 +170,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
             value: Settings.consentReminder,
             onChanged: (v) async {
               await Settings.setConsentReminder(v);
+              setState(() {});
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.spatial_audio_off_outlined),
+            title: Text(t('mic.mode_title')),
+            subtitle: Text(
+              '${Settings.micMode == 'far' ? t('mic.far') : t('mic.near')}\n${deviceLine(DeviceAudio.current)}',
+            ),
+            isThreeLine: true,
+            onTap: () async {
+              final v = await showDialog<String>(
+                context: context,
+                builder: (c) => SimpleDialog(
+                  title: Text(t('mic.mode_title')),
+                  children: [
+                    for (final mode in MicMode.values)
+                      ListTile(
+                        leading: Icon(
+                          Settings.micMode == mode.name
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_unchecked,
+                        ),
+                        title: Text(t('mic.${mode.name}')),
+                        subtitle: Text(t('mic.${mode.name}_hint')),
+                        onTap: () => Navigator.pop(c, mode.name),
+                      ),
+                  ],
+                ),
+              );
+              if (v != null) {
+                await Settings.setMicMode(v);
+                setState(() {});
+              }
+            },
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.graphic_eq),
+            title: Text(t('mic.clean')),
+            subtitle: Text(t('mic.clean_hint')),
+            value: Settings.cleanAudio,
+            onChanged: (v) async {
+              await Settings.setCleanAudio(v);
               setState(() {});
             },
           ),

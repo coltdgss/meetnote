@@ -3,6 +3,61 @@ import 'package:flutter/services.dart';
 /// Calls into the app's own Android code (MainActivity.kt).
 class Native {
   static const _ch = MethodChannel('meetnote_lite/native');
+  static const _rec = EventChannel('meetnote_lite/recorder');
+
+  /// What the phone's microphones and chips can do (see DeviceAudio.kt).
+  /// Null where it can't be asked.
+  static Future<Map<String, dynamic>?> deviceAudio() async {
+    try {
+      return await _ch.invokeMapMethod<String, dynamic>('deviceAudio');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Events from the app's own recorder: level, gap and error maps.
+  static Stream<Map<String, dynamic>> recorderEvents() => _rec
+      .receiveBroadcastStream()
+      .map((e) => (e as Map).cast<String, dynamic>());
+
+  /// Starts the app's own recorder writing parts after [partIndex] into
+  /// [dir]. Returns the source the phone used, or null if it won't record.
+  static Future<int?> recStart({
+    required String dir,
+    required int partIndex,
+    required int partSeconds,
+    required int source,
+    bool noiseSuppressor = false,
+    bool autoGain = false,
+    bool external = false,
+  }) async {
+    try {
+      final r = await _ch.invokeMapMethod<String, dynamic>('recStart', {
+        'dir': dir,
+        'partIndex': partIndex,
+        'partSeconds': partSeconds,
+        'source': source,
+        'noiseSuppressor': noiseSuppressor,
+        'autoGain': autoGain,
+        'external': external,
+      });
+      return (r?['source'] as num?)?.toInt();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> recPause() => _ch.invokeMethod('recPause');
+  static Future<void> recResume() => _ch.invokeMethod('recResume');
+
+  /// Stops and returns the seconds written, or -1 when nothing was running.
+  static Future<double> recStop() async {
+    try {
+      return (await _ch.invokeMethod<num>('recStop'))?.toDouble() ?? -1;
+    } catch (_) {
+      return -1;
+    }
+  }
 
   /// Free bytes on the storage that holds [path].
   static Future<int> freeBytes(String path) async {
