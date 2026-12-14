@@ -7,7 +7,7 @@ import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
+import 'net.dart';
 
 import 'store.dart';
 
@@ -141,9 +141,9 @@ class Packs {
     final dir = Directory('${root()}/${p.id}');
     await dir.create(recursive: true);
     final dl = File('${dir.path}/${p.fileName}.part');
-    final client = http.Client();
+    final client = Net.client();
     try {
-      final res = await client.send(http.Request('GET', Uri.parse(p.url)));
+      final res = await Net.open(client, p.url);
       if (res.statusCode != 200) {
         throw HttpException('Tải gói lỗi: HTTP ${res.statusCode}');
       }

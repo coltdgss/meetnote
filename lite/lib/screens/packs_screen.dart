@@ -86,9 +86,7 @@ class _PacksScreenState extends State<PacksScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          const _Header('Gói của ứng dụng (tải khi cần)'),
-          for (final p in allPacks) _packTile(p),
-          const _Header('Bộ chép lời có sẵn của điện thoại'),
+          const _Header('Bộ chép lời có sẵn của điện thoại (dùng trước tiên)'),
           if (os == null)
             const Padding(
               padding: EdgeInsets.all(16),
@@ -104,6 +102,8 @@ class _PacksScreenState extends State<PacksScreen> {
             )
           else
             for (final l in langs) _osTile(os, l),
+          const _Header('Gói của ứng dụng (khi điện thoại không có ngôn ngữ đó)'),
+          for (final p in allPacks) _packTile(p),
         ],
       ),
     );

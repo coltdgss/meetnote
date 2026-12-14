@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../export.dart';
 import '../langs.dart';
+import '../legal.dart';
 import '../models.dart';
 import '../native.dart';
 import '../packs.dart';
@@ -122,7 +123,9 @@ class _MeetingScreenState extends State<MeetingScreen> {
               ListTile(
                 leading: const Icon(Icons.add_circle_outline),
                 title: Text('Tải gói ${suggestPack(m.language)!.title}'),
-                subtitle: Text(sizeLabel(suggestPack(m.language)!.bytes)),
+                subtitle: Text(
+                  '${sizeLabel(suggestPack(m.language)!.bytes)}, dùng khi điện thoại không có ngôn ngữ này.',
+                ),
                 onTap: () {
                   Navigator.pop(c);
                   Navigator.push(
@@ -459,9 +462,13 @@ class _MeetingScreenState extends State<MeetingScreen> {
     }
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-      itemCount: _segs.length,
+      itemCount: _segs.length + 1,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (_, i) {
+      itemBuilder: (_, j) {
+        if (j == 0) {
+          return Text(noticeAccuracy, style: Theme.of(context).textTheme.bodySmall);
+        }
+        final i = j - 1;
         final s = _segs[i];
         final who = m.speakerLabel(s.speaker);
         return InkWell(
@@ -556,12 +563,17 @@ class _SendToAiSheetState extends State<_SendToAiSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Gửi cho AI của anh/chị', style: Theme.of(context).textTheme.titleLarge),
+            Text('Gửi cho AI của bạn', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 4),
             const Text(
               'Ứng dụng không tự chạy AI. Lời chép (có giờ và người nói) được '
-              'gửi kèm câu lệnh dưới đây sang ứng dụng AI anh/chị chọn. '
+              'gửi kèm câu lệnh dưới đây sang ứng dụng AI bạn chọn. '
               'Câu lệnh cũng được chép sẵn để dán nếu ứng dụng không tự điền.',
+            ),
+            const SizedBox(height: 8),
+            Text(
+              noticeSendOut,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
             const SizedBox(height: 12),
             Wrap(

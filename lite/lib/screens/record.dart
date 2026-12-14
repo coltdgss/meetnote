@@ -3,10 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../langs.dart';
+import '../legal.dart';
 import '../models.dart';
 import '../native.dart';
+import '../packs.dart';
 import '../recorder.dart';
 import '../store.dart';
+import '../transcriber.dart';
 import 'meeting.dart';
 
 /// Below this much free space we warn before recording.
@@ -26,6 +29,8 @@ class _RecordScreenState extends State<RecordScreen> {
   LiteRecorder? _rec;
   bool _busy = false;
   int _free = -1;
+  OsSpeech? _os;
+  bool _asked = false;
 
   @override
   void initState() {
@@ -38,6 +43,8 @@ class _RecordScreenState extends State<RecordScreen> {
     _lang = p.getString('last_lang') ?? 'vi';
     _project.text = p.getString('last_project') ?? '';
     _free = await Native.freeBytes(Store.i.root);
+    if (mounted) setState(() {});
+    _os = await Native.osSpeech();
     if (mounted) setState(() {});
   }
 
@@ -214,9 +221,28 @@ class _RecordScreenState extends State<RecordScreen> {
             for (final l in langs)
               DropdownMenuItem(value: l.code, child: Text(l.name)),
           ],
-          onChanged: (v) => setState(() => _lang = v ?? 'vi'),
+          onChanged: (v) => setState(() {
+            _lang = v ?? 'vi';
+            _asked = false;
+          }),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 8),
+        _langStatus(),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.record_voice_over),
+                const SizedBox(width: 12),
+                const Expanded(child: Text(noticeRecordingConsent)),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: _busy ? null : _start,
           icon: const Icon(Icons.mic),
@@ -229,6 +255,56 @@ class _RecordScreenState extends State<RecordScreen> {
           'ghi xong, ngay trên máy.',
         ),
       ],
+    );
+  }
+
+  /// Whether the phone itself can transcribe the chosen language: if not,
+  /// offer to have the phone download it first; the app's own pack is the
+  /// last resort.
+  Widget _langStatus() {
+    final os = _os;
+    final l = langOf(_lang);
+    if (os == null) return const SizedBox.shrink();
+    final small = Theme.of(context).textTheme.bodySmall;
+    if (os.has(l.locale)) {
+      return Text('Điện thoại đã có ${l.name}, chép lời ngay trên máy.', style: small);
+    }
+    final pending = os.pending.any(
+      (x) => x.toLowerCase().startsWith(l.locale.split('-').first.toLowerCase()),
+    );
+    if (pending || _asked) {
+      return Text(
+        'Điện thoại đang tải ${l.name}. Bạn vẫn ghi âm được ngay, chép lời sau.',
+        style: small,
+      );
+    }
+    if (os.canDownload(l.locale)) {
+      return Row(
+        children: [
+          Expanded(
+            child: Text('Điện thoại chưa có ${l.name} nhưng tải được.', style: small),
+          ),
+          TextButton(
+            onPressed: () async {
+              final r = await Native.osDownload(l.locale);
+              setState(() => _asked = r);
+              if (!r) _snack('Điện thoại không tải được ${l.name}.');
+            },
+            child: const Text('Nhờ máy tải'),
+          ),
+        ],
+      );
+    }
+    final p = suggestPack(_lang);
+    final has = p != null && Packs.installed(p);
+    return Text(
+      has
+          ? 'Điện thoại không hỗ trợ ${l.name}, sẽ dùng gói ${p.title} đã tải.'
+          : p == null
+              ? 'Chưa có bộ chép lời cho ${l.name}. Vẫn ghi âm được.'
+              : 'Điện thoại không hỗ trợ ${l.name}. Sau khi ghi có thể tải gói '
+                  '${p.title} (${sizeLabel(p.bytes)}).',
+      style: small,
     );
   }
 

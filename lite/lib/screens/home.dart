@@ -4,6 +4,7 @@ import '../langs.dart';
 import '../models.dart';
 import '../store.dart';
 import '../transcriber.dart';
+import 'legal_screens.dart';
 import 'meeting.dart';
 import 'packs_screen.dart';
 import 'record.dart';
@@ -68,10 +69,14 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.storage),
             onPressed: () => _open(const StorageScreen()),
           ),
-          IconButton(
-            tooltip: 'Câu lệnh gửi cho AI',
-            icon: const Icon(Icons.edit_note),
-            onPressed: () => _open(const TemplatesScreen()),
+          PopupMenuButton<String>(
+            onSelected: (v) => _open(
+              v == 'templates' ? const TemplatesScreen() : const AboutScreen(),
+            ),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'templates', child: Text('Câu lệnh gửi cho AI')),
+              PopupMenuItem(value: 'about', child: Text('Quyền riêng tư và điều khoản')),
+            ],
           ),
         ],
       ),

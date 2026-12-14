@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.StatFs
+import android.speech.ModelDownloadListener
 import android.speech.RecognitionListener
 import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
@@ -55,7 +56,7 @@ class MainActivity : FlutterActivity() {
         when (call.method) {
             "freeBytes" -> result.success(freeBytes(call.argument<String>("path") ?: filesDir.path))
             "osSpeech" -> osSpeech(result)
-            "osDownload" -> result.success(osDownload(call.argument<String>("locale") ?: ""))
+            "osDownload" -> osDownload(call.argument<String>("locale") ?: "", result)
             "osTranscribe" -> osTranscribe(
                 call.argument<ByteArray>("pcm") ?: ByteArray(0),
                 call.argument<String>("locale") ?: "",
@@ -135,13 +136,41 @@ class MainActivity : FlutterActivity() {
         main.postDelayed({ answer(mapOf("available" to true)) }, 8000)
     }
 
-    private fun osDownload(locale: String): Boolean {
-        if (!onDeviceAvailable() || locale.isEmpty()) return false
+    /**
+     * Asks the system to download its own on-device model for [locale]; the
+     * phone may show its own prompt. Answers true once the system has taken
+     * the request (Android 14+ reports it; Android 13 gives no feedback).
+     */
+    private fun osDownload(locale: String, result: MethodChannel.Result) {
+        if (!onDeviceAvailable() || locale.isEmpty()) {
+            result.success(false)
+            return
+        }
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale)
-        recognizer().triggerModelDownload(intent)
-        return true
+        if (Build.VERSION.SDK_INT < 34) {
+            recognizer().triggerModelDownload(intent)
+            result.success(true)
+            return
+        }
+        var answered = false
+        fun answer(ok: Boolean) {
+            if (answered) return
+            answered = true
+            result.success(ok)
+        }
+        recognizer().triggerModelDownload(
+            intent,
+            { main.post(it) },
+            object : ModelDownloadListener {
+                override fun onProgress(completedPercent: Int) = answer(true)
+                override fun onSuccess() = answer(true)
+                override fun onScheduled() = answer(true)
+                override fun onError(error: Int) = answer(false)
+            },
+        )
+        main.postDelayed({ answer(true) }, 4000)
     }
 
     /**

@@ -52,3 +52,12 @@ Mục tiêu dung lượng cài đặt: khoảng 40–80 MB, cộng các gói ng�
 - Phụ đề trực tiếp trong lúc ghi.
 - Sao chép tự động sang Drive.
 - Nhập file ghi âm có sẵn.
+
+
+## Cập nhật 14/12/2026: quyền riêng tư và ngôn ngữ của máy
+
+- Thứ tự chép lời: ngôn ngữ đã có trên điện thoại; nếu thiếu mà máy tải được thì nhờ hệ thống tải (Android 13+, Android 14+ báo lại kết quả); gói của app chỉ là phương án cuối.
+- Màn ghi âm cho biết ngay máy đã có ngôn ngữ chưa và có nút Nhờ máy tải.
+- Lần đầu mở: màn đồng ý chính sách và điều khoản (từ 18 tuổi). Đổi văn bản thì tăng `legalVersion` để hỏi lại.
+- Chính sách, điều khoản (Việt, Anh) trong `assets/legal/`; phân tích pháp lý ở `docs/LEGAL_REVIEW.md`; quy tắc quảng cáo ở `docs/DATA_AND_ADS.md`.
+- iOS (chưa làm): theo tài liệu WWDC 2025 về SpeechAnalyzer, iOS 26 có `AssetInventory` để app xin hệ thống tải mô hình ngôn ngữ, nên có thể không cần bắt người dùng vào Cài đặt. Cần kiểm chứng khi làm bản iOS. Apple chưa có tiếng Việt trên máy, nên iPhone vẫn cần gói tiếng Việt của app.

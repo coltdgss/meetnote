@@ -3,10 +3,11 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+
+import 'net.dart';
 
 /// Font files for one PDF: a main font with its bold, and fallbacks for
 /// scripts the main font lacks (Japanese, Korean, Chinese). Kept as bytes so
@@ -52,8 +53,7 @@ class PdfFonts {
     );
     final f = File('${dir.path}${Platform.pathSeparator}$name.ttf');
     if (!await f.exists() || await f.length() < 1000) {
-      final r = await http
-          .get(Uri.parse(_urls[name]!))
+      final r = await Net.get(_urls[name]!)
           .timeout(const Duration(minutes: 2));
       if (r.statusCode != 200 || r.bodyBytes.length < 1000) {
         throw HttpException('font $name: HTTP ${r.statusCode}');

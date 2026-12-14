@@ -1,0 +1,44 @@
+# Terms of Use – MeetNote Lite
+
+Draft 1, 14 December 2026. To be reviewed by a lawyer before release.
+
+## 1. What the app does
+
+MeetNote Lite records and transcribes on your phone. It does not analyse, summarise or give opinions on meeting content.
+
+## 2. Lawful recording with consent
+
+- Record only where the law of the place of the meeting and your organisation's rules allow it.
+- Tell everyone taking part that the meeting is being recorded and transcribed, and record only with their consent.
+- Do not use the app for secret recording or to record anything you have no right to record.
+- You are responsible for recording, keeping, using and sharing your recordings.
+
+## 3. Accuracy
+
+Transcripts and speaker grouping are machine-made and may contain mistakes, gaps or wrong speakers, especially with noise, overlapping speech, accents or jargon. Check before relying on them. A transcript is not a signed record, legal evidence, medical instruction or certified translation.
+
+## 4. Third-party services
+
+The phone's recogniser (Google on Android), AI apps and the apps you share to belong to third parties and follow their own terms. We are not responsible for how they handle what you send or for what they produce (for example a summary).
+
+## 5. Your data
+
+Your data is on your phone. Back it up by exporting files. We cannot recover data lost by deleting, uninstalling, or losing or damaging the phone.
+
+## 6. Licence
+
+You may use the app for personal and work purposes. Open-source models and libraries in the app are under their own licences; see Open-source licences in the app.
+
+## 7. Limitation of liability
+
+The app is provided as is. To the extent the law allows, we do not guarantee that it is error-free or that transcripts are correct, and we are not liable for indirect loss from using transcripts. Nothing here removes consumer rights the law guarantees.
+
+## 8. Changes
+
+When these terms change, the app will show a notice and ask you again.
+
+## 9. Governing law
+
+[For a lawyer to decide: Vietnamese law, dispute forum, and any Japan-specific terms if released in Japan.]
+
+Contact: [CONTACT EMAIL]
