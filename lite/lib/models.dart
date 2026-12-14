@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'i18n.dart';
 
 /// One line of transcript: who spoke, when, and what was said.
 class Segment {
@@ -74,7 +75,7 @@ class Meeting {
   String status;
 
   String speakerLabel(int s) =>
-      s == 0 ? '' : (speakerNames[s] ?? 'Người $s');
+      s == 0 ? '' : (speakerNames[s] ?? t('speaker.n', {'n': s}));
 
   Map<String, dynamic> toJson() => {
         'id': id,

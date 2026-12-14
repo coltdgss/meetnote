@@ -1,13 +1,14 @@
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import '../i18n.dart';
 import '../langs.dart';
 import '../legal.dart';
 import '../models.dart';
 import '../native.dart';
 import '../packs.dart';
 import '../recorder.dart';
+import '../settings.dart';
 import '../store.dart';
 import '../transcriber.dart';
 import 'meeting.dart';
@@ -35,13 +36,15 @@ class _RecordScreenState extends State<RecordScreen> {
   @override
   void initState() {
     super.initState();
+    // Read before the first build: the language dropdown only takes its
+    // initial value once.
+    final last = Settings.meetingLanguage;
+    _lang = last.isEmpty ? 'vi' : last;
+    _project.text = Settings.lastProject;
     _prepare();
   }
 
   Future<void> _prepare() async {
-    final p = await SharedPreferences.getInstance();
-    _lang = p.getString('last_lang') ?? 'vi';
-    _project.text = p.getString('last_project') ?? '';
     _free = await Native.freeBytes(Store.i.root);
     if (mounted) setState(() {});
     _os = await Native.osSpeech();
@@ -64,20 +67,16 @@ class _RecordScreenState extends State<RecordScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Giữ ghi âm khi tắt màn hình?'),
-        content: const Text(
-          'Một số điện thoại tự tắt ứng dụng chạy nền để tiết kiệm pin, '
-          'làm mất đoạn ghi âm. Cho MeetNote Lite được bỏ qua chế độ '
-          'tiết kiệm pin để ghi các cuộc họp dài an toàn hơn.',
-        ),
+        title: Text(t('record.battery_title')),
+        content: Text(t('record.battery_body')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Để sau'),
+            child: Text(t('record.later')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Mở cài đặt'),
+            child: Text(t('record.open_settings')),
           ),
         ],
       ),
@@ -92,8 +91,7 @@ class _RecordScreenState extends State<RecordScreen> {
     setState(() => _busy = true);
     try {
       if (_free >= 0 && _free < LiteRecorder.minFreeBytes) {
-        _snack('Điện thoại còn ${sizeLabel(_free)}, không đủ để ghi âm. '
-            'Hãy dọn bớt dung lượng trước.');
+        _snack(t('record.no_space', {'size': sizeLabel(_free)}));
         return;
       }
       final perm = await FlutterForegroundTask.checkNotificationPermission();
@@ -109,13 +107,12 @@ class _RecordScreenState extends State<RecordScreen> {
       final rec = LiteRecorder('${m.folder}/audio');
       if (!await rec.hasPermission()) {
         await Store.i.deleteMeetingFolder(m);
-        _snack('Cần quyền micro để ghi âm.');
+        _snack(t('record.need_mic'));
         return;
       }
-      final p = await SharedPreferences.getInstance();
-      await p.setString('last_lang', _lang);
-      await p.setString('last_project', _project.text.trim());
-      await KeepAwake.start('Đang ghi âm', mic: true);
+      await Settings.setMeetingLanguage(_lang);
+      await Settings.setLastProject(_project.text.trim());
+      await KeepAwake.start(t('record.recording'), mic: true);
       await rec.start();
       rec.stoppedReason.addListener(() {
         final r = rec.stoppedReason.value;
@@ -129,7 +126,7 @@ class _RecordScreenState extends State<RecordScreen> {
         _rec = rec;
       });
     } catch (e) {
-      _snack('Không bắt đầu ghi được: $e');
+      _snack(t('record.start_failed', {'e': e}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -176,10 +173,12 @@ class _RecordScreenState extends State<RecordScreen> {
     return PopScope(
       canPop: !_recording,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _snack('Bấm Dừng để lưu cuộc họp trước khi thoát.');
+        if (!didPop) _snack(t('record.stop_first'));
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(_recording ? 'Đang ghi âm' : 'Ghi âm mới')),
+        appBar: AppBar(
+          title: Text(_recording ? t('record.recording') : t('record.new')),
+        ),
         body: _recording ? _recordingView() : _form(),
       ),
     );
@@ -194,29 +193,22 @@ class _RecordScreenState extends State<RecordScreen> {
             color: Theme.of(context).colorScheme.errorContainer,
             child: Padding(
               padding: const EdgeInsets.all(12),
-              child: Text(
-                'Điện thoại chỉ còn ${sizeLabel(_free)}. Một giờ ghi âm '
-                'cần khoảng 115 MB. Có thể dọn bớt trong mục Dung lượng.',
-              ),
+              child: Text(t('record.low_space', {'size': sizeLabel(_free)})),
             ),
           ),
         TextField(
           controller: _name,
-          decoration: const InputDecoration(
-            labelText: 'Tên cuộc họp (không bắt buộc)',
-          ),
+          decoration: InputDecoration(labelText: t('record.name_label')),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _project,
-          decoration: const InputDecoration(
-            labelText: 'Dự án (không bắt buộc)',
-          ),
+          decoration: InputDecoration(labelText: t('record.project_label')),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: _lang,
-          decoration: const InputDecoration(labelText: 'Ngôn ngữ chính'),
+          decoration: InputDecoration(labelText: t('record.language_label')),
           items: [
             for (final l in langs)
               DropdownMenuItem(value: l.code, child: Text(l.name)),
@@ -229,31 +221,29 @@ class _RecordScreenState extends State<RecordScreen> {
         const SizedBox(height: 8),
         _langStatus(),
         const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.record_voice_over),
-                const SizedBox(width: 12),
-                const Expanded(child: Text(noticeRecordingConsent)),
-              ],
+        if (Settings.consentReminder) ...[
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.record_voice_over),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(noticeRecordingConsent)),
+                ],
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 16),
+          const SizedBox(height: 16),
+        ],
         FilledButton.icon(
           onPressed: _busy ? null : _start,
           icon: const Icon(Icons.mic),
-          label: const Text('Bắt đầu ghi'),
+          label: Text(t('record.start')),
         ),
         const SizedBox(height: 16),
-        const Text(
-          'Âm thanh được lưu thành từng đoạn 5 phút, nên nếu điện thoại '
-          'tắt đột ngột thì chỉ mất vài giây cuối. Chép lời làm sau khi '
-          'ghi xong, ngay trên máy.',
-        ),
+        Text(t('record.chunks_note')),
       ],
     );
   }
@@ -267,30 +257,27 @@ class _RecordScreenState extends State<RecordScreen> {
     if (os == null) return const SizedBox.shrink();
     final small = Theme.of(context).textTheme.bodySmall;
     if (os.has(l.locale)) {
-      return Text('Điện thoại đã có ${l.name}, chép lời ngay trên máy.', style: small);
+      return Text(t('record.os_has', {'lang': l.name}), style: small);
     }
     final pending = os.pending.any(
       (x) => x.toLowerCase().startsWith(l.locale.split('-').first.toLowerCase()),
     );
     if (pending || _asked) {
-      return Text(
-        'Điện thoại đang tải ${l.name}. Bạn vẫn ghi âm được ngay, chép lời sau.',
-        style: small,
-      );
+      return Text(t('record.os_pending', {'lang': l.name}), style: small);
     }
     if (os.canDownload(l.locale)) {
       return Row(
         children: [
           Expanded(
-            child: Text('Điện thoại chưa có ${l.name} nhưng tải được.', style: small),
+            child: Text(t('record.os_can', {'lang': l.name}), style: small),
           ),
           TextButton(
             onPressed: () async {
               final r = await Native.osDownload(l.locale);
               setState(() => _asked = r);
-              if (!r) _snack('Điện thoại không tải được ${l.name}.');
+              if (!r) _snack(t('record.os_failed', {'lang': l.name}));
             },
-            child: const Text('Nhờ máy tải'),
+            child: Text(t('record.ask_download')),
           ),
         ],
       );
@@ -299,11 +286,14 @@ class _RecordScreenState extends State<RecordScreen> {
     final has = p != null && Packs.installed(p);
     return Text(
       has
-          ? 'Điện thoại không hỗ trợ ${l.name}, sẽ dùng gói ${p.title} đã tải.'
+          ? t('record.use_pack', {'lang': l.name, 'pack': p.title})
           : p == null
-              ? 'Chưa có bộ chép lời cho ${l.name}. Vẫn ghi âm được.'
-              : 'Điện thoại không hỗ trợ ${l.name}. Sau khi ghi có thể tải gói '
-                  '${p.title} (${sizeLabel(p.bytes)}).',
+              ? t('record.no_engine', {'lang': l.name})
+              : t('record.pack_later', {
+                  'lang': l.name,
+                  'pack': p.title,
+                  'size': sizeLabel(p.bytes),
+                }),
       style: small,
     );
   }
@@ -334,7 +324,9 @@ class _RecordScreenState extends State<RecordScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            r.paused ? 'Đã tạm dừng' : 'Đang ghi · ${langOf(_lang).name}',
+            r.paused
+                ? t('record.paused')
+                : t('record.recording_lang', {'lang': langOf(_lang).name}),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 48),
@@ -344,12 +336,12 @@ class _RecordScreenState extends State<RecordScreen> {
               OutlinedButton.icon(
                 onPressed: _busy ? null : _togglePause,
                 icon: Icon(r.paused ? Icons.play_arrow : Icons.pause),
-                label: Text(r.paused ? 'Ghi tiếp' : 'Tạm dừng'),
+                label: Text(r.paused ? t('record.resume') : t('record.pause')),
               ),
               FilledButton.icon(
                 onPressed: _busy ? null : _finish,
                 icon: const Icon(Icons.stop),
-                label: const Text('Dừng và lưu'),
+                label: Text(t('record.stop_save')),
               ),
             ],
           ),

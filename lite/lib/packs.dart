@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'net.dart';
 
 import 'store.dart';
+import 'i18n.dart';
 
 const _rel = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/';
 
@@ -18,8 +19,6 @@ const _rel = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/';
 class Pack {
   const Pack({
     required this.id,
-    required this.title,
-    required this.about,
     required this.url,
     required this.bytes,
     required this.sha256,
@@ -29,8 +28,9 @@ class Pack {
   });
 
   final String id;
-  final String title;
-  final String about;
+  /// Shown in the display language.
+  String get title => t('pack.$id.title');
+  String get about => t('pack.$id.about');
   final String url;
   final int bytes;
   final String sha256;
@@ -60,8 +60,6 @@ const qwenLangs = [
 
 const packSpeaker = Pack(
   id: 'speaker',
-  title: 'Phân biệt người nói',
-  about: 'Nhận ra ai đang nói (CAM++), dùng cho mọi ngôn ngữ.',
   url: '${_rel}speaker-recongition-models/'
       '3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx',
   bytes: 28281165,
@@ -71,8 +69,6 @@ const packSpeaker = Pack(
 
 const packVi = Pack(
   id: 'vi',
-  title: 'Tiếng Việt (Zipformer)',
-  about: 'Chép lời tiếng Việt chính xác, học trên 70.000 giờ.',
   url: '${_rel}asr-models/sherpa-onnx-zipformer-vi-int8-2025-04-20.tar.bz2',
   bytes: 60181038,
   sha256: '48d0fdc9b3515eb9b00c4dfec2883207ee5ebe5c95b1959e7afce87fc3391938',
@@ -83,8 +79,6 @@ const packVi = Pack(
 
 const packDolphin = Pack(
   id: 'dolphin',
-  title: 'Đa ngôn ngữ châu Á (Dolphin)',
-  about: '40 ngôn ngữ châu Á và Trung Đông, gói nhẹ.',
   url: '${_rel}asr-models/'
       'sherpa-onnx-dolphin-base-ctc-multi-lang-int8-2025-04-02.tar.bz2',
   bytes: 80671385,
@@ -96,8 +90,6 @@ const packDolphin = Pack(
 
 const packQwen = Pack(
   id: 'qwen',
-  title: 'Chính xác cao (Qwen3-ASR)',
-  about: '30 ngôn ngữ, chính xác nhất nhưng nặng và chậm hơn.',
   url: '${_rel}asr-models/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25.tar.bz2',
   bytes: 878702423,
   sha256: '393f8a14e2f5fb96746aaab342997a40641001fbd5bf9592a080a8329178ee96',
@@ -145,7 +137,7 @@ class Packs {
     try {
       final res = await Net.open(client, p.url);
       if (res.statusCode != 200) {
-        throw HttpException('Tải gói lỗi: HTTP ${res.statusCode}');
+        throw HttpException(t('packs.http_error', {'code': res.statusCode}));
       }
       final sink = dl.openWrite();
       final hashOut = _DigestSink();
@@ -165,8 +157,8 @@ class Packs {
       hasher.close();
       if (hashOut.value.toString() != p.sha256) {
         await dl.delete();
-        throw const FormatException(
-          'File tải về không khớp mã kiểm tra, hãy thử lại.',
+        throw FormatException(
+          t('packs.bad_checksum'),
         );
       }
     } on _Cancelled {
@@ -205,7 +197,7 @@ class Packs {
 class _Cancelled implements Exception {
   const _Cancelled();
   @override
-  String toString() => 'Đã huỷ tải.';
+  String toString() => t('packs.cancelled');
 }
 
 class _DigestSink implements Sink<Digest> {

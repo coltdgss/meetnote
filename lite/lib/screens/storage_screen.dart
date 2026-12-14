@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../i18n.dart';
 import '../models.dart';
 import '../packs.dart';
 import '../store.dart';
@@ -80,7 +81,10 @@ class _StorageScreenState extends State<StorageScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('$note\nTổng: ${sizeLabel(bytes)}, ${files.length} file.'),
+              Text(
+                '$note\n'
+                '${t('storage.total', {'size': sizeLabel(bytes), 'n': files.length})}',
+              ),
               const SizedBox(height: 8),
               Flexible(
                 child: ListView(
@@ -95,7 +99,7 @@ class _StorageScreenState extends State<StorageScreen> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Huỷ')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('storage.cancel'))),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(yes)),
         ],
       ),
@@ -118,13 +122,14 @@ class _StorageScreenState extends State<StorageScreen> {
     if (ms.isEmpty) return;
     final noText = ms.where((m) => m.firstLine.isEmpty).length;
     final ok = await _confirm(
-      title: 'Xoá âm thanh, giữ lời chép?',
-      note: 'Xoá hẳn file ghi âm của ${ms.length} cuộc họp, lời chép vẫn giữ. '
-          'Không khôi phục được.'
-          '${noText > 0 ? '\n$noText cuộc họp chưa có lời chép, sẽ không chép lời được nữa.' : ''}',
+      title: t('storage.delete_audio_title'),
+      note: [
+        t('storage.delete_audio_note', {'n': ms.length}),
+        if (noText > 0) t('storage.no_text_note', {'n': noText}),
+      ].join('\n'),
       files: [for (final m in ms) ..._filesOf(m, audioOnly: true)],
       bytes: ms.fold(0, (s, m) => s + (_audio[m.id] ?? 0)),
-      yes: 'Xoá âm thanh',
+      yes: t('storage.delete_audio'),
     );
     if (!ok) return;
     for (final m in ms) {
@@ -137,11 +142,11 @@ class _StorageScreenState extends State<StorageScreen> {
     final ms = _picked;
     if (ms.isEmpty) return;
     final ok = await _confirm(
-      title: 'Chuyển ${ms.length} cuộc họp vào thùng rác?',
-      note: 'Ở thùng rác ${Store.trashDays} ngày, khôi phục được trong thời gian đó.',
+      title: t('storage.trash_title', {'n': ms.length}),
+      note: t('storage.trash_note', {'days': Store.trashDays}),
       files: [for (final m in ms) ..._filesOf(m)],
       bytes: ms.fold(0, (s, m) => s + (_total[m.id] ?? 0)),
-      yes: 'Chuyển vào thùng rác',
+      yes: t('storage.to_trash'),
     );
     if (!ok) return;
     for (final m in ms) {
@@ -153,11 +158,11 @@ class _StorageScreenState extends State<StorageScreen> {
 
   Future<void> _deleteForever(Meeting m) async {
     final ok = await _confirm(
-      title: 'Xoá vĩnh viễn?',
-      note: '“${_title(m)}” sẽ bị xoá hẳn, không khôi phục được.',
+      title: t('storage.forever_title'),
+      note: t('storage.forever_note', {'name': _title(m)}),
       files: _filesOf(m),
       bytes: _total[m.id] ?? 0,
-      yes: 'Xoá vĩnh viễn',
+      yes: t('storage.delete_forever'),
     );
     if (!ok) return;
     await Store.i.deleteForever(m);
@@ -172,10 +177,10 @@ class _StorageScreenState extends State<StorageScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Dung lượng'),
+          title: Text(t('storage.title')),
           bottom: TabBar(tabs: [
-            const Tab(text: 'Cuộc họp'),
-            Tab(text: 'Thùng rác (${_trash.length})'),
+            Tab(text: t('storage.meetings')),
+            Tab(text: t('storage.trash_n', {'n': _trash.length})),
           ]),
         ),
         body: _loading
@@ -191,14 +196,14 @@ class _StorageScreenState extends State<StorageScreen> {
                       Expanded(
                         child: OutlinedButton(
                           onPressed: _deleteAudio,
-                          child: const Text('Xoá âm thanh'),
+                          child: Text(t('storage.delete_audio')),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: FilledButton(
                           onPressed: _toTrash,
-                          child: Text('Thùng rác (${_sel.length})'),
+                          child: Text(t('storage.trash_n', {'n': _sel.length})),
                         ),
                       ),
                     ],
@@ -213,18 +218,18 @@ class _StorageScreenState extends State<StorageScreen> {
     return ListView(
       children: [
         ListTile(
-          title: Text('Cuộc họp: ${sizeLabel(used)} · Gói chép lời: ${sizeLabel(packs)}'),
-          subtitle: const Text(
-            'Ứng dụng không bao giờ tự xoá cuộc họp. Chọn những cuộc họp '
-            'muốn dọn rồi bấm nút bên dưới.',
-          ),
+          title: Text(t('storage.usage', {
+            'meetings': sizeLabel(used),
+            'packs': sizeLabel(packs),
+          })),
+          subtitle: Text(t('storage.never_auto')),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: SegmentedButton<_Sort>(
-            segments: const [
-              ButtonSegment(value: _Sort.size, label: Text('Lớn nhất')),
-              ButtonSegment(value: _Sort.age, label: Text('Cũ nhất')),
+            segments: [
+              ButtonSegment(value: _Sort.size, label: Text(t('storage.largest'))),
+              ButtonSegment(value: _Sort.age, label: Text(t('storage.oldest'))),
             ],
             selected: {_sort},
             onSelectionChanged: (v) => setState(() {
@@ -245,9 +250,16 @@ class _StorageScreenState extends State<StorageScreen> {
             }),
             title: Text(_title(m), maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text(
-              '${sizeLabel(_total[m.id] ?? 0)} · âm thanh ${sizeLabel(_audio[m.id] ?? 0)}'
-              ' · ${m.created.day}/${m.created.month}/${m.created.year}'
-              '${m.firstLine.isEmpty ? ' · chưa chép lời' : ''}',
+              [
+                sizeLabel(_total[m.id] ?? 0),
+                t('storage.audio_size', {'size': sizeLabel(_audio[m.id] ?? 0)}),
+                t('storage.date', {
+                  'd': m.created.day,
+                  'm': m.created.month,
+                  'y': m.created.year,
+                }),
+                if (m.firstLine.isEmpty) t('storage.no_transcript'),
+              ].join(' · '),
             ),
           ),
       ],
@@ -256,15 +268,12 @@ class _StorageScreenState extends State<StorageScreen> {
 
   Widget _trashTab() {
     if (_trash.isEmpty) {
-      return const Center(child: Text('Thùng rác trống.'));
+      return Center(child: Text(t('storage.trash_empty')));
     }
     return ListView(
       children: [
-        const ListTile(
-          subtitle: Text(
-            'Cuộc họp trong thùng rác tự xoá sau ${Store.trashDays} ngày. '
-            'Có thể khôi phục trước thời hạn đó.',
-          ),
+        ListTile(
+          subtitle: Text(t('storage.trash_auto', {'days': Store.trashDays})),
         ),
         for (final m in _trash)
           ListTile(
@@ -274,7 +283,7 @@ class _StorageScreenState extends State<StorageScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  tooltip: 'Khôi phục',
+                  tooltip: t('storage.restore'),
                   icon: const Icon(Icons.restore),
                   onPressed: () async {
                     await Store.i.restore(m);
@@ -282,7 +291,7 @@ class _StorageScreenState extends State<StorageScreen> {
                   },
                 ),
                 IconButton(
-                  tooltip: 'Xoá vĩnh viễn',
+                  tooltip: t('storage.delete_forever'),
                   icon: const Icon(Icons.delete_forever),
                   onPressed: () => _deleteForever(m),
                 ),
@@ -297,6 +306,6 @@ class _StorageScreenState extends State<StorageScreen> {
     final at = Store.i.trashedAt(m);
     final size = sizeLabel(_total[m.id] ?? 0);
     final left = Store.trashDays - DateTime.now().difference(at).inDays;
-    return '$size · còn ${left.clamp(0, Store.trashDays)} ngày';
+    return t('storage.days_left', {'size': size, 'n': left.clamp(0, Store.trashDays)});
   }
 }

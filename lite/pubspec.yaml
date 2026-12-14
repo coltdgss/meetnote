@@ -70,6 +70,8 @@ flutter:
   assets:
     - assets/models/
     - assets/legal/
+    - assets/i18n/
+    - assets/guide/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

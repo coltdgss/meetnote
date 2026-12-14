@@ -9,6 +9,7 @@ import 'package:record/record.dart';
 
 import 'native.dart';
 import 'wav.dart';
+import 'i18n.dart';
 
 /// Foreground service entry point. The service only keeps the app alive
 /// with a notification; recording and transcription run in the app.
@@ -30,8 +31,8 @@ void initKeepAlive() {
   FlutterForegroundTask.init(
     androidNotificationOptions: AndroidNotificationOptions(
       channelId: 'lite_work',
-      channelName: 'Ghi âm và chép lời',
-      channelDescription: 'Hiện khi đang ghi âm hoặc chép lời',
+      channelName: t('notif.channel'),
+      channelDescription: t('notif.channel_desc'),
       onlyAlertOnce: true,
     ),
     iosNotificationOptions: const IOSNotificationOptions(
@@ -134,7 +135,7 @@ class LiteRecorder {
     _spaceTimer = Timer.periodic(const Duration(seconds: 30), (_) async {
       final free = await Native.freeBytes(audioDir);
       if (free >= 0 && free < minFreeBytes) {
-        stoppedReason.value = 'Điện thoại sắp hết dung lượng, đã dừng ghi.';
+        stoppedReason.value = t('record.stopped_space');
         await stop();
       }
     });

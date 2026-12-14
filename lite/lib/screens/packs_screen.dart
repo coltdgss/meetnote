@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../i18n.dart';
 import '../langs.dart';
 import '../models.dart';
 import '../native.dart';
@@ -37,7 +38,7 @@ class _PacksScreenState extends State<PacksScreen> {
   Future<void> _install(Pack p) async {
     final free = await Native.freeBytes(Packs.root());
     if (free >= 0 && free < p.bytes * 3) {
-      _snack('Cần khoảng ${sizeLabel(p.bytes * 3)} trống để tải và giải nén gói này.');
+      _snack(t('packs.need_space', {'size': sizeLabel(p.bytes * 3)}));
       return;
     }
     setState(() => _progress[p.id] = 0);
@@ -49,9 +50,9 @@ class _PacksScreenState extends State<PacksScreen> {
         },
         cancelled: () => _cancel.contains(p.id),
       );
-      _snack('Đã cài ${p.title}.');
+      _snack(t('packs.installed', {'pack': p.title}));
     } catch (e) {
-      if (!isCancel(e)) _snack('Không tải được ${p.title}: $e');
+      if (!isCancel(e)) _snack(t('packs.install_failed', {'pack': p.title, 'e': e}));
     } finally {
       _cancel.remove(p.id);
       if (mounted) setState(() => _progress.remove(p.id));
@@ -62,14 +63,13 @@ class _PacksScreenState extends State<PacksScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('Xoá gói ${p.title}?'),
+        title: Text(t('packs.remove_title', {'pack': p.title})),
         content: Text(
-          'Giải phóng ${sizeLabel(Packs.sizeOnDisk(p))}. Các lời chép đã có '
-          'không bị ảnh hưởng. Có thể tải lại bất cứ lúc nào.',
+          t('packs.remove_body', {'size': sizeLabel(Packs.sizeOnDisk(p))}),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Huỷ')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Xoá gói')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('packs.cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(t('packs.remove'))),
         ],
       ),
     );
@@ -82,27 +82,24 @@ class _PacksScreenState extends State<PacksScreen> {
   Widget build(BuildContext context) {
     final os = _os;
     return Scaffold(
-      appBar: AppBar(title: const Text('Ngôn ngữ chép lời')),
+      appBar: AppBar(title: Text(t('packs.title'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          const _Header('Bộ chép lời có sẵn của điện thoại (dùng trước tiên)'),
+          _Header(t('packs.os_header')),
           if (os == null)
             const Padding(
               padding: EdgeInsets.all(16),
               child: LinearProgressIndicator(),
             )
           else if (!os.available)
-            const ListTile(
-              title: Text('Điện thoại này chưa cho ứng dụng dùng bộ chép lời trên máy.'),
-              subtitle: Text(
-                'Cần Android 13 trở lên có dịch vụ nhận dạng giọng nói của Google. '
-                'Vẫn dùng được các gói của ứng dụng ở trên.',
-              ),
+            ListTile(
+              title: Text(t('packs.os_unavailable')),
+              subtitle: Text(t('packs.os_unavailable_hint')),
             )
           else
             for (final l in langs) _osTile(os, l),
-          const _Header('Gói của ứng dụng (khi điện thoại không có ngôn ngữ đó)'),
+          _Header(t('packs.app_header')),
           for (final p in allPacks) _packTile(p),
         ],
       ),
@@ -127,18 +124,18 @@ class _PacksScreenState extends State<PacksScreen> {
       isThreeLine: true,
       trailing: busy != null
           ? IconButton(
-              tooltip: 'Huỷ tải',
+              tooltip: t('packs.cancel_download'),
               icon: const Icon(Icons.close),
               onPressed: () => _cancel.add(p.id),
             )
           : installed
               ? IconButton(
-                  tooltip: 'Xoá gói',
+                  tooltip: t('packs.remove'),
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () => _remove(p),
                 )
               : IconButton(
-                  tooltip: 'Tải gói',
+                  tooltip: t('packs.download'),
                   icon: const Icon(Icons.download),
                   onPressed: () => _install(p),
                 ),
@@ -156,21 +153,25 @@ class _PacksScreenState extends State<PacksScreen> {
       title: Text(l.name),
       subtitle: Text(
         has
-            ? 'Đã có trên máy'
+            ? t('packs.os_has')
             : pending
-                ? 'Điện thoại đang tải'
+                ? t('packs.os_pending')
                 : can
-                    ? 'Điện thoại tải được'
-                    : 'Điện thoại không hỗ trợ, dùng gói của ứng dụng',
+                    ? t('packs.os_can')
+                    : t('packs.os_unsupported'),
       ),
       trailing: !has && can && !pending
           ? TextButton(
               onPressed: () async {
                 final ok = await Native.osDownload(l.locale);
-                _snack(ok ? 'Đã nhờ điện thoại tải ${l.name}.' : 'Không tải được.');
+                _snack(
+                  ok
+                      ? t('packs.os_requested', {'lang': l.name})
+                      : t('packs.os_failed'),
+                );
                 await _load();
               },
-              child: const Text('Tải'),
+              child: Text(t('packs.get')),
             )
           : has
               ? const Icon(Icons.check_circle_outline)

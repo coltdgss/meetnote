@@ -62,6 +62,10 @@ class MainActivity : FlutterActivity() {
                 call.argument<String>("locale") ?: "",
                 result,
             )
+            "micGranted" -> result.success(
+                checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+                    android.content.pm.PackageManager.PERMISSION_GRANTED,
+            )
             "osRelease" -> { releaseRecognizer(); result.success(null) }
             "aiApps" -> result.success(AI_APPS.filter { packageManager.getLaunchIntentForPackage(it) != null })
             "shareTo" -> result.success(

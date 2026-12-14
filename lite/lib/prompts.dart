@@ -1,5 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'i18n.dart';
+
 /// A ready-made request the user sends to their own AI app with the
 /// transcript. The app itself runs no AI.
 class PromptTemplate {
@@ -8,24 +10,13 @@ class PromptTemplate {
   String text;
 }
 
-final defaultTemplates = [
-  PromptTemplate(
-    'Tóm tắt',
-    'Đây là lời chép một cuộc họp (có giờ và tên người nói). '
-        'Hãy tóm tắt các ý chính bằng tiếng Việt, ngắn gọn, theo gạch đầu dòng.',
-  ),
-  PromptTemplate(
-    'Viết biên bản',
-    'Đây là lời chép một cuộc họp. Hãy viết biên bản họp bằng tiếng Việt gồm: '
-        'thời gian, người tham dự, nội dung đã bàn, quyết định, việc cần làm '
-        '(ai làm, hạn khi nào).',
-  ),
-  PromptTemplate(
-    'Việc cần làm',
-    'Đây là lời chép một cuộc họp. Hãy liệt kê các việc cần làm, mỗi việc '
-        'ghi rõ ai phụ trách và hạn chót nếu có nhắc đến.',
-  ),
-];
+/// The ready-made templates, in the display language. The user's own edits
+/// are saved as they wrote them.
+List<PromptTemplate> defaultTemplates() => [
+      PromptTemplate(t('prompt.summary.title'), t('prompt.summary.text')),
+      PromptTemplate(t('prompt.minutes.title'), t('prompt.minutes.text')),
+      PromptTemplate(t('prompt.todo.title'), t('prompt.todo.text')),
+    ];
 
 class Prompts {
   static const _k = 'prompt_templates_v1';
@@ -34,7 +25,7 @@ class Prompts {
     final p = await SharedPreferences.getInstance();
     final raw = p.getStringList(_k);
     if (raw == null || raw.isEmpty) {
-      return [for (final t in defaultTemplates) PromptTemplate(t.title, t.text)];
+      return defaultTemplates();
     }
     final out = <PromptTemplate>[];
     for (var i = 0; i + 1 < raw.length; i += 2) {
@@ -46,7 +37,7 @@ class Prompts {
   static Future<void> save(List<PromptTemplate> list) async {
     final p = await SharedPreferences.getInstance();
     await p.setStringList(_k, [
-      for (final t in list) ...[t.title, t.text],
+      for (final x in list) ...[x.title, x.text],
     ]);
   }
 

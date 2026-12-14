@@ -1,0 +1,48 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'export.dart';
+
+/// User settings, kept on the phone only.
+class Settings {
+  static late SharedPreferences _p;
+  static Future<void> init() async => _p = await SharedPreferences.getInstance();
+
+  /// Display language code; empty means follow the phone.
+  static String get uiLanguage => _p.getString('ui_language') ?? '';
+  static Future<void> setUiLanguage(String v) => _p.setString('ui_language', v);
+
+  /// Meeting language picked by default on the record screen.
+  static String get meetingLanguage => _p.getString('last_lang') ?? '';
+  static Future<void> setMeetingLanguage(String v) => _p.setString('last_lang', v);
+
+  /// Languages the user's meetings are in, chosen during setup.
+  static List<String> get myLanguages => _p.getStringList('my_languages') ?? const [];
+  static Future<void> setMyLanguages(List<String> v) =>
+      _p.setStringList('my_languages', v);
+
+  static String get lastProject => _p.getString('last_project') ?? '';
+  static Future<void> setLastProject(String v) => _p.setString('last_project', v);
+
+  /// Group lines by speaker when the speaker pack is installed.
+  static bool get splitSpeakers => _p.getBool('split_speakers') ?? true;
+  static Future<void> setSplitSpeakers(bool v) => _p.setBool('split_speakers', v);
+
+  /// Show the consent reminder on the record screen.
+  static bool get consentReminder => _p.getBool('consent_reminder') ?? true;
+  static Future<void> setConsentReminder(bool v) => _p.setBool('consent_reminder', v);
+
+  static ExportFormat get exportFormat =>
+      ExportFormat.values.asNameMap()[_p.getString('export_format')] ??
+      ExportFormat.docx;
+  static Future<void> setExportFormat(ExportFormat v) =>
+      _p.setString('export_format', v.name);
+
+  /// The setup guide was finished or skipped once.
+  static bool get setupSeen => _p.getBool('setup_seen') ?? false;
+  static Future<void> setSetupSeen(bool v) => _p.setBool('setup_seen', v);
+
+  /// The home reminder about unfinished setup was closed.
+  static bool get setupBannerHidden => _p.getBool('setup_banner_hidden') ?? false;
+  static Future<void> setSetupBannerHidden(bool v) =>
+      _p.setBool('setup_banner_hidden', v);
+}

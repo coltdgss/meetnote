@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../export.dart';
+import '../i18n.dart';
 import '../langs.dart';
 import '../legal.dart';
 import '../models.dart';
@@ -72,11 +73,11 @@ class _MeetingScreenState extends State<MeetingScreen> {
 
   Future<void> _transcribe() async {
     if (TranscribeJob.current.value != null) {
-      _snack('Đang chép lời một cuộc họp khác, vui lòng chờ.');
+      _snack(t('meeting.busy'));
       return;
     }
     if (Store.i.audioParts(m).isEmpty) {
-      _snack('Cuộc họp này không còn file ghi âm.');
+      _snack(t('meeting.no_audio'));
       return;
     }
     final os = await Native.osSpeech();
@@ -91,41 +92,41 @@ class _MeetingScreenState extends State<MeetingScreen> {
           shrinkWrap: true,
           children: [
             ListTile(
-              title: Text('Chép lời ${lang.name}'),
-              subtitle: const Text('Chạy ngay trên điện thoại, không cần mạng.'),
+              title: Text(t('meeting.transcribe_lang', {'lang': lang.name})),
+              subtitle: Text(t('meeting.on_device')),
             ),
             for (final e in engines)
               ListTile(
                 leading: Icon(e == Engine.os ? Icons.phone_android : Icons.memory),
                 title: Text(engineLabel(e)),
-                subtitle: e == engines.first ? const Text('Nên dùng') : null,
+                subtitle: e == engines.first ? Text(t('meeting.recommended')) : null,
                 onTap: () => Navigator.pop(c, e),
               ),
             if (engines.isEmpty)
-              const ListTile(
-                title: Text('Chưa có bộ chép lời cho ngôn ngữ này.'),
+              ListTile(
+                title: Text(t('meeting.no_engine')),
               ),
             if (!os.has(lang.locale) && os.canDownload(lang.locale))
               ListTile(
                 leading: const Icon(Icons.download),
-                title: Text('Tải ${lang.name} cho điện thoại'),
-                subtitle: const Text('Do điện thoại tải, không tốn dung lượng ứng dụng.'),
+                title: Text(t('meeting.os_download', {'lang': lang.name})),
+                subtitle: Text(t('meeting.os_download_hint')),
                 onTap: () async {
                   Navigator.pop(c);
                   final ok = await Native.osDownload(lang.locale);
                   _snack(ok
-                      ? 'Điện thoại đang tải ${lang.name}. Xong thì bấm Chép lời lại.'
-                      : 'Điện thoại không tải được ${lang.name}.');
+                      ? t('meeting.os_downloading', {'lang': lang.name})
+                      : t('meeting.os_download_failed', {'lang': lang.name}));
                 },
               ),
             if (engines.where((e) => e != Engine.os).isEmpty &&
                 suggestPack(m.language) != null)
               ListTile(
                 leading: const Icon(Icons.add_circle_outline),
-                title: Text('Tải gói ${suggestPack(m.language)!.title}'),
-                subtitle: Text(
-                  '${sizeLabel(suggestPack(m.language)!.bytes)}, dùng khi điện thoại không có ngôn ngữ này.',
-                ),
+                title: Text(t('meeting.get_pack', {'pack': suggestPack(m.language)!.title})),
+                subtitle: Text(t('meeting.get_pack_hint', {
+                  'size': sizeLabel(suggestPack(m.language)!.bytes),
+                })),
                 onTap: () {
                   Navigator.pop(c);
                   Navigator.push(
@@ -137,10 +138,11 @@ class _MeetingScreenState extends State<MeetingScreen> {
             if (!Packs.installed(packSpeaker))
               ListTile(
                 leading: const Icon(Icons.people_outline),
-                title: const Text('Muốn tách theo người nói?'),
-                subtitle: Text(
-                  'Tải gói Phân biệt người nói (${sizeLabel(packSpeaker.bytes)}).',
-                ),
+                title: Text(t('meeting.want_speakers')),
+                subtitle: Text(t('meeting.get_speaker_pack', {
+                  'pack': packSpeaker.title,
+                  'size': sizeLabel(packSpeaker.bytes),
+                })),
                 onTap: () {
                   Navigator.pop(c);
                   Navigator.push(
@@ -156,14 +158,14 @@ class _MeetingScreenState extends State<MeetingScreen> {
     if (engine == null) return;
     if (_segs.isNotEmpty && mounted) {
       final ok = await _confirm(
-        'Chép lời lại?',
-        'Bản hiện tại được giữ lại thành bản gốc cũ, không bị mất.',
-        'Chép lại',
+        t('meeting.retranscribe_title'),
+        t('meeting.retranscribe_body'),
+        t('meeting.retranscribe_yes'),
       );
       if (!ok) return;
     }
     TranscribeJob.start(m, engine).catchError((Object e) {
-      _snack('Chép lời lỗi: $e');
+      _snack(t('meeting.transcribe_failed', {'e': e}));
     });
     setState(() {});
   }
@@ -175,13 +177,13 @@ class _MeetingScreenState extends State<MeetingScreen> {
     final text = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('Sửa đoạn ${clock(_segs[i].start)}'),
+        title: Text(t('meeting.edit_segment', {'time': clock(_segs[i].start)})),
         content: TextField(controller: ctl, maxLines: null, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Huỷ')),
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(t('meeting.cancel'))),
           FilledButton(
             onPressed: () => Navigator.pop(c, ctl.text),
-            child: const Text('Lưu'),
+            child: Text(t('meeting.save')),
           ),
         ],
       ),
@@ -194,7 +196,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
   Future<void> _renameSpeakers() async {
     final ids = {for (final s in _segs) s.speaker}..remove(0);
     if (ids.isEmpty) {
-      _snack('Bản chép lời này chưa tách người nói.');
+      _snack(t('meeting.no_speakers'));
       return;
     }
     final ctls = {
@@ -204,7 +206,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Đặt tên người nói'),
+        title: Text(t('meeting.name_speakers')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -212,14 +214,14 @@ class _MeetingScreenState extends State<MeetingScreen> {
               for (final e in ctls.entries)
                 TextField(
                   controller: e.value,
-                  decoration: InputDecoration(labelText: 'Người ${e.key}'),
+                  decoration: InputDecoration(labelText: t('meeting.speaker_n', {'n': e.key})),
                 ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Huỷ')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Lưu')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('meeting.cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(t('meeting.save'))),
         ],
       ),
     );
@@ -242,17 +244,17 @@ class _MeetingScreenState extends State<MeetingScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Đổi tên cuộc họp'),
+        title: Text(t('meeting.rename')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: name, decoration: const InputDecoration(labelText: 'Tên')),
-            TextField(controller: project, decoration: const InputDecoration(labelText: 'Dự án')),
+            TextField(controller: name, decoration: InputDecoration(labelText: t('meeting.name'))),
+            TextField(controller: project, decoration: InputDecoration(labelText: t('meeting.project'))),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Huỷ')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Lưu')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('meeting.cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(t('meeting.save'))),
         ],
       ),
     );
@@ -266,9 +268,9 @@ class _MeetingScreenState extends State<MeetingScreen> {
 
   Future<void> _restoreOriginal() async {
     final ok = await _confirm(
-      'Quay về bản chép lời gốc?',
-      'Các chỗ đã sửa tay sẽ bị bỏ, quay về đúng bản máy chép ra lần gần nhất.',
-      'Quay về',
+      t('meeting.restore_title'),
+      t('meeting.restore_body'),
+      t('meeting.restore_yes'),
     );
     if (!ok) return;
     final s = await Store.i.restoreOriginal(m);
@@ -282,7 +284,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
         title: Text(title),
         content: Text(body),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Huỷ')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('meeting.cancel'))),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(yes)),
         ],
       ),
@@ -294,7 +296,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
 
   Future<void> _export(ExportFormat f) async {
     if (_segs.isEmpty) {
-      _snack('Chưa có lời chép để xuất.');
+      _snack(t('meeting.nothing_to_export'));
       return;
     }
     try {
@@ -303,13 +305,13 @@ class _MeetingScreenState extends State<MeetingScreen> {
         ShareParams(files: [XFile(path)], subject: m.name),
       );
     } catch (e) {
-      _snack('Không xuất được ${formatLabel(f)}: $e');
+      _snack(t('meeting.export_failed', {'format': formatLabel(f), 'e': e}));
     }
   }
 
   Future<void> _sendToAi() async {
     if (_segs.isEmpty) {
-      _snack('Chưa có lời chép để gửi.');
+      _snack(t('meeting.nothing_to_send'));
       return;
     }
     final templates = await Prompts.load();
@@ -342,10 +344,10 @@ class _MeetingScreenState extends State<MeetingScreen> {
     final job = _jobHere ? TranscribeJob.current.value : null;
     return Scaffold(
       appBar: AppBar(
-        title: Text(m.name.isEmpty ? 'Cuộc họp' : m.name),
+        title: Text(m.name.isEmpty ? t('meeting.untitled') : m.name),
         actions: [
           IconButton(
-            tooltip: 'Gửi cho AI',
+            tooltip: t('meeting.send_ai'),
             icon: const Icon(Icons.auto_awesome),
             onPressed: _sendToAi,
           ),
@@ -366,14 +368,14 @@ class _MeetingScreenState extends State<MeetingScreen> {
               }
             },
             itemBuilder: (_) => [
-              const PopupMenuItem(value: 'transcribe', child: Text('Chép lời (lại)')),
-              const PopupMenuItem(value: 'speakers', child: Text('Đặt tên người nói')),
-              const PopupMenuItem(value: 'rename', child: Text('Đổi tên, dự án')),
+              PopupMenuItem(value: 'transcribe', child: Text(t('meeting.menu_transcribe'))),
+              PopupMenuItem(value: 'speakers', child: Text(t('meeting.name_speakers'))),
+              PopupMenuItem(value: 'rename', child: Text(t('meeting.menu_rename'))),
               if (Store.i.hasOriginal(m))
-                const PopupMenuItem(value: 'original', child: Text('Quay về bản gốc')),
+                PopupMenuItem(value: 'original', child: Text(t('meeting.menu_restore'))),
               const PopupMenuDivider(),
               for (final f in ExportFormat.values)
-                PopupMenuItem(value: f.name, child: Text('Xuất ${formatLabel(f)}')),
+                PopupMenuItem(value: f.name, child: Text(t('meeting.export_as', {'format': formatLabel(f)}))),
             ],
           ),
         ],
@@ -420,10 +422,10 @@ class _MeetingScreenState extends State<MeetingScreen> {
               Expanded(
                 child: ValueListenableBuilder<String>(
                   valueListenable: job.message,
-                  builder: (_, v, _) => Text('Đang chép lời · $v'),
+                  builder: (_, v, _) => Text(t('meeting.transcribing', {'status': v})),
                 ),
               ),
-              TextButton(onPressed: job.cancel, child: const Text('Dừng')),
+              TextButton(onPressed: job.cancel, child: Text(t('meeting.stop'))),
             ],
           ),
         ],
@@ -442,10 +444,10 @@ class _MeetingScreenState extends State<MeetingScreen> {
             children: [
               Text(
                 working
-                    ? 'Lời chép sẽ hiện ở đây khi xong.'
+                    ? t('meeting.will_show')
                     : m.status == 'failed'
-                        ? 'Lần chép lời trước bị lỗi. Có thể thử lại.'
-                        : 'Chưa chép lời cuộc họp này.',
+                        ? t('meeting.last_failed')
+                        : t('meeting.not_transcribed'),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
@@ -453,7 +455,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
                 FilledButton.icon(
                   onPressed: _transcribe,
                   icon: const Icon(Icons.subtitles),
-                  label: const Text('Chép lời'),
+                  label: Text(t('meeting.transcribe')),
                 ),
             ],
           ),
@@ -553,7 +555,7 @@ class _SendToAiSheetState extends State<_SendToAiSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final t = widget.templates;
+    final tpl = widget.templates;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         16, 0, 16, 16 + MediaQuery.of(context).viewInsets.bottom,
@@ -563,13 +565,9 @@ class _SendToAiSheetState extends State<_SendToAiSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Gửi cho AI của bạn', style: Theme.of(context).textTheme.titleLarge),
+            Text(t('meeting.ai_title'), style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 4),
-            const Text(
-              'Ứng dụng không tự chạy AI. Lời chép (có giờ và người nói) được '
-              'gửi kèm câu lệnh dưới đây sang ứng dụng AI bạn chọn. '
-              'Câu lệnh cũng được chép sẵn để dán nếu ứng dụng không tự điền.',
-            ),
+            Text(t('meeting.ai_explain')),
             const SizedBox(height: 8),
             Text(
               noticeSendOut,
@@ -579,7 +577,7 @@ class _SendToAiSheetState extends State<_SendToAiSheet> {
             Wrap(
               spacing: 8,
               children: [
-                for (final (i, p) in t.indexed)
+                for (final (i, p) in tpl.indexed)
                   ChoiceChip(
                     label: Text(p.title),
                     selected: _pick == i,
@@ -590,7 +588,7 @@ class _SendToAiSheetState extends State<_SendToAiSheet> {
                   ),
                 ActionChip(
                   avatar: const Icon(Icons.edit, size: 18),
-                  label: const Text('Sửa mẫu'),
+                  label: Text(t('meeting.edit_templates')),
                   onPressed: widget.onEditTemplates,
                 ),
               ],
@@ -600,8 +598,8 @@ class _SendToAiSheetState extends State<_SendToAiSheet> {
               controller: _prompt,
               maxLines: 5,
               minLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Câu lệnh gửi kèm',
+              decoration: InputDecoration(
+                labelText: t('meeting.prompt_label'),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -612,7 +610,7 @@ class _SendToAiSheetState extends State<_SendToAiSheet> {
                 child: FilledButton.icon(
                   onPressed: () => _sendTo(pkg),
                   icon: const Icon(Icons.send),
-                  label: Text('Mở ${aiAppNames[pkg] ?? pkg}'),
+                  label: Text(t('meeting.open_app', {'app': aiAppNames[pkg] ?? pkg})),
                 ),
               ),
             OutlinedButton.icon(
@@ -621,7 +619,7 @@ class _SendToAiSheetState extends State<_SendToAiSheet> {
                 if (context.mounted) Navigator.pop(context);
               },
               icon: const Icon(Icons.share),
-              label: const Text('Ứng dụng khác (Zalo, email, Drive…)'),
+              label: Text(t('meeting.other_apps')),
             ),
           ],
         ),

@@ -61,3 +61,13 @@ Mục tiêu dung lượng cài đặt: khoảng 40–80 MB, cộng các gói ng�
 - Lần đầu mở: màn đồng ý chính sách và điều khoản (từ 18 tuổi). Đổi văn bản thì tăng `legalVersion` để hỏi lại.
 - Chính sách, điều khoản (Việt, Anh) trong `assets/legal/`; phân tích pháp lý ở `docs/LEGAL_REVIEW.md`; quy tắc quảng cáo ở `docs/DATA_AND_ADS.md`.
 - iOS (chưa làm): theo tài liệu WWDC 2025 về SpeechAnalyzer, iOS 26 có `AssetInventory` để app xin hệ thống tải mô hình ngôn ngữ, nên có thể không cần bắt người dùng vào Cài đặt. Cần kiểm chứng khi làm bản iOS. Apple chưa có tiếng Việt trên máy, nên iPhone vẫn cần gói tiếng Việt của app.
+
+## Cập nhật: hướng dẫn lần đầu, đa ngôn ngữ, cài đặt (14/12/2026)
+
+- **Lần đầu mở:** chọn ngôn ngữ hiển thị → đồng ý chính sách/điều khoản (18+) → trợ lý cài đặt (micro, thông báo, pin, ngôn ngữ cuộc họp, gói phân biệt người nói) → màn chính. Mỗi bước chỉ hỏi máy khi người dùng bấm nút của bước đó.
+- **Nhắc trên màn chính:** thẻ "Còn N bước cài đặt" khi còn thiếu, đóng được.
+- **Ngôn ngữ hiển thị:** `assets/i18n/<mã>.json` + một dòng trong `uiLanguages` (lib/i18n.dart). Mặc định theo máy; có sẵn Việt, Nhật, Anh. Thêm ngôn ngữ = thêm một file JSON, không sửa code. Test `i18n_test.dart` bắt thiếu khoá hoặc lệch {chỗ điền}.
+- **Hướng dẫn:** `assets/guide/<mã>.md`, mở từ nút ? trên màn chính hoặc Cài đặt.
+- **Cài đặt:** Ngôn ngữ ứng dụng · Chép lời & gói ngôn ngữ · Ghi âm · Lưu trữ & dọn dẹp · Chia sẻ & Gửi cho AI · Quyền riêng tư & pháp lý · Hướng dẫn & trợ giúp · Giới thiệu.
+- Chính sách và điều khoản hiện có tiếng Việt và tiếng Anh; người dùng tiếng Nhật xem bản tiếng Anh cho tới khi có bản dịch đã được luật sư xem.
+- Còn lại: dịch thêm ngôn ngữ giao diện (hàng chục ngôn ngữ như Google Dịch, mỗi ngôn ngữ một file), iOS.

@@ -1,0 +1,46 @@
+# Hướng dẫn dùng MeetNote Lite
+
+MeetNote Lite ghi âm cuộc họp và chép lời ngay trên điện thoại. Không cần tài khoản, không có quảng cáo theo dõi, dữ liệu nằm trên máy của bạn.
+
+## 1. Chuẩn bị một lần
+- Mở **Cài đặt → Trợ lý cài đặt ban đầu** và làm hết các bước còn thiếu: micro, thông báo, không tối ưu pin.
+- Chọn **ngôn ngữ cuộc họp của bạn**. Nếu điện thoại tải được ngôn ngữ đó, bấm **Nhờ máy tải**: miễn phí và không tốn dung lượng của ứng dụng.
+- Chỉ tải **gói của ứng dụng** khi điện thoại không có ngôn ngữ đó.
+- Muốn biết ai nói câu nào, tải gói **Phân biệt người nói** (nhỏ, dùng cho mọi ngôn ngữ).
+
+## 2. Ghi âm
+- Bấm **Ghi âm**, chọn ngôn ngữ chính, đặt tên và dự án nếu muốn.
+- Báo cho mọi người biết đang ghi và chỉ ghi khi họ đồng ý.
+- Đặt điện thoại ở giữa bàn, gần người nói, tránh quạt và điều hoà thổi thẳng vào micro.
+- Có thể **Tạm dừng** và **Ghi tiếp**. Âm thanh được lưu từng đoạn 5 phút nên tắt máy đột ngột chỉ mất vài phút cuối.
+- Bấm **Dừng và lưu** khi xong.
+
+## 3. Chép lời
+- Mở cuộc họp và bấm **Chép lời**. Ứng dụng dùng bộ chép lời của điện thoại trước, thiếu mới dùng gói của ứng dụng.
+- Có thể tắt màn hình, ứng dụng vẫn chạy và báo trên thanh thông báo.
+- Lời chép do máy tạo, có thể sai. Hãy kiểm tra con số, tên riêng và quyết định.
+
+## 4. Sửa cho đúng
+- Chạm vào một đoạn để sửa chữ.
+- **Đặt tên người nói** một lần, cả bản chép đổi theo.
+- **Quay về bản gốc** nếu sửa nhầm. Chép lời lại vẫn giữ bản cũ.
+
+## 5. Xuất và chia sẻ
+- **Xuất** ra Word, PDF, văn bản, Markdown hoặc phụ đề (.srt).
+- Tên file có ngày giờ, tên, dự án, thời lượng và ngôn ngữ để dễ tìm.
+- Gửi qua Zalo, email, Drive… bằng nút chia sẻ của điện thoại.
+
+## 6. Gửi cho AI của bạn
+- Bấm **Gửi cho AI**, chọn câu lệnh (Tóm tắt, Viết biên bản, Việc cần làm) hoặc tự sửa trong **Cài đặt → Câu lệnh gửi cho AI**.
+- Ứng dụng gửi file lời chép và chép sẵn câu lệnh. Mở ChatGPT, Gemini, Claude… rồi dán câu lệnh.
+- Khi gửi ra ngoài, lời chép do ứng dụng kia xử lý theo điều khoản của họ. Đừng gửi nội dung mật khi chưa được phép.
+
+## 7. Dọn dung lượng
+- **Cài đặt → Dung lượng và dọn dẹp**: chọn nhiều cuộc họp, **Xoá âm thanh** để giữ lại lời chép, hoặc chuyển vào thùng rác.
+- Thùng rác giữ 30 ngày. Ứng dụng không bao giờ tự xoá cuộc họp của bạn.
+- Một giờ ghi âm cần khoảng 115 MB.
+
+## 8. Mẹo để chép lời chính xác hơn
+- Mỗi lúc một người nói, nói rõ, không quá nhanh.
+- Chọn đúng ngôn ngữ chính của cuộc họp.
+- Họp dài nhiều ngôn ngữ: chọn ngôn ngữ dùng nhiều nhất, hoặc dùng gói Chính xác cao (Qwen3-ASR).

@@ -52,6 +52,15 @@ class Native {
     return r ?? '';
   }
 
+  /// Whether the microphone is allowed, without asking.
+  static Future<bool> micGranted() async {
+    try {
+      return await _ch.invokeMethod<bool>('micGranted') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<void> osRelease() async {
     try {
       await _ch.invokeMethod('osRelease');

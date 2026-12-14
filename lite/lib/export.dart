@@ -7,15 +7,16 @@ import 'package:path_provider/path_provider.dart';
 import 'models.dart';
 import 'pdf_export.dart';
 import 'store.dart';
+import 'i18n.dart';
 
 enum ExportFormat { txt, md, docx, pdf, srt }
 
 String formatLabel(ExportFormat f) => switch (f) {
-      ExportFormat.txt => 'Văn bản (.txt)',
+      ExportFormat.txt => t('export.txt'),
       ExportFormat.md => 'Markdown (.md)',
       ExportFormat.docx => 'Word (.docx)',
       ExportFormat.pdf => 'PDF (.pdf)',
-      ExportFormat.srt => 'Phụ đề (.srt)',
+      ExportFormat.srt => t('export.srt'),
     };
 
 String _who(Meeting m, Segment s) {
@@ -26,7 +27,7 @@ String _who(Meeting m, Segment s) {
 String _header(Meeting m) {
   final d = m.created;
   String two(int v) => v.toString().padLeft(2, '0');
-  return '${m.name.isEmpty ? 'Cuộc họp' : m.name}\n'
+  return '${m.name.isEmpty ? t('meeting.untitled') : m.name}\n'
       '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}'
       ' · ${clock(m.durationSec)}'
       '${m.project.isEmpty ? '' : ' · ${m.project}'}';

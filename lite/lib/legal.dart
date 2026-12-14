@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'i18n.dart';
+
 /// Version of the privacy policy and terms the user must accept. Raise it
 /// whenever either text changes in a way that matters, and the app asks again.
 const legalVersion = 1;
@@ -23,24 +25,16 @@ class Legal {
       rootBundle.loadString('assets/legal/$name.md');
 }
 
-/// Short notices shown where they matter.
-const noticeRecordingConsent =
-    'Hãy báo cho mọi người trong cuộc họp biết đang ghi âm và chỉ ghi khi họ '
-    'đồng ý. Bạn chịu trách nhiệm về việc ghi âm và dùng bản ghi.';
+/// Short notices shown where they matter, in the display language.
+String get noticeRecordingConsent => t('notice.consent');
+String get noticeAccuracy => t('notice.accuracy');
+String get noticeSendOut => t('notice.send_out');
+String get noticeOnDevice => t('notice.on_device');
 
-const noticeAccuracy =
-    'Lời chép do máy tạo, có thể sai hoặc nhầm người nói. Hãy kiểm tra lại '
-    'trước khi dùng, nhất là con số, tên riêng và quyết định.';
-
-const noticeSendOut =
-    'Lời chép sẽ rời điện thoại và do ứng dụng bạn chọn xử lý theo điều khoản '
-    'của họ. Không gửi nội dung mật hay thông tin cá nhân nhạy cảm của người '
-    'khác khi chưa được phép.';
-
-const noticeOnDevice =
-    'Bản ghi âm và lời chép chỉ nằm trên điện thoại này. Ứng dụng không có '
-    'tài khoản, quảng cáo hay công cụ theo dõi, và không gửi dữ liệu của bạn '
-    'đi đâu trừ khi bạn tự bấm chia sẻ.';
+/// The privacy policy and terms come in Vietnamese and English for now; other
+/// display languages get English until a lawyer-checked translation exists.
+String legalDocName(String doc) =>
+    I18n.current.value == 'vi' ? '${doc}_vi' : '${doc}_en';
 
 /// Adds the licences of the speech models the app can download, so they show
 /// in the open-source licences page next to the Flutter packages.

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../i18n.dart';
 import '../prompts.dart';
 
 class TemplatesScreen extends StatefulWidget {
@@ -20,26 +21,29 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
   }
 
   Future<void> _edit([int? i]) async {
-    final t = i == null ? PromptTemplate('', '') : _list[i];
-    final title = TextEditingController(text: t.title);
-    final text = TextEditingController(text: t.text);
+    final tpl = i == null ? PromptTemplate('', '') : _list[i];
+    final title = TextEditingController(text: tpl.title);
+    final text = TextEditingController(text: tpl.text);
     final r = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(i == null ? 'Mẫu mới' : 'Sửa mẫu'),
+        title: Text(i == null ? t('templates.new') : t('templates.edit')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: title, decoration: const InputDecoration(labelText: 'Tên mẫu')),
+              TextField(
+                controller: title,
+                decoration: InputDecoration(labelText: t('templates.name')),
+              ),
               const SizedBox(height: 8),
               TextField(
                 controller: text,
                 maxLines: 8,
                 minLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'Câu lệnh',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: t('templates.prompt'),
+                  border: const OutlineInputBorder(),
                 ),
               ),
             ],
@@ -47,9 +51,9 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
         ),
         actions: [
           if (i != null)
-            TextButton(onPressed: () => Navigator.pop(c, 'delete'), child: const Text('Xoá')),
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Huỷ')),
-          FilledButton(onPressed: () => Navigator.pop(c, 'save'), child: const Text('Lưu')),
+            TextButton(onPressed: () => Navigator.pop(c, 'delete'), child: Text(t('templates.delete'))),
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(t('templates.cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(c, 'save'), child: Text(t('templates.save'))),
         ],
       ),
     );
@@ -58,9 +62,9 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
       if (r == 'delete' && i != null) {
         _list.removeAt(i);
       } else if (title.text.trim().isNotEmpty && text.text.trim().isNotEmpty) {
-        t.title = title.text.trim();
-        t.text = text.text.trim();
-        if (i == null) _list.add(t);
+        tpl.title = title.text.trim();
+        tpl.text = text.text.trim();
+        if (i == null) _list.add(tpl);
       }
     });
     await Prompts.save(_list);
@@ -70,7 +74,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Câu lệnh gửi cho AI'),
+        title: Text(t('templates.title')),
         actions: [
           TextButton(
             onPressed: () async {
@@ -78,7 +82,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
               final v = await Prompts.load();
               setState(() => _list = v);
             },
-            child: const Text('Mẫu gốc'),
+            child: Text(t('templates.reset')),
           ),
         ],
       ),
@@ -88,10 +92,10 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
       ),
       body: ListView(
         children: [
-          for (final (i, t) in _list.indexed)
+          for (final (i, tpl) in _list.indexed)
             ListTile(
-              title: Text(t.title),
-              subtitle: Text(t.text, maxLines: 2, overflow: TextOverflow.ellipsis),
+              title: Text(tpl.title),
+              subtitle: Text(tpl.text, maxLines: 2, overflow: TextOverflow.ellipsis),
               onTap: () => _edit(i),
             ),
         ],

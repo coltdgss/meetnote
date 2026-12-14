@@ -1,15 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../i18n.dart';
 import '../langs.dart';
 import '../models.dart';
+import '../settings.dart';
+import '../setup.dart';
 import '../store.dart';
 import '../transcriber.dart';
-import 'legal_screens.dart';
 import 'meeting.dart';
-import 'packs_screen.dart';
 import 'record.dart';
-import 'storage_screen.dart';
-import 'templates_screen.dart';
+import 'settings_screen.dart';
+import 'setup_screens.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -21,6 +22,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Meeting> _meetings = [];
   final Map<String, int> _sizes = {};
   bool _loading = true;
+  int _missing = 0;
 
   @override
   void initState() {
@@ -46,6 +48,34 @@ class _HomeScreenState extends State<HomeScreen> {
       _meetings = list;
       _loading = false;
     });
+    _checkSetup();
+  }
+
+  Future<void> _checkSetup() async {
+    if (Settings.setupBannerHidden) return;
+    final s = await SetupStatus.check();
+    if (mounted) setState(() => _missing = s.missing);
+  }
+
+  Widget _banner() {
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      color: Theme.of(context).colorScheme.secondaryContainer,
+      child: ListTile(
+        leading: const Icon(Icons.rocket_launch_outlined),
+        title: Text(t('home.setup_banner', {'n': _missing})),
+        subtitle: Text(t('home.setup_banner_sub')),
+        onTap: () => _open(const SetupScreen()),
+        trailing: IconButton(
+          tooltip: t('home.hide'),
+          icon: const Icon(Icons.close),
+          onPressed: () async {
+            await Settings.setSetupBannerHidden(true);
+            setState(() => _missing = 0);
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _open(Widget screen) async {
@@ -60,52 +90,39 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('MeetNote Lite'),
         actions: [
           IconButton(
-            tooltip: 'Ngôn ngữ và gói chép lời',
-            icon: const Icon(Icons.translate),
-            onPressed: () => _open(const PacksScreen()),
+            tooltip: t('settings.guide'),
+            icon: const Icon(Icons.help_outline),
+            onPressed: () => _open(const GuideScreen()),
           ),
           IconButton(
-            tooltip: 'Dung lượng và dọn dẹp',
-            icon: const Icon(Icons.storage),
-            onPressed: () => _open(const StorageScreen()),
-          ),
-          PopupMenuButton<String>(
-            onSelected: (v) => _open(
-              v == 'templates' ? const TemplatesScreen() : const AboutScreen(),
-            ),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'templates', child: Text('Câu lệnh gửi cho AI')),
-              PopupMenuItem(value: 'about', child: Text('Quyền riêng tư và điều khoản')),
-            ],
+            tooltip: t('settings.title'),
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => _open(const SettingsScreen()),
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         icon: const Icon(Icons.mic),
-        label: const Text('Ghi âm'),
+        label: Text(t('home.record')),
         onPressed: () => _open(const RecordScreen()),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _meetings.isEmpty
-              ? const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Text(
-                      'Chưa có cuộc họp nào. Bấm Ghi âm để bắt đầu.\n\n'
-                      'Âm thanh và lời chép chỉ nằm trên máy này.',
-                      textAlign: TextAlign.center,
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 96),
+                children: [
+                  if (_missing > 0) _banner(),
+                  if (_meetings.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Text(t('home.empty'), textAlign: TextAlign.center),
                     ),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 96),
-                    itemCount: _meetings.length,
-                    itemBuilder: (_, i) => _card(_meetings[i]),
-                  ),
-                ),
+                  for (final m in _meetings) _card(m),
+                ],
+              ),
+            ),
     );
   }
 
@@ -115,10 +132,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final when =
         '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
     final status = switch (m.status) {
-      'transcribing' => 'Đang chép lời…',
-      'failed' => 'Chép lời lỗi',
-      'recorded' => 'Chưa chép lời',
-      _ => m.speakerCount > 0 ? '${m.speakerCount} người nói' : '',
+      'transcribing' => t('home.status_transcribing'),
+      'failed' => t('home.status_failed'),
+      'recorded' => t('home.status_recorded'),
+      _ => m.speakerCount > 0 ? t('home.speakers', {'n': m.speakerCount}) : '',
     };
     return Card(
       margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
@@ -130,7 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                m.name.isEmpty ? 'Cuộc họp $when' : m.name,
+                m.name.isEmpty ? t('home.meeting_at', {'when': when}) : m.name,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 4),

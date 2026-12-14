@@ -1,0 +1,250 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../i18n.dart';
+import '../langs.dart';
+import '../legal.dart';
+import '../packs.dart';
+import '../settings.dart';
+import '../widgets/md.dart';
+import 'legal_screens.dart';
+import 'packs_screen.dart';
+import 'setup_screens.dart';
+import 'storage_screen.dart';
+import 'templates_screen.dart';
+
+const appVersion = '1.0.0';
+
+/// All settings, in sections that match how people look for them.
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  Future<void> _open(Widget screen) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    if (mounted) setState(() {});
+  }
+
+  Widget _header(String text) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+        child: Text(
+          text,
+          style: Theme.of(context)
+              .textTheme
+              .titleSmall
+              ?.copyWith(color: Theme.of(context).colorScheme.primary),
+        ),
+      );
+
+  String _uiLangName() {
+    final c = Settings.uiLanguage;
+    if (c.isEmpty) return t('lang.follow_device');
+    return uiLanguages.firstWhere((l) => l.code == c, orElse: () => uiLanguages.last).name;
+  }
+
+  Future<void> _pickUiLanguage() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          child: LanguagePicker(
+            onPicked: (code) async {
+              await setUiLanguage(code);
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+          ),
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _pickMeetingLanguage() async {
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final l in langs)
+              ListTile(
+                title: Text(l.name),
+                trailing: Settings.meetingLanguage == l.code
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: () => Navigator.pop(ctx, l.code),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (v != null) {
+      await Settings.setMeetingLanguage(v);
+      if (mounted) setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final meeting = Settings.meetingLanguage.isEmpty ? 'vi' : Settings.meetingLanguage;
+    final mine = Settings.myLanguages.map((c) => langOf(c).name).join(', ');
+    return Scaffold(
+      appBar: AppBar(title: Text(t('settings.title'))),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          _header(t('settings.sec_app_language')),
+          ListTile(
+            leading: const Icon(Icons.language),
+            title: Text(t('settings.app_language')),
+            subtitle: Text(_uiLangName()),
+            onTap: _pickUiLanguage,
+          ),
+
+          _header(t('settings.sec_transcribe')),
+          ListTile(
+            leading: const Icon(Icons.record_voice_over_outlined),
+            title: Text(t('settings.meeting_language')),
+            subtitle: Text(langOf(meeting).name),
+            onTap: _pickMeetingLanguage,
+          ),
+          ListTile(
+            leading: const Icon(Icons.checklist),
+            title: Text(t('settings.my_languages')),
+            subtitle: Text(mine.isEmpty ? t('settings.my_languages_none') : mine),
+            onTap: () => _open(const SetupScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.translate),
+            title: Text(t('settings.packs')),
+            subtitle: Text(t('settings.packs_sub')),
+            onTap: () => _open(const PacksScreen()),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.people_outline),
+            title: Text(t('settings.split_speakers')),
+            subtitle: Text(Packs.installed(packSpeaker)
+                ? t('settings.split_speakers_sub')
+                : t('settings.split_speakers_need_pack')),
+            value: Settings.splitSpeakers,
+            onChanged: (v) async {
+              await Settings.setSplitSpeakers(v);
+              setState(() {});
+            },
+          ),
+
+          _header(t('settings.sec_record')),
+          SwitchListTile(
+            secondary: const Icon(Icons.campaign_outlined),
+            title: Text(t('settings.consent_reminder')),
+            subtitle: Text(t('settings.consent_reminder_sub')),
+            value: Settings.consentReminder,
+            onChanged: (v) async {
+              await Settings.setConsentReminder(v);
+              setState(() {});
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.tune),
+            title: Text(t('settings.permissions')),
+            subtitle: Text(t('settings.permissions_sub')),
+            onTap: () => _open(const SetupScreen()),
+          ),
+
+          _header(t('settings.sec_storage')),
+          ListTile(
+            leading: const Icon(Icons.storage),
+            title: Text(t('settings.storage')),
+            subtitle: Text(t('settings.storage_sub')),
+            onTap: () => _open(const StorageScreen()),
+          ),
+
+          _header(t('settings.sec_share')),
+          ListTile(
+            leading: const Icon(Icons.auto_awesome_outlined),
+            title: Text(t('settings.templates')),
+            subtitle: Text(t('settings.templates_sub')),
+            onTap: () => _open(const TemplatesScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: Text(t('settings.share_note')),
+            subtitle: Text(noticeSendOut),
+          ),
+
+          _header(t('settings.sec_privacy')),
+          ListTile(
+            leading: const Icon(Icons.lock_outline),
+            title: Text(t('settings.on_device')),
+            subtitle: Text(noticeOnDevice),
+          ),
+          ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: Text(t('legal.privacy')),
+            onTap: () => openLegalDoc(context, 'privacy'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.gavel_outlined),
+            title: Text(t('legal.terms')),
+            onTap: () => openLegalDoc(context, 'terms'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: Text(t('settings.licenses')),
+            onTap: () => showLicensePage(
+              context: context,
+              applicationName: 'MeetNote Lite',
+              applicationVersion: appVersion,
+            ),
+          ),
+
+          _header(t('settings.sec_help')),
+          ListTile(
+            leading: const Icon(Icons.menu_book_outlined),
+            title: Text(t('settings.guide')),
+            onTap: () => _open(const GuideScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.rocket_launch_outlined),
+            title: Text(t('settings.setup')),
+            onTap: () => _open(const SetupScreen()),
+          ),
+
+          _header(t('settings.sec_about')),
+          ListTile(
+            leading: const Icon(Icons.apps),
+            title: const Text('MeetNote Lite'),
+            subtitle: Text(t('settings.version', {'v': appVersion})),
+            onLongPress: () =>
+                Clipboard.setData(const ClipboardData(text: 'MeetNote Lite $appVersion')),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// How to get the most out of the app, in the display language.
+class GuideScreen extends StatelessWidget {
+  const GuideScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final code = I18n.current.value;
+    return MarkdownScreen(
+      title: t('settings.guide'),
+      load: () async {
+        try {
+          return await rootBundle.loadString('assets/guide/$code.md');
+        } catch (_) {
+          return rootBundle.loadString('assets/guide/en.md');
+        }
+      },
+    );
+  }
+}

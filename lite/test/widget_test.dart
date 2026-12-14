@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meetnote_lite/export.dart';
+import 'package:meetnote_lite/i18n.dart';
 import 'package:meetnote_lite/models.dart';
 import 'package:meetnote_lite/store.dart';
 
@@ -28,6 +29,7 @@ void main() {
   });
 
   test('SRT uses comma millis and speaker names', () {
+    I18n.setForTest({'speaker.n': 'Người {n}'});
     final srt = toSrt(m, segs);
     expect(srt, contains('00:00:01,500 --> 00:00:04,250'));
     expect(srt, contains('Lan: Xin chào mọi người.'));

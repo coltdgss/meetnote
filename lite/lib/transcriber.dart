@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:isolate';
 import 'dart:math' as math;
 
-
 import 'package:flutter/foundation.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
@@ -11,14 +10,16 @@ import 'models.dart';
 import 'native.dart';
 import 'packs.dart';
 import 'recorder.dart';
+import 'settings.dart';
 import 'store.dart';
 import 'wav.dart';
+import 'i18n.dart';
 
 /// Which engine writes the words.
 enum Engine { os, vi, dolphin, qwen }
 
 String engineLabel(Engine e) => switch (e) {
-      Engine.os => 'Bộ chép lời của điện thoại',
+      Engine.os => t('engine.os'),
       Engine.vi => packVi.title,
       Engine.dolphin => packDolphin.title,
       Engine.qwen => packQwen.title,
@@ -63,19 +64,19 @@ class TranscribeJob {
   final Meeting meeting;
   final Engine engine;
   final progress = ValueNotifier<double>(0);
-  final message = ValueNotifier<String>('Đang chuẩn bị…');
+  final message = ValueNotifier<String>(t('transcribe.preparing'));
   bool _cancel = false;
   void cancel() => _cancel = true;
 
   static Future<void> start(Meeting m, Engine e) async {
     if (current.value != null) {
-      throw StateError('Đang chép lời một cuộc họp khác.');
+      throw StateError(t('transcribe.busy'));
     }
     final job = TranscribeJob(m, e);
     current.value = job;
     m.status = 'transcribing';
     await Store.i.save(m);
-    await KeepAwake.start('Đang chép lời');
+    await KeepAwake.start(t('notif.transcribing'));
     try {
       final segs = await job._run();
       if (job._cancel) {
@@ -89,7 +90,7 @@ class TranscribeJob {
     } catch (err) {
       m.status = 'failed';
       await Store.i.save(m);
-      job.message.value = 'Lỗi: $err';
+      job.message.value = t('common.error', {'e': err});
       rethrow;
     } finally {
       if (e == Engine.os) await Native.osRelease();
@@ -100,13 +101,15 @@ class TranscribeJob {
 
   Future<List<Segment>> _run() async {
     final parts = Store.i.audioParts(meeting);
-    if (parts.isEmpty) throw StateError('Cuộc họp không còn file ghi âm.');
+    if (parts.isEmpty) throw StateError(t('meeting.no_audio'));
     final total = parts.fold<double>(0, (s, f) => s + wavSeconds(f.path));
     final cfg = _WorkerConfig(
       vad: await Packs.vadModel(),
       engine: engine.name,
       model: engine == Engine.os ? '' : Packs.path(packOf(engine)!),
-      speaker: Packs.installed(packSpeaker) ? Packs.path(packSpeaker) : '',
+      speaker: Settings.splitSpeakers && Packs.installed(packSpeaker)
+          ? Packs.path(packSpeaker)
+          : '',
     );
     final locale = langOf(meeting.language).locale;
     final rx = ReceivePort();
@@ -119,7 +122,7 @@ class TranscribeJob {
       var offset = 0.0;
       for (final (i, part) in parts.indexed) {
         if (_cancel) break;
-        message.value = 'Đoạn ${i + 1}/${parts.length}';
+        message.value = t('transcribe.part', {'i': i + 1, 'n': parts.length});
         final len = wavSeconds(part.path);
         toWorker.send([part.path, offset]);
         while (await events.moveNext()) {
@@ -156,7 +159,7 @@ class TranscribeJob {
       rx.close();
       iso.kill(priority: Isolate.beforeNextEvent);
     }
-    message.value = 'Đang ghép người nói…';
+    message.value = t('transcribe.speakers');
     return _assemble(raw);
   }
 
@@ -347,7 +350,7 @@ Future<void> _worker(List<Object> args) async {
       );
     }
   } catch (e) {
-    out.send('Không mở được mô hình: $e');
+    out.send('model: $e');
     return;
   }
   final v = vad;
@@ -406,7 +409,7 @@ Future<void> _worker(List<Object> args) async {
       }
       out.send(null);
     } catch (e) {
-      out.send('Lỗi khi chép lời: $e');
+      out.send('$e');
     }
   }
   r?.free();
