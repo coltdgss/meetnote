@@ -284,6 +284,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
+/// Languages the guide is written in; others show the English guide with a
+/// short note in the display language.
+const guideLanguages = {'vi', 'en', 'ja'};
+
 /// How to get the most out of the app, in the display language.
 class GuideScreen extends StatelessWidget {
   const GuideScreen({super.key});
@@ -294,11 +298,11 @@ class GuideScreen extends StatelessWidget {
     return MarkdownScreen(
       title: t('settings.guide'),
       load: () async {
-        try {
-          return await rootBundle.loadString('assets/guide/$code.md');
-        } catch (_) {
-          return rootBundle.loadString('assets/guide/en.md');
+        if (guideLanguages.contains(code)) {
+          return rootBundle.loadString('assets/guide/$code.md');
         }
+        final en = await rootBundle.loadString('assets/guide/en.md');
+        return '**${t('guide.fallback')}**\n\n$en';
       },
     );
   }

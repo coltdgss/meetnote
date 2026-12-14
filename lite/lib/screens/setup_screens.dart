@@ -13,31 +13,78 @@ import '../setup.dart';
 import '../transcriber.dart';
 import 'packs_screen.dart';
 
-/// Picks the display language. Used on first start and from Settings.
-class LanguagePicker extends StatelessWidget {
+/// Picks the display language, with a search box. Used on first start and
+/// from Settings. Languages other than Vietnamese, Japanese and English are
+/// marked as machine translated.
+class LanguagePicker extends StatefulWidget {
   const LanguagePicker({super.key, required this.onPicked});
   final ValueChanged<String> onPicked;
+
+  @override
+  State<LanguagePicker> createState() => _LanguagePickerState();
+}
+
+class _LanguagePickerState extends State<LanguagePicker> {
+  String _q = '';
+
+  bool _match(UiLang l) {
+    final q = _q.trim().toLowerCase();
+    return q.isEmpty ||
+        l.name.toLowerCase().contains(q) ||
+        l.english.toLowerCase().contains(q) ||
+        l.code == q;
+  }
 
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<String>(
       valueListenable: I18n.current,
-      builder: (context, _, _) {
+      builder: (context, current, _) {
         final chosen = Settings.uiLanguage;
         Widget tile(String code, String title, String? sub) => ListTile(
-              title: Text(title),
-              subtitle: sub == null ? null : Text(sub),
-              trailing: chosen == code ? const Icon(Icons.check) : null,
-              onTap: () => onPicked(code),
-            );
-        final device = uiLanguages
-            .firstWhere((l) => l.code == I18n.deviceLanguage())
-            .name;
+          title: Text(title),
+          subtitle: sub == null ? null : Text(sub),
+          trailing: chosen == code ? const Icon(Icons.check) : null,
+          onTap: () => widget.onPicked(code),
+        );
+        final device = uiLangOf(I18n.deviceLanguage()).name;
+        final shown = uiLanguages.where(_match).toList();
         return Column(
           children: [
-            tile('', t('lang.follow_device'), device),
-            const Divider(height: 1),
-            for (final l in uiLanguages) tile(l.code, l.name, null),
+            if (uiLangOf(current).machineTranslated)
+              ListTile(
+                leading: const Icon(Icons.translate),
+                title: Text(t('lang.machine_note')),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: TextField(
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: t('lang.search'),
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+                onChanged: (v) => setState(() => _q = v),
+              ),
+            ),
+            if (_q.trim().isEmpty) ...[
+              tile('', t('lang.follow_device'), device),
+              const Divider(height: 1),
+            ],
+            for (final l in shown)
+              tile(
+                l.code,
+                l.name,
+                l.machineTranslated
+                    ? '${l.english} · ${t('lang.machine')}'
+                    : l.english,
+              ),
+            if (shown.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(t('lang.none_found')),
+              ),
           ],
         );
       },
@@ -73,7 +120,10 @@ class FirstLanguageScreen extends StatelessWidget {
             LanguagePicker(onPicked: setUiLanguage),
             Padding(
               padding: const EdgeInsets.all(24),
-              child: FilledButton(onPressed: onDone, child: Text(t('common.next'))),
+              child: FilledButton(
+                onPressed: onDone,
+                child: Text(t('common.next')),
+              ),
             ),
           ],
         ),
@@ -96,6 +146,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
   SetupStatus? _s;
   late List<String> _mine = SetupStatus.myLanguages();
   bool _pickLangs = false;
+  String _langQuery = '';
 
   @override
   void initState() {
@@ -152,11 +203,15 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
   Future<void> _download(Lang l) async {
     final ok = await Native.osDownload(l.locale);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(ok
-          ? t('setup.lang_requested', {'lang': l.name})
-          : t('setup.lang_request_failed')),
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? t('setup.lang_requested', {'lang': l.name})
+              : t('setup.lang_request_failed'),
+        ),
+      ),
+    );
     await _check();
   }
 
@@ -203,7 +258,10 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
                   Text(why, style: Theme.of(context).textTheme.bodySmall),
                   if (!ok && action != null) ...[
                     const SizedBox(height: 6),
-                    FilledButton.tonal(onPressed: onAction, child: Text(action)),
+                    FilledButton.tonal(
+                      onPressed: onAction,
+                      child: Text(action),
+                    ),
                   ],
                 ],
               ),
@@ -220,21 +278,36 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
     final (String status, String? action, VoidCallback? onAction) = switch (r) {
       LangReady.phone => (t('setup.lang_phone'), null, null),
       LangReady.phoneDownloading => (t('setup.lang_downloading'), null, null),
-      LangReady.phoneCanDownload =>
-        (t('setup.lang_can_download'), t('setup.lang_ask_phone'), () => _download(l)),
-      LangReady.pack => (t('setup.lang_pack', {'pack': p?.title ?? ''}), null, null),
+      LangReady.phoneCanDownload => (
+        t('setup.lang_can_download'),
+        t('setup.lang_ask_phone'),
+        () => _download(l),
+      ),
+      LangReady.pack => (
+        t('setup.lang_pack', {'pack': p?.title ?? ''}),
+        null,
+        null,
+      ),
       LangReady.packNeeded => (
-          t('setup.lang_pack_needed', {'pack': p?.title ?? '', 'size': sizeLabel(p?.bytes ?? 0)}),
-          t('setup.get_pack'),
-          _openPacks,
-        ),
+        t('setup.lang_pack_needed', {
+          'pack': p?.title ?? '',
+          'size': sizeLabel(p?.bytes ?? 0),
+        }),
+        t('setup.get_pack'),
+        _openPacks,
+      ),
       LangReady.none => (t('setup.lang_none'), null, null),
     };
-    final ok = r == LangReady.phone || r == LangReady.pack || r == LangReady.phoneDownloading;
+    final ok =
+        r == LangReady.phone ||
+        r == LangReady.pack ||
+        r == LangReady.phoneDownloading;
     return ListTile(
       dense: true,
-      leading: Icon(ok ? Icons.check : Icons.download_outlined,
-          color: ok ? Colors.green : null),
+      leading: Icon(
+        ok ? Icons.check : Icons.download_outlined,
+        color: ok ? Colors.green : null,
+      ),
       title: Text(l.name),
       subtitle: Text(status),
       trailing: action == null
@@ -244,8 +317,12 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
   }
 
   Widget _languages(SetupStatus s) {
-    final ok = s.langStatus.values.every((r) =>
-        r == LangReady.phone || r == LangReady.pack || r == LangReady.phoneDownloading);
+    final ok = s.langStatus.values.every(
+      (r) =>
+          r == LangReady.phone ||
+          r == LangReady.pack ||
+          r == LangReady.phoneDownloading,
+    );
     return Card(
       margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       child: Padding(
@@ -254,15 +331,34 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ListTile(
-              leading: Icon(ok ? Icons.check_circle : Icons.translate,
-                  color: ok ? Colors.green : Theme.of(context).colorScheme.primary),
+              leading: Icon(
+                ok ? Icons.check_circle : Icons.translate,
+                color: ok
+                    ? Colors.green
+                    : Theme.of(context).colorScheme.primary,
+              ),
               title: Text(t('setup.langs_title')),
               subtitle: Text(t('setup.langs_why')),
               trailing: TextButton(
                 onPressed: () => setState(() => _pickLangs = !_pickLangs),
-                child: Text(_pickLangs ? t('common.done') : t('setup.langs_change')),
+                child: Text(
+                  _pickLangs ? t('common.done') : t('setup.langs_change'),
+                ),
               ),
             ),
+            if (_pickLangs)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: TextField(
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: t('lang.search'),
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  onChanged: (v) => setState(() => _langQuery = v),
+                ),
+              ),
             if (_pickLangs)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -271,18 +367,19 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
                   runSpacing: 6,
                   children: [
                     for (final l in langs)
-                      FilterChip(
-                        label: Text(l.name),
-                        selected: _mine.contains(l.code),
-                        onSelected: (v) async {
-                          final next = [..._mine];
-                          v ? next.add(l.code) : next.remove(l.code);
-                          if (next.isEmpty) return;
-                          setState(() => _mine = next);
-                          await Settings.setMyLanguages(next);
-                          await _check();
-                        },
-                      ),
+                      if (_mine.contains(l.code) || l.matches(_langQuery))
+                        FilterChip(
+                          label: Text(l.name),
+                          selected: _mine.contains(l.code),
+                          onSelected: (v) async {
+                            final next = [..._mine];
+                            v ? next.add(l.code) : next.remove(l.code);
+                            if (next.isEmpty) return;
+                            setState(() => _mine = next);
+                            await Settings.setMyLanguages(next);
+                            await _check();
+                          },
+                        ),
                   ],
                 ),
               )
@@ -311,9 +408,11 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    child: Text(s.missing == 0
-                        ? t('setup.all_done')
-                        : t('setup.intro', {'n': s.missing})),
+                    child: Text(
+                      s.missing == 0
+                          ? t('setup.all_done')
+                          : t('setup.intro', {'n': s.missing}),
+                    ),
                   ),
                   _step(
                     ok: s.mic,
@@ -344,7 +443,9 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
                     ok: s.speakerPack,
                     icon: Icons.people_outline,
                     title: t('setup.speaker_title'),
-                    why: t('setup.speaker_why', {'size': sizeLabel(packSpeaker.bytes)}),
+                    why: t('setup.speaker_why', {
+                      'size': sizeLabel(packSpeaker.bytes),
+                    }),
                     action: t('setup.get_pack'),
                     onAction: _openPacks,
                     optional: true,
@@ -358,14 +459,18 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
                   if (!s.os.available)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: Text(t('setup.no_os_engine'),
-                          style: Theme.of(context).textTheme.bodySmall),
+                      child: Text(
+                        t('setup.no_os_engine'),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                     child: FilledButton(
                       onPressed: _done,
-                      child: Text(s.missing == 0 ? t('setup.start') : t('setup.later')),
+                      child: Text(
+                        s.missing == 0 ? t('setup.start') : t('setup.later'),
+                      ),
                     ),
                   ),
                 ],

@@ -70,3 +70,8 @@ Vào **Cài đặt > Quyền riêng tư & pháp lý > Thống kê chất lượn
 - Bấm **Gửi báo cáo qua email**: ứng dụng hiện người nhận (support@wtemple.app) và toàn bộ thư. Bấm **Mở ứng dụng email**, kiểm tra, rồi tự bấm Gửi trong ứng dụng email. Chưa bấm Gửi thì chưa có gì được gửi. Muốn gửi qua Zalo hay tin nhắn thì chọn **Gửi cách khác**.
 - Khi bạn gửi, chúng tôi nhận báo cáo và địa chỉ email bạn dùng. Gửi là tuỳ bạn. Muốn xoá thư đã gửi, email cho support@wtemple.app.
 - **Xoá thống kê** xoá hết số liệu. Tắt chức năng cũng xoá hết.
+
+## 12. Ngôn ngữ
+- Ứng dụng chép lời được 53 ngôn ngữ. Khi chọn ngôn ngữ cuộc họp, gõ vào ô **Tìm ngôn ngữ** (tên tiếng Việt, tiếng Anh hoặc tên gốc đều được). Dưới mỗi ngôn ngữ ghi máy có sẵn không và gói nào chép được; nếu chỉ một gói chép được thì ghi rõ "Chỉ … chép được".
+- Ngôn ngữ hiển thị của ứng dụng cũng có 53 ngôn ngữ (Cài đặt > Ngôn ngữ ứng dụng), mặc định theo máy. Tiếng Việt, tiếng Nhật và tiếng Anh do người duyệt; các ngôn ngữ khác do máy dịch và ghi "Dịch máy".
+- Hướng dẫn này có tiếng Việt, tiếng Nhật và tiếng Anh. Chính sách và điều khoản chỉ có bản tiếng Việt và tiếng Anh là bản có giá trị; ngôn ngữ khác sẽ hiện bản tiếng Anh kèm ghi chú.

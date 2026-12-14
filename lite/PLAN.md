@@ -66,7 +66,7 @@ Mục tiêu dung lượng cài đặt: khoảng 40–80 MB, cộng các gói ng�
 
 - **Lần đầu mở:** chọn ngôn ngữ hiển thị → đồng ý chính sách/điều khoản (18+) → trợ lý cài đặt (micro, thông báo, pin, ngôn ngữ cuộc họp, gói phân biệt người nói) → màn chính. Mỗi bước chỉ hỏi máy khi người dùng bấm nút của bước đó.
 - **Nhắc trên màn chính:** thẻ "Còn N bước cài đặt" khi còn thiếu, đóng được.
-- **Ngôn ngữ hiển thị:** `assets/i18n/<mã>.json` + một dòng trong `uiLanguages` (lib/i18n.dart). Mặc định theo máy; có sẵn Việt, Nhật, Anh. Thêm ngôn ngữ = thêm một file JSON, không sửa code. Test `i18n_test.dart` bắt thiếu khoá hoặc lệch {chỗ điền}.
+- **Ngôn ngữ hiển thị:** `assets/i18n/<mã>.json` + một dòng trong `uiLanguages` (lib/i18n.dart). Mặc định theo máy; có 53 ngôn ngữ (xem mục 53 ngôn ngữ bên dưới). Thêm ngôn ngữ = thêm một file JSON, không sửa code. Test `i18n_test.dart` bắt thiếu khoá hoặc lệch {chỗ điền}.
 - **Hướng dẫn:** `assets/guide/<mã>.md`, mở từ nút ? trên màn chính hoặc Cài đặt.
 - **Cài đặt:** Ngôn ngữ ứng dụng · Chép lời & gói ngôn ngữ · Ghi âm · Lưu trữ & dọn dẹp · Chia sẻ & Gửi cho AI · Quyền riêng tư & pháp lý · Hướng dẫn & trợ giúp · Giới thiệu.
 - Chính sách và điều khoản hiện có tiếng Việt và tiếng Anh; người dùng tiếng Nhật xem bản tiếng Anh cho tới khi có bản dịch đã được luật sư xem.
@@ -74,7 +74,7 @@ Mục tiêu dung lượng cài đặt: khoảng 40–80 MB, cộng các gói ng�
 
 ## Cập nhật: đổi ngôn ngữ chép lời ngay trong cuộc họp (14/12/2026)
 
-- **Trước khi ghi:** các nút chọn nhanh lấy từ "Ngôn ngữ cuộc họp của bạn" (Cài đặt), thêm mục "Khác" cho đủ 23 ngôn ngữ.
+- **Trước khi ghi:** các nút chọn nhanh lấy từ "Ngôn ngữ cuộc họp của bạn" (Cài đặt), thêm mục "Khác" có ô tìm kiếm cho đủ 53 ngôn ngữ.
 - **Đang ghi:** một nút lớn hiện ngôn ngữ đang nói; mỗi lần bấm chuyển vòng VI → JA → EN…, giữ lâu để chọn ngôn ngữ bất kỳ. Mỗi lần đổi lưu `{at: giây, lang}` vào `meeting.json` (`langSwitches`) ngay, nên mất điện vẫn còn.
 - **Chép lời:** từng đoạn nói (VAD) dùng ngôn ngữ tại thời điểm bắt đầu đoạn đó; mỗi ngôn ngữ dùng bộ chép lời tốt nhất có sẵn (điện thoại trước, gói sau). Trong bộ nhớ chỉ giữ một mô hình, đổi khi cần. Dòng khác ngôn ngữ không bị ghép chung.
 - **Hiển thị và xuất:** nhãn ngôn ngữ ở mỗi chỗ đổi (màn cuộc họp, TXT, MD, Word, PDF, SRT, Gửi cho AI); tên file liệt kê mọi ngôn ngữ, ví dụ `..._vi-ja`.
@@ -108,3 +108,12 @@ Mục tiêu dung lượng cài đặt: khoảng 40–80 MB, cộng các gói ng�
 - Cài đặt > Quyền riêng tư & pháp lý có thêm **Liên hệ nhà phát triển** (support@wtemple.app). Màn đồng ý lần đầu có thêm một dòng về thống kê và việc gửi email.
 - Chính sách và điều khoản lên bản nháp 3 (VI/EN): liên hệ support@wtemple.app; mục 6 nói rõ gửi là tuỳ chọn, chúng tôi nhận báo cáo và địa chỉ email người gửi, chỉ dùng để cải thiện độ chính xác và trả lời, giữ tối đa 24 tháng, xoá khi được yêu cầu. `legalVersion = 3` nên app hỏi đồng ý lại.
 - Bản nháp khai báo An toàn dữ liệu Google Play: `docs/PLAY_DATA_SAFETY.md`. Việc cho luật sư cập nhật trong `docs/LEGAL_REVIEW.md`.
+
+## Cập nhật: 53 ngôn ngữ chép lời và 53 ngôn ngữ hiển thị (14/12/2026)
+- Danh sách ngôn ngữ cuộc họp (`lib/langs.dart`) = mọi ngôn ngữ mà ít nhất một gói chép được: gói Tiếng Việt ∪ Dolphin ∪ Qwen3-ASR = 53. Test bắt danh sách lệch với các gói.
+- Màn chọn ngôn ngữ (`lib/widgets/lang_picker.dart`): ô tìm (tên gốc, tên tiếng Anh, mã), ngôn ngữ hay dùng lên đầu, dưới mỗi dòng ghi "Máy có sẵn" và gói nào chép được, "Chỉ … chép được" khi chỉ một gói. Bộ chép lời chỉ đề xuất cái hỗ trợ ngôn ngữ đó (`enginesFor`).
+- Ngôn ngữ hiển thị = 53 ngôn ngữ trên. **Việt, Nhật, Anh do người duyệt; 50 ngôn ngữ còn lại là bản dịch máy**, có nhãn "Dịch máy" trong màn chọn và lời nhắc khi đang dùng; danh sách cần người bản xứ duyệt ở `docs/TRANSLATION_REVIEW.md`.
+- Chữ viết phải sang trái: ar, fa, ur, ps, ug (bố cục đảo chiều qua `directional()` trong main.dart).
+- Chữ hiển thị trên Android dùng phông có sẵn của máy (Noto), không đóng gói thêm phông, nên không tăng dung lượng. Chữ Flutter dựng sẵn (menu chép/dán, chọn ngày) dùng tiếng Anh cho jv, su, tg, ps và tiếng Trung phồn thể Hồng Kông cho yue.
+- Hướng dẫn: Việt, Nhật, Anh; ngôn ngữ khác hiện bản tiếng Anh kèm ghi chú. Chính sách, điều khoản: chỉ Việt và Anh là bản có giá trị, không dịch máy; ngôn ngữ khác hiện bản tiếng Anh kèm ghi chú.
+- Còn hở: xuất PDF chưa có phông cho chữ Thái, Ả Rập, chữ Ấn, Myanmar, Khmer, Lào, Sinhala (thư viện PDF cũng chưa ghép chữ phức tạp); xuất Word, văn bản, phụ đề vẫn đúng.

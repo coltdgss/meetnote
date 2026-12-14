@@ -86,7 +86,14 @@ Future<void> openLegalDoc(BuildContext context, String doc, {String? lang}) {
     MaterialPageRoute(
       builder: (_) => MarkdownScreen(
         title: t(doc == 'privacy' ? 'legal.privacy' : 'legal.terms'),
-        load: () => Legal.doc(name),
+        load: () async {
+          final text = await Legal.doc(name);
+          // Only the Vietnamese and English texts are binding; they are not
+          // machine translated. Other display languages get a note.
+          final code = I18n.current.value;
+          if (lang != null || code == 'vi' || code == 'en') return text;
+          return '**${t('legal.fallback')}**\n\n$text';
+        },
       ),
     ),
   );

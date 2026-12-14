@@ -4,6 +4,7 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'i18n.dart';
+import 'langs.dart';
 import 'legal.dart';
 import 'recorder.dart';
 import 'screens/home.dart';
@@ -86,9 +87,14 @@ class _LiteAppState extends State<LiteApp> {
         key: ValueKey(code),
         title: 'MeetNote Lite',
         debugShowCheckedModeBanner: false,
-        locale: Locale(code),
-        supportedLocales: [for (final l in uiLanguages) Locale(l.code)],
+        locale: materialLocale(code),
+        supportedLocales: {
+          for (final l in uiLanguages) materialLocale(l.code),
+        }.toList(),
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        // Our own text follows [code]; the direction must too, also for
+        // languages Flutter's built-in texts do not cover.
+        builder: (context, child) => directional(code, child),
         theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: seed)),
         darkTheme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
@@ -101,3 +107,29 @@ class _LiteAppState extends State<LiteApp> {
     );
   }
 }
+
+/// The locale for Flutter's own built-in texts (date pickers, copy and
+/// paste menus): the display language where Flutter has it, Hong Kong
+/// Chinese for Cantonese, otherwise English. The app's own text always
+/// follows the display language.
+Locale materialLocale(String code) {
+  if (code == 'yue') {
+    return const Locale.fromSubtags(
+      languageCode: 'zh',
+      scriptCode: 'Hant',
+      countryCode: 'HK',
+    );
+  }
+  final l = Locale(code);
+  return GlobalMaterialLocalizations.delegates.every((d) => d.isSupported(l))
+      ? l
+      : const Locale('en');
+}
+
+/// [child] laid out right to left for Arabic, Persian, Urdu, Pashto and
+/// Uyghur, left to right otherwise.
+Widget directional(String code, Widget? child) => Directionality(
+      textDirection:
+          rtlLanguages.contains(code) ? TextDirection.rtl : TextDirection.ltr,
+      child: child ?? const SizedBox.shrink(),
+    );

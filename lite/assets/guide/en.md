@@ -70,3 +70,8 @@ Open **Settings > Privacy & legal > Transcription quality statistics** (off by d
 - Tap **Send report by email**: the app shows the recipient (support@wtemple.app) and the whole email. Tap **Open mail app**, check it, then press Send in your mail app yourself. Nothing is sent until you press Send. To use a messaging app instead, pick **Send another way**.
 - When you send it, we receive the report and the email address you use. Sending is up to you. To have a sent email deleted, write to support@wtemple.app.
 - **Delete statistics** deletes all counts. Turning the feature off deletes them too.
+
+## 12. Languages
+- The app can transcribe 53 languages. When you pick the meeting language, type in **Search languages** (the language's own name, its English name or its code). Under each language you see whether the phone has it and which packs can transcribe it; when only one pack can, it says so.
+- The app itself can be shown in the same 53 languages (Settings > App language), following the phone by default. Vietnamese, Japanese and English are reviewed by people; the others are machine translated and marked "Machine translated".
+- This guide exists in Vietnamese, Japanese and English. The privacy policy and terms exist only in Vietnamese and English, which are the binding versions; other languages show the English text with a note.

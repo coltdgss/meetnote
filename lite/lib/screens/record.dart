@@ -4,6 +4,7 @@ import 'package:record/record.dart' show InputDevice, InputDeviceType;
 
 import '../i18n.dart';
 import '../langs.dart';
+import '../widgets/lang_picker.dart';
 import '../legal.dart';
 import '../models.dart';
 import '../native.dart';
@@ -177,29 +178,11 @@ class _RecordScreenState extends State<RecordScreen> {
     );
   }
 
-  Future<String?> _pickLanguage() => showModalBottomSheet<String>(
-        context: context,
-        showDragHandle: true,
-        isScrollControlled: true,
-        builder: (c) => SafeArea(
-          child: DraggableScrollableSheet(
-            expand: false,
-            initialChildSize: 0.6,
-            builder: (_, scroll) => ListView(
-              controller: scroll,
-              children: [
-                for (final l in langs)
-                  ListTile(
-                    title: Text(l.name),
-                    trailing: l.code == (_recording ? _now : _lang)
-                        ? const Icon(Icons.check)
-                        : null,
-                    onTap: () => Navigator.pop(c, l.code),
-                  ),
-              ],
-            ),
-          ),
-        ),
+  Future<String?> _pickLanguage() => pickMeetingLanguage(
+        context,
+        selected: _recording ? _now : _lang,
+        top: _quick,
+        os: _os,
       );
 
   /// The languages the big button goes round, the starting one included.

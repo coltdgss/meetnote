@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import '../export.dart';
 import '../i18n.dart';
 import '../langs.dart';
+import '../widgets/lang_picker.dart';
 import '../legal.dart';
 import '../models.dart';
 import '../native.dart';
@@ -308,38 +309,12 @@ class _MeetingScreenState extends State<MeetingScreen> {
     final seg = _segs[i];
     final current = m.segLang(seg);
     final quick = <String>{...Settings.myLanguages, ...m.languagesUsed};
-    final lang = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (c) => SafeArea(
-        child: DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.6,
-          builder: (_, scroll) => ListView(
-            controller: scroll,
-            children: [
-              ListTile(
-                title: Text(t('meeting.relang_title', {'time': clock(seg.start)})),
-                subtitle: Text(t('meeting.relang_hint')),
-              ),
-              for (final code in quick)
-                ListTile(
-                  title: Text(langOf(code).name),
-                  trailing: code == current ? const Icon(Icons.check) : null,
-                  onTap: () => Navigator.pop(c, code),
-                ),
-              const Divider(),
-              for (final l in langs)
-                if (!quick.contains(l.code))
-                  ListTile(
-                    title: Text(l.name),
-                    onTap: () => Navigator.pop(c, l.code),
-                  ),
-            ],
-          ),
-        ),
-      ),
+    final lang = await pickMeetingLanguage(
+      context,
+      selected: current,
+      top: quick.toList(),
+      header: t('meeting.relang_title', {'time': clock(seg.start)}),
+      headerHint: t('meeting.relang_hint'),
     );
     if (lang == null || !mounted) return;
     final os = await Native.osSpeech();
