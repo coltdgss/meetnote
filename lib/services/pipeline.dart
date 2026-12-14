@@ -218,7 +218,7 @@ class Pipeline extends ChangeNotifier {
           final stt = SpeechToText.fromSettings(s);
           m.segments = await stt.transcribe(
             audio,
-            language: s.meetingLang,
+            language: m.meetingLang ?? s.meetingLang,
             keyterms: keyterms,
             onProgress: (p) => _step(id, p),
             resumeJob: resumeJob,
@@ -563,7 +563,7 @@ class Pipeline extends ChangeNotifier {
       final stt = SpeechToText.fromSettings(s);
       final out = await stt.transcribe(
         audio,
-        language: s.meetingLang,
+        language: m.meetingLang ?? s.meetingLang,
         keyterms: keyterms,
         onProgress: (p) => _step(id, p),
         durationSec: total,
@@ -587,7 +587,7 @@ class Pipeline extends ChangeNotifier {
           final piece = await sliceWav(audio.path, a, b, tmp);
           final got = await stt.transcribe(
             piece,
-            language: s.meetingLang,
+            language: m.meetingLang ?? s.meetingLang,
             keyterms: keyterms,
           );
           for (final x in got) {

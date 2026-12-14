@@ -342,6 +342,21 @@ const Map<String, String> ptStrings = {
   'auto_process': 'Processar automaticamente após gravar',
   'auto_process_desc':
       'Desative para escolher o modo você mesmo antes da análise.',
+  'ask_before_record': 'Perguntar antes de gravar',
+  'ask_before_record_desc': 'Antes de cada gravação, mostra tipo de reunião, idiomas, fonte de som e projeto, já escolhidos pelos seus hábitos. Desative para gravar na hora com essas sugestões.',
+  'record_setup_title': 'Preparar gravação',
+  'record_setup_hint':
+      'Escolhido pelos seus hábitos. Toque em Começar ou num item para mudar.',
+  'record_setup_event': 'Evento agora: {e}',
+  'record_setup_name': 'Nome da reunião',
+  'record_setup_name_hint': 'Deixe vazio para nomear automaticamente',
+  'record_setup_dont_ask':
+      'Da próxima vez gravar direto, sem perguntar (reative em Ajustes)',
+  'record_setup_start': 'Começar a gravar',
+  'record_setup_enter': 'Pressione Enter para começar',
+  'why_calendar': 'Do calendário',
+  'why_time_slot': 'Comum neste horário',
+  'why_usual': 'Mais usado',
   'recommendations': 'Recomendações',
   'choose_mode': 'Escolher modo de análise',
   'rerun_note': 'O resultado atual será substituído e a nova execução consome crédito de API.',

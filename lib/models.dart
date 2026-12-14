@@ -330,6 +330,8 @@ class Meeting {
     this.analysisMode,
     this.meetingType,
     this.outputLang,
+    this.meetingLang,
+    this.soundSource,
     List<Attendee>? attendees,
     this.calendarEvent,
     this.analysisStale = false,
@@ -421,6 +423,14 @@ class Meeting {
   /// null uses the setting.
   String? outputLang;
 
+  /// Spoken language of this meeting, chosen before recording; null uses
+  /// the setting.
+  String? meetingLang;
+
+  /// Sound recorded (mic, system or both), kept so the next recording can
+  /// suggest the same; null for imported files and older meetings.
+  String? soundSource;
+
   /// People invited to the meeting, from its calendar event.
   List<Attendee> attendees;
 
@@ -469,6 +479,8 @@ class Meeting {
     analysisMode = o.analysisMode;
     meetingType = o.meetingType;
     outputLang = o.outputLang;
+    meetingLang = o.meetingLang;
+    soundSource = o.soundSource;
     attendees = o.attendees;
     calendarEvent = o.calendarEvent;
     analysisStale = o.analysisStale;
@@ -508,6 +520,8 @@ class Meeting {
     'analysisMode': analysisMode,
     if (meetingType != null) 'meetingType': meetingType,
     if (outputLang != null) 'outputLang': outputLang,
+    if (meetingLang != null) 'meetingLang': meetingLang,
+    if (soundSource != null) 'soundSource': soundSource,
     if (attendees.isNotEmpty)
       'attendees': [for (final a in attendees) a.toJson()],
     if (calendarEvent != null) 'calendarEvent': calendarEvent,
@@ -578,6 +592,8 @@ class Meeting {
     analysisMode: j['analysisMode'] as String?,
     meetingType: j['meetingType'] as String?,
     outputLang: j['outputLang'] as String?,
+    meetingLang: j['meetingLang'] as String?,
+    soundSource: j['soundSource'] as String?,
     attendees: [
       for (final a in (j['attendees'] as List?) ?? const [])
         if (a is Map) Attendee.fromJson(a),

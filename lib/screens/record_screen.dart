@@ -16,6 +16,7 @@ import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/notify.dart';
 import '../services/recorder.dart';
+import '../services/record_habits.dart';
 import '../services/storage_guard.dart';
 import '../services/system_audio.dart';
 import '../services/wav_writer.dart';
@@ -26,7 +27,10 @@ import 'widgets.dart';
 
 /// Records a meeting. Pops with the new meeting id once stopped.
 class RecordScreen extends StatefulWidget {
-  const RecordScreen({super.key});
+  const RecordScreen({super.key, this.setup});
+
+  /// Choices made before recording (null: everything from Settings).
+  final RecordSetup? setup;
 
   /// Id of the meeting being recorded right now, if any.
   static String? activeId;
@@ -82,6 +86,10 @@ class _RecordScreenState extends State<RecordScreen> {
   DateTime _lastRestart = DateTime.fromMillisecondsSinceEpoch(0);
   bool _restarting = false;
 
+  /// Choices for this recording; kept here so starting over (e.g. with
+  /// both sound sources) keeps what was picked.
+  late final RecordSetup? _setup = widget.setup;
+
   @override
   void initState() {
     super.initState();
@@ -103,7 +111,8 @@ class _RecordScreenState extends State<RecordScreen> {
     final store = MeetingStore.instance;
     final now = DateTime.now();
     final liveProvider = s.effectiveLive;
-    var source = SoundSource.parse(s.audioSource);
+    final setup = _setup;
+    var source = SoundSource.parse(setup?.source ?? s.audioSource);
     _systemOk = await SystemAudio.instance.supported();
     if (source.usesSystem && !_systemOk) {
       source = SoundSource.mic;
@@ -128,19 +137,27 @@ class _RecordScreenState extends State<RecordScreen> {
         return;
       }
     }
+    final typed = setup?.title.trim() ?? '';
     final m = Meeting(
       id: store.newId(),
-      title: '# ${t('meetings')} ${fmtDate(now)}',
+      title: typed.isNotEmpty ? typed : '# ${t('meetings')} ${fmtDate(now)}',
       createdAt: now,
       audioFile: 'audio.$ext',
       status: MeetingStatus.recording,
       liveStt: liveProvider,
       livePending: liveProvider != null,
+      meetingType: setup?.meetingType,
+      meetingLang: setup?.meetingLang,
+      outputLang: setup?.outputLang,
+      soundSource: source.name,
     );
     // Saved before recording starts, so an interrupted meeting can be recovered.
     await store.save(m);
-    // Filed into the project shown on the home screen.
-    final project = ProjectStore.instance.current;
+    // Filed into the project picked before recording, or else the one
+    // shown on the home screen.
+    final project = setup != null
+        ? setup.projectId
+        : ProjectStore.instance.current;
     if (project != null) await ProjectStore.instance.assign([m.id], project);
     RecordScreen.activeId = m.id;
     try {
@@ -239,13 +256,13 @@ class _RecordScreenState extends State<RecordScreen> {
         () => liveConnectionFor(
           provider,
           s.key(Settings.keyFor(provider))!,
-          language: s.meetingLang,
+          language: m.meetingLang ?? s.meetingLang,
           terms: [...s.knownPeople, ...s.learnedTerms].take(100).toList(),
         ),
       );
       live.addListener(_onLive);
       _live = live;
-      _notes = RollingNotes.forLive(live, s);
+      _notes = RollingNotes.forLive(live, s, outputLang: m.outputLang);
     }
     final title = t('recording');
     final text = t(provider != null ? 'live_notif_text' : 'notif_text');
@@ -647,6 +664,7 @@ class _RecordScreenState extends State<RecordScreen> {
       if (ok != true || !mounted) return;
     }
     await Settings.instance.set('audioSource', SoundSource.both.name);
+    _setup?.source = SoundSource.both.name;
     await _teardown();
     _watch
       ..stop()
@@ -813,6 +831,7 @@ class _RecordScreenState extends State<RecordScreen> {
                               );
                               if (type == null || !mounted) return;
                               setState(() => m.meetingType = type);
+                              _setup?.meetingType = type;
                               MeetingStore.instance
                                   .save(m)
                                   .catchError(
