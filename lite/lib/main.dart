@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
@@ -15,6 +16,8 @@ import 'settings.dart';
 import 'words.dart';
 import 'stats.dart';
 import 'store.dart';
+import 'drive_backup.dart';
+import 'ads/ads.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +34,9 @@ Future<void> main() async {
   await Store.init();
   // Trash older than 30 days is removed; nothing else is deleted by itself.
   await Store.i.purgeOldTrash();
+  // Sends what changed since last time, when backup is on.
+  unawaited(Backup.i.run());
+  await Ads.load();
   final accepted = await Legal.accepted();
   runApp(LiteApp(accepted: accepted));
 }

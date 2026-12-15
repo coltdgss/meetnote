@@ -16,9 +16,12 @@ class Store {
   static Store? _i;
   static Store get i => _i!;
 
-  static Future<Store> init() async {
-    final docs = await getApplicationDocumentsDirectory();
-    final s = Store._(docs.path);
+  static Future<Store> init() async =>
+      initAt((await getApplicationDocumentsDirectory()).path);
+
+  /// [init] with a folder of our choosing (tests).
+  static Future<Store> initAt(String root) async {
+    final s = Store._(root);
     await Directory(s.meetingsDir).create(recursive: true);
     await Directory(s.trashDir).create(recursive: true);
     _i = s;

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../playback.dart';
+import '../drive_backup.dart';
 import '../widgets/player_bar.dart';
 import '../export.dart';
 import '../i18n.dart';
@@ -55,6 +56,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
     TranscribeJob.current.removeListener(_onJob);
     final now = LinePlayer.i.now.value;
     if (now != null && now.meeting.id == m.id) LinePlayer.i.stop();
+    // Edits made here go to the backup too.
+    Backup.i.run();
     super.dispose();
   }
 

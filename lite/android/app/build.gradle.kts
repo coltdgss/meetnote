@@ -29,6 +29,10 @@ android {
         versionName = flutter.versionName
         // Checks on an emulator: the PDF layout for every script (androidTest).
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // The AdMob app id. Google's sample id shows test ads only; the real
+        // one is given at build time with -PadmobAppId=ca-app-pub-...~...
+        manifestPlaceholders["admobAppId"] =
+            (project.findProperty("admobAppId") as String?) ?: "ca-app-pub-3940256099942544~3347511713"
     }
 
     buildTypes {

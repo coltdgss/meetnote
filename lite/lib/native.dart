@@ -59,6 +59,15 @@ class Native {
     }
   }
 
+  /// The phone is on Wi-Fi or another connection not charged by the amount.
+  static Future<bool> unmetered() async {
+    try {
+      return await _ch.invokeMethod<bool>('unmetered') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Free bytes on the storage that holds [path].
   static Future<int> freeBytes(String path) async {
     try {

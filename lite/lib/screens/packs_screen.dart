@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ads/ad_banner.dart';
 import '../i18n.dart';
 import '../langs.dart';
 import '../models.dart';
@@ -86,6 +87,8 @@ class _PacksScreenState extends State<PacksScreen> {
   Widget build(BuildContext context) {
     final os = _os;
     return Scaffold(
+      // A small ad, never while recording (see lib/ads).
+      bottomNavigationBar: const AdBanner(),
       appBar: AppBar(title: Text(t('packs.title'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),

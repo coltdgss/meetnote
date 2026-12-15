@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ads/ad_banner.dart';
+import '../ads/ads.dart';
+import '../ads/remove_ads.dart';
 import '../i18n.dart';
 import '../langs.dart';
 import '../models.dart';
@@ -30,6 +33,8 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _load();
     TranscribeJob.current.addListener(_load);
+    // Home shows only after the terms are accepted: now ask about ads.
+    Ads.start().then((_) => RemoveAds.i.start()).catchError((_) {});
   }
 
   @override
@@ -87,6 +92,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // A small ad, never while recording (see lib/ads).
+      bottomNavigationBar: const AdBanner(),
       appBar: AppBar(
         title: const Text('MeetNote Lite'),
         actions: [

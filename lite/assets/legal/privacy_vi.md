@@ -1,17 +1,19 @@
 # Chính sách quyền riêng tư – MeetNote Lite
 
-Bản nháp số 3, ngày 14/12/2026. Cần luật sư rà soát trước khi phát hành.
+Bản nháp số 4, ngày 15/12/2026. Cần luật sư rà soát trước khi phát hành.
 
 Nhà phát triển: [TÊN CÔNG TY / NHÀ PHÁT TRIỂN]
 Liên hệ: support@wtemple.app
 
 ## 1. Tóm tắt
 
-- Bản ghi âm và lời chép chỉ nằm trên điện thoại của bạn. Chúng tôi không nhận, không lưu và không xem được.
-- Ứng dụng không cần tài khoản, không có quảng cáo, không dùng công cụ thống kê hay theo dõi của bên thứ ba.
+- Bản ghi âm và lời chép nằm trên điện thoại của bạn. Chúng tôi không nhận, không lưu và không xem được.
+- Ứng dụng không cần tài khoản và không dùng công cụ thống kê hay theo dõi của bên thứ ba.
+- Bản miễn phí hiện quảng cáo nhỏ của Google AdMob ở danh sách cuộc họp và trang gói ngôn ngữ, không bao giờ khi đang ghi âm. Bản ghi âm và lời chép không bao giờ được chuyển tới quảng cáo (mục 9). Bạn có thể trả một lần để bỏ quảng cáo.
+- Nếu bạn bật, ứng dụng sao lưu cuộc họp vào Google Drive của chính bạn. Bản sao đi thẳng tới Google, không qua máy chủ của chúng tôi (mục 7).
 - Có thể bật thống kê chất lượng chép lời: chỉ là các con số, chỉ lưu trên máy, không tự gửi đi. Bạn có thể tự gửi báo cáo qua email cho support@wtemple.app (xem mục 6).
-- Ứng dụng chỉ kết nối mạng khi bạn bấm tải gói ngôn ngữ hoặc, hiếm khi, lúc xuất PDF mà máy không tự dựng được PDF (khi đó ứng dụng tải phông chữ một lần). Các lần tải này không gửi kèm dữ liệu nào của bạn.
-- Dữ liệu chỉ rời điện thoại khi chính bạn bấm chia sẻ, Gửi cho AI, hoặc gửi báo cáo thống kê và bấm Gửi trong ứng dụng email của bạn.
+- Mạng được dùng để tải gói ngôn ngữ khi bạn bấm, tải phông chữ PDF khi cần, hiện quảng cáo, mua gói bỏ quảng cáo qua Google Play, và sao lưu vào Google Drive nếu bạn bật (mục 4).
+- Bản ghi âm và lời chép chỉ rời điện thoại khi chính bạn bấm chia sẻ, Gửi cho AI, gửi báo cáo thống kê và bấm Gửi trong ứng dụng email của bạn, hoặc bật sao lưu vào Google Drive của bạn.
 
 ## 2. Dữ liệu ứng dụng xử lý
 
@@ -22,9 +24,13 @@ Liên hệ: support@wtemple.app
 | Câu lệnh mẫu, lựa chọn ngôn ngữ | Ghi nhớ cài đặt | Như trên |
 | Số đếm thống kê chất lượng (chỉ khi bạn bật) | Cho bạn xem và tự chọn gửi cho nhà phát triển | Như trên (xem mục 6) |
 | Báo cáo thống kê và địa chỉ email của bạn (chỉ khi bạn tự gửi email) | Cải thiện độ chính xác, trả lời bạn nếu cần | Hộp thư support@wtemple.app của chúng tôi (xem mục 6) |
+| Bản sao cuộc họp: thông tin cuộc họp, lời chép, bản ghi âm (nếu bạn chọn), danh sách từ riêng (chỉ khi bạn bật sao lưu) | Giữ cuộc họp khi mất máy, đổi máy | Thư mục "MeetNote Lite" trong Google Drive của chính bạn (xem mục 7) |
+| Địa chỉ email tài khoản Google bạn dùng để sao lưu | Cho bạn thấy bản sao đi tới tài khoản nào | Chỉ trên điện thoại |
+| Địa chỉ IP, tương tác với ứng dụng và quảng cáo, thông tin chẩn đoán, mã định danh thiết bị (mã nhóm ứng dụng) | Do bộ công cụ quảng cáo của Google thu thập để hiện quảng cáo, đo lường và chống gian lận | Google (xem mục 9) |
+| Giao dịch mua gói bỏ quảng cáo | Ghi nhớ bạn đã bỏ quảng cáo | Google Play xử lý thanh toán; ứng dụng chỉ lưu "đã mua" trên máy |
 | Đặc điểm giọng nói tạm thời | Nhóm các câu theo người nói (Người 1, Người 2…) | Chỉ trong bộ nhớ khi đang chép lời, không lưu lại, không dùng để nhận diện danh tính |
 
-Ứng dụng không thu thập tên, email, số điện thoại, vị trí, danh bạ hay mã quảng cáo của bạn. Chúng tôi chỉ biết địa chỉ email (và tên hiển thị, nếu có) của bạn khi chính bạn gửi email cho chúng tôi.
+Chúng tôi không thu thập tên, email, số điện thoại, vị trí, danh bạ hay mã quảng cáo của bạn, và không nhận số thẻ hay thông tin thanh toán. Ứng dụng đã chặn quyền đọc mã quảng cáo Android. Chúng tôi chỉ biết địa chỉ email (và tên hiển thị, nếu có) của bạn khi chính bạn gửi email cho chúng tôi.
 
 ## 3. Chép lời diễn ra ở đâu
 
@@ -35,11 +41,12 @@ Mọi việc chép lời diễn ra trên điện thoại, bằng một trong hai
 
 ## 4. Kết nối mạng
 
-Ứng dụng chỉ gửi yêu cầu tải xuống (không gửi dữ liệu lên) tới:
-- github.com (gói ngôn ngữ, tải khi bạn bấm),
-- fonts.gstatic.com của Google (phông chữ cho PDF, chỉ tải khi máy không tự dựng được PDF).
+Mã của ứng dụng chỉ kết nối tới:
+- github.com (tải gói ngôn ngữ khi bạn bấm),
+- fonts.gstatic.com của Google (tải phông chữ cho PDF, chỉ khi máy không tự dựng được PDF),
+- www.googleapis.com của Google (chỉ khi bạn bật sao lưu: gửi bản sao lên Google Drive của bạn và lấy lại khi bạn bấm).
 
-Như mọi lần tải trên mạng, các máy chủ này thấy địa chỉ IP của bạn.
+Ngoài ra, bộ công cụ quảng cáo của Google (mục 9) và Google Play (khi bạn mua gói bỏ quảng cáo) tự kết nối tới máy chủ của Google. Như mọi kết nối mạng, các máy chủ này thấy địa chỉ IP của bạn.
 
 ## 5. Khi bạn chia sẻ hoặc Gửi cho AI
 
@@ -61,17 +68,30 @@ Bạn có thể bật **Ghi thống kê chất lượng chép lời** trong Cài
 
 ## 7. Sao lưu
 
-Ứng dụng tắt chức năng tự sao lưu của Android, nên bản ghi âm và lời chép không tự lên đám mây và không tự chuyển sang máy mới. Muốn giữ, bạn tự xuất file.
+Ứng dụng tắt chức năng tự sao lưu của Android. Bạn có thể bật **Sao lưu vào Google Drive** trong Cài đặt > Lưu trữ & dọn dẹp. Mặc định tắt.
+
+- Khi bạn kết nối, Google hỏi bạn cho phép ứng dụng truy cập Google Drive. Ứng dụng chỉ xin quyền với những file nó tự tạo ra; nó không thấy, không đọc và không sửa file nào khác trong Drive của bạn.
+- Ứng dụng tạo thư mục "MeetNote Lite" trong Drive của bạn, mỗi cuộc họp một thư mục, gồm thông tin cuộc họp, lời chép (cả bản gốc), bản ghi âm (bạn có thể tắt) và danh sách từ riêng của bạn.
+- Bản sao đi thẳng từ điện thoại tới Google qua kết nối mã hoá. Chúng tôi không có máy chủ ở giữa và không nhận được bản sao nào. Google lưu bản sao theo điều khoản và chính sách quyền riêng tư của Google, và tính vào dung lượng Drive của bạn.
+- Mặc định chỉ sao lưu khi có Wi-Fi. Sao lưu chạy khi ứng dụng đang mở. Ứng dụng hiện và lưu trên máy địa chỉ email tài khoản Google bạn dùng, để bạn biết bản sao đi đâu.
+- Bấm **Lấy lại cuộc họp từ Drive** trên máy mới để tải về các cuộc họp chưa có trên máy.
+- Xoá cuộc họp trên điện thoại không xoá bản sao trên Drive. Bạn tự xoá trong Drive khi muốn.
+- Bấm **Ngắt kết nối** để dừng sao lưu và rút quyền của ứng dụng. Các bản sao đã có vẫn nằm trong Drive của bạn cho tới khi bạn xoá. Bạn cũng có thể rút quyền trong trang tài khoản Google của mình.
+- Bản ghi có giọng nói của người khác. Chỉ bật sao lưu khi việc lưu bản ghi lên Drive của bạn phù hợp với điều bạn đã báo cho người tham gia.
 
 ## 8. Thời gian lưu và xoá
 
 - Dữ liệu ở lại trên máy cho tới khi bạn xoá. Ứng dụng không bao giờ tự xoá cuộc họp.
 - Cuộc họp bạn chuyển vào thùng rác được giữ 30 ngày rồi tự xoá hẳn.
-- Gỡ ứng dụng sẽ xoá toàn bộ dữ liệu của ứng dụng trên máy.
+- Gỡ ứng dụng sẽ xoá toàn bộ dữ liệu của ứng dụng trên máy. Bản sao trong Google Drive của bạn (nếu có) vẫn còn cho tới khi bạn xoá.
 
-## 9. Quảng cáo
+## 9. Quảng cáo và gói bỏ quảng cáo
 
-Phiên bản hiện tại không có quảng cáo. Nếu sau này có, chúng tôi sẽ cập nhật chính sách này và xin đồng ý của bạn trước khi hiện quảng cáo. Dù thế nào, bản ghi âm và lời chép sẽ không bao giờ được chuyển cho đối tác quảng cáo.
+- Bản miễn phí hiện một dải quảng cáo nhỏ do Google AdMob cung cấp, chỉ ở danh sách cuộc họp và trang gói ngôn ngữ. Không có quảng cáo khi đang ghi âm, trong trang cuộc họp, trang tìm kiếm hay khi gửi lời chép.
+- Bản ghi âm, lời chép, tên cuộc họp, dự án và từ riêng không bao giờ được chuyển cho Google AdMob hay đối tác quảng cáo nào. Phần mã quảng cáo được tách riêng và không truy cập được dữ liệu cuộc họp. Quảng cáo không dựa trên nội dung cuộc họp.
+- Ứng dụng yêu cầu quảng cáo không cá nhân hoá. Ở nơi luật yêu cầu (ví dụ châu Âu, Vương quốc Anh), ứng dụng hiện thông báo xin đồng ý của Google trước khi tải quảng cáo; bạn đổi lựa chọn trong Cài đặt > Quảng cáo > Lựa chọn về quảng cáo.
+- Bộ công cụ quảng cáo của Google tự thu thập địa chỉ IP (có thể dùng để ước đoán vị trí gần đúng), tương tác với ứng dụng và quảng cáo, thông tin chẩn đoán và mã định danh thiết bị (như mã nhóm ứng dụng), để hiện quảng cáo, đo lường và chống gian lận, theo chính sách của Google. Dữ liệu này được mã hoá khi truyền đi. Ứng dụng đã chặn quyền đọc mã quảng cáo Android.
+- Bạn có thể trả một lần qua Google Play để bỏ quảng cáo. Google Play xử lý thanh toán; chúng tôi không nhận số thẻ hay thông tin thanh toán. Ứng dụng chỉ lưu trên máy việc bạn đã mua, và dùng Google Play để khôi phục khi bạn đổi máy.
 
 ## 10. Trẻ em
 
@@ -79,7 +99,7 @@ Phiên bản hiện tại không có quảng cáo. Nếu sau này có, chúng t�
 
 ## 11. Quyền của bạn
 
-Vì dữ liệu chỉ nằm trên máy bạn, bạn tự xem, sửa, xuất và xoá được bất cứ lúc nào trong ứng dụng. Bạn có các quyền theo Luật Bảo vệ dữ liệu cá nhân của Việt Nam, Luật Bảo vệ thông tin cá nhân của Nhật Bản và luật nơi bạn sống. Với báo cáo và địa chỉ email bạn đã gửi cho chúng tôi, bạn có quyền hỏi, yêu cầu sửa hoặc xoá bằng cách gửi email tới support@wtemple.app. Mọi câu hỏi khác cũng gửi về địa chỉ này.
+Vì dữ liệu nằm trên máy bạn (và trong Google Drive của bạn nếu bạn bật sao lưu), bạn tự xem, sửa, xuất và xoá được bất cứ lúc nào. Bạn có các quyền theo Luật Bảo vệ dữ liệu cá nhân của Việt Nam, Luật Bảo vệ thông tin cá nhân của Nhật Bản và luật nơi bạn sống. Với báo cáo và địa chỉ email bạn đã gửi cho chúng tôi, bạn có quyền hỏi, yêu cầu sửa hoặc xoá bằng cách gửi email tới support@wtemple.app. Mọi câu hỏi khác cũng gửi về địa chỉ này.
 
 ## 12. Người khác trong cuộc họp
 

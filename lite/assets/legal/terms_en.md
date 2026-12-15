@@ -1,6 +1,6 @@
 # Terms of Use – MeetNote Lite
 
-Draft 3, 14 December 2026. To be reviewed by a lawyer before release.
+Draft 4, 15 December 2026. To be reviewed by a lawyer before release.
 
 ## 1. What the app does
 
@@ -23,7 +23,9 @@ The phone's recogniser (Google on Android), AI apps and the apps you share to be
 
 ## 5. Your data
 
-Your data is on your phone. The quality statistics report (if you turn it on) holds numbers only and is sent only when you press Send in your own mail app to support@wtemple.app; you never have to. Section 6 of the Privacy Policy says how we handle the report and your email address. Back it up by exporting files. We cannot recover data lost by deleting, uninstalling, or losing or damaging the phone.
+Your data is on your phone. The quality statistics report (if you turn it on) holds numbers only and is sent only when you press Send in your own mail app to support@wtemple.app; you never have to. Section 6 of the Privacy Policy says how we handle the report and your email address. Back it up by exporting files or by turning on backup to your own Google Drive; Google Drive is Google's service and follows Google's terms. We cannot recover data lost by deleting, uninstalling, losing or damaging the phone, or by a problem with Google Drive.
+
+The free version has ads from Google AdMob. Ad removal is a one-time payment through Google Play, under Google Play's terms and refund policy; it removes ads only and adds no other features.
 
 ## 6. Licence
 

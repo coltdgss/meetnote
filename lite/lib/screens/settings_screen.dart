@@ -17,6 +17,11 @@ import 'words_screen.dart';
 import 'stats_screen.dart';
 import '../stats.dart';
 import 'storage_screen.dart';
+import 'backup_screen.dart';
+import '../drive_backup.dart';
+import '../ads/ad_ids.dart';
+import '../ads/ads.dart';
+import '../ads/remove_ads.dart';
 import 'templates_screen.dart';
 
 const appVersion = '1.0.0';
@@ -265,6 +270,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: Text(t('settings.storage_sub')),
             onTap: () => _open(const StorageScreen()),
           ),
+          ValueListenableBuilder<BackupProgress>(
+            valueListenable: Backup.i.progress,
+            builder: (context, p, _) => ListTile(
+              key: const Key('settings_backup'),
+              leading: const Icon(Icons.add_to_drive),
+              title: Text(t('backup.title')),
+              subtitle: Text(backupSummary(p)),
+              onTap: () => _open(const BackupScreen()),
+            ),
+          ),
 
           _header(t('settings.sec_share')),
           ListTile(
@@ -278,6 +293,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: Text(t('settings.share_note')),
             subtitle: Text(noticeSendOut),
           ),
+
+          if (AdIds.enabled) ...[
+            _header(t('ads.section')),
+            StreamBuilder<RemoveAdsState>(
+              stream: RemoveAds.i.changes,
+              initialData: RemoveAds.i.state,
+              builder: (context, snap) {
+                final st = Ads.adFree.value ? RemoveAdsState.bought : snap.data!;
+                final price = RemoveAds.i.product?.price ?? '';
+                return ListTile(
+                  key: const Key('settings_remove_ads'),
+                  leading: const Icon(Icons.block),
+                  title: Text(t('ads.remove')),
+                  subtitle: Text(switch (st) {
+                    RemoveAdsState.bought => t('ads.removed'),
+                    RemoveAdsState.ready => t('ads.remove_sub', {'price': price}),
+                    RemoveAdsState.pending => t('ads.pending'),
+                    RemoveAdsState.error => t('ads.error'),
+                    RemoveAdsState.unavailable => t('ads.not_available'),
+                  }),
+                  onTap: st == RemoveAdsState.ready ? RemoveAds.i.buy : null,
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.restore),
+              title: Text(t('ads.restore')),
+              onTap: () async {
+                await RemoveAds.i.restore();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('ads.restore_sent'))));
+                }
+              },
+            ),
+            ValueListenableBuilder<bool>(
+              valueListenable: Ads.privacyOptions,
+              builder: (context, show, _) => show
+                  ? ListTile(
+                      leading: const Icon(Icons.privacy_tip_outlined),
+                      title: Text(t('ads.privacy_options')),
+                      onTap: Ads.showPrivacyOptions,
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ],
 
           _header(t('settings.sec_privacy')),
           ListTile(

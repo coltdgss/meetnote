@@ -70,6 +70,7 @@ class MainActivity : FlutterActivity() {
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "freeBytes" -> result.success(freeBytes(call.argument<String>("path") ?: filesDir.path))
+            "unmetered" -> result.success(unmetered())
             "osSpeech" -> osSpeech(result)
             "osDownload" -> osDownload(call.argument<String>("locale") ?: "", result)
             "osTranscribe" -> osTranscribe(
@@ -181,6 +182,13 @@ class MainActivity : FlutterActivity() {
     }
 
     // ---------------- storage ----------------
+
+    private fun unmetered(): Boolean {
+        val cm = getSystemService(android.net.ConnectivityManager::class.java) ?: return false
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+    }
 
     private fun freeBytes(path: String): Long {
         var f: File? = File(path)

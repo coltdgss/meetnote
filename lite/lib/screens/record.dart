@@ -12,6 +12,8 @@ import '../models.dart';
 import '../native.dart';
 import '../packs.dart';
 import '../recorder.dart';
+import '../recording_now.dart';
+import '../drive_backup.dart';
 import '../settings.dart';
 import '../stats.dart';
 import '../setup.dart';
@@ -71,6 +73,7 @@ class _RecordScreenState extends State<RecordScreen> {
 
   @override
   void dispose() {
+    if (_meeting != null && recordingNow.value == _meeting!.id) recordingNow.value = null;
     _live?.stop();
     _rec?.dispose();
     _name.dispose();
@@ -125,8 +128,10 @@ class _RecordScreenState extends State<RecordScreen> {
         micMode: _mode.name,
         cleanAudio: Settings.cleanAudio,
       );
+      recordingNow.value = m.id;
       final rec = LiteRecorder('${m.folder}/audio', mode: _mode);
       if (!await rec.hasPermission()) {
+        recordingNow.value = null;
         await Store.i.deleteMeetingFolder(m);
         _snack(t('record.need_mic'));
         return;
@@ -204,6 +209,8 @@ class _RecordScreenState extends State<RecordScreen> {
     await Store.i.save(m);
     // The folder name carries the duration, so rename once it is known.
     await Store.i.rename(m);
+    recordingNow.value = null;
+    Backup.i.run();
     if (!mounted) return;
     await Navigator.pushReplacement(
       context,
@@ -512,7 +519,6 @@ class _RecordScreenState extends State<RecordScreen> {
   /// What is being said, as a preview, with a switch to turn it off.
   Widget _livePanel() {
     final live = _live;
-    final theme = Theme.of(context);
     final toggle = Align(
       alignment: AlignmentDirectional.centerEnd,
       child: TextButton.icon(
@@ -521,7 +527,45 @@ class _RecordScreenState extends State<RecordScreen> {
         label: Text(live == null ? t('live.turn_on') : t('live.turn_off')),
       ),
     );
-    if (live == null) return Column(children: [const Spacer(), toggle]);
+    return LayoutBuilder(builder: (context, c) {
+      // Small screens leave little room: one line and the switch.
+      if (c.maxHeight < 150) {
+        return SingleChildScrollView(
+          child: live == null
+              ? toggle
+              : Card(
+                  margin: EdgeInsets.zero,
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ValueListenableBuilder<List<LiveLine>>(
+                          valueListenable: live.lines,
+                          builder: (_, lines, _) => Text(
+                            lines.isEmpty ? t('live.title') : lines.last.text,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textDirection: lines.isEmpty ? null : textDirOf(lines.last.text),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: t('live.turn_off'),
+                        onPressed: _toggleLive,
+                        icon: const Icon(Icons.subtitles_off_outlined),
+                      ),
+                    ],
+                  ),
+                ),
+        );
+      }
+      if (live == null) return Column(children: [const Spacer(), toggle]);
+      return _liveCard(live, toggle);
+    });
+  }
+
+  Widget _liveCard(LiveCaptions live, Widget toggle) {
+    final theme = Theme.of(context);
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(

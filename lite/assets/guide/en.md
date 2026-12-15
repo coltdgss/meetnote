@@ -75,3 +75,26 @@ Open **Settings > Privacy & legal > Transcription quality statistics** (off by d
 - The app can transcribe 53 languages. When you pick the meeting language, type in **Search languages** (the language's own name, its English name or its code). Under each language you see whether the phone has it and which packs can transcribe it; when only one pack can, it says so.
 - The app itself can be shown in the same 53 languages (Settings > App language), following the phone by default. Vietnamese, Japanese and English are reviewed by people; the others are machine translated and marked "Machine translated".
 - This guide exists in Vietnamese, Japanese and English. The privacy policy and terms exist only in Vietnamese and English, which are the binding versions; other languages show the English text with a note.
+
+## 13. Words while recording
+- While recording, speech appears as text on screen right away, on the phone, with no internet. It needs the Vietnamese pack (for Vietnamese) or the Dolphin pack (for other languages).
+- This is a quick draft. The full transcript is still made after you stop and is more accurate.
+- It is off by default on weaker phones. Turn it on or off with the button on the recording screen or in **Settings > Show text while recording**. If the phone can't keep up, the app turns the words off so the recording is never affected.
+
+## 14. Search all meetings
+- Tap the magnifier on the meetings list and type a word (accents optional). Pick a project to search only there.
+- Tap a result to hear that exact moment; tap **Open meeting** to see the whole text.
+- In a meeting, tap ▶ next to any line to hear it again.
+
+## 15. Fix once, remembered
+- When you correct a misheard word (for example "ick you say" → "Ikusei"), the app asks whether to add it to the project's dictionary or to all meetings. Say yes and other lines and future meetings are fixed the same way.
+
+## 16. Backup to Google Drive
+- **Settings > Storage & cleanup > Back up to Google Drive**, tap **Connect Google Drive** and pick your account. The app can only see files it makes, in a "MeetNote Lite" folder in your Drive. No server of ours is involved.
+- By default it backs up on Wi-Fi only and includes recordings (turn that off to back up transcripts only, much lighter). Backup runs while the app is open, after each meeting.
+- New phone: install the app, connect the same account, and your meetings come back. Or tap **Get meetings back from Drive**.
+- Deleting a meeting on the phone doesn't delete its copy in Drive.
+
+## 17. Ads
+- The free version shows a small ad on the meetings list and the language packs page, never while recording. Recordings and transcripts never go to ads.
+- **Settings > Ads > Remove ads**: pay once through Google Play. On a new phone, tap **Restore purchase**.

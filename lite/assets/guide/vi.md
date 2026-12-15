@@ -75,3 +75,26 @@ Vào **Cài đặt > Quyền riêng tư & pháp lý > Thống kê chất lượn
 - Ứng dụng chép lời được 53 ngôn ngữ. Khi chọn ngôn ngữ cuộc họp, gõ vào ô **Tìm ngôn ngữ** (tên tiếng Việt, tiếng Anh hoặc tên gốc đều được). Dưới mỗi ngôn ngữ ghi máy có sẵn không và gói nào chép được; nếu chỉ một gói chép được thì ghi rõ "Chỉ … chép được".
 - Ngôn ngữ hiển thị của ứng dụng cũng có 53 ngôn ngữ (Cài đặt > Ngôn ngữ ứng dụng), mặc định theo máy. Tiếng Việt, tiếng Nhật và tiếng Anh do người duyệt; các ngôn ngữ khác do máy dịch và ghi "Dịch máy".
 - Hướng dẫn này có tiếng Việt, tiếng Nhật và tiếng Anh. Chính sách và điều khoản chỉ có bản tiếng Việt và tiếng Anh là bản có giá trị; ngôn ngữ khác sẽ hiện bản tiếng Anh kèm ghi chú.
+
+## 13. Chữ hiện ngay khi ghi
+- Khi đang ghi, lời nói hiện thành chữ ngay trên màn hình, chạy trên máy, không cần mạng. Cần gói Tiếng Việt (cho tiếng Việt) hoặc gói Dolphin (cho các ngôn ngữ khác).
+- Đây là bản nháp nhanh. Bản chép đầy đủ vẫn làm sau khi dừng ghi và chính xác hơn.
+- Máy yếu thì mặc định tắt. Bật/tắt bằng nút ngay trên màn hình ghi âm hoặc **Cài đặt > Hiện chữ khi đang ghi**. Nếu máy theo không kịp, ứng dụng tự tắt chữ để việc ghi âm không bị ảnh hưởng.
+
+## 14. Tìm trong mọi cuộc họp
+- Bấm biểu tượng kính lúp ở danh sách cuộc họp, gõ một từ (có dấu hay không dấu đều được). Chọn dự án để chỉ tìm trong dự án đó.
+- Bấm vào một kết quả để nghe đúng đoạn đó; bấm **Mở cuộc họp** để xem cả bài.
+- Trong một cuộc họp, bấm nút ▶ cạnh mỗi dòng để nghe lại dòng đó.
+
+## 15. Sửa một lần, nhớ mãi
+- Khi bạn sửa một chữ chép sai (ví dụ "ích cư sê" → "Ikusei"), ứng dụng hỏi có thêm vào từ điển của dự án hay của mọi cuộc họp không. Đồng ý thì các dòng khác và các cuộc họp sau tự sửa theo.
+
+## 16. Sao lưu vào Google Drive
+- **Cài đặt > Lưu trữ & dọn dẹp > Sao lưu vào Google Drive**, bấm **Kết nối Google Drive** và chọn tài khoản. Ứng dụng chỉ thấy file nó tạo, trong thư mục "MeetNote Lite" của Drive bạn. Không qua máy chủ nào của chúng tôi.
+- Mặc định chỉ sao lưu khi có Wi-Fi và có cả bản ghi âm (tắt đi thì chỉ sao lưu lời chép, nhẹ hơn nhiều). Sao lưu chạy khi ứng dụng mở, sau mỗi cuộc họp.
+- Đổi máy: cài ứng dụng, kết nối lại cùng tài khoản, ứng dụng tự lấy lại các cuộc họp. Hoặc bấm **Lấy lại cuộc họp từ Drive**.
+- Xoá cuộc họp trên máy không xoá bản trên Drive.
+
+## 17. Quảng cáo
+- Bản miễn phí có một dải quảng cáo nhỏ ở danh sách cuộc họp và trang gói ngôn ngữ, không bao giờ khi đang ghi. Bản ghi và lời chép không bao giờ được gửi tới quảng cáo.
+- **Cài đặt > Quảng cáo > Bỏ quảng cáo**: trả một lần qua Google Play. Đổi máy thì bấm **Khôi phục giao dịch đã mua**.

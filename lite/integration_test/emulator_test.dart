@@ -26,6 +26,8 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meetnote_lite/ads/ads.dart';
+import 'package:meetnote_lite/ads/remove_ads.dart';
 import 'package:meetnote_lite/live_text.dart';
 import 'package:meetnote_lite/playback.dart';
 import 'package:meetnote_lite/search.dart';
@@ -277,6 +279,7 @@ void main() {
     }
     final started = LiteRecorder.active.value;
     await settle(tester, 4);
+    final adWhileRecording = find.byKey(const Key('ad_banner'), skipOffstage: false).evaluate().length;
     await shot(tester, 'recording_vi');
     await tester.tap(find.text('VI').first);
     await settle(tester, 4);
@@ -303,8 +306,10 @@ void main() {
       'durationSec': r1(m.durationSec),
       'switches': [for (final s in m.langSwitches) '${s.lang}@${r1(s.at)}'],
       'gaps': gaps,
+      'adWhileRecording': adWhileRecording,
     });
     await backHome(tester);
+    expect(adWhileRecording, 0);
     expect(started, isTrue);
     expect(m.langSwitches.map((s) => s.lang).toList(), ['ja', 'vi']);
     expect(parts, isNotEmpty);
@@ -505,6 +510,34 @@ void main() {
     expect(asked, isTrue);
     expect(saved, isTrue);
   }, timeout: const Timeout(Duration(minutes: 10)));
+
+  testWidgets('backup and ads in settings; test ad on the list', (tester) async {
+    await tester.pumpWidget(const LiteApp(accepted: true));
+    // Google's test banner needs consent settled and a network answer.
+    for (var i = 0; i < 40 && find.byKey(const Key('ad_banner')).evaluate().isEmpty; i++) {
+      await settle(tester, 0.5);
+    }
+    final banner = find.byKey(const Key('ad_banner')).evaluate().isNotEmpty;
+    await shot(tester, 'home_ad');
+    await openScreen(tester, const SettingsScreen());
+    await tapInList(tester, find.byKey(const Key('settings_backup')));
+    await settle(tester, 2);
+    final connect = find.byKey(const Key('backup_connect')).evaluate().isNotEmpty;
+    await shot(tester, 'backup');
+    nav(tester).pop();
+    await settle(tester, 1);
+    await tapInList(tester, find.byKey(const Key('settings_remove_ads')));
+    await settle(tester, 1);
+    await shot(tester, 'settings_ads');
+    await report('ads_backup', {
+      'adsReady': Ads.ready.value,
+      'bannerOnList': banner,
+      'removeAds': RemoveAds.i.state.name,
+      'backupConnectButton': connect,
+    });
+    await backHome(tester);
+    expect(connect, isTrue);
+  }, timeout: const Timeout(Duration(minutes: 5)));
 
   testWidgets('send report by email', (tester) async {
     if (!full || DeviceAudio.current.sdk < 26) {

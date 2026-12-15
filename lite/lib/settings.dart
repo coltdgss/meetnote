@@ -81,4 +81,24 @@ class Settings {
   static Future<void> setStatsEnabled(bool v) => _p.setBool('stats_enabled', v);
   static String get statsJson => _p.getString('stats') ?? '';
   static Future<void> setStatsJson(String v) => _p.setString('stats', v);
+
+  /// Copy meetings to the user's own Google Drive (off until they connect).
+  static bool get backupOn => _p.getBool('backup_on') ?? false;
+  static Future<void> setBackupOn(bool v) => _p.setBool('backup_on', v);
+
+  /// Include the recordings, not only the text.
+  static bool get backupAudio => _p.getBool('backup_audio') ?? true;
+  static Future<void> setBackupAudio(bool v) => _p.setBool('backup_audio', v);
+
+  /// Only on Wi-Fi or another connection that isn't charged by the amount.
+  static bool get backupWifiOnly => _p.getBool('backup_wifi_only') ?? true;
+  static Future<void> setBackupWifiOnly(bool v) => _p.setBool('backup_wifi_only', v);
+
+  /// The Google account the copies go to, as Drive reports it.
+  static String get backupAccount => _p.getString('backup_account') ?? '';
+  static Future<void> setBackupAccount(String v) => _p.setString('backup_account', v);
+
+  /// When the last full copy finished (ISO time), empty if never.
+  static String get backupLast => _p.getString('backup_last') ?? '';
+  static Future<void> setBackupLast(String v) => _p.setString('backup_last', v);
 }

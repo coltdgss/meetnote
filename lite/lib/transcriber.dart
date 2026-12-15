@@ -18,6 +18,7 @@ import 'wav.dart';
 import 'script_filter.dart';
 import 'words.dart';
 import 'stats.dart';
+import 'drive_backup.dart';
 import 'bpe_vocab.dart';
 import 'i18n.dart';
 
@@ -148,6 +149,7 @@ class TranscribeJob {
         await _count(m, plan, segs, fixed);
       }
       await Store.i.save(m);
+      unawaited(Backup.i.run());
     } catch (err) {
       await Stats.error('transcribe', err);
       m.status = 'failed';

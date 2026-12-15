@@ -1,6 +1,6 @@
 # Điều khoản sử dụng – MeetNote Lite
 
-Bản nháp số 3, ngày 14/12/2026. Cần luật sư rà soát trước khi phát hành.
+Bản nháp số 4, ngày 15/12/2026. Cần luật sư rà soát trước khi phát hành.
 
 ## 1. Ứng dụng làm gì
 
@@ -23,7 +23,9 @@ Bộ chép lời của điện thoại (Google trên Android), các ứng dụng
 
 ## 5. Dữ liệu của bạn
 
-Dữ liệu nằm trên điện thoại của bạn. Báo cáo thống kê chất lượng (nếu bạn bật) chỉ là các con số và chỉ được gửi khi bạn tự bấm Gửi trong ứng dụng email của mình tới support@wtemple.app; bạn không bắt buộc phải gửi. Cách chúng tôi xử lý báo cáo và địa chỉ email của bạn được nêu ở mục 6 của Chính sách quyền riêng tư. Bạn tự sao lưu bằng cách xuất file. Chúng tôi không khôi phục được dữ liệu bị mất do xoá, gỡ ứng dụng, mất hoặc hỏng máy.
+Dữ liệu nằm trên điện thoại của bạn. Báo cáo thống kê chất lượng (nếu bạn bật) chỉ là các con số và chỉ được gửi khi bạn tự bấm Gửi trong ứng dụng email của mình tới support@wtemple.app; bạn không bắt buộc phải gửi. Cách chúng tôi xử lý báo cáo và địa chỉ email của bạn được nêu ở mục 6 của Chính sách quyền riêng tư. Bạn tự sao lưu bằng cách xuất file hoặc bật sao lưu vào Google Drive của chính bạn; Google Drive là dịch vụ của Google và theo điều khoản của Google. Chúng tôi không khôi phục được dữ liệu bị mất do xoá, gỡ ứng dụng, mất hoặc hỏng máy, hay do sự cố của Google Drive.
+
+Bản miễn phí có quảng cáo do Google AdMob cung cấp. Gói bỏ quảng cáo là khoản thanh toán một lần qua Google Play, theo điều khoản và chính sách hoàn tiền của Google Play; gói này chỉ bỏ quảng cáo, không thêm tính năng khác.
 
 ## 6. Giấy phép
 
