@@ -403,8 +403,11 @@ void main() {
       }
       await tester.pump(const Duration(milliseconds: 100));
       await Future<void>.delayed(const Duration(seconds: 6));
-      if (screen != null) await _getText('/adb/screencap/$screen');
-      await _getText('/adb/back');
+      if (screen != null) {
+        // A real mail app stays open: look at it, then close it.
+        await _getText('/adb/screencap/$screen');
+        await _getText('/adb/back');
+      }
       await Future<void>.delayed(const Duration(seconds: 1));
       await _getText('/adb/front');
       await Future<void>.delayed(const Duration(seconds: 2));
