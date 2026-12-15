@@ -55,6 +55,11 @@ def adb_cmd(name):
     if name == 'front':
         return adb('shell', 'am', 'start', '-a', 'android.intent.action.MAIN',
                    '-c', 'android.intent.category.LAUNCHER', '-n', APP + '/.MainActivity')
+    if name == 'logcat_mail':
+        out = adb('logcat', '-d', '-t', '3000')
+        keep = [l for l in out.splitlines()
+                if any(k in l for k in ('SENDTO', 'FakeMail', 'mailto', 'AndroidRuntime', 'meetnote.lite.test'))]
+        return '\n'.join(keep[-40:])
     if name == 'back':
         return adb('shell', 'input', 'keyevent', '4')
     if name.startswith('screencap/'):

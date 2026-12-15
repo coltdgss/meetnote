@@ -398,7 +398,8 @@ void main() {
       await settle(tester, 2);
       await tester.tap(find.text(t('stats.confirm_yes')));
       if (!opensMail) {
-        await settle(tester, 4);
+        // The message shows for a few seconds only.
+        await settle(tester, 1);
         return;
       }
       await tester.pump(const Duration(milliseconds: 100));
@@ -435,6 +436,7 @@ void main() {
     await press(opensMail: true);
     final opened = find.text(t('stats.mail_opened')).evaluate().isNotEmpty;
     final seen = await _getText('/adb/mail_seen');
+    final log = await _getText('/adb/logcat_mail');
     await backHome(tester);
     if (hasGmail) await _getText('/adb/gmail_on');
     final subject = t('stats.share_subject');
@@ -449,6 +451,7 @@ void main() {
       'mail_mailto': seen.contains('data=mailto:'),
       'mail_subject': seen.contains('subject=$subject'),
       'mail_body_has_counts': seen.contains('meetings'),
+      'logcat': log,
       'mail_seen': seen.length > 1500 ? '${seen.substring(0, 1500)}…' : seen,
     };
     await report('email', result);
