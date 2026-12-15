@@ -11,6 +11,7 @@ GET  /adb/fake_mail   installs the stand-in mail app (test APK)
 GET  /adb/mail_seen   what the stand-in mail app received
 GET  /adb/gmail_off, /adb/gmail_on   turns Gmail off and back on
 GET  /adb/back        presses Back
+GET  /adb/front       brings the app back to the front
 GET  /adb/screencap/NAME   saves the whole phone screen to OUT/shots
 
 Usage: emulator_helper.py SPEECH_DIR OUT_DIR FAKE_MAIL_APK
@@ -51,6 +52,9 @@ def adb_cmd(name):
         return adb('shell', 'pm', 'disable-user', '--user', '0', GMAIL)
     if name == 'gmail_on':
         return adb('shell', 'pm', 'enable', GMAIL)
+    if name == 'front':
+        return adb('shell', 'am', 'start', '-a', 'android.intent.action.MAIN',
+                   '-c', 'android.intent.category.LAUNCHER', '-n', APP + '/.MainActivity')
     if name == 'back':
         return adb('shell', 'input', 'keyevent', '4')
     if name.startswith('screencap/'):
