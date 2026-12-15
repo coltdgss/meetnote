@@ -15,6 +15,7 @@ import 'recorder.dart';
 import 'settings.dart';
 import 'store.dart';
 import 'wav.dart';
+import 'script_filter.dart';
 import 'words.dart';
 import 'stats.dart';
 import 'bpe_vocab.dart';
@@ -24,11 +25,11 @@ import 'i18n.dart';
 enum Engine { os, vi, dolphin, qwen }
 
 String engineLabel(Engine e) => switch (e) {
-      Engine.os => t('engine.os'),
-      Engine.vi => packVi.title,
-      Engine.dolphin => packDolphin.title,
-      Engine.qwen => packQwen.title,
-    };
+  Engine.os => t('engine.os'),
+  Engine.vi => packVi.title,
+  Engine.dolphin => packDolphin.title,
+  Engine.qwen => packQwen.title,
+};
 
 /// The engines saved on a meeting ("vi+dolphin"), named in the display
 /// language. Older meetings saved the names themselves, shown as they are.
@@ -40,19 +41,19 @@ String enginesText(String saved) {
 }
 
 Pack? packOf(Engine e) => switch (e) {
-      Engine.os => null,
-      Engine.vi => packVi,
-      Engine.dolphin => packDolphin,
-      Engine.qwen => packQwen,
-    };
+  Engine.os => null,
+  Engine.vi => packVi,
+  Engine.dolphin => packDolphin,
+  Engine.qwen => packQwen,
+};
 
 /// What [e] does with the user's own words, as a line for the screens.
 String wordSupport(Engine e) => switch (e) {
-      Engine.os => t('words.support_os'),
-      Engine.vi => t('words.support_vi'),
-      Engine.qwen => t('words.support_qwen'),
-      Engine.dolphin => t('words.support_dolphin'),
-    };
+  Engine.os => t('words.support_os'),
+  Engine.vi => t('words.support_vi'),
+  Engine.qwen => t('words.support_qwen'),
+  Engine.dolphin => t('words.support_dolphin'),
+};
 
 /// At most this many words go to the phone's recogniser as hints.
 const maxHintWords = 50;
@@ -84,9 +85,9 @@ Pack? suggestPack(String lang) {
 /// The engine to use for each language of [m], best available first; a
 /// language with no engine is left out.
 Map<String, Engine> autoPlan(Meeting m, OsSpeech os) => {
-      for (final l in m.languagesUsed)
-        if (enginesFor(l, os).isNotEmpty) l: enginesFor(l, os).first,
-    };
+  for (final l in m.languagesUsed)
+    if (enginesFor(l, os).isNotEmpty) l: enginesFor(l, os).first,
+};
 
 /// One transcription at a time, followed by the screens.
 class TranscribeJob {
@@ -112,12 +113,15 @@ class TranscribeJob {
     }
     // A weak phone records and transcribes one after the other, so the
     // recording never has to share the processor.
-    if (LiteRecorder.active.value && DeviceAudio.current.tier == DeviceTier.low) {
+    if (LiteRecorder.active.value &&
+        DeviceAudio.current.tier == DeviceTier.low) {
       throw StateError(t('transcribe.wait_recording'));
     }
     for (final l in m.languagesUsed) {
       if (!plan.containsKey(l)) {
-        throw StateError(t('transcribe.no_engine_for', {'lang': langOf(l).name}));
+        throw StateError(
+          t('transcribe.no_engine_for', {'lang': langOf(l).name}),
+        );
       }
     }
     final job = TranscribeJob(m, plan);
@@ -133,9 +137,13 @@ class TranscribeJob {
         final used = {for (final l in m.languagesUsed) plan[l]!};
         m.engine = used.map((e) => e.name).join('+');
         m.status = 'done';
-        // The engine's own words stay as the original; the user's fixes go
-        // into the working copy only.
-        final (fixed, _) = applyWordsTo(segs, job.words);
+        // The engine's own words stay as the original; the user's fixes and
+        // the removal of words in a wrong alphabet go into the working copy
+        // only.
+        final (fixed, _) = applyWordsTo(
+          dropForeignScriptsIn(m, segs),
+          job.words,
+        );
         await Store.i.saveNewTranscript(m, segs, working: fixed);
         await _count(m, plan, segs, fixed);
       }
@@ -164,12 +172,19 @@ class TranscribeJob {
     for (final e in secondsPerLanguage(m).entries) {
       final engine = plan[e.key]?.name ?? '';
       await Stats.add(StatKey.meetings, lang: e.key, engine: engine);
-      await Stats.add(StatKey.seconds,
-          lang: e.key, engine: engine, by: e.value.round());
+      await Stats.add(
+        StatKey.seconds,
+        lang: e.key,
+        engine: engine,
+        by: e.value.round(),
+      );
     }
-    for (var i = 0; i < raw.length && i < fixed.length; i++) {
-      if (raw[i].text == fixed[i].text) continue;
-      final l = m.segLang(raw[i]);
+    // Lines can be left out of [fixed] when only wrong-alphabet words were
+    // in them, so lines are matched by their start, not their place.
+    final byStart = {for (final s in fixed) s.start: s.text};
+    for (final s in raw) {
+      if (byStart[s.start] == s.text) continue;
+      final l = m.segLang(s);
       await Stats.add(StatKey.autoFixes, lang: l, engine: plan[l]?.name ?? '');
     }
   }
@@ -242,7 +257,9 @@ class TranscribeJob {
       }
       toWorker.send(null);
       await Stats.add(StatKey.redone, lang: lang, engine: engine.name);
-      return capFirst(applyWords(texts.join(' '), words));
+      return capFirst(
+        applyWords(dropForeignScripts(texts.join(' '), lang), words),
+      );
     } catch (e) {
       await Stats.error('redo', e);
       rethrow;
@@ -254,8 +271,10 @@ class TranscribeJob {
     }
   }
 
-  static List<String> _spec(Engine e) =>
-      [e.name, e == Engine.os ? '' : Packs.path(packOf(e)!)];
+  static List<String> _spec(Engine e) => [
+    e.name,
+    e == Engine.os ? '' : Packs.path(packOf(e)!),
+  ];
 
   Future<List<Segment>> _run() async {
     final parts = Store.i.audioParts(meeting);
@@ -280,7 +299,9 @@ class TranscribeJob {
       ).maxGainDb,
       // Fewer threads while a recording is running, so it keeps the
       // processor it needs.
-      threads: LiteRecorder.active.value ? cp.threads : (tier == DeviceTier.low ? 2 : 4),
+      threads: LiteRecorder.active.value
+          ? cp.threads
+          : (tier == DeviceTier.low ? 2 : 4),
       speaker: Settings.splitSpeakers && Packs.installed(packSpeaker)
           ? Packs.path(packSpeaker)
           : '',
@@ -310,7 +331,8 @@ class TranscribeJob {
             if (ev['denoiseSkipped'] == true) {
               await Stats.add(
                 StatKey.denoiseSkipped,
-                kind: 'slow.${meeting.micMode == 'far' ? 'far' : 'near'}_${tier.name}',
+                kind:
+                    'slow.${meeting.micMode == 'far' ? 'far' : 'near'}_${tier.name}',
               );
             }
             continue;
@@ -339,8 +361,7 @@ class TranscribeJob {
           if (text.trim().isNotEmpty) {
             raw.add(_Raw(start, end, text.trim(), emb, multi ? lang : ''));
           }
-          progress.value =
-              total == 0 ? 0 : math.min(1, (end) / total);
+          progress.value = total == 0 ? 0 : math.min(1, (end) / total);
           if (_cancel) break;
         }
         offset += len;
@@ -358,8 +379,7 @@ class TranscribeJob {
   @visibleForTesting
   static List<Segment> assembleForTest(
     List<(double, double, String, String)> lines,
-  ) =>
-      _assemble([for (final l in lines) _Raw(l.$1, l.$2, l.$3, null, l.$4)]);
+  ) => _assemble([for (final l in lines) _Raw(l.$1, l.$2, l.$3, null, l.$4)]);
 
   static List<Segment> _assemble(List<_Raw> raw) {
     final speakers = _cluster([for (final r in raw) r.emb]);
@@ -375,13 +395,15 @@ class TranscribeJob {
         last.text = '${last.text} ${r.text}';
         last.end = r.end;
       } else {
-        segs.add(Segment(
-          start: r.start,
-          end: r.end,
-          text: capFirst(r.text),
-          speaker: sp,
-          lang: r.lang,
-        ));
+        segs.add(
+          Segment(
+            start: r.start,
+            end: r.end,
+            text: capFirst(r.text),
+            speaker: sp,
+            lang: r.lang,
+          ),
+        );
       }
     }
     return segs;
@@ -497,8 +519,17 @@ class _WorkerConfig {
 
   /// The user's own words, for engines that can listen for them.
   final List<String> terms;
-  List<Object> toList() =>
-      [vad, speaker, engines, timeline, terms, denoiser, clean, maxGainDb, threads];
+  List<Object> toList() => [
+    vad,
+    speaker,
+    engines,
+    timeline,
+    terms,
+    denoiser,
+    clean,
+    maxGainDb,
+    threads,
+  ];
 }
 
 /// Hotword lines for the Vietnamese pack: its words are written in
@@ -560,7 +591,9 @@ sherpa.OfflineRecognizer? _recognizer(
       );
     case 'dolphin':
       model = sherpa.OfflineModelConfig(
-        dolphin: sherpa.OfflineDolphinModelConfig(model: '$dir/model.int8.onnx'),
+        dolphin: sherpa.OfflineDolphinModelConfig(
+          model: '$dir/model.int8.onnx',
+        ),
         tokens: '$dir/tokens.txt',
         numThreads: threads,
         debug: false,
@@ -581,12 +614,14 @@ sherpa.OfflineRecognizer? _recognizer(
     default:
       return null;
   }
-  return sherpa.OfflineRecognizer(sherpa.OfflineRecognizerConfig(
-    model: model,
-    decodingMethod: decoding,
-    hotwordsFile: hotwordsFile,
-    hotwordsScore: 2.0,
-  ));
+  return sherpa.OfflineRecognizer(
+    sherpa.OfflineRecognizerConfig(
+      model: model,
+      decodingMethod: decoding,
+      hotwordsFile: hotwordsFile,
+      hotwordsScore: 2.0,
+    ),
+  );
 }
 
 /// Runs on its own isolate: finds speech with the VAD, takes a voice print
@@ -644,7 +679,9 @@ Future<void> _worker(List<Object> args) async {
       denoiser = sherpa.OfflineSpeechDenoiser(
         sherpa.OfflineSpeechDenoiserConfig(
           model: sherpa.OfflineSpeechDenoiserModelConfig(
-            gtcrn: sherpa.OfflineSpeechDenoiserGtcrnModelConfig(model: denoiserPath),
+            gtcrn: sherpa.OfflineSpeechDenoiserGtcrnModelConfig(
+              model: denoiserPath,
+            ),
             numThreads: math.min(threads, 2),
             debug: false,
           ),
@@ -665,13 +702,16 @@ Future<void> _worker(List<Object> args) async {
       final watch = Stopwatch()..start();
       final r = d.run(samples: x, sampleRate: sampleRate);
       watch.stop();
-      if (r.sampleRate == sampleRate && r.samples.length >= x.length - sampleRate ~/ 10) {
+      if (r.sampleRate == sampleRate &&
+          r.samples.length >= x.length - sampleRate ~/ 10) {
         y = r.samples.length == x.length
             ? r.samples
-            : (Float32List(x.length)..setRange(0, math.min(x.length, r.samples.length), r.samples));
+            : (Float32List(x.length)
+                ..setRange(0, math.min(x.length, r.samples.length), r.samples));
       }
       final seconds = x.length / sampleRate;
-      if (seconds >= 30 && watch.elapsedMilliseconds / 1000 > seconds * CleanPlan.tooSlow) {
+      if (seconds >= 30 &&
+          watch.elapsedMilliseconds / 1000 > seconds * CleanPlan.tooSlow) {
         d.free();
         denoiser = null;
         out.send({'denoiseSkipped': true});
@@ -743,7 +783,10 @@ Future<void> _worker(List<Object> args) async {
         final a = from.round().clamp(0, samples.length);
         final b = to.round().clamp(a, samples.length);
         if (b > a) {
-          handle(cleanUp(Float32List.sublistView(samples, a, b)), offset + a / sampleRate);
+          handle(
+            cleanUp(Float32List.sublistView(samples, a, b)),
+            offset + a / sampleRate,
+          );
         }
         out.send(null);
         continue;

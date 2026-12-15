@@ -26,6 +26,7 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meetnote_lite/script_filter.dart';
 import 'package:meetnote_lite/audio_setup.dart';
 import 'package:meetnote_lite/i18n.dart';
 import 'package:meetnote_lite/legal.dart';
@@ -490,12 +491,19 @@ void main() {
             .where((e) => e.key.startsWith('${StatKey.denoiseSkipped.name}|'))
             .fold<int>(0, (n, e) => n + e.value);
         final hyp = joined(out);
+        // The engine's own words, before wrong-alphabet words were taken out.
+        final raw = joined(await Store.i.transcript(m, original: true));
         await report('room', {
           'lang': lang,
           'cond': s['cond'],
           'config': name,
           if (lang == 'vi') 'wer': r1(wer(ref, hyp)),
           'cer': r1(cer(ref, hyp)),
+          if (filtersScripts(lang)) ...{
+            'cer_raw': r1(cer(ref, raw)),
+            'foreign_raw': foreignLetters(raw, lang),
+            'foreign': foreignLetters(hyp, lang),
+          },
           'audioSeconds': s['seconds'],
           'seconds': took,
           'denoiseSkipped': after > before,
