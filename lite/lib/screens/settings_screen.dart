@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../live_text.dart';
 import '../i18n.dart';
 import '../langs.dart';
 import '../legal.dart';
@@ -213,6 +214,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             value: Settings.cleanAudio,
             onChanged: (v) async {
               await Settings.setCleanAudio(v);
+              setState(() {});
+            },
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.subtitles_outlined),
+            title: Text(t('live.setting')),
+            subtitle: Text(
+              DeviceAudio.current.tier == DeviceTier.low
+                  ? t('live.setting_sub_weak')
+                  : t('live.setting_sub'),
+            ),
+            value: LiveCaptions.enabled,
+            onChanged: (v) async {
+              await Settings.setLiveText(v);
               setState(() {});
             },
           ),

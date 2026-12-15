@@ -64,6 +64,11 @@ class Settings {
   static bool get cleanAudio => _p.getBool('clean_audio') ?? true;
   static Future<void> setCleanAudio(bool v) => _p.setBool('clean_audio', v);
 
+  /// Show words while recording; null until the user chooses, then the
+  /// phone's strength decides (see live_text.dart).
+  static bool? get liveText => _p.getBool('live_text');
+  static Future<void> setLiveText(bool v) => _p.setBool('live_text', v);
+
   static bool get recordTips => _p.getBool('record_tips') ?? true;
   static Future<void> setRecordTips(bool v) => _p.setBool('record_tips', v);
 

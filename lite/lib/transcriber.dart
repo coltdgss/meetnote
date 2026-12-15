@@ -555,7 +555,8 @@ String qwenHotwords(List<String> terms) {
   return out.join(',');
 }
 
-sherpa.OfflineRecognizer? _recognizer(
+/// The engine [engine] with its model in [dir]; null for the phone's own.
+sherpa.OfflineRecognizer? makeRecognizer(
   String engine,
   String dir, [
   List<String> terms = const [],
@@ -734,7 +735,7 @@ Future<void> _worker(List<Object> args) async {
     }
     if (idx == loaded) return rec;
     rec?.free();
-    rec = _recognizer(engines[idx][0], engines[idx][1], terms, threads);
+    rec = makeRecognizer(engines[idx][0], engines[idx][1], terms, threads);
     loaded = idx;
     return rec;
   }

@@ -252,3 +252,9 @@ String sizeLabel(int bytes) {
   }
   return '${(bytes / 1024 / 1024 / 1024).toStringAsFixed(2)} GB';
 }
+
+/// Day and time as 15/12/2026 09:30.
+String dateLabel(DateTime d) {
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
+}

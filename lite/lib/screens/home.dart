@@ -9,6 +9,7 @@ import '../store.dart';
 import '../transcriber.dart';
 import 'meeting.dart';
 import 'record.dart';
+import 'search_screen.dart';
 import 'settings_screen.dart';
 import 'setup_screens.dart';
 
@@ -90,6 +91,11 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('MeetNote Lite'),
         actions: [
           IconButton(
+            tooltip: t('search.title'),
+            icon: const Icon(Icons.search),
+            onPressed: () => _open(const SearchScreen()),
+          ),
+          IconButton(
             tooltip: t('settings.guide'),
             icon: const Icon(Icons.help_outline),
             onPressed: () => _open(const GuideScreen()),
@@ -127,10 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _card(Meeting m) {
-    final d = m.created;
-    String two(int v) => v.toString().padLeft(2, '0');
-    final when =
-        '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
+    final when = dateLabel(m.created);
     final status = switch (m.status) {
       'transcribing' => t('home.status_transcribing'),
       'failed' => t('home.status_failed'),

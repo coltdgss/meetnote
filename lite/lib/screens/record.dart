@@ -5,6 +5,7 @@ import 'package:record/record.dart' show InputDevice, InputDeviceType;
 import '../audio_setup.dart';
 import '../i18n.dart';
 import '../langs.dart';
+import '../live_text.dart';
 import '../widgets/lang_picker.dart';
 import '../legal.dart';
 import '../models.dart';
@@ -33,6 +34,7 @@ class _RecordScreenState extends State<RecordScreen> {
   String _lang = 'vi';
   Meeting? _meeting;
   LiteRecorder? _rec;
+  LiveCaptions? _live;
   bool _busy = false;
   int _free = -1;
   OsSpeech? _os;
@@ -69,6 +71,7 @@ class _RecordScreenState extends State<RecordScreen> {
 
   @override
   void dispose() {
+    _live?.stop();
     _rec?.dispose();
     _name.dispose();
     _project.dispose();
@@ -149,10 +152,32 @@ class _RecordScreenState extends State<RecordScreen> {
         _rec = rec;
         _now = _lang;
       });
+      if (LiveCaptions.enabled) await _startLive();
     } catch (e) {
       _snack(t('record.start_failed', {'e': e}));
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _startLive() async {
+    final r = _rec;
+    final m = _meeting;
+    if (r == null || m == null) return;
+    final live = LiveCaptions(m, r.audioDir, gapCount: r.gapCount);
+    setState(() => _live = live);
+    await live.start();
+  }
+
+  /// Turns words-while-recording on or off for this and later meetings.
+  Future<void> _toggleLive() async {
+    final on = _live == null;
+    await Settings.setLiveText(on);
+    if (on) {
+      await _startLive();
+    } else {
+      await _live?.stop();
+      setState(() => _live = null);
     }
   }
 
@@ -172,6 +197,7 @@ class _RecordScreenState extends State<RecordScreen> {
     final m = _meeting;
     if (r == null || m == null || _busy) return;
     setState(() => _busy = true);
+    await _live?.stop();
     final secs = await r.stop();
     await KeepAwake.stop();
     m.durationSec = secs;
@@ -458,9 +484,11 @@ class _RecordScreenState extends State<RecordScreen> {
           const SizedBox(height: 12),
           if (r.paused)
             Text(t('record.paused'), textAlign: TextAlign.center),
-          const SizedBox(height: 32),
+          const SizedBox(height: 12),
+          Expanded(child: _livePanel()),
+          const SizedBox(height: 12),
           _langButton(),
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
@@ -477,6 +505,64 @@ class _RecordScreenState extends State<RecordScreen> {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  /// What is being said, as a preview, with a switch to turn it off.
+  Widget _livePanel() {
+    final live = _live;
+    final theme = Theme.of(context);
+    final toggle = Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: TextButton.icon(
+        onPressed: _toggleLive,
+        icon: Icon(live == null ? Icons.subtitles_outlined : Icons.subtitles_off_outlined),
+        label: Text(live == null ? t('live.turn_on') : t('live.turn_off')),
+      ),
+    );
+    if (live == null) return Column(children: [const Spacer(), toggle]);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 4, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(t('live.title'), style: theme.textTheme.labelMedium),
+            Expanded(
+              child: ValueListenableBuilder<List<LiveLine>>(
+                valueListenable: live.lines,
+                builder: (_, lines, _) => ListView(
+                  reverse: true,
+                  children: [
+                    for (final l in lines.reversed.take(40))
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Text(l.text, textDirection: textDirOf(l.text)),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            ValueListenableBuilder<LiveState>(
+              valueListenable: live.state,
+              builder: (_, st, _) {
+                final note = switch (st) {
+                  LiveState.noPack => t('live.no_pack', {'lang': langOf(_now).name}),
+                  LiveState.tooSlow => t('live.too_slow'),
+                  LiveState.stoppedForRecording => t('live.stopped_gap'),
+                  LiveState.failed => t('live.failed'),
+                  _ => '',
+                };
+                return note.isEmpty
+                    ? const SizedBox.shrink()
+                    : Text(note, style: theme.textTheme.bodySmall);
+              },
+            ),
+            toggle,
+          ],
+        ),
       ),
     );
   }

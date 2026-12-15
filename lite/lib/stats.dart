@@ -40,6 +40,13 @@ enum StatKey {
   /// Meeting parts transcribed without noise removal because the phone
   /// was too slow for it, by microphone mode and phone strength.
   denoiseSkipped,
+
+  /// Times words-while-recording stopped by itself, by kind (live.slow:
+  /// the phone fell behind; live.gap: the recording had a gap).
+  liveStopped,
+
+  /// Hand edits the user kept in the dictionary.
+  fixesSaved,
 }
 
 /// Counts kept on this phone only, when the user turns them on. They never

@@ -26,6 +26,10 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meetnote_lite/live_text.dart';
+import 'package:meetnote_lite/playback.dart';
+import 'package:meetnote_lite/search.dart';
+import 'package:meetnote_lite/screens/search_screen.dart';
 import 'package:meetnote_lite/script_filter.dart';
 import 'package:meetnote_lite/audio_setup.dart';
 import 'package:meetnote_lite/i18n.dart';
@@ -257,6 +261,8 @@ void main() {
 
   testWidgets('record with the in-meeting language button', (tester) async {
     await _getText('/adb/grant');
+    // With words shown while recording, to check it doesn't upset it.
+    await Settings.setLiveText(true);
     await tester.pumpWidget(const LiteApp(accepted: true));
     await settle(tester, 2);
     await openScreen(tester, const RecordScreen());
@@ -378,6 +384,127 @@ void main() {
     expect(words['B_has_Tokutei'], isFalse);
     expect(words['original_untouched'], isTrue);
   }, timeout: const Timeout(Duration(minutes: 30)));
+
+  testWidgets('live text from a recording as it grows', (tester) async {
+    final mixed = manifest['mixed'] as Map<String, dynamic>;
+    final segs = (mixed['segments'] as List).cast<Map<String, dynamic>>();
+    final m = await Store.i.create(name: 'Chu khi ghi', project: 'DuAnA', language: 'vi');
+    m.langSwitches.addAll([
+      LangSwitch((segs[1]['start'] as num).toDouble() - 0.4, 'ja'),
+      LangSwitch((segs[2]['start'] as num).toDouble() - 0.4, 'vi'),
+    ]);
+    await Store.i.save(m);
+    // The sample speech, written into the meeting's part file half a
+    // second at a time, as the recorder would.
+    final tmp = File('${m.folder}/src.wav')..writeAsBytesSync(await _get('/files/mixed.wav'));
+    final pcm = toPcm16(readWavSamples(tmp.path));
+    tmp.deleteSync();
+    final dir = Directory('${m.folder}/audio')..createSync(recursive: true);
+    final part = File('${dir.path}/part-001.wav')..writeAsBytesSync(Uint8List(44));
+    final live = LiveCaptions(m, dir.path);
+    await live.start();
+    final sw = Stopwatch()..start();
+    var maxBacklog = 0.0;
+    const step = sampleRate; // half a second of 16-bit samples
+    for (var i = 0; i < pcm.length; i += step) {
+      part.writeAsBytesSync(pcm.sublist(i, math.min(pcm.length, i + step)), mode: FileMode.append, flush: true);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      maxBacklog = math.max(maxBacklog, live.backlog);
+    }
+    final fed = sw.elapsedMilliseconds / 1000;
+    while (live.backlog > 0.1 && sw.elapsedMilliseconds < (fed + 30) * 1000) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    final waitAfter = sw.elapsedMilliseconds / 1000 - fed;
+    final lines = live.lines.value;
+    final state = live.state.value;
+    await live.stop();
+    final parts = <Map<String, Object?>>[];
+    for (final ref in segs) {
+      final a = (ref['start'] as num).toDouble() - 0.6;
+      final b = (ref['end'] as num).toDouble() + 0.6;
+      final text = lines.where((l) => l.start >= a && l.start < b).map((l) => l.text).join(' ');
+      final lang = ref['lang'] as String;
+      parts.add({
+        'lang': lang,
+        'labels': lines.where((l) => l.start >= a && l.start < b).map((l) => l.lang).toSet().toList(),
+        if (lang == 'vi') 'wer': r1(wer(ref['text'] as String, text)),
+        'cer': r1(cer(ref['text'] as String, text)),
+        'hyp': text,
+      });
+    }
+    await report('live', {
+      'state': state.name,
+      'lines': lines.length,
+      'audioSeconds': r1(pcm.length / 2 / sampleRate),
+      'maxBacklog': r1(maxBacklog),
+      'secondsAfterEnd': r1(waitAfter),
+      'parts': parts,
+    });
+    await Store.i.deleteMeetingFolder(m);
+    expect(state, LiveState.on);
+    expect(lines, isNotEmpty);
+    for (final p in parts) {
+      expect(p['labels'], [p['lang']]);
+    }
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  testWidgets('search a project and hear the line; edits go to the dictionary', (tester) async {
+    final m = mixedMeeting!;
+    final segs = await Store.i.transcript(m);
+    final word = norm(segs.first.text).split(' ').firstWhere((w) => w.length >= 4);
+    final hits = await searchMeetings(word, project: 'DuAnA');
+    await tester.pumpWidget(const LiteApp(accepted: true));
+    await settle(tester, 2);
+    await openScreen(tester, const SearchScreen(project: 'DuAnA'));
+    await tester.enterText(find.byType(TextField).first, word);
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await settle(tester, 3);
+    await shot(tester, 'search_results');
+    await tester.tap(find.byIcon(Icons.play_circle_outline).first);
+    await settle(tester, 3);
+    final playing = LinePlayer.i.now.value;
+    await shot(tester, 'search_playing');
+    final heard = playing == null ? -1.0 : playing.seconds;
+    await LinePlayer.i.stop();
+    await backHome(tester);
+
+    // A hand edit of a word, then "Project DuAnA" in the question.
+    await openScreen(tester, MeetingScreen(meeting: m));
+    final i = segs.indexWhere((s) => m.segLang(s) == 'vi' && s.text.split(' ').length >= 4);
+    final before = segs[i].text;
+    final w = before.split(' ')[2];
+    final after = before.replaceFirst(w, 'Ikusei');
+    // The time above the line opens the editor (the text itself selects).
+    await tester.tap(find.textContaining(clock(segs[i].start)).first);
+    await settle(tester, 2);
+    await tester.enterText(find.byType(TextField).last, after);
+    await tester.tap(find.text(t('meeting.save')));
+    await settle(tester, 2);
+    final asked = find.text(t('fix.title')).evaluate().isNotEmpty;
+    await shot(tester, 'fix_offer');
+    await tester.tap(find.text(t('fix.project', {'project': 'DuAnA'})));
+    await settle(tester, 2);
+    final list = Words.of('DuAnA');
+    final saved = list.fixes.any((f) => f.to == 'Ikusei') || list.words.contains('Ikusei');
+    await report('search_fix', {
+      'word': word,
+      'hits': hits.length,
+      'hitsInOtherProjects': hits.where((h) => h.meeting.project != 'DuAnA').length,
+      'played': playing != null,
+      'playedAt': r1(heard),
+      'lineStart': hits.isEmpty ? null : r1(hits.first.segment.start),
+      'fixAsked': asked,
+      'fixSaved': saved,
+      'fix': [for (final f in list.fixes) '${f.from} -> ${f.to}'],
+    });
+    await Words.put('DuAnA', WordList());
+    await backHome(tester);
+    expect(hits, isNotEmpty);
+    expect(playing, isNotNull);
+    expect(asked, isTrue);
+    expect(saved, isTrue);
+  }, timeout: const Timeout(Duration(minutes: 10)));
 
   testWidgets('send report by email', (tester) async {
     if (!full || DeviceAudio.current.sdk < 26) {

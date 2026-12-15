@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../playback.dart';
+import '../widgets/player_bar.dart';
 import '../export.dart';
 import '../i18n.dart';
 import '../langs.dart';
@@ -17,6 +19,7 @@ import '../transcriber.dart';
 import '../words.dart';
 import '../stats.dart';
 import 'words_screen.dart';
+import 'search_screen.dart';
 import 'packs_screen.dart';
 import 'templates_screen.dart';
 
@@ -50,6 +53,8 @@ class _MeetingScreenState extends State<MeetingScreen> {
   @override
   void dispose() {
     TranscribeJob.current.removeListener(_onJob);
+    final now = LinePlayer.i.now.value;
+    if (now != null && now.meeting.id == m.id) LinePlayer.i.stop();
     super.dispose();
   }
 
@@ -295,9 +300,47 @@ class _MeetingScreenState extends State<MeetingScreen> {
     );
     if (text == _relangToken) return _relang(i);
     if (text == null || text == _segs[i].text) return;
+    final before = _segs[i].text;
     setState(() => _segs[i].text = text);
     await Stats.add(StatKey.manualEdits, lang: m.segLang(_segs[i]));
     await Store.i.saveTranscript(m, _segs);
+    final fix = fixFromEdit(before, text);
+    if (fix != null && mounted) await _offerFix(fix);
+  }
+
+  /// After a hand edit: keep the change in the dictionary, for this project
+  /// or all meetings, so the app makes it by itself next time, and make it
+  /// now on the other lines of this meeting.
+  Future<void> _offerFix(WordFix fix) async {
+    final project = m.project.trim();
+    final where = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t('fix.title')),
+        content: Text(t('fix.body', {'from': fix.from, 'to': fix.to})),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(t('fix.no'))),
+          if (project.isNotEmpty)
+            TextButton(
+              onPressed: () => Navigator.pop(c, project),
+              child: Text(t('fix.project', {'project': project})),
+            ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, ''),
+            child: Text(t('fix.all')),
+          ),
+        ],
+      ),
+    );
+    if (where == null) return;
+    await Words.put(where, withFix(Words.of(where), fix));
+    await Stats.add(StatKey.fixesSaved);
+    final (fixed, n) = applyWordsTo(_segs, withFix(WordList(), fix));
+    if (n > 0) {
+      await Store.i.saveTranscript(m, fixed);
+      setState(() => _segs = fixed);
+    }
+    _snack(n > 0 ? t('fix.saved_more', {'n': n}) : t('fix.saved'));
   }
 
   static const _relangToken = '\u0000relang';
@@ -518,11 +561,24 @@ class _MeetingScreenState extends State<MeetingScreen> {
   Widget build(BuildContext context) {
     final job = _jobHere ? TranscribeJob.current.value : null;
     return Scaffold(
+      bottomNavigationBar: const PlayerBar(),
       appBar: AppBar(
         title: m.name.isEmpty
             ? Text(t('meeting.untitled'))
             : Text(m.name, textDirection: textDirOf(m.name)),
         actions: [
+          IconButton(
+            tooltip: m.project.trim().isEmpty ? t('search.title') : t('search.in_project'),
+            icon: const Icon(Icons.search),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => SearchScreen(
+                  project: m.project.trim().isEmpty ? null : m.project.trim(),
+                ),
+              ),
+            ),
+          ),
           IconButton(
             tooltip: t('meeting.send_ai'),
             icon: const Icon(Icons.auto_awesome),
@@ -687,11 +743,22 @@ class _MeetingScreenState extends State<MeetingScreen> {
                   ),
                 ),
               if (_redoing == i) const LinearProgressIndicator(),
-              Text(
-                [clock(s.start), if (who.isNotEmpty) who].join(' · '),
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
+              Row(
+                children: [
+                  Text(
+                    [clock(s.start), if (who.isNotEmpty) who].join(' · '),
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                  ),
+                  IconButton(
+                    tooltip: t('play.from_here'),
+                    visualDensity: VisualDensity.compact,
+                    iconSize: 20,
+                    icon: const Icon(Icons.play_circle_outline),
+                    onPressed: () => LinePlayer.i.playFrom(m, s.start),
+                  ),
+                ],
               ),
               const SizedBox(height: 2),
               // Each line keeps its own language's direction, so Vietnamese

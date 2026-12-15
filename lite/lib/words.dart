@@ -151,3 +151,58 @@ String capFirst(String text) {
   if (x.isEmpty) return x;
   return x[0].toUpperCase() + x.substring(1);
 }
+
+final _wordChar = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+/// What a hand edit of one line changed, as a fix to offer for the
+/// dictionary: the words before and after, widened to whole words outside
+/// Japanese, Chinese and Korean. Null when the edit only added or removed
+/// text, or changed too much to be one word or name.
+WordFix? fixFromEdit(String before, String after) {
+  if (before == after) return null;
+  var pre = 0;
+  final maxPre = before.length < after.length ? before.length : after.length;
+  while (pre < maxPre && before[pre] == after[pre]) {
+    pre++;
+  }
+  var suf = 0;
+  while (suf < before.length - pre &&
+      suf < after.length - pre &&
+      before[before.length - 1 - suf] == after[after.length - 1 - suf]) {
+    suf++;
+  }
+  var a = before.substring(pre, before.length - suf);
+  var b = after.substring(pre, after.length - suf);
+  // Only added or only removed: nothing was misheard.
+  if (a.trim().isEmpty || b.trim().isEmpty) return null;
+  if (!_cjk.hasMatch(a) && !_cjk.hasMatch(b)) {
+    // Out to the edges of the words the change touches.
+    while (pre > 0 && _wordChar.hasMatch(before[pre - 1])) {
+      pre--;
+    }
+    while (suf > 0 && _wordChar.hasMatch(before[before.length - suf])) {
+      suf--;
+    }
+    a = before.substring(pre, before.length - suf);
+    b = after.substring(pre, after.length - suf);
+  }
+  a = a.trim();
+  b = b.trim();
+  if (a.isEmpty || b.isEmpty || a == b) return null;
+  if (a.length > 40 || b.length > 40) return null;
+  if (a.split(RegExp(r'\s+')).length > 4 || b.split(RegExp(r'\s+')).length > 4) {
+    return null;
+  }
+  return WordFix(a, b);
+}
+
+/// [w] with [fix] added: a change of capitals only becomes a word to keep
+/// as written, anything else a fix. Nothing is added twice.
+WordList withFix(WordList w, WordFix fix) {
+  if (fix.from.toLowerCase() == fix.to.toLowerCase()) {
+    if (w.words.any((x) => x == fix.to)) return w;
+    return WordList(words: [...w.words, fix.to], fixes: w.fixes);
+  }
+  final rest = w.fixes.where((f) => f.from.toLowerCase() != fix.from.toLowerCase());
+  return WordList(words: w.words, fixes: [...rest, fix]);
+}
