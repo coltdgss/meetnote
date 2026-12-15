@@ -88,7 +88,7 @@ Future<void> report(String what, Map<String, Object?> data) async {
 /// only what is on screen.
 Future<void> tapInList(WidgetTester tester, Finder f) async {
   final list = find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first;
-  await tester.scrollUntilVisible(f.last, 300, scrollable: list);
+  await tester.scrollUntilVisible(f, 300, scrollable: list);
   await tester.pump(const Duration(milliseconds: 300));
   await tester.tap(f.last);
 }
