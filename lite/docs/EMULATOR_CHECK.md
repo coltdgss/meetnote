@@ -34,6 +34,15 @@ Lọc ồn làm chép chậm gần gấp đôi (vẫn nhanh hơn thời gian th�
 - CER gần như không đổi (một ô giảm 12,3 → 11,9): chữ rác thường đứng chỗ chữ bị nghe sót, nên bỏ đi lời dễ đọc hơn nhưng chỗ sót vẫn tính là lỗi.
 - Không có chữ thật nào bị bỏ trong bản thu gần (CER ở điều kiện close giữ nguyên).
 
+## 5 tính năng giữ chân người dùng (lần chạy 49512871825, Android 14 và 7 đều qua)
+- Chữ hiện ngay khi ghi: 5 dòng hiện trong lúc ghi, tiếng Việt sai 0%. Trên máy ảo 4 nhân chậm, chữ trễ sau giọng nói từ 4 đến khoảng 15 giây tuỳ lần chạy; bản ghi không bị ảnh hưởng.
+- Tìm "chuyến" trên cả dự án: 4 kết quả, không lẫn dự án khác; bấm vào thì phát đúng đoạn (dòng bắt đầu 2,6 giây).
+- Sửa một từ: app hỏi thêm vào từ điển dự án, bấm đồng ý thì lưu.
+- Quảng cáo thử của Google hiện ở danh sách cuộc họp; 0 lần hiện khi đang ghi. Gói bỏ quảng cáo báo "chưa có" vì máy ảo không có sản phẩm thật trên Play (đúng như mong đợi).
+- Sao lưu Drive: màn hình và nút Kết nối có; chưa thử đăng nhập Google thật (cần mã OAuth của anh).
+- Màn hình 11 ngôn ngữ vẫn không lỗi bố cục; số đo phòng họp giả lập không đổi.
+- Lần chạy trước (49507916012) app dừng giữa bài phòng họp giả lập và trước đó một lần máy ảo tự tắt; chạy lại thì qua. Đã thêm ghi nhật ký sự cố để lần sau biết nguyên nhân nếu lặp lại.
+
 ## Còn mở
 - Chữ Trung chỉ dùng ký tự chung với tiếng Nhật (ví dụ 好啦) và chữ Latin vô nghĩa (habisEN, Tanggal) vẫn lọt.
 - Một cụm chữ Trung dính liền chữ Hán thật thì mất cả cụm (记录後 → mất cả 後).
