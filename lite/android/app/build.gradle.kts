@@ -54,3 +54,15 @@ dependencies {
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }
+
+// integration_test (a dev dependency, debug builds only) brings old androidx.test
+// versions; keep the debug app and its test APK on the same newer ones.
+configurations.matching { it.name.startsWith("debug") }.configureEach {
+    resolutionStrategy.force(
+        "androidx.test:runner:1.6.2",
+        "androidx.test:rules:1.6.1",
+        "androidx.test:core:1.6.1",
+        "androidx.test:monitor:1.7.2",
+        "androidx.test.espresso:espresso-core:3.6.1",
+    )
+}
