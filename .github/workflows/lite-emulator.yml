@@ -12,6 +12,7 @@ on:
       - 'lite/integration_test/**'
       - 'lite/tool/emulator_*'
       - 'lite/tool/farfield_data.py'
+      - 'lite/android/app/**'
       - '.github/workflows/lite-emulator.yml'
   workflow_dispatch:
 
