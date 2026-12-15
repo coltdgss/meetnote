@@ -1,0 +1,103 @@
+name: MeetNote Lite emulator check
+
+# Runs the real app on an Android emulator: pack download, recording with the
+# in-meeting language button, a Vietnamese–Japanese meeting with the user's
+# own words, the email report button, a simulated meeting room (far voices,
+# echo and noise) and screens in right-to-left and tall scripts. Sample
+# speech: Google FLEURS test set (CC-BY 4.0).
+on:
+  push:
+    branches: [claude/meetnote-lite]
+    paths:
+      - 'lite/integration_test/**'
+      - 'lite/tool/emulator_*'
+      - 'lite/tool/farfield_data.py'
+      - '.github/workflows/lite-emulator.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 24]
+    defaults:
+      run:
+        working-directory: lite
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Sample speech and simulated room
+        run: |
+          python3 -m pip install --quiet numpy pillow
+          python3 tool/farfield_data.py "$RUNNER_TEMP/speech"
+          ls -la "$RUNNER_TEMP/speech"
+
+      - run: flutter pub get
+      - run: flutter build apk --debug --target-platform android-x64
+      - run: ./gradlew --no-daemon :app:assembleDebugAndroidTest -Ptarget-platform=android-x64
+        working-directory: lite/android
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.api == 24 && 'default' || 'google_apis' }}
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 6000M
+          cores: 4
+          disable-animations: true
+          working-directory: lite
+          script: ./tool/emulator_check.sh "$RUNNER_TEMP/speech" ${{ matrix.api == 24 && 'false' || 'true' }}
+
+      - name: Results in the log
+        if: always()
+        run: |
+          echo "=====RESULTS"
+          cat emulator-out/results.jsonl || true
+          echo "=====END RESULTS"
+          python3 - <<'PY'
+          import base64, glob, io, os
+          from PIL import Image
+          for f in sorted(glob.glob('emulator-out/shots/*.png')):
+              im = Image.open(f).convert('RGB')
+              im.thumbnail((540, 1200))
+              b = io.BytesIO(); im.save(b, 'JPEG', quality=70)
+              print('=====BEGIN ' + os.path.basename(f)[:-4] + '.jpg')
+              s = base64.b64encode(b.getvalue()).decode()
+              for i in range(0, len(s), 1000):
+                  print(s[i:i+1000])
+              print('=====END')
+          PY
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: emulator-api${{ matrix.api }}
+          path: lite/emulator-out/
