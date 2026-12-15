@@ -1,4 +1,10 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
+
+import 'net_roots.dart';
 
 /// The only door from the app to the internet.
 ///
@@ -26,11 +32,26 @@ class Net {
     return c.send(http.Request('GET', u));
   }
 
-  static http.Client client() => http.Client();
+  /// A client that also trusts [extraRootCertificates], so older phones
+  /// can reach the download sites too.
+  static http.Client client() {
+    try {
+      final ctx = SecurityContext(withTrustedRoots: true)
+        ..setTrustedCertificatesBytes(utf8.encode(extraRootCertificates));
+      return IOClient(HttpClient(context: ctx));
+    } catch (_) {
+      return http.Client();
+    }
+  }
 
-  static Future<http.Response> get(String url) {
+  static Future<http.Response> get(String url) async {
     final u = Uri.parse(url);
     _check(u);
-    return http.get(u);
+    final c = client();
+    try {
+      return await c.get(u);
+    } finally {
+      c.close();
+    }
   }
 }
