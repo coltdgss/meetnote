@@ -23,8 +23,16 @@ void main() {
       expect(foreignLetters('Tanakaさん 東京', 'ja'), 0);
     });
 
-    test('Chinese in Han characters stays (it can\'t be told apart)', () {
-      expect(dropForeignScripts('但是现在 ну', 'ja'), '但是现在');
+    test('Chinese goes when it has a character Japanese never writes', () {
+      expect(dropForeignScripts('但是现在 ну', 'ja'), '');
+      expect(dropForeignScripts('监控 ヤスミスはツアー', 'ja'), 'ヤスミスはツアー');
+      expect(dropForeignScripts('记录後に', 'ja'), 'に');
+      expect(foreignLetters('所以我旁边。', 'ja'), 5);
+      // Chinese written only with characters Japanese shares can't be told
+      // apart, and real kanji, old forms and name kanji all stay.
+      expect(dropForeignScripts('好啦 会議', 'ja'), '好啦 会議');
+      expect(dropForeignScripts('髙橋さんと山﨑さん、葛飾区の辻々', 'ja'), '髙橋さんと山﨑さん、葛飾区の辻々');
+      expect(foreignLetters('危機管理室によると全国的に被害を報告', 'ja'), 0);
     });
 
     test('other languages are left alone', () {
