@@ -27,5 +27,13 @@ Lọc ồn làm chép chậm gần gấp đôi (vẫn nhanh hơn thời gian th�
 - Tên bộ chép lời trong cuộc họp giữ ngôn ngữ lúc chép: nay lưu mã và hiện theo ngôn ngữ hiển thị.
 - Giao diện viết từ phải sang trái: lời chép tiếng Việt/Nhật bị canh phải, tiêu đề Latin bị cắt sai đầu; nay mỗi dòng theo hướng của chính nó.
 
+- Dolphin đôi khi ra chữ Trung, Hindi, Nga, Hàn khi tiếng Nhật bị ồn nặng: dòng tiếng Nhật nay bỏ chữ thuộc bảng chữ tiếng Nhật không dùng, và bỏ cụm chữ Hán có ký tự tiếng Nhật không có (chữ Trung giản thể như 现, 这, 边). Chữ Latin (tên riêng, EMO), số, dấu câu giữ nguyên. Bản gốc của bộ chép lời không đổi, khôi phục được.
+
+## Lọc chữ sai hệ (12 phép thử tiếng Nhật trong phòng giả lập, Android 14)
+- Chữ sai hệ trong lời chép: 104 ký tự trước lọc, 0 sau lọc.
+- CER gần như không đổi (một ô giảm 12,3 → 11,9): chữ rác thường đứng chỗ chữ bị nghe sót, nên bỏ đi lời dễ đọc hơn nhưng chỗ sót vẫn tính là lỗi.
+- Không có chữ thật nào bị bỏ trong bản thu gần (CER ở điều kiện close giữ nguyên).
+
 ## Còn mở
-- Dolphin đôi khi ra chữ Trung, Hindi, Nga khi tiếng Nhật bị ồn nặng (gói không khoá được ngôn ngữ).
+- Chữ Trung chỉ dùng ký tự chung với tiếng Nhật (ví dụ 好啦) và chữ Latin vô nghĩa (habisEN, Tanggal) vẫn lọt.
+- Một cụm chữ Trung dính liền chữ Hán thật thì mất cả cụm (记录後 → mất cả 後).
