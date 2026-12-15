@@ -9,6 +9,9 @@ GET  /adb/grant       grants the app the microphone and notifications
 GET  /adb/mail_apps   apps that open mailto: links
 GET  /adb/fake_mail   installs the stand-in mail app (test APK)
 GET  /adb/mail_seen   what the stand-in mail app received
+GET  /adb/gmail_off, /adb/gmail_on   turns Gmail off and back on
+GET  /adb/back        presses Back
+GET  /adb/screencap/NAME   saves the whole phone screen to OUT/shots
 
 Usage: emulator_helper.py SPEECH_DIR OUT_DIR FAKE_MAIL_APK
 """
@@ -21,6 +24,7 @@ import sys
 SPEECH, OUT, FAKE_APK = sys.argv[1], sys.argv[2], sys.argv[3]
 APP = 'com.meetnote.lite'
 TEST = 'com.meetnote.lite.test'
+GMAIL = 'com.google.android.gm'
 os.makedirs(os.path.join(OUT, 'shots'), exist_ok=True)
 
 
@@ -43,6 +47,19 @@ def adb_cmd(name):
             return adb('shell', 'cmd', 'package', 'query-activities', '--brief',
                        '-a', 'android.intent.action.SENDTO', '-d', 'mailto:a@b.c')
         return 'sdk ' + sdk
+    if name == 'gmail_off':
+        return adb('shell', 'pm', 'disable-user', '--user', '0', GMAIL)
+    if name == 'gmail_on':
+        return adb('shell', 'pm', 'enable', GMAIL)
+    if name == 'back':
+        return adb('shell', 'input', 'keyevent', '4')
+    if name.startswith('screencap/'):
+        # The whole phone screen, for apps the test cannot see (a mail app).
+        shot = name[len('screencap/'):].replace('/', '_') + '.png'
+        p = subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60)
+        with open(os.path.join(OUT, 'shots', shot), 'wb') as f:
+            f.write(p.stdout)
+        return 'saved %s (%d bytes)' % (shot, len(p.stdout))
     if name == 'fake_mail':
         return adb('install', '-r', '-t', FAKE_APK)
     if name == 'mail_seen':

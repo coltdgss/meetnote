@@ -84,6 +84,15 @@ Future<void> report(String what, Map<String, Object?> data) async {
 
 // ---- screens ----
 
+/// Taps [f] in the screen's list, scrolling down to it first: lists build
+/// only what is on screen.
+Future<void> tapInList(WidgetTester tester, Finder f) async {
+  final list = find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first;
+  await tester.scrollUntilVisible(f.last, 300, scrollable: list);
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.tap(f.last);
+}
+
 Future<void> settle(WidgetTester tester, [double seconds = 1.5]) async {
   final steps = (seconds * 5).ceil();
   for (var i = 0; i < steps; i++) {
@@ -251,7 +260,7 @@ void main() {
     await settle(tester, 2);
     await openScreen(tester, const RecordScreen());
     await shot(tester, 'record_form_vi');
-    await tester.tap(find.byIcon(Icons.mic).last);
+    await tapInList(tester, find.byIcon(Icons.mic));
     await settle(tester, 2);
     // The battery question comes once; answer "later".
     final later = find.text(t('record.later'));
@@ -375,16 +384,31 @@ void main() {
       return;
     }
     final apps = await _getText('/adb/mail_apps');
+    final hasGmail = apps.contains('com.google.android.gm');
     await tester.pumpWidget(const LiteApp(accepted: true));
     await settle(tester, 2);
     await Clipboard.setData(const ClipboardData(text: ''));
 
     Future<void> press() async {
       await openScreen(tester, const StatsScreen());
-      await tester.tap(find.byIcon(Icons.outgoing_mail));
+      await tapInList(tester, find.byIcon(Icons.outgoing_mail));
       await settle(tester, 2);
       await tester.tap(find.text(t('stats.confirm_yes')));
       await settle(tester, 4);
+    }
+
+    // 0. The phone's own mail app (Gmail on Google images): what it shows.
+    var gmailOpened = false;
+    if (hasGmail) {
+      await press();
+      gmailOpened = find.text(t('stats.mail_opened')).evaluate().isNotEmpty;
+      await Future<void>.delayed(const Duration(seconds: 4));
+      await _getText('/adb/screencap/email_gmail');
+      await _getText('/adb/back');
+      await _getText('/adb/back');
+      await settle(tester, 2);
+      await backHome(tester);
+      await _getText('/adb/gmail_off');
     }
 
     // 1. No mail app on the phone: the letter is copied instead.
@@ -400,9 +424,11 @@ void main() {
     final opened = find.text(t('stats.mail_opened')).evaluate().isNotEmpty;
     final seen = await _getText('/adb/mail_seen');
     await backHome(tester);
+    if (hasGmail) await _getText('/adb/gmail_on');
     final subject = t('stats.share_subject');
     final result = {
       'mailAppsBefore': apps.isEmpty ? '(none)' : apps,
+      if (hasGmail) 'gmail_opened_message': gmailOpened,
       'noApp_message': noApp,
       'noApp_copied': clip.contains(supportEmail) && clip.contains(subject) && clip.contains('meetings'),
       'fakeMailInstall': install.split('\n').last,

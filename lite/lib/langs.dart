@@ -1,3 +1,5 @@
+import 'dart:ui' show TextDirection;
+
 /// Languages offered for a meeting: every language that at least one way
 /// of transcribing in the app can handle (the Vietnamese pack, Dolphin,
 /// Qwen3-ASR, or the phone's own recogniser). Each has the locale the
@@ -100,3 +102,9 @@ bool startsRightToLeft(String text) {
   }
   return false;
 }
+
+/// The direction a piece of the user's own text reads in, whatever the
+/// app's display language: a Vietnamese title in the Arabic app stays left
+/// to right, so it is cut at its real end.
+TextDirection textDirOf(String text) =>
+    startsRightToLeft(text) ? TextDirection.rtl : TextDirection.ltr;

@@ -519,7 +519,9 @@ class _MeetingScreenState extends State<MeetingScreen> {
     final job = _jobHere ? TranscribeJob.current.value : null;
     return Scaffold(
       appBar: AppBar(
-        title: Text(m.name.isEmpty ? t('meeting.untitled') : m.name),
+        title: m.name.isEmpty
+            ? Text(t('meeting.untitled'))
+            : Text(m.name, textDirection: textDirOf(m.name)),
         actions: [
           IconButton(
             tooltip: t('meeting.send_ai'),
@@ -590,7 +592,7 @@ class _MeetingScreenState extends State<MeetingScreen> {
       clock(m.durationSec),
       m.languagesUsed.map((l) => langOf(l).name).join(', '),
       if (m.project.isNotEmpty) m.project,
-      if (m.engine.isNotEmpty) m.engine,
+      if (m.engine.isNotEmpty) enginesText(m.engine),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -692,7 +694,13 @@ class _MeetingScreenState extends State<MeetingScreen> {
                     ),
               ),
               const SizedBox(height: 2),
-              SelectableText(s.text),
+              // Each line keeps its own language's direction, so Vietnamese
+              // reads from the left in the Arabic app and Arabic from the
+              // right in the Vietnamese one.
+              SizedBox(
+                width: double.infinity,
+                child: SelectableText(s.text, textDirection: textDirOf(s.text)),
+              ),
             ],
           ),
         );

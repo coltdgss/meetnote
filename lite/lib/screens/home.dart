@@ -148,6 +148,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Text(
                 m.name.isEmpty ? t('home.meeting_at', {'when': when}) : m.name,
+                textDirection: m.name.isEmpty ? null : textDirOf(m.name),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 4),

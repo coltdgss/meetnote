@@ -30,6 +30,15 @@ String engineLabel(Engine e) => switch (e) {
       Engine.qwen => packQwen.title,
     };
 
+/// The engines saved on a meeting ("vi+dolphin"), named in the display
+/// language. Older meetings saved the names themselves, shown as they are.
+String enginesText(String saved) {
+  final ids = saved.split('+');
+  final names = Engine.values.asNameMap();
+  if (saved.isEmpty || !ids.every(names.containsKey)) return saved;
+  return ids.map((id) => engineLabel(names[id]!)).join(' + ');
+}
+
 Pack? packOf(Engine e) => switch (e) {
       Engine.os => null,
       Engine.vi => packVi,
@@ -122,7 +131,7 @@ class TranscribeJob {
         m.status = Store.i.hasOriginal(m) ? 'done' : 'recorded';
       } else {
         final used = {for (final l in m.languagesUsed) plan[l]!};
-        m.engine = used.map(engineLabel).join(' + ');
+        m.engine = used.map((e) => e.name).join('+');
         m.status = 'done';
         // The engine's own words stay as the original; the user's fixes go
         // into the working copy only.
