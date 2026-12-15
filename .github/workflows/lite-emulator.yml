@@ -66,13 +66,16 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - uses: reactivecircus/android-emulator-runner@v2
+        # Android 7 hung at the runner's first key press with a large
+        # emulator; it gets the default size, like the PDF check.
+        timeout-minutes: 120
         with:
           api-level: ${{ matrix.api }}
           target: ${{ matrix.api == 24 && 'default' || 'google_apis' }}
           arch: x86_64
-          ram-size: 4096M
+          ram-size: ${{ matrix.api == 24 && '2048M' || '4096M' }}
           disk-size: 6000M
-          cores: 4
+          cores: ${{ matrix.api == 24 && 2 || 4 }}
           disable-animations: true
           working-directory: lite
           script: ./tool/emulator_check.sh "$RUNNER_TEMP/speech" ${{ matrix.api == 24 && 'false' || 'true' }}
