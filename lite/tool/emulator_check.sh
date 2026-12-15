@@ -19,4 +19,13 @@ flutter test integration_test/emulator_test.dart -d emulator-5554 \
 STATUS=${PIPESTATUS[0]}
 kill $HELPER || true
 cat "$OUT/helper.log" | grep -v '^RESULT' || true
+if [ "$STATUS" != 0 ]; then
+  # Why did the app or test stop? Crash buffer, memory kills, process deaths.
+  adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
+  echo "=== crash buffer ==="
+  adb logcat -d -b crash 2>/dev/null | tail -80 || true
+  echo "=== kills and deaths ==="
+  grep -E "lowmemorykiller|lmkd|Killing|has died|FATAL|ANR in|Fatal signal|OutOfMemory|meetnote" "$OUT/logcat.txt" | grep -vE "SENDTO|TransitionRequestInfo" | tail -80 || true
+  adb shell dumpsys meminfo com.meetnote.lite 2>/dev/null | head -30 || true
+fi
 exit $STATUS
