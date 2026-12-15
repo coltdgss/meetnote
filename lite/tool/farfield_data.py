@@ -63,13 +63,31 @@ def fetch_audio(lang, wanted):
 
 
 def read_wav(data):
-    with wave.open(io.BytesIO(data)) as w:
-        assert w.getframerate() == RATE, w.getframerate()
-        assert w.getsampwidth() == 2
-        x = np.frombuffer(w.readframes(w.getnframes()), dtype='<i2')
-        if w.getnchannels() > 1:
-            x = x.reshape(-1, w.getnchannels()).mean(axis=1)
-    return x.astype(np.float64) / 32768.0
+    """Reads a RIFF wav: 16-bit PCM or 32-bit float (FLEURS uses float)."""
+    import struct
+    assert data[:4] == b'RIFF' and data[8:12] == b'WAVE'
+    i, fmt, ch, rate, bits, raw = 12, None, 1, RATE, 16, None
+    while i + 8 <= len(data):
+        cid, size = data[i:i + 4], struct.unpack('<I', data[i + 4:i + 8])[0]
+        body = data[i + 8:i + 8 + size]
+        if cid == b'fmt ':
+            fmt, ch, rate = struct.unpack('<HHI', body[:8])
+            bits = struct.unpack('<H', body[14:16])[0]
+            if fmt == 0xFFFE and len(body) >= 26:
+                fmt = struct.unpack('<H', body[24:26])[0]
+        elif cid == b'data':
+            raw = body
+        i += 8 + size + (size & 1)
+    assert rate == RATE, rate
+    if fmt == 3 and bits == 32:
+        x = np.frombuffer(raw[:len(raw) // 4 * 4], dtype='<f4').astype(np.float64)
+    elif fmt == 1 and bits == 16:
+        x = np.frombuffer(raw[:len(raw) // 2 * 2], dtype='<i2').astype(np.float64) / 32768.0
+    else:
+        raise ValueError('wav format %s/%s' % (fmt, bits))
+    if ch > 1:
+        x = x[:len(x) // ch * ch].reshape(-1, ch).mean(axis=1)
+    return x
 
 
 def write_wav(path, x):
