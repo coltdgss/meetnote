@@ -11,6 +11,7 @@ import '../platform.dart';
 import '../projects.dart';
 import 'meeting_type_picker.dart';
 import '../services/live_stt.dart';
+import '../services/local_speech.dart';
 import '../services/rolling.dart';
 import '../services/speech_gate.dart';
 import '../services/mic_watch.dart';
@@ -111,8 +112,16 @@ class _RecordScreenState extends State<RecordScreen> {
     final s = Settings.instance;
     final store = MeetingStore.instance;
     final now = DateTime.now();
-    final liveProvider = s.effectiveLive;
     final setup = _setup;
+    var liveProvider = s.effectiveLive;
+    // On device needs the pack of this meeting's language; without it the
+    // meeting is transcribed after recording, as with live off.
+    if (liveProvider == 'local' &&
+        !await LocalPacks.instance.readyFor(
+          setup?.meetingLang ?? s.meetingLang,
+        )) {
+      liveProvider = null;
+    }
     var source = SoundSource.parse(setup?.source ?? s.audioSource);
     _systemOk = await SystemAudio.instance.supported();
     if (source.usesSystem && !_systemOk) {
@@ -257,7 +266,7 @@ class _RecordScreenState extends State<RecordScreen> {
         provider,
         () => liveConnectionFor(
           provider,
-          s.key(Settings.keyFor(provider))!,
+          provider == 'local' ? '' : s.key(Settings.keyFor(provider))!,
           language: m.meetingLang ?? s.meetingLang,
           terms: [...s.knownPeople, ...s.learnedTerms].take(100).toList(),
         ),

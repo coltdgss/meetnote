@@ -8,10 +8,12 @@ import '../models.dart';
 import '../platform.dart';
 import '../projects.dart';
 import '../services/calendar.dart';
+import '../services/local_speech.dart';
 import '../services/prompts.dart';
 import '../services/record_habits.dart';
 import '../services/system_audio.dart';
 import '../settings.dart';
+import 'language_packs_screen.dart';
 import 'meeting_type_picker.dart';
 import 'projects_ui.dart';
 
@@ -126,6 +128,58 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     _title.text = _setup.title;
     // The sheet shows at once; the calendar fills in when it answers.
     unawaited(_lookUpEvent());
+    if (Settings.instance.liveStt == 'local') {
+      unawaited(
+        LocalPacks.instance.refresh().then((_) {
+          if (mounted) setState(() {});
+        }),
+      );
+    }
+  }
+
+  /// Says when on-device live transcription is on but this language's pack
+  /// is not installed, with a way to get it.
+  Widget _packHint() {
+    final s = Settings.instance;
+    final packs = LocalPacks.instance;
+    final pack = localPackFor(_setup.meetingLang);
+    if (s.liveStt != 'local' ||
+        (pack != null && packs.installed.contains(pack.id))) {
+      return const SizedBox.shrink();
+    }
+    final lang = meetingLangOptions()[_setup.meetingLang] ?? _setup.meetingLang;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
+      child: Row(
+        children: [
+          Icon(
+            Icons.info_outline,
+            size: 18,
+            color: Theme.of(context).colorScheme.tertiary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              t('pack_missing').replaceAll('{x}', lang),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          if (pack != null)
+            TextButton(
+              onPressed: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const LanguagePacksScreen(),
+                  ),
+                );
+                await packs.refresh();
+                if (mounted) setState(() {});
+              },
+              child: Text(t('download')),
+            ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -307,6 +361,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                               });
                             },
                           ),
+                          _packHint(),
                           _Option(
                             icon: Icons.translate,
                             label: t('output_lang'),

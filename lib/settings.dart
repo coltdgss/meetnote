@@ -462,8 +462,11 @@ class Settings extends ChangeNotifier {
   /// Live transcription provider in use, or null when it is off or its key
   /// is missing (the meeting is then transcribed after recording, as before).
   /// Free mode only has Gemini.
+  /// On device (`local`) needs no key; whether the meeting's language pack
+  /// is installed is checked when recording starts.
   String? get effectiveLive {
     if (liveStt == 'off') return null;
+    if (liveStt == 'local') return 'local';
     if (isFree) return hasKey(ApiKey.gemini) ? 'gemini' : null;
     if (hasKey(keyFor(liveStt))) return liveStt;
     // The chosen service has no key: the cheapest one that has a key

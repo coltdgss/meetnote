@@ -17,6 +17,7 @@ import 'condense.dart';
 import 'dictionary.dart';
 import 'keep_alive.dart';
 import 'live_stt.dart';
+import 'local_speech.dart';
 import 'learning.dart';
 import 'llm.dart';
 import 'notify.dart';
@@ -216,7 +217,7 @@ class Pipeline extends ChangeNotifier {
         if (useLive) {
           m.segments = await _finishLive(m, audio, s, keyterms);
         } else {
-          final stt = SpeechToText.fromSettings(s);
+          final stt = await _sttFor(m, s);
           m.segments = await stt.transcribe(
             audio,
             language: m.meetingLang ?? s.meetingLang,
@@ -234,7 +235,12 @@ class Pipeline extends ChangeNotifier {
           // The job's own saves finish before the next one starts.
           await _saving;
           m.sttJob = null;
-          m.sttProvider = s.effectiveStt;
+          m.sttProvider = stt is LocalStt ? 'local' : s.effectiveStt;
+          // On-device lines have one speaker: voices are told apart here.
+          if (stt is LocalStt && audio.path.toLowerCase().endsWith('.wav')) {
+            _step(id, 'voices');
+            m.segments = await groupByVoice(m.segments, audio.path);
+          }
         }
         // Lines a recogniser made up from silence or noise.
         final gate = dropInvented(m.segments, speech);
@@ -543,6 +549,19 @@ class Pipeline extends ChangeNotifier {
     }
   }
 
+  /// Speech recognition for [m]: on the device when it was transcribed
+  /// live there, or when no cloud key is set, and the meeting language's
+  /// pack is installed; otherwise the cloud provider from Settings.
+  Future<SpeechToText> _sttFor(Meeting m, Settings s) async {
+    final lang = m.meetingLang ?? s.meetingLang;
+    final wantLocal = m.liveStt == 'local' || !s.hasKey(s.sttKey);
+    if (wantLocal) {
+      final model = await LocalPacks.instance.modelFor(lang);
+      if (model != null) return LocalStt(model);
+    }
+    return SpeechToText.fromSettings(s);
+  }
+
   /// Completes a transcript made live: transcribes the parts live
   /// transcription missed, or the whole recording when it missed most of
   /// it, then tells speakers apart by voice when the provider could not.
@@ -561,7 +580,7 @@ class Pipeline extends ChangeNotifier {
     if (segs.isEmpty || missed > total * .5) {
       // Live transcription mostly failed: transcribe the whole file.
       _step(id, 'upload');
-      final stt = SpeechToText.fromSettings(s);
+      final stt = await _sttFor(m, s);
       final out = await stt.transcribe(
         audio,
         language: m.meetingLang ?? s.meetingLang,
@@ -569,7 +588,7 @@ class Pipeline extends ChangeNotifier {
         onProgress: (p) => _step(id, p),
         durationSec: total,
       );
-      m.sttProvider = s.effectiveStt;
+      m.sttProvider = stt is LocalStt ? 'local' : s.effectiveStt;
       m.liveGaps = [];
       m.livePending = false;
       return out;
@@ -578,7 +597,7 @@ class Pipeline extends ChangeNotifier {
     final left = <MicGap>[];
     if (m.liveGaps.isNotEmpty) {
       _step(id, 'gaps');
-      final stt = SpeechToText.fromSettings(s);
+      final stt = await _sttFor(m, s);
       for (final (i, g) in m.liveGaps.indexed) {
         if (g.end - g.start < .5) continue;
         final a = (g.start - .5).clamp(0.0, total);

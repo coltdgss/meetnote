@@ -10,24 +10,30 @@ import '../models.dart';
 import 'speech_gate.dart';
 import 'wav_writer.dart';
 import '../languages.dart';
+import '../l10n.dart';
+import 'local_speech.dart';
 
 /// Live transcription providers the user can pick in Settings.
-const liveProviders = ['gemini', 'assemblyai', 'soniox'];
+const liveProviders = ['gemini', 'assemblyai', 'soniox', 'local'];
 
 /// Whether the provider labels who is speaking while it transcribes.
-bool liveHasSpeakers(String provider) => provider != 'gemini';
+/// On-device recognition does not: voices are told apart after the meeting.
+bool liveHasSpeakers(String provider) =>
+    provider != 'gemini' && provider != 'local';
 
 /// List price of one hour of live transcription, USD (checked 06/12/2026).
 /// Gemini is billed by tokens; this is a rough figure for one hour of audio.
 double livePerHour(String provider) => switch (provider) {
   'assemblyai' => 0.30,
   'soniox' => 0.12,
+  'local' => 0,
   _ => 0.70,
 };
 
 String liveLabel(String provider) => switch (provider) {
   'assemblyai' => 'AssemblyAI',
   'soniox' => 'Soniox',
+  'local' => t('on_device'),
   _ => 'Gemini',
 };
 
@@ -40,6 +46,7 @@ LiveConnection liveConnectionFor(
 }) => switch (provider) {
   'assemblyai' => AssemblyAiLive(key),
   'soniox' => SonioxLive(key, language: language, terms: terms),
+  'local' => LocalLive(language),
   _ => GeminiLive(key, language: language),
 };
 

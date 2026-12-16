@@ -27,6 +27,7 @@ import '../settings.dart';
 import '../version.dart';
 import 'battery_guide.dart';
 import 'dictionary_screen.dart';
+import 'language_packs_screen.dart';
 import 'people_screen.dart';
 import 'sync_screen.dart';
 import 'widgets.dart';
@@ -221,11 +222,13 @@ class SettingsScreen extends StatelessWidget {
                   children: [
                     _Choice(
                       label: t('live_stt'),
-                      value: s.isFree && s.liveStt != 'off'
+                      value:
+                          s.isFree && s.liveStt != 'off' && s.liveStt != 'local'
                           ? 'gemini'
                           : s.liveStt,
                       options: {
                         'off': t('live_off'),
+                        'local': t('live_local'),
                         'gemini': 'Google Gemini',
                         if (!s.isFree) ...{
                           'assemblyai': 'AssemblyAI',
@@ -236,7 +239,9 @@ class SettingsScreen extends StatelessWidget {
                       help: s.liveStt == 'off'
                           ? t('live_off_desc')
                           : [
-                              t('live_${s.isFree ? 'gemini' : s.liveStt}_desc'),
+                              t(
+                                'live_${s.isFree && s.liveStt != 'local' ? 'gemini' : s.liveStt}_desc',
+                              ),
                               if (s.effectiveLive == null)
                                 t('live_no_key').replaceAll(
                                   '{p}',
@@ -245,6 +250,18 @@ class SettingsScreen extends StatelessWidget {
                                   ),
                                 ),
                             ].join('\n'),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.download_for_offline_outlined),
+                      title: Text(t('lang_packs')),
+                      subtitle: Text(t('lang_packs_short')),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const LanguagePacksScreen(),
+                        ),
+                      ),
                     ),
                     if (!s.isFree)
                       _Choice(
