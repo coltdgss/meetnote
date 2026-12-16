@@ -307,6 +307,7 @@ const Map<String, String> esStrings = {
   'stt_assemblyai_note': 'AssemblyAI: buena separación de hablantes, maneja reuniones con idiomas mezclados.',
   'stt_gemini_note': 'Gemini: una clave para transcribir y resumir.',
   'imported': 'Archivo importado',
+  'meeting_lang_saved': 'Idioma de la reunión cambiado',
   'analysis_section': 'Análisis',
   'analysis_mode': 'Modo de análisis',
   'mode_quick': 'Rápido',

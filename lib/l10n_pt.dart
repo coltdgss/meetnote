@@ -314,6 +314,7 @@ const Map<String, String> ptStrings = {
   'stt_assemblyai_note': 'AssemblyAI: boa separação de falantes, lida com reuniões em idiomas misturados.',
   'stt_gemini_note': 'Gemini: uma chave para transcrição e resumo.',
   'imported': 'Arquivo importado',
+  'meeting_lang_saved': 'Idioma da reunião alterado',
   'analysis_section': 'Análise',
   'analysis_mode': 'Modo de análise',
   'mode_quick': 'Rápido',

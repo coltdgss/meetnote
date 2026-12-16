@@ -32,6 +32,7 @@ import '../settings.dart';
 import '../storage.dart';
 import 'dictionary_screen.dart';
 import 'projects_ui.dart';
+import 'record_setup.dart' show meetingLangOptions, pickChoice;
 import 'speakers_screen.dart';
 import 'transcript_feedback.dart';
 import 'record_screen.dart' show DraftSummary;
@@ -642,6 +643,10 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     };
     var lang = m.outputLang ?? s.outputLang;
     if (!langs.containsKey(lang)) lang = 'vi';
+    // A new transcript is made in the language spoken in this meeting.
+    final spokenLangs = meetingLangOptions();
+    var spoken = m.meetingLang ?? s.meetingLang;
+    if (!spokenLangs.containsKey(spoken)) spoken = 'auto';
     final replaces =
         m.analysis != null || (transcribe && m.segments.isNotEmpty);
     final go = await showDialog<bool>(
@@ -667,6 +672,23 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                   subtitle: Text(t('mode_${k}_desc')),
                   onTap: () => set(() => mode = k),
                 ),
+              if (transcribe) ...[
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: spoken,
+                  decoration: InputDecoration(
+                    labelText: t('meeting_lang'),
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final e in spokenLangs.entries)
+                      DropdownMenuItem(value: e.key, child: Text(e.value)),
+                  ],
+                  onChanged: (v) => set(() => spoken = v ?? spoken),
+                ),
+                const SizedBox(height: 4),
+              ],
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 isExpanded: true,
@@ -699,7 +721,12 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
-                    t('rerun_note'),
+                    // A new transcript also drops the user's line edits.
+                    t(
+                      transcribe && m.segments.isNotEmpty
+                          ? 'retranscribe_confirm'
+                          : 'rerun_note',
+                    ),
                     style: Theme.of(c).textTheme.bodySmall,
                   ),
                 ),
@@ -720,10 +747,15 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     );
     if (go != true || !mounted) return;
     final langChanged = lang != (m.outputLang ?? s.outputLang);
-    if (type != (m.meetingType ?? s.meetingType) || langChanged) {
+    final spokenChanged =
+        transcribe && spoken != (m.meetingLang ?? s.meetingLang);
+    if (type != (m.meetingType ?? s.meetingType) ||
+        langChanged ||
+        spokenChanged) {
       setState(() {
         m.meetingType = type;
         if (langChanged) m.outputLang = lang;
+        if (spokenChanged) m.meetingLang = spoken;
       });
       await MeetingStore.instance.save(m);
     }
@@ -732,6 +764,32 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       transcribe: transcribe,
       mode: mode,
     );
+  }
+
+  /// Chooses the language spoken in this meeting (undoable). With a
+  /// transcript already made, opens the run dialog to transcribe again in
+  /// the new language; that costs API, so it waits for the button.
+  Future<void> _changeMeetingLang() async {
+    final m = _m!;
+    final current = m.meetingLang ?? Settings.instance.meetingLang;
+    final v = await pickChoice(
+      context,
+      t('meeting_lang'),
+      meetingLangOptions(),
+      current,
+    );
+    if (v == null || v == current || !mounted) return;
+    _remember(t('meeting_lang'));
+    setState(() => m.meetingLang = v);
+    await MeetingStore.instance.save(m);
+    if (!mounted) return;
+    _showUndo(t('meeting_lang_saved'));
+    if (m.segments.isEmpty ||
+        Pipeline.instance.running[m.id] != null ||
+        SyncService.instance.isOffloaded(m)) {
+      return;
+    }
+    _chooseModeAndRun(transcribe: true);
   }
 
   /// Chooses the summary template for this meeting and, when it already
@@ -805,6 +863,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                         _shareToChatApp();
                       case 'meeting_type':
                         _changeType();
+                      case 'meeting_lang':
+                        _changeMeetingLang();
                       case 'link_event':
                         _linkEvent();
                       case 'speakers':
@@ -814,17 +874,9 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                       case 'feedback':
                         _feedback();
                       case 'retranscribe':
-                        if (m.segments.isEmpty) {
-                          Pipeline.instance.process(m.id);
-                        } else {
-                          confirmAction(
-                            context,
-                            t('retranscribe_confirm'),
-                            action: t('retranscribe'),
-                          ).then((ok) {
-                            if (ok) Pipeline.instance.process(m.id);
-                          });
-                        }
+                        // Asks the spoken language too, and says that the
+                        // transcript is replaced; runs on the button only.
+                        _chooseModeAndRun(transcribe: true);
                       case 'rename':
                         _rename();
                       case 'move':
@@ -875,6 +927,13 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                       child: Text(
                         '${t('meeting_type')}: '
                         '${t('type_${m.meetingType ?? Settings.instance.meetingType}')}',
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'meeting_lang',
+                      child: Text(
+                        '${t('meeting_lang')}: '
+                        '${meetingLangOptions()[m.meetingLang ?? Settings.instance.meetingLang] ?? m.meetingLang}',
                       ),
                     ),
                     PopupMenuItem(

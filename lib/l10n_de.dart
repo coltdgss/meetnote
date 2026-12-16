@@ -312,6 +312,7 @@ const Map<String, String> deStrings = {
   'stt_gemini_note':
       'Gemini: ein Schlüssel für Transkription und Zusammenfassung.',
   'imported': 'Datei importiert',
+  'meeting_lang_saved': 'Besprechungssprache geändert',
   'analysis_section': 'Analyse',
   'analysis_mode': 'Analysemodus',
   'mode_quick': 'Schnell',

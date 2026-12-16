@@ -312,6 +312,7 @@ const Map<String, String> koStrings = {
   'stt_assemblyai_note': 'AssemblyAI: 화자 구분이 좋고 여러 언어가 섞인 회의도 처리합니다.',
   'stt_gemini_note': 'Gemini: 키 하나로 받아쓰기와 요약 모두.',
   'imported': '파일을 가져왔습니다',
+  'meeting_lang_saved': '회의 언어를 바꿨습니다',
   'analysis_section': '분석',
   'analysis_mode': '분석 모드',
   'mode_quick': '빠르게',

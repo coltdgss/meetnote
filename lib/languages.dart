@@ -123,3 +123,13 @@ Locale localeOf(String code) => code == 'zh'
 String writtenName(String outputLang) => outputLang == 'meeting'
     ? 'the main language spoken in the meeting'
     : (languageOf(outputLang) ?? appLanguages.first).written;
+
+/// Report language actually used for a meeting: `meeting` (same as the
+/// meeting) becomes the language chosen for that meeting when one was
+/// chosen, so the model does not have to guess it; auto keeps `meeting`.
+String reportLangFor(String outputLang, String? meetingLang) =>
+    outputLang == 'meeting' &&
+        meetingLang != null &&
+        languageOf(meetingLang) != null
+    ? meetingLang
+    : outputLang;

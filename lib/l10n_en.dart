@@ -315,6 +315,7 @@ const Map<String, String> enStrings = {
       'AssemblyAI: good speaker separation, handles mixed Vietnamese-Japanese.',
   'stt_gemini_note': 'Gemini: one key for both transcription and summary.',
   'imported': 'File imported',
+  'meeting_lang_saved': 'Meeting language changed',
   'analysis_section': 'Analysis',
   'analysis_mode': 'Analysis mode',
   'mode_quick': 'Quick',

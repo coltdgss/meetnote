@@ -438,6 +438,7 @@ const Map<String, List<String>> _strings = {
     'Gemini：1つのキーで文字起こしと要約の両方。',
   ],
   'imported': ['Đã nhập file', '読み込みました'],
+  'meeting_lang_saved': ['Đã đổi ngôn ngữ cuộc họp', '会議の言語を変更しました'],
   'analysis_section': ['Phân tích', '分析'],
   'analysis_mode': ['Chế độ phân tích', '分析モード'],
   'mode_quick': ['Nhanh', 'クイック'],

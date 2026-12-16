@@ -6,6 +6,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 
 import '../l10n.dart';
+import '../languages.dart';
 import '../models.dart';
 import '../screens/widgets.dart' show errorKind, friendlyError;
 import 'calendar.dart';
@@ -289,7 +290,7 @@ class Pipeline extends ChangeNotifier {
       final useMode = mode ?? s.analysisMode;
       final system =
           analysisSystemPrompt(
-            m.outputLang ?? s.outputLang,
+            reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
             durationSec: m.durationSec,
             mode: useMode,
             meetingType: m.meetingType ?? s.meetingType,

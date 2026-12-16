@@ -46,8 +46,8 @@ RecordSuggestion suggestFor(
     ),
     calendarEvent: calendarEvent,
     meetingTypes: meetingTypes.toSet(),
-    meetingLangs: _meetingLangOptions().keys.toSet(),
-    outputLangs: _outputLangOptions().keys.toSet(),
+    meetingLangs: meetingLangOptions().keys.toSet(),
+    outputLangs: outputLangOptions().keys.toSet(),
     sources: sources,
     projects: {
       for (final p in tree.projects.values)
@@ -56,12 +56,14 @@ RecordSuggestion suggestFor(
   );
 }
 
-Map<String, String> _meetingLangOptions() => {
+/// Spoken-language choices for a meeting: auto or one language.
+Map<String, String> meetingLangOptions() => {
   'auto': t('lang_auto'),
   ...languageOptions,
 };
 
-Map<String, String> _outputLangOptions() => {
+/// Report-language choices for a meeting.
+Map<String, String> outputLangOptions() => {
   ...languageOptions,
   'meeting': t('lang_meeting'),
   'both': t('lang_both'),
@@ -197,36 +199,13 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     String title,
     Map<String, String> options,
     String current,
-  ) => showDialog<String>(
-    context: context,
-    builder: (c) => SimpleDialog(
-      title: Text(title),
-      children: [
-        for (final e in options.entries)
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(c, e.key),
-            child: Row(
-              children: [
-                Icon(
-                  e.key == current
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                  size: 20,
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(e.value)),
-              ],
-            ),
-          ),
-      ],
-    ),
-  );
+  ) => pickChoice(context, title, options, current);
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final tree = ProjectStore.instance.tree;
-    final langs = _meetingLangOptions(), outs = _outputLangOptions();
+    final langs = meetingLangOptions(), outs = outputLangOptions();
     final sug = _suggestion;
     return Padding(
       padding: EdgeInsets.only(
@@ -489,3 +468,35 @@ class _Option extends StatelessWidget {
     );
   }
 }
+
+/// Asks for one of [options] (code -> label), marking [current]. Returns
+/// null when closed without choosing.
+Future<String?> pickChoice(
+  BuildContext context,
+  String title,
+  Map<String, String> options,
+  String current,
+) => showDialog<String>(
+  context: context,
+  builder: (c) => SimpleDialog(
+    title: Text(title),
+    children: [
+      for (final e in options.entries)
+        SimpleDialogOption(
+          onPressed: () => Navigator.pop(c, e.key),
+          child: Row(
+            children: [
+              Icon(
+                e.key == current
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+                size: 20,
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Text(e.value)),
+            ],
+          ),
+        ),
+    ],
+  ),
+);

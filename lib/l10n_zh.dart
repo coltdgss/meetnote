@@ -313,6 +313,7 @@ const Map<String, String> zhStrings = {
   'stt_assemblyai_note': 'AssemblyAI：說話者區分良好，可處理多種語言混合的會議。',
   'stt_gemini_note': 'Gemini：一組金鑰同時用於轉錄與摘要。',
   'imported': '已匯入檔案',
+  'meeting_lang_saved': '已變更會議語言',
   'analysis_section': '分析',
   'analysis_mode': '分析模式',
   'mode_quick': '快速',

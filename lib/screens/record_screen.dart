@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../languages.dart';
 import '../models.dart';
 import '../platform.dart';
 import '../projects.dart';
@@ -147,7 +148,8 @@ class _RecordScreenState extends State<RecordScreen> {
       liveStt: liveProvider,
       livePending: liveProvider != null,
       meetingType: setup?.meetingType,
-      meetingLang: setup?.meetingLang,
+      // Kept on the meeting, so a later change in Settings leaves it alone.
+      meetingLang: setup?.meetingLang ?? s.meetingLang,
       outputLang: setup?.outputLang,
       soundSource: source.name,
     );
@@ -262,7 +264,11 @@ class _RecordScreenState extends State<RecordScreen> {
       );
       live.addListener(_onLive);
       _live = live;
-      _notes = RollingNotes.forLive(live, s, outputLang: m.outputLang);
+      _notes = RollingNotes.forLive(
+        live,
+        s,
+        outputLang: reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
+      );
     }
     final title = t('recording');
     final text = t(provider != null ? 'live_notif_text' : 'notif_text');
