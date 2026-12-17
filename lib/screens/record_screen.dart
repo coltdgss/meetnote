@@ -86,6 +86,9 @@ class _RecordScreenState extends State<RecordScreen> {
 
   /// When the microphone was last opened again after it went quiet.
   DateTime _lastRestart = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Time since the microphone last sent sound.
+  final _micSeen = Stopwatch();
   bool _restarting = false;
 
   /// Choices for this recording; kept here so starting over (e.g. with
@@ -353,8 +356,12 @@ class _RecordScreenState extends State<RecordScreen> {
   void Function(Uint8List pcm, double? micDb)? _emit;
 
   void _listenMic(Stream<Uint8List> stream) {
+    _micSeen
+      ..reset()
+      ..start();
     _pcmSub = stream.listen(
       (pcm) {
+        _micSeen.reset();
         final emit = _emit;
         if (_paused || _stopping || emit == null) return;
         // Sound the microphone did not send (it was taken away, or opened
@@ -377,6 +384,19 @@ class _RecordScreenState extends State<RecordScreen> {
     );
   }
 
+  /// Sends [behind] seconds (less a little, for the microphone's next
+  /// chunk) of device sound alone.
+  void _fillWithSystem(double behind) {
+    final emit = _emit;
+    if (emit == null) return;
+    var n = ((behind - .2) * liveSampleRate).round() * 2;
+    while (n > 0) {
+      final piece = math.min(n, liveSampleRate * 2);
+      emit(_mixer.tick(piece), -160);
+      n -= piece;
+    }
+  }
+
   /// Seconds the microphone's sound is behind the meeting clock.
   double _micBehindSec() {
     final wav = _wav;
@@ -390,7 +410,14 @@ class _RecordScreenState extends State<RecordScreen> {
   /// microphone is opened again.
   void _watchMicStream() {
     if (_wav == null || !_source.usesMic || _paused || _stopping) return;
-    final behind = _micBehindSec();
+    var behind = _micBehindSec();
+    if (_source.usesSystem && behind > 1.5) {
+      // Mic and device sound mixed, and the microphone stopped sending: the
+      // device sound (the online meeting) goes on by itself, so the file and
+      // the live transcript do not stop while the microphone is lost.
+      _fillWithSystem(behind);
+      behind = _micSeen.elapsedMilliseconds / 1000;
+    }
     if (behind < 3) return;
     _onLevel(-160, micDb: -160);
     if (behind > 6 &&
@@ -529,6 +556,7 @@ class _RecordScreenState extends State<RecordScreen> {
       _mixer.clear();
       if (_source.usesMic) await _rec.resume();
       _quiet.restart(_watch.elapsed.inMilliseconds / 1000);
+      _micSeen.reset();
       _watch.start();
     } else {
       if (_source.usesMic) await _rec.pause();
@@ -1082,17 +1110,25 @@ class LiveTranscriptView extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  ok ? Icons.subtitles_outlined : Icons.cloud_off,
+                  !ok
+                      ? Icons.cloud_off
+                      : live.reconnecting
+                      ? Icons.sync
+                      : Icons.subtitles_outlined,
                   size: 18,
                   color: ok ? scheme.primary : scheme.error,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    ok
-                        ? t('live_on')
-                              .replaceAll('{p}', liveLabel(live.provider))
-                        : t('live_offline'),
+                    !ok
+                        ? t('live_offline')
+                        : live.reconnecting
+                        ? t('live_reconnecting')
+                        : live.quietInput
+                        ? '${t('live_on').replaceAll('{p}', liveLabel(live.provider))} · ${t('live_quiet')}'
+                        : t('live_on')
+                              .replaceAll('{p}', liveLabel(live.provider)),
                     style: text.labelMedium?.copyWith(
                       color: ok ? null : scheme.error,
                     ),

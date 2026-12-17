@@ -344,6 +344,9 @@ sherpa.VoiceActivityDetector _vad(LocalModel m) => sherpa.VoiceActivityDetector(
   config: sherpa.VadModelConfig(
     sileroVad: sherpa.SileroVadModelConfig(
       model: m.vad,
+      // Below the usual 0.5 so a voice far from the microphone still counts
+      // as speech; live sound also arrives lifted (live_gain.dart).
+      threshold: .4,
       minSilenceDuration: .5,
       minSpeechDuration: .25,
       // A sentence is cut at 15 s, so a line never waits long.
@@ -484,6 +487,9 @@ class LocalLive extends LiveConnection {
   SendPort? _to;
   final _done = Completer<void>();
   Completer<void>? _ended;
+
+  @override
+  bool get canStall => false;
 
   @override
   Future<void> open() async {

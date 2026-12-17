@@ -551,6 +551,8 @@ const Map<String, String> esStrings = {
   'live_soniox_desc': 'Necesita una clave de Soniox (soniox.com). Separa hablantes y es fuerte con idiomas mezclados. Unos \$0.12/hora.',
   'live_no_key': 'Aún no hay clave de {p}: las reuniones se transcriben después de grabar, como antes.',
   'live_on': 'Transcripción en vivo · {p}',
+  'live_reconnecting': 'Reconectando la transcripción en vivo… sigue grabando.',
+  'live_quiet': 'voz baja o lejana, se amplifica automáticamente',
   'live_offline': 'Se perdió la conexión, sigue grabando. La parte que falta se transcribe después de la reunión.',
   'live_waiting': 'El texto aparece aquí cuando alguien habla.',
   'live_notif_text': 'Grabando y transcribiendo en vivo. Toca para ver.',

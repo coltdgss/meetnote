@@ -1071,6 +1071,11 @@ const Map<String, List<String>> _strings = {
     '{p} のキーがありません。録音後に従来どおり文字起こしします。',
   ],
   'live_on': ['Đang chép trực tiếp · {p}', 'リアルタイム文字起こし中 · {p}'],
+  'live_reconnecting': [
+    'Đang kết nối lại phần chép trực tiếp… vẫn đang ghi âm.',
+    'リアルタイム文字起こしを再接続中… 録音は続いています。',
+  ],
+  'live_quiet': ['giọng nhỏ/xa mic, đang tự tăng âm', '声が小さい/遠いため自動で増幅中'],
   'live_offline': [
     'Mất kết nối, vẫn đang ghi âm. Phần bị thiếu sẽ được chép sau khi họp xong.',
     '接続が切れましたが録音は続いています。抜けた部分は会議後に文字起こしします。',

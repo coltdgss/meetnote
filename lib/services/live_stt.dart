@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 
 import '../models.dart';
+import 'live_gain.dart';
 import 'speech_gate.dart';
 import 'wav_writer.dart';
 import '../languages.dart';
@@ -80,6 +81,11 @@ abstract class LiveConnection {
   /// Called when the provider says it will close this connection soon, so a
   /// new one can be opened before it does.
   void Function()? onGoAway;
+
+  /// Whether a connection that stays silent while people speak may be
+  /// stuck. Not for on-device recognition: there is no network to lose,
+  /// and starting it again only reloads the model.
+  bool get canStall => true;
 }
 
 /// What the transcriber knows about one connection. Times are seconds of
@@ -130,13 +136,31 @@ class LiveTranscriber extends ChangeNotifier {
   /// Times a connection was opened again because it dropped or got stuck.
   int reconnects = 0;
 
+  /// Whether a connection is being opened again after one was lost: shown
+  /// as "reconnecting" rather than as working or offline.
+  bool get reconnecting => !connected && !failing && reconnects > 0;
+
+  /// Lifts quiet or distant voices before they are sent (the recording
+  /// file keeps the sound as it was).
+  final LiveGain gain = LiveGain();
+
+  /// Whether voices are quiet enough to be lifted a lot: someone is far
+  /// from the microphone.
+  bool get quietInput => gain.boosting;
+
+  /// Connections replaced in a row for not answering. Each one doubles the
+  /// wait before the next is judged stuck: a recogniser that simply cannot
+  /// make out a far voice is not broken, and replacing it again and again
+  /// only loses words.
+  int _stalls = 0;
+
   double _clock = 0; // seconds of audio received
   LiveConnection? _conn;
   bool _connecting = false;
   bool _finished = false;
   int _failures = 0;
   DateTime _retryAt = DateTime.fromMillisecondsSinceEpoch(0);
-  final List<(double, Uint8List)> _pending = [];
+  final List<(double, Uint8List, double)> _pending = [];
   final BytesBuilder _frame = BytesBuilder(copy: false);
   double _frameAt = 0;
   final Map<LiveConnection, _ConnInfo> _info = {};
@@ -149,6 +173,12 @@ class LiveTranscriber extends ChangeNotifier {
   /// Seconds of speech with no answer at all before a connection counts as
   /// stuck and is replaced.
   static const stuckSec = 40.0;
+
+  /// Longest wait before a connection counts as stuck.
+  static const maxStuckSec = 300.0;
+
+  double get _stuckAfter =>
+      math.min(maxStuckSec, stuckSec * (1 << _stalls.clamp(0, 4)));
 
   double get seconds => _clock;
 
@@ -185,46 +215,49 @@ class LiveTranscriber extends ChangeNotifier {
       final all = _frame.takeBytes();
       final chunk = Uint8List.sublistView(all, 0, _frameBytes);
       final rest = Uint8List.sublistView(all, _frameBytes);
-      speech.add(_frameAt, pcmDb(chunk), sec: 0.1);
-      _queue(_frameAt, Uint8List.fromList(chunk));
+      final db = pcmDb(chunk);
+      speech.add(_frameAt, db, sec: 0.1);
+      // Levels are judged on the sound as recorded; the recogniser gets it
+      // lifted when the voice is quiet.
+      _queue(_frameAt, gain.apply(Uint8List.fromList(chunk)), db);
       _frameAt += _frameBytes / (liveSampleRate * 2);
       if (rest.isNotEmpty) _frame.add(Uint8List.fromList(rest));
     }
   }
 
-  void _queue(double at, Uint8List chunk) {
+  void _queue(double at, Uint8List chunk, double db) {
     final c = _conn;
     if (c != null && connected) {
-      _sendNow(c, at, chunk);
+      _sendNow(c, at, chunk, db);
       final info = _of(c);
       final max = c.maxSessionSec;
+      // Open for a minute without trouble: the key and network are fine.
+      if (info.age.elapsed.inSeconds >= 60) _failures = 0;
       if (max > 0 &&
           (info.sentTo - (info.start ?? at) >= max - 20 ||
               info.age.elapsed.inSeconds >= max - 20)) {
         _rotate(c);
-      } else if (info.speechAfterHeard >= 0 &&
-          info.sentTo - info.speechAfterHeard >= stuckSec) {
+      } else if (c.canStall &&
+          info.speechAfterHeard >= 0 &&
+          info.sentTo - info.speechAfterHeard >= _stuckAfter) {
         _stuck(c);
-      } else if (!info.heardAny && info.age.elapsed.inSeconds >= 60) {
-        // Open for a minute without trouble: the key and network are fine.
-        _failures = 0;
       }
       return;
     }
-    _pending.add((at, chunk));
+    _pending.add((at, chunk, db));
     // Too much waiting: give up on the oldest audio and remember the gap.
     while (_pending.isNotEmpty && at - _pending.first.$1 > _maxPendingSec) {
-      final (t, b) = _pending.removeAt(0);
+      final (t, b, _) = _pending.removeAt(0);
       _addGap(t, t + b.length / (liveSampleRate * 2));
     }
     if (!_connecting && DateTime.now().isAfter(_retryAt)) _open();
   }
 
-  void _sendNow(LiveConnection c, double at, Uint8List chunk) {
+  void _sendNow(LiveConnection c, double at, Uint8List chunk, double db) {
     final info = _of(c);
     info.start ??= at;
     info.sentTo = at + chunk.length / (liveSampleRate * 2);
-    if (pcmDb(chunk) >= speechDb) {
+    if (db >= speechDb) {
       info.lastSpeech = at;
       if (info.speechAfterHeard < 0) info.speechAfterHeard = at;
     }
@@ -288,6 +321,7 @@ class LiveTranscriber extends ChangeNotifier {
       if (_conn == c) {
         interim = '';
         _failures = 0;
+        _stalls = 0;
       }
       notifyListeners();
     };
@@ -303,6 +337,7 @@ class LiveTranscriber extends ChangeNotifier {
       if (_conn == c) {
         interim = text;
         _failures = 0;
+        if (text.trim().isNotEmpty) _stalls = 0;
       }
       notifyListeners();
     };
@@ -322,8 +357,8 @@ class LiveTranscriber extends ChangeNotifier {
       // Audio that waited while connecting goes first, in order.
       final waiting = List.of(_pending);
       _pending.clear();
-      for (final (at, b) in waiting) {
-        _sendNow(c, at, b);
+      for (final (at, b, db) in waiting) {
+        _sendNow(c, at, b, db);
       }
       unawaited(c.done.whenComplete(() => _closed(c)));
     } catch (e) {
@@ -395,11 +430,13 @@ class LiveTranscriber extends ChangeNotifier {
   }
 
   /// The connection is open but has not answered for [stuckSec] seconds of
-  /// speech: its audio since the last line becomes a gap and a new
-  /// connection takes over.
+  /// speech (longer after each such replacement): its audio since the last
+  /// line becomes a gap and a new connection takes over at once.
   void _stuck(LiveConnection c) {
     final info = _of(c);
-    debugPrint('live: no answer for ${stuckSec}s of speech, reconnecting');
+    debugPrint(
+      'live: no answer for ${_stuckAfter.round()}s of sound, reconnecting',
+    );
     _gapForUnheard(info);
     info
       ..abandoned = true
@@ -408,10 +445,15 @@ class LiveTranscriber extends ChangeNotifier {
     connected = false;
     interim = '';
     reconnects++;
+    _stalls++;
     c.close();
-    // Counts as a failed attempt: if it keeps happening the screen says
-    // live transcription is offline instead of looking fine.
-    _failed('no answer');
+    // Not a failure: the socket was open, so the key and network work. The
+    // next connection opens at once instead of after a growing wait, and
+    // the screen says "reconnecting", not "offline". If the network is
+    // really gone, opening fails and is counted as usual.
+    _retryAt = DateTime.fromMillisecondsSinceEpoch(0);
+    notifyListeners();
+    if (!_connecting) _open();
   }
 
   /// Ends the current session before the provider's limit and opens the next
@@ -432,14 +474,16 @@ class LiveTranscriber extends ChangeNotifier {
     if (_frame.isNotEmpty) {
       final b = _frame.takeBytes();
       final c = _conn;
+      final db = pcmDb(b);
+      final lifted = gain.apply(b);
       if (c != null && connected) {
-        _sendNow(c, _frameAt, b);
+        _sendNow(c, _frameAt, lifted, db);
       } else {
-        _pending.add((_frameAt, b));
+        _pending.add((_frameAt, lifted, db));
       }
     }
     _finished = true;
-    for (final (t, b) in _pending) {
+    for (final (t, b, _) in _pending) {
       _addGap(t, t + b.length / (liveSampleRate * 2));
     }
     _pending.clear();
@@ -471,6 +515,13 @@ abstract class _SocketConnection extends LiveConnection {
   WebSocket? _ws;
   final _done = Completer<void>();
   final _ready = Completer<void>();
+  bool _closed = false;
+  Timer? _keepAlive;
+  final Stopwatch _sinceSend = Stopwatch();
+
+  /// Sent while no audio flows (the meeting is paused, the microphone is
+  /// being opened again) so the server does not close an idle session.
+  void keepAlive() {}
 
   @override
   Future<void> get done => _done.future;
@@ -499,8 +550,19 @@ abstract class _SocketConnection extends LiveConnection {
   @override
   Future<void> open() async {
     final ws = await WebSocket.connect(url.toString(), headers: headers);
-    ws.pingInterval = const Duration(seconds: 15);
+    if (_closed) {
+      // Given up on (it took too long) while still connecting.
+      unawaited(ws.close());
+      throw StateError('closed');
+    }
+    // A ping unanswered within this time closes the socket, so a network
+    // that silently went away is noticed and the connection replaced.
+    ws.pingInterval = const Duration(seconds: 10);
     _ws = ws;
+    _sinceSend.start();
+    _keepAlive = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (_sinceSend.elapsed.inSeconds >= 5) keepAlive();
+    });
     ws.listen(
       (data) {
         try {
@@ -530,12 +592,14 @@ abstract class _SocketConnection extends LiveConnection {
   void sendText(String s) {
     try {
       _ws?.add(s);
+      _sinceSend.reset();
     } catch (_) {}
   }
 
   void sendBytes(Uint8List b) {
     try {
       _ws?.add(b);
+      _sinceSend.reset();
     } catch (_) {}
   }
 
@@ -551,6 +615,8 @@ abstract class _SocketConnection extends LiveConnection {
 
   @override
   void close() {
+    _closed = true;
+    _keepAlive?.cancel();
     try {
       _ws?.close();
     } catch (_) {}
@@ -660,6 +726,10 @@ class AssemblyAiLive extends _SocketConnection {
   final String apiKey;
   final Map<int, int> _turns = {}; // turn_order -> index in _sent
 
+  /// Streaming sessions end after 3 hours.
+  @override
+  double get maxSessionSec => 3 * 3600;
+
   @override
   Uri get url => Uri.parse(
     'wss://streaming.assemblyai.com/v3/ws?sample_rate=$liveSampleRate'
@@ -720,6 +790,14 @@ class SonioxLive extends _SocketConnection {
   double _start = 0;
   double _end = 0;
   final Map<String, String> _labels = {};
+
+  /// A stream lasts at most 300 minutes.
+  @override
+  double get maxSessionSec => 290 * 60;
+
+  /// Soniox closes a stream that gets nothing for 20 seconds.
+  @override
+  void keepAlive() => sendText(jsonEncode({'type': 'keepalive'}));
 
   @override
   Uri get url => Uri.parse('wss://stt-rt.soniox.com/transcribe-websocket');

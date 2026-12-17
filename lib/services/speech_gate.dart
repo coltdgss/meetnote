@@ -18,6 +18,13 @@ bool voiceGateEnabled = true;
 /// real silence (a muted or idle microphone, an empty room).
 const voiceDb = -45.0;
 
+/// Quieter than [voiceDb], a moment still counts as speech when it stands
+/// [aboveNoiseDb] over the background noise: a voice far from a quiet
+/// microphone reaches only -50 to -60 dBFS, and dropping its lines made the
+/// live transcript look as if it had stopped.
+const quietVoiceDb = -62.0;
+const aboveNoiseDb = 10.0;
+
 /// Where in a recording there was sound loud enough to be speech, as
 /// [start, end] stretches in seconds, oldest first.
 class SpeechMap {
@@ -28,10 +35,31 @@ class SpeechMap {
   /// Quiet shorter than this between two loud moments joins them.
   static const joinGap = 0.8;
 
+  double? _floor;
+
+  /// Background noise level (dBFS) learned from the readings so far.
+  double? get floorDb => _floor;
+
+  /// Whether a reading of [db] may be speech, given the background noise.
+  bool isVoice(double db) {
+    if (db >= voiceDb) return true;
+    final f = _floor;
+    return db >= quietVoiceDb && f != null && db >= f + aboveNoiseDb;
+  }
+
   /// Feeds one level reading: [db] was the peak over [sec] seconds that
   /// began at [t] seconds into the recording.
   void add(double t, double db, {double sec = 0.2}) {
-    if (db < voiceDb) return;
+    final voice = isVoice(db);
+    // The noise follows the quietest readings down at once and creeps up
+    // slowly (1 dB a second), so a long speech never becomes "noise".
+    if (db > -160) {
+      final f = _floor;
+      _floor = f == null || db < f
+          ? (db < -90 ? -90.0 : db)
+          : (f + sec < db ? f + sec : db);
+    }
+    if (!voice) return;
     final end = t + sec;
     if (spans.isNotEmpty && t - spans.last.$2 <= joinGap) {
       final last = spans.removeLast();

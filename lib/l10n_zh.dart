@@ -548,6 +548,8 @@ const Map<String, String> zhStrings = {
       '需要 Soniox 金鑰（soniox.com）。可區分說話者，擅長多種語言混合的會議。約 \$0.12/小時。',
   'live_no_key': '還沒有 {p} 金鑰：和以前一樣，錄音後再轉錄。',
   'live_on': '即時轉錄 · {p}',
+  'live_reconnecting': '即時轉錄重新連線中… 仍在錄音。',
+  'live_quiet': '聲音小或距離遠，正在自動放大',
   'live_offline': '連線中斷，仍在錄音。缺少的部分會在會議後轉錄。',
   'live_waiting': '有人說話時，文字會出現在這裡。',
   'live_notif_text': '正在錄音並即時轉錄。點一下查看。',
