@@ -100,6 +100,11 @@ const Map<String, String> zhStrings = {
   'brief_open': '尚待釐清',
   'brief_copy': '複製',
   'brief_copied': '已複製摘要',
+  'share_story': '附說明快速傳送會議',
+  'story_part': '段落',
+  'story_explain': '說明',
+  'story_link': '與前文的關聯',
+  'story_words': '本段發言',
   'calendar_link': '從行事曆取得會議名稱與參與者',
   'calendar_link_desc_android':
       '讀取手機行事曆（Google、Outlook 等），以錄音時進行中的活動命名會議並記錄受邀者。行事曆不會傳送到任何地方。',

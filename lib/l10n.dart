@@ -186,6 +186,11 @@ const Map<String, List<String>> _strings = {
   'brief_open': ['Còn bỏ ngỏ', '未解決の点'],
   'brief_copy': ['Sao chép', 'コピー'],
   'brief_copied': ['Đã sao chép tóm tắt', '要約をコピーしました'],
+  'share_story': ['Gửi nhanh cuộc họp kèm diễn giải', '会議を解説付きですぐ送る'],
+  'story_part': ['Phần', 'パート'],
+  'story_explain': ['Diễn giải', '解説'],
+  'story_link': ['Liên hệ với phần trước', '前の流れとのつながり'],
+  'story_words': ['Lời nói trong phần này', 'このパートの発言'],
   'calendar_link': ['Lấy tên và người tham dự từ lịch', 'カレンダーから会議名と参加者を取得'],
   'calendar_link_desc_android': [
     'Đọc lịch trên điện thoại (Google, Outlook…) để đặt tên cuộc họp theo sự kiện đang diễn ra lúc ghi âm và ghi lại người được mời. Không gửi lịch đi đâu.',

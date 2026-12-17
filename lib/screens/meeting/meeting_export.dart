@@ -82,6 +82,32 @@ mixin _MeetingExport on State<MeetingScreen> {
     );
   }
 
+  /// Sends the meeting in one tap through the system share sheet (email,
+  /// Zalo, Drive...): a Word file where each part of the story carries its
+  /// fixed explanation next to what was said, with the short summary as
+  /// the message text. Built from the analysis already made: no AI call.
+  Future<void> _shareStory() async {
+    final m = _m!;
+    final messenger = ScaffoldMessenger.of(context);
+    if (m.analysisStale) {
+      messenger.showSnackBar(SnackBar(content: Text(t('stale_report'))));
+    }
+    final dir = await getTemporaryDirectory();
+    final f = File('${dir.path}${Platform.pathSeparator}${_fileName(m)}.docx');
+    await f.writeAsBytes(
+      markdownToDocx(storyMarkdown(m), title: displayTitle(m)),
+      flush: true,
+    );
+    final brief = meetingBrief(m);
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(f.path)],
+        subject: displayTitle(m),
+        text: brief.isEmpty ? displayTitle(m) : brief,
+      ),
+    );
+  }
+
   /// Shows the short summary (opening, key points, conclusion) with Copy
   /// and Share, so it can be pasted into a chat or sent as a message.
   Future<void> _shareBrief() async {
