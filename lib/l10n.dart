@@ -1160,10 +1160,49 @@ const Map<String, List<String>> _strings = {
     'AIの応答に時間がかかりすぎてタイムアウトしました。録音は保存されています。再試行するか、「クイック」モードや別のモデルをお試しください。',
   ],
   'step_compress': ['Đang nén file ghi âm cho nhẹ…', '録音ファイルを圧縮中…'],
-  'chat_app': ['Phân tích bằng app Claude / Gemini', 'Claude / Gemini アプリで分析'],
+  'chat_app': [
+    'Phân tích bằng app ChatGPT / Claude / Gemini',
+    'ChatGPT / Claude / Gemini アプリで分析',
+  ],
+  'chat_app_pick': ['Mở bằng app AI nào?', 'どのAIで開きますか？'],
+  'chat_app_web_hint': [
+    'Đã chép bản ghi kèm lời nhắc phân tích. {x} đã mở trong trình duyệt: bấm Ctrl+V vào ô chat rồi gửi.',
+    '文字起こしと分析の指示をコピーしました。ブラウザで{x}を開いたので、チャット欄にCtrl+Vで貼り付けて送信してください。',
+  ],
+  'chat_app_web_open': [
+    'Đã chép bản ghi kèm lời nhắc phân tích. Hãy mở {u} và dán vào ô chat của {x}.',
+    '文字起こしと分析の指示をコピーしました。{u} を開き、{x}のチャット欄に貼り付けてください。',
+  ],
+  'openrouter_connect': [
+    'Đăng nhập OpenRouter (không cần dán key)',
+    'OpenRouterでログイン（キーの貼り付け不要）',
+  ],
+  'openrouter_connect_desc': [
+    'Một tài khoản OpenRouter dùng được Claude, Gemini và GPT. Phí trừ vào số dư OpenRouter của bạn.',
+    '1つのOpenRouterアカウントでClaude・Gemini・GPTを使えます。料金はご自身のOpenRouter残高から支払われます。',
+  ],
+  'openrouter_connected': [
+    'Đã kết nối. Bấm để kết nối lại.',
+    '接続済み。タップすると再接続します。',
+  ],
+  'openrouter_waiting': [
+    'Hãy đăng nhập OpenRouter trong trình duyệt và bấm Authorize. MeetNote tự nhận key khi bạn quay lại. Nếu trình duyệt không quay về app, bấm "Nhập mã".',
+    'ブラウザでOpenRouterにログインし、Authorizeを押してください。戻るとMeetNoteが自動でキーを受け取ります。アプリに戻らない場合は「コードを入力」を押してください。',
+  ],
+  'openrouter_manual': ['Nhập mã', 'コードを入力'],
+  'openrouter_code': ['Mã từ trang OpenRouter', 'OpenRouterのコード'],
+  'openrouter_code_hint': [
+    'Trình duyệt đã mở trang OpenRouter. Sau khi bấm Authorize, trang hiện một mã: chép và dán vào đây.',
+    'ブラウザでOpenRouterのページを開きました。Authorizeを押すとコードが表示されるので、コピーしてここに貼り付けてください。',
+  ],
+  'openrouter_done': ['Đã kết nối OpenRouter.', 'OpenRouterに接続しました。'],
+  'openrouter_failed': [
+    'Không kết nối được OpenRouter: {e}',
+    'OpenRouterに接続できませんでした: {e}',
+  ],
   'chat_app_hint': [
-    'Đã chép lời nhắc phân tích. Hãy chọn app Claude hoặc Gemini. File bản ghi đã kèm sẵn lời nhắc; nếu app không tự phân tích, dán lời nhắc vào ô chat.',
-    '分析の指示をコピーしました。Claude か Gemini アプリを選び、ファイルを添付して、必要なら指示を貼り付けてください。',
+    'Đã chép lời nhắc phân tích. Hãy chọn app ChatGPT, Claude hoặc Gemini. File bản ghi đã kèm sẵn lời nhắc; nếu app không tự phân tích, dán lời nhắc vào ô chat.',
+    '分析の指示をコピーしました。ChatGPT・Claude・Gemini のアプリを選び、ファイルを添付して、必要なら指示を貼り付けてください。',
   ],
   'draft_summary': ['Tóm tắt tạm', '暫定要約'],
   'draft_summary_desc': [

@@ -32,6 +32,13 @@ Future<void> checkApiKey(ApiKey k, String key) async {
       await getJson('OpenAI', Uri.parse('https://api.openai.com/v1/models'), {
         'authorization': 'Bearer $v',
       });
+    case ApiKey.openrouter:
+      // Details of the key itself (credit left, limit): free and read-only.
+      await getJson(
+        'OpenRouter',
+        Uri.parse('https://openrouter.ai/api/v1/key'),
+        {'authorization': 'Bearer $v'},
+      );
     case ApiKey.soniox:
       await getJson('Soniox', Uri.parse('https://api.soniox.com/v1/models'), {
         'authorization': 'Bearer $v',

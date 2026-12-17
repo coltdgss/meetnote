@@ -139,6 +139,7 @@ abstract class Analyzer {
   }) => switch (p) {
     'gemini' => GeminiAnalyzer(key, model, fallbackModel: fallbackModel),
     'openai' => OpenAiAnalyzer(key, model),
+    'openrouter' => OpenAiAnalyzer.openRouter(key, model),
     _ => ClaudeAnalyzer(key, model),
   };
 }
@@ -405,10 +406,46 @@ class GeminiAnalyzer extends Analyzer {
   }
 }
 
+/// OpenAI Chat Completions, also used for OpenRouter, which speaks the
+/// same API and reaches Claude, Gemini and GPT with one key of the user's.
 class OpenAiAnalyzer extends Analyzer {
-  OpenAiAnalyzer(this.apiKey, this.model);
+  OpenAiAnalyzer(
+    this.apiKey,
+    this.model, {
+    this.endpoint = 'https://api.openai.com/v1/chat/completions',
+    this.usageId = 'openai',
+    this.label = provider,
+    this.extraHeaders = const {},
+  });
+
+  /// OpenRouter: the app is named in the headers OpenRouter reads, so the
+  /// user sees "MeetNote" next to each request in their activity list.
+  OpenAiAnalyzer.openRouter(String apiKey, String model)
+    : this(
+        apiKey,
+        model,
+        endpoint: openRouterChatUrl,
+        usageId: 'openrouter',
+        label: 'OpenRouter',
+        extraHeaders: const {
+          'http-referer': 'https://github.com/coltdgss/meetnote',
+          'x-title': 'MeetNote',
+        },
+      );
+
+  static const openRouterChatUrl =
+      'https://openrouter.ai/api/v1/chat/completions';
+
   final String apiKey;
   final String model;
+  final String endpoint;
+
+  /// Provider id for usage and cost (see usage.dart).
+  final String usageId;
+
+  /// Name shown in errors.
+  final String label;
+  final Map<String, String> extraHeaders;
   static const provider = 'OpenAI';
 
   @override
@@ -422,9 +459,9 @@ class OpenAiAnalyzer extends Analyzer {
     int? maxTokens,
   }) async {
     final res = await postJsonStreamed(
-      provider,
-      Uri.parse('https://api.openai.com/v1/chat/completions'),
-      {'authorization': 'Bearer $apiKey'},
+      label,
+      Uri.parse(endpoint),
+      {'authorization': 'Bearer $apiKey', ...extraHeaders},
       {
         'model': model,
         'stream': true,
@@ -438,7 +475,7 @@ class OpenAiAnalyzer extends Analyzer {
       assemble: assembleOpenAiStream,
     );
     await _recordUsage(
-      'openai',
+      usageId,
       model,
       res['usage'],
       'prompt_tokens',
@@ -447,9 +484,9 @@ class OpenAiAnalyzer extends Analyzer {
     final choice = ((res['choices'] as List?) ?? []).firstOrNull as Map?;
     final text = choice?['message']?['content'] as String? ?? '';
     if (choice?['finish_reason'] == 'length') {
-      throw ApiException(provider, 'The answer was cut off (length)');
+      throw ApiException(label, 'The answer was cut off (length)');
     }
-    return extractJsonObject(provider, text);
+    return extractJsonObject(label, text);
   }
 }
 

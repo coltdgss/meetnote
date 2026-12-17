@@ -598,7 +598,21 @@ const Map<String, String> koStrings = {
   'err_timeout':
       'AI 응답이 너무 오래 걸렸습니다. 녹음은 보관됩니다. 다시 시도를 누르거나, 빠르게 모드 또는 다른 모델을 사용하세요.',
   'step_compress': '녹음 압축 중…',
-  'chat_app': 'Claude / Gemini 앱에서 분석',
+  'chat_app': 'ChatGPT / Claude / Gemini 앱에서 분석',
+  'chat_app_pick': '어떤 AI로 열까요?',
+  'chat_app_web_hint':
+      '대화록과 분석 지시를 복사했습니다. 브라우저에서 {x}이(가) 열렸습니다. 채팅 창에 Ctrl+V로 붙여넣고 보내세요.',
+  'chat_app_web_open': '대화록과 분석 지시를 복사했습니다. {u} 을(를) 열고 {x} 채팅 창에 붙여넣으세요.',
+  'openrouter_connect': 'OpenRouter로 로그인 (키 붙여넣기 불필요)',
+  'openrouter_connect_desc': 'OpenRouter 계정 하나로 Claude, Gemini, GPT를 사용합니다. 요금은 본인의 OpenRouter 잔액에서 차감됩니다.',
+  'openrouter_connected': '연결됨. 탭하면 다시 연결합니다.',
+  'openrouter_waiting': '브라우저에서 OpenRouter에 로그인하고 Authorize를 누르세요. 돌아오면 MeetNote가 키를 자동으로 받습니다. 앱으로 돌아오지 않으면 "코드 입력"을 누르세요.',
+  'openrouter_manual': '코드 입력',
+  'openrouter_code': 'OpenRouter 코드',
+  'openrouter_code_hint':
+      '브라우저에 OpenRouter가 열렸습니다. Authorize를 누르면 코드가 표시됩니다. 복사해서 여기에 붙여넣으세요.',
+  'openrouter_done': 'OpenRouter에 연결되었습니다.',
+  'openrouter_failed': 'OpenRouter에 연결하지 못했습니다: {e}',
   'chat_app_hint':
       '분석 지침을 복사했습니다. Claude 또는 Gemini 앱을 고르세요. 녹취록 파일에도 지침이 있으니 필요하면 붙여 넣으세요.',
   'draft_summary': '요약 초안',

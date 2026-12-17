@@ -14,6 +14,7 @@ import '../edition.dart';
 import '../l10n.dart';
 import '../platform.dart';
 import '../services/key_check.dart';
+import '../services/openrouter_auth.dart';
 import '../services/learning.dart';
 import '../services/calendar.dart';
 import '../services/google_desktop_auth.dart';
@@ -131,6 +132,7 @@ class SettingsScreen extends StatelessWidget {
                           'claude': 'Anthropic Claude',
                           'gemini': 'Google Gemini',
                           'openai': 'OpenAI',
+                          'openrouter': 'OpenRouter (Claude, Gemini, GPT)',
                         },
                         onChanged: (v) => s.set('llmProvider', v),
                       ),
@@ -412,6 +414,14 @@ class SettingsScreen extends StatelessWidget {
                       k: ApiKey.openai,
                       url: 'https://platform.openai.com/api-keys',
                     ),
+                    const _OpenRouterConnect(),
+                    _KeyField(
+                      // Rebuilt when signing in replaces the key.
+                      key: ValueKey(s.key(ApiKey.openrouter)),
+                      label: 'OpenRouter',
+                      k: ApiKey.openrouter,
+                      url: 'https://openrouter.ai/settings/keys',
+                    ),
                     if (!s.isFree)
                       _KeyField(
                         label: 'Soniox',
@@ -451,6 +461,11 @@ class SettingsScreen extends StatelessWidget {
                       label: 'OpenAI',
                       name: 'openaiModel',
                       value: s.openaiModel,
+                    ),
+                    _TextSetting(
+                      label: 'OpenRouter',
+                      name: 'openrouterModel',
+                      value: s.openrouterModel,
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,

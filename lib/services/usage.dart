@@ -4,7 +4,14 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Providers whose use is counted: assemblyai, gemini, claude, openai.
-const usageProviders = ['assemblyai', 'gemini', 'claude', 'openai', 'soniox'];
+const usageProviders = [
+  'assemblyai',
+  'gemini',
+  'claude',
+  'openai',
+  'soniox',
+  'openrouter',
+];
 
 String providerLabel(String p) => switch (p) {
   'assemblyai' => 'AssemblyAI',
@@ -12,6 +19,7 @@ String providerLabel(String p) => switch (p) {
   'claude' => 'Claude',
   'openai' => 'OpenAI',
   'soniox' => 'Soniox',
+  'openrouter' => 'OpenRouter',
   _ => p,
 };
 
@@ -26,6 +34,16 @@ String providerLabel(String p) => switch (p) {
   final m = model.toLowerCase();
   final now = at ?? DateTime.now();
   switch (provider) {
+    case 'openrouter':
+      // OpenRouter passes on the maker's price ("anthropic/claude-...").
+      final slash = m.indexOf('/');
+      final maker = slash < 0 ? m : m.substring(0, slash);
+      final rest = slash < 0 ? m : m.substring(slash + 1);
+      return switch (maker) {
+        'anthropic' => tokenPrice('claude', rest, now),
+        'google' => tokenPrice('gemini', rest, now),
+        _ => tokenPrice('openai', rest, now),
+      };
     case 'claude':
       if (m.contains('haiku')) return (input: 0.10, output: 0.50);
       if (m.contains('sonnet')) return (input: 2, output: 10);

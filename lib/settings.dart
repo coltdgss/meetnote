@@ -8,7 +8,10 @@ import 'services/usage.dart';
 import 'languages.dart';
 
 /// API key slots. Keys stay in Android's encrypted storage, never in plain files.
-enum ApiKey { assemblyai, gemini, anthropic, openai, soniox }
+/// [openrouter] is not pasted by hand as a rule: the user signs in to
+/// OpenRouter and it hands the app a key of their own (see
+/// services/openrouter_auth.dart).
+enum ApiKey { assemblyai, gemini, anthropic, openai, soniox, openrouter }
 
 class Settings extends ChangeNotifier {
   Settings._();
@@ -17,6 +20,11 @@ class Settings extends ChangeNotifier {
   static const defaultClaudeModel = 'claude-opus-5-5';
   static const defaultGeminiModel = 'gemini-3.8-flash';
   static const defaultOpenaiModel = 'gpt-6.2-astra';
+
+  /// OpenRouter model ids name the maker first. One OpenRouter sign-in
+  /// reaches Claude, Gemini and GPT on the user's own OpenRouter credit.
+  static const defaultOpenrouterModel = 'anthropic/claude-sonnet-5.5';
+  static const defaultOpenrouterFastModel = 'google/gemini-3.8-flash';
 
   /// Faster model for the parts of a report that need less reasoning
   /// (summary, timeline, term pass). Empty means the main model.
@@ -61,7 +69,8 @@ class Settings extends ChangeNotifier {
       _plan ??
       (hasKey(ApiKey.assemblyai) ||
               hasKey(ApiKey.anthropic) ||
-              hasKey(ApiKey.openai)
+              hasKey(ApiKey.openai) ||
+              hasKey(ApiKey.openrouter)
           ? 'paid'
           : 'free');
   String? _plan;
@@ -72,7 +81,7 @@ class Settings extends ChangeNotifier {
   /// Live transcription while recording: off, gemini, assemblyai or soniox.
   String liveStt = 'gemini';
 
-  /// Summary and logic analysis: claude, gemini or openai.
+  /// Summary and logic analysis: claude, gemini, openai or openrouter.
   String llmProvider = 'claude';
 
   String claudeModel = defaultClaudeModel;
@@ -81,6 +90,8 @@ class Settings extends ChangeNotifier {
   String claudeFastModel = defaultClaudeFastModel;
   String geminiFastModel = defaultGeminiFastModel;
   String openaiFastModel = '';
+  String openrouterModel = defaultOpenrouterModel;
+  String openrouterFastModel = defaultOpenrouterFastModel;
 
   /// Fast report: the analysis is split into parts that run at the same
   /// time and show as each one finishes; the lighter parts use the fast
@@ -193,6 +204,9 @@ class Settings extends ChangeNotifier {
     claudeFastModel = _prefs.getString('claudeFastModel') ?? claudeFastModel;
     geminiFastModel = _prefs.getString('geminiFastModel') ?? geminiFastModel;
     openaiFastModel = _prefs.getString('openaiFastModel') ?? openaiFastModel;
+    openrouterModel = _prefs.getString('openrouterModel') ?? openrouterModel;
+    openrouterFastModel =
+        _prefs.getString('openrouterFastModel') ?? openrouterFastModel;
     fastReport = _prefs.getBool('fastReport') ?? fastReport;
     liveNotes = _prefs.getBool('liveNotes') ?? liveNotes;
     llmAutoSwitch = _prefs.getBool('llmAutoSwitch') ?? llmAutoSwitch;
@@ -305,6 +319,12 @@ class Settings extends ChangeNotifier {
         geminiFastModel = value.trim();
       case 'openaiFastModel':
         openaiFastModel = value.trim();
+      case 'openrouterModel':
+        openrouterModel = value.trim().isEmpty
+            ? defaultOpenrouterModel
+            : value.trim();
+      case 'openrouterFastModel':
+        openrouterFastModel = value.trim();
       case 'glossary':
         glossary = value;
       case 'analysisMode':
@@ -478,8 +498,9 @@ class Settings extends ChangeNotifier {
   }
 
   /// Order in which the other analysis providers are tried: the free and
-  /// cheaper ones first.
-  static const llmOrder = ['gemini', 'openai', 'claude'];
+  /// cheaper ones first. OpenRouter comes last: it reaches the same models
+  /// at about the same price, so it is the spare when the others fail.
+  static const llmOrder = ['gemini', 'openai', 'claude', 'openrouter'];
 
   /// Analysis provider actually used first, picked the same way.
   String get effectiveLlm =>
@@ -502,6 +523,7 @@ class Settings extends ChangeNotifier {
     'openai' => ApiKey.openai,
     'assemblyai' => ApiKey.assemblyai,
     'soniox' => ApiKey.soniox,
+    'openrouter' => ApiKey.openrouter,
     _ => ApiKey.anthropic,
   };
 
@@ -515,6 +537,7 @@ class Settings extends ChangeNotifier {
     'gemini' => geminiModel,
     'openai' => openaiModel,
     'claude' => claudeModel,
+    'openrouter' => openrouterModel,
     _ => '',
   };
 
@@ -525,6 +548,7 @@ class Settings extends ChangeNotifier {
       'gemini' => geminiFastModel,
       'openai' => openaiFastModel,
       'claude' => claudeFastModel,
+      'openrouter' => openrouterFastModel,
       _ => '',
     };
     return fastReport && fast.isNotEmpty ? fast : modelFor(provider);
