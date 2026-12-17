@@ -281,6 +281,21 @@ class _HomeScreenState extends State<HomeScreen> {
     final files = await FilePicker.pickFiles(type: FileType.audio);
     if (files.isEmpty || files.first.path == null) return;
     final src = File(files.first.path!);
+    // The spoken language decides how the file is transcribed: suggested
+    // from habits, asked like before recording unless the user turned the
+    // question off. Closing the question keeps the suggestion.
+    await ProjectStore.instance.load();
+    var lang = suggestFor(_all).meetingLang.value;
+    if (Settings.instance.askBeforeRecord && mounted) {
+      lang =
+          await pickChoice(
+            context,
+            '${t('meeting_lang')} · ${files.first.name}',
+            meetingLangOptions(),
+            lang,
+          ) ??
+          lang;
+    }
     final store = MeetingStore.instance;
     final id = store.newId();
     final ext = audioExtension(files.first.name);
@@ -289,6 +304,7 @@ class _HomeScreenState extends State<HomeScreen> {
       title: '# ${files.first.name}',
       createdAt: DateTime.now(),
       audioFile: 'audio.$ext',
+      meetingLang: lang,
     );
     final dest = '${(await store.dirFor(id)).path}/${m.audioFile}';
     await src.copy(dest);

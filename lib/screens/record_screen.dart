@@ -5,11 +5,13 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../languages.dart';
 import '../models.dart';
 import '../platform.dart';
 import '../projects.dart';
 import 'meeting_type_picker.dart';
 import '../services/live_stt.dart';
+import '../services/local_speech.dart';
 import '../services/rolling.dart';
 import '../services/speech_gate.dart';
 import '../services/mic_watch.dart';
@@ -110,8 +112,16 @@ class _RecordScreenState extends State<RecordScreen> {
     final s = Settings.instance;
     final store = MeetingStore.instance;
     final now = DateTime.now();
-    final liveProvider = s.effectiveLive;
     final setup = _setup;
+    var liveProvider = s.effectiveLive;
+    // On device needs the pack of this meeting's language; without it the
+    // meeting is transcribed after recording, as with live off.
+    if (liveProvider == 'local' &&
+        !await LocalPacks.instance.readyFor(
+          setup?.meetingLang ?? s.meetingLang,
+        )) {
+      liveProvider = null;
+    }
     var source = SoundSource.parse(setup?.source ?? s.audioSource);
     _systemOk = await SystemAudio.instance.supported();
     if (source.usesSystem && !_systemOk) {
@@ -147,7 +157,8 @@ class _RecordScreenState extends State<RecordScreen> {
       liveStt: liveProvider,
       livePending: liveProvider != null,
       meetingType: setup?.meetingType,
-      meetingLang: setup?.meetingLang,
+      // Kept on the meeting, so a later change in Settings leaves it alone.
+      meetingLang: setup?.meetingLang ?? s.meetingLang,
       outputLang: setup?.outputLang,
       soundSource: source.name,
     );
@@ -255,14 +266,18 @@ class _RecordScreenState extends State<RecordScreen> {
         provider,
         () => liveConnectionFor(
           provider,
-          s.key(Settings.keyFor(provider))!,
+          provider == 'local' ? '' : s.key(Settings.keyFor(provider))!,
           language: m.meetingLang ?? s.meetingLang,
           terms: [...s.knownPeople, ...s.learnedTerms].take(100).toList(),
         ),
       );
       live.addListener(_onLive);
       _live = live;
-      _notes = RollingNotes.forLive(live, s, outputLang: m.outputLang);
+      _notes = RollingNotes.forLive(
+        live,
+        s,
+        outputLang: reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
+      );
     }
     final title = t('recording');
     final text = t(provider != null ? 'live_notif_text' : 'notif_text');
