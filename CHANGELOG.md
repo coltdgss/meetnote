@@ -4,6 +4,12 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Micro và âm thanh máy tách riêng (chế độ "Cả hai")
+- Khi dùng loa ngoài, micro không còn thu lại tiếng loa thành tiếng vọng: app học xem micro nghe loa to cỡ nào rồi hạ micro xuống khi nó chỉ nghe tiếng loa. Khi có người nói vào micro, kể cả nói chen, micro vẫn được giữ nguyên. Đeo tai nghe thì gần như không có gì thay đổi.
+- Lúc ghi âm, app lưu thêm độ to của từng bên (micro và âm thanh máy), mỗi 0,1 giây, vào file nhỏ `channels.lvl` (vài KB mỗi phút) đặt cạnh file ghi âm.
+- Sau khi chép lời, app dùng file này để biết ai nói vào micro ("Bạn (micro)") và ai ở trong cuộc gọi ("họp online"). Nếu dịch vụ chép lời gộp bạn và người bên kia làm một người nói, app tách họ ra lại. Báo cáo AI cũng được cho biết ai là người ghi và ai là người bên kia.
+- File gửi đi chép lời vẫn là một kênh: AssemblyAI và Soniox tính tiền gấp đôi khi gửi hai kênh, còn Gemini thì gộp hai kênh lại làm một.
+
 ### Bản tóm tắt liền mạch, đủ ý hơn
 - "Bức tranh toàn cảnh" (mỏ neo cho mọi phần) chi tiết hơn: ai là ai và thuộc bên nào, mạch câu chuyện chia theo giai đoạn (mỗi giai đoạn nối với giai đoạn trước/sau ra sao), các dữ kiện quan trọng (tên, số liệu, ngày). Mọi phần báo cáo được dặn bám theo mỏ neo này.
 - Thêm bước tổng hợp cuối: đọc bản ghi cùng tất cả các phần rồi viết lại phần Tóm tắt thành một câu chuyện nhiều đoạn, có nguyên nhân và kết quả, thay vì liệt kê chủ đề.

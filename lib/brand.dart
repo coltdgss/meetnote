@@ -262,7 +262,12 @@ class SpeakerInfo {
     this.name,
     this.guess,
     this.voiceScore,
+    this.side,
   });
+
+  /// Where the speaker was heard when the microphone and the device's sound
+  /// were both recorded: me, room or remote (see Meeting.speakerSide).
+  final String? side;
 
   /// Raw label from speech recognition (A, B, C...).
   final String label;
@@ -282,8 +287,17 @@ class SpeakerInfo {
   final double? voiceScore;
 
   /// Name to show: confirmed name, else the guess with "?", else "Speaker A".
+  /// Without either, the side tells "you" from the people in the call.
   String get display =>
-      name ?? (guess != null ? '$guess?' : '${t('speaker')} $label');
+      name ??
+      (guess != null
+          ? '$guess?'
+          : switch (side) {
+              'me' => t('speaker_me'),
+              'remote' => '${t('speaker')} $label (${t('side_remote')})',
+              'room' => '${t('speaker')} $label (${t('side_room')})',
+              _ => '${t('speaker')} $label',
+            });
 
   /// One or two letters for the avatar.
   String get initials => initialsOf(name ?? guess ?? '', fallback: label);
@@ -375,6 +389,7 @@ List<SpeakerInfo> meetingSpeakers(Meeting m) {
         name: m.speakerNames[order[i]],
         guess: m.speakerGuesses[order[i]],
         voiceScore: m.speakerVoice[order[i]]?.score,
+        side: m.speakerSide[order[i]],
       ),
   ];
 }

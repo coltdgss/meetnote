@@ -10,6 +10,7 @@ import '../languages.dart';
 import '../models.dart';
 import '../screens/widgets.dart' show errorKind, friendlyError;
 import 'calendar.dart';
+import 'channel_split.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'compress.dart';
@@ -241,6 +242,15 @@ class Pipeline extends ChangeNotifier {
             _step(id, 'voices');
             m.segments = await groupByVoice(m.segments, audio.path);
           }
+        }
+        // Mic and device sound recorded together: who spoke at the
+        // microphone ("me") and who in the call, from how loud each side
+        // was, whatever the recogniser's own labels said.
+        m.speakerSide = {};
+        final sides = await _bySide(m);
+        if (sides != null) {
+          m.segments = sides.segments;
+          m.speakerSide = sides.sides;
         }
         // Lines a recogniser made up from silence or noise.
         final gate = dropInvented(m.segments, speech);
@@ -718,6 +728,24 @@ class Pipeline extends ChangeNotifier {
       for (final e in guesses.entries)
         if (labels.contains(e.key)) e.key: e.value,
     };
+  }
+
+  /// Speaker sides from the levels kept while recording (see
+  /// channel_split.dart), or null when there are none.
+  Future<({List<Segment> segments, Map<String, String> sides})?> _bySide(
+    Meeting m,
+  ) async {
+    try {
+      final dir = (await MeetingStore.instance.dirFor(m.id)).path;
+      final levels = await SideLevels.read('$dir/$channelLevelsFile');
+      if (levels == null) return null;
+      final r = labelBySide(m.segments, levels);
+      debugPrint('pipeline: speaker sides ${r.sides}');
+      return r;
+    } catch (e) {
+      debugPrint('speaker sides skipped: $e');
+      return null;
+    }
   }
 
   /// Dictionary hints for the term pass: likely mishearings of known terms,

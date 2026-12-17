@@ -280,6 +280,9 @@ const Map<String, List<String>> _strings = {
   'save': ['Lưu', '保存'],
   'ok': ['OK', 'OK'],
   'speaker': ['Người nói', '話者'],
+  'speaker_me': ['Bạn (micro)', 'あなた（マイク）'],
+  'side_remote': ['họp online', 'オンライン'],
+  'side_room': ['trong phòng', '会議室'],
   'missing_stt_key': [
     'Chưa nhập API key cho dịch vụ nhận diện giọng nói. Vào Cài đặt.',
     '文字起こしサービスのAPIキーが未設定です。設定を開いてください。',
