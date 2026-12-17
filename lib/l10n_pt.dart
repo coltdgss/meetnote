@@ -562,6 +562,9 @@ const Map<String, String> ptStrings = {
   'live_soniox_desc': 'Precisa de uma chave Soniox (soniox.com). Separa falantes e vai bem com idiomas misturados. Cerca de \$0.12/hora.',
   'live_no_key': 'Ainda não há chave {p}: as reuniões são transcritas depois da gravação, como antes.',
   'live_on': 'Transcrição ao vivo · {p}',
+  'live_reconnecting':
+      'Reconectando a transcrição ao vivo… a gravação continua.',
+  'live_quiet': 'voz baixa ou distante, amplificando automaticamente',
   'live_offline': 'Conexão perdida, a gravação continua. A parte que faltou é transcrita depois da reunião.',
   'live_waiting': 'O texto aparece aqui quando alguém fala.',
   'live_notif_text': 'Gravando e transcrevendo ao vivo. Toque para ver.',

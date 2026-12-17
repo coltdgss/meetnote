@@ -552,6 +552,8 @@ const Map<String, String> koStrings = {
       'Soniox 키가 필요합니다(soniox.com). 화자를 구분하며 여러 언어가 섞인 회의에 강합니다. 약 \$0.12/시간.',
   'live_no_key': '아직 {p} 키가 없습니다: 이전처럼 녹음 후 받아씁니다.',
   'live_on': '실시간 받아쓰기 · {p}',
+  'live_reconnecting': '실시간 받아쓰기 다시 연결 중… 녹음은 계속됩니다.',
+  'live_quiet': '목소리가 작거나 멀어 자동으로 키우는 중',
   'live_offline': '연결이 끊겼지만 녹음은 계속됩니다. 빠진 부분은 회의 후 받아씁니다.',
   'live_waiting': '누군가 말하면 여기에 텍스트가 나타납니다.',
   'live_notif_text': '녹음하며 실시간으로 받아쓰는 중. 탭하여 보기.',

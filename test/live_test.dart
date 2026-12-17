@@ -20,10 +20,23 @@ Uint8List loud() {
   return b.buffer.asUint8List();
 }
 
+/// 100 ms of a steady sound peaking at [amp] (of 32767).
+Uint8List tone(int amp) {
+  final b = ByteData(3200);
+  for (var k = 0; k < 1600; k++) {
+    b.setInt16(k * 2, k.isEven ? amp : -amp, Endian.little);
+  }
+  return b.buffer.asUint8List();
+}
+
 class FakeConn extends LiveConnection {
-  FakeConn({this.failOpen = false, this.maxSec = 0});
+  FakeConn({this.failOpen = false, this.maxSec = 0, this.stalls = true});
   final bool failOpen;
   final double maxSec;
+  final bool stalls;
+
+  @override
+  bool get canStall => stalls;
 
   @override
   double get maxSessionSec => maxSec;
@@ -182,12 +195,12 @@ void main() {
         // 45 s of speech with no answer at all.
         await feed(live, 450, loud);
         expect(live.reconnects, 1);
-        expect(live.connected, isFalse);
-        // A new connection opens after a short wait.
-        live.debugRetryNow();
+        // A new connection opens at once: a stall is not a failure, so
+        // there is no growing wait and the screen never says offline.
         await feed(live, 5, loud);
         expect(conns.length, 2);
         expect(live.connected, isTrue);
+        expect(live.failing, isFalse);
         expect(live.gaps, isNotEmpty);
         // The gap starts near the last line and covers the unanswered speech.
         expect(live.gaps.first.start, closeTo(8, 0.2));
@@ -200,6 +213,57 @@ void main() {
         await live.finish();
       },
     );
+
+    test('each stall in a row waits longer before replacing', () async {
+      final conns = <FakeConn>[];
+      final live = make(conns);
+      // A far voice the recogniser cannot make out: loud enough to count as
+      // sound, but nothing comes back. 5 minutes of it.
+      await feed(live, 3000, loud);
+      // 40 s, then 80 s, then 160 s: three replacements, never "failing".
+      expect(live.reconnects, 3);
+      expect(live.failing, isFalse);
+      expect(live.connected, isTrue);
+      // Words again: back to the short wait.
+      conns.last.onFinal!([
+        Segment(speaker: 'A', text: 'nghe rồi', start: 0, end: 1),
+      ]);
+      await feed(live, 450, loud);
+      expect(live.reconnects, 4);
+      await live.finish();
+    });
+
+    test('on-device recognition is never treated as stuck', () async {
+      final conns = <FakeConn>[];
+      final live = LiveTranscriber('local', () {
+        final c = FakeConn(stalls: false);
+        conns.add(c);
+        return c;
+      });
+      await feed(live, 1200, loud); // 2 minutes, nothing recognised
+      expect(conns.length, 1);
+      expect(live.reconnects, 0);
+      await live.finish();
+    });
+
+    test('quiet, distant speech is lifted before it is sent', () async {
+      final conns = <FakeConn>[];
+      final live = make(conns);
+      // Room noise at about -70 dBFS, then speech peaking at about
+      // -48 dBFS (far from the microphone), with short pauses.
+      await feed(live, 30, () => tone(10));
+      var i = 0;
+      await feed(live, 59, () => i++ % 4 == 3 ? tone(10) : tone(130));
+      final last = conns.first.sent.last;
+      expect(pcmDb(last), greaterThan(-36));
+      expect(live.quietInput, isTrue);
+      // ...and its lines are kept, not dropped as "heard in silence".
+      conns.first.onFinal!([
+        Segment(speaker: 'A', text: 'xa mic', start: 4, end: 7),
+      ]);
+      expect(live.lines.single.text, 'xa mic');
+      await live.finish();
+    });
 
     test('silence is not mistaken for a stuck connection', () async {
       final conns = <FakeConn>[];

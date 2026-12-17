@@ -556,6 +556,9 @@ const Map<String, String> deStrings = {
   'live_soniox_desc': 'Benötigt einen Soniox-Schlüssel (soniox.com). Trennt Sprecher, stark bei gemischten Sprachen. Etwa \$0.12/Stunde.',
   'live_no_key': 'Noch kein {p}-Schlüssel: Besprechungen werden wie bisher nach der Aufnahme transkribiert.',
   'live_on': 'Live-Transkription · {p}',
+  'live_reconnecting':
+      'Live-Transkription verbindet neu … Aufnahme läuft weiter.',
+  'live_quiet': 'leise/entfernte Stimme, wird automatisch verstärkt',
   'live_offline': 'Verbindung verloren, Aufnahme läuft weiter. Der fehlende Teil wird nach der Besprechung transkribiert.',
   'live_waiting': 'Hier erscheint Text, sobald jemand spricht.',
   'live_notif_text':

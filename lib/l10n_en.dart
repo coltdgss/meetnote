@@ -564,6 +564,8 @@ const Map<String, String> enStrings = {
   'live_no_key':
       'No {p} key yet: meetings are transcribed after recording, as before.',
   'live_on': 'Live transcription · {p}',
+  'live_reconnecting': 'Reconnecting live transcription… still recording.',
+  'live_quiet': 'quiet/distant voice, boosting automatically',
   'live_offline': 'Connection lost, still recording. The missing part is transcribed after the meeting.',
   'live_waiting': 'Text appears here when someone speaks.',
   'live_notif_text': 'Recording and transcribing live. Tap to view.',

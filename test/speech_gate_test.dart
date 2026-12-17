@@ -25,6 +25,26 @@ void main() {
       expect(m.heard(6.5, 7.5, pad: .2), isFalse);
     });
 
+    test('a far voice over a quiet room counts as speech', () {
+      final m = SpeechMap();
+      for (var i = 0; i < 20; i++) {
+        m.add(i * .2, -72); // quiet room
+      }
+      m.add(4, -52); // someone far from the microphone
+      m.add(4.2, -72);
+      expect(m.heard(4, 4.2, pad: 0), isTrue);
+      // The same level over a noisy room is only noise.
+      final n = SpeechMap();
+      for (var i = 0; i < 20; i++) {
+        n.add(i * .2, -55);
+      }
+      n.add(4, -52);
+      expect(n.spans, isEmpty);
+      // Digital silence (a muted microphone) never counts.
+      final z = SpeechMap()..add(0, -160);
+      expect(z.spans, isEmpty);
+    });
+
     test('a silent recording is silent, an unknown one is not', () {
       expect(isSilent(SpeechMap()), isTrue);
       expect(isSilent(SpeechMap([(1, 1.4)])), isTrue);
