@@ -14,6 +14,7 @@ import '../models.dart';
 import '../services/docx.dart';
 import '../services/edit_history.dart';
 import '../services/sync.dart';
+import '../services/story.dart';
 import '../services/brief.dart';
 import '../services/calendar.dart';
 import '../services/email.dart';
@@ -842,9 +843,19 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                     icon: const Icon(Icons.undo),
                     onPressed: _undo,
                   ),
+                // One tap: the meeting with an explanation for each part
+                // of its story, to email, Zalo, Drive...
+                if (m.analysis != null || m.segments.isNotEmpty)
+                  IconButton(
+                    tooltip: t('share_story'),
+                    icon: const Icon(Icons.send_outlined),
+                    onPressed: _shareStory,
+                  ),
                 PopupMenuButton<String>(
                   onSelected: (v) {
                     switch (v) {
+                      case 'share_story':
+                        _shareStory();
                       case 'save_whole':
                         _saveWhole();
                       case 'share':
@@ -886,6 +897,11 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                     }
                   },
                   itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'share_story',
+                      enabled: m.analysis != null || m.segments.isNotEmpty,
+                      child: Text(t('share_story')),
+                    ),
                     PopupMenuItem(
                       value: 'save_whole',
                       enabled: m.analysis != null || m.segments.isNotEmpty,
