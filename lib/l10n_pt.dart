@@ -145,6 +145,9 @@ const Map<String, String> ptStrings = {
   'save': 'Salvar',
   'ok': 'OK',
   'speaker': 'Falante',
+  'speaker_me': 'Você (microfone)',
+  'side_remote': 'online',
+  'side_room': 'na sala',
   'missing_stt_key': 'Não há chave de API para o serviço de reconhecimento de fala. Abra as Configurações.',
   'missing_llm_key':
       'Não há chave de API para a IA de resumo. Abra as Configurações.',

@@ -10,6 +10,7 @@ import '../models.dart';
 import '../platform.dart';
 import '../projects.dart';
 import 'meeting_type_picker.dart';
+import '../services/channel_split.dart';
 import '../services/live_stt.dart';
 import '../services/local_speech.dart';
 import '../services/rolling.dart';
@@ -72,6 +73,11 @@ class _RecordScreenState extends State<RecordScreen> {
   WavWriter? _wav;
   SoundSource _source = SoundSource.mic;
   final _mixer = PcmMixer();
+
+  /// Mic and device sound together: turns down the microphone's echo of
+  /// the loudspeakers, and keeps how loud each side was.
+  var _echo = EchoGate();
+  ChannelLevels? _levelsOut;
   StreamSubscription<Uint8List>? _sysSub;
   Timer? _clock;
   bool _liveWasConnected = true;
@@ -202,6 +208,7 @@ class _RecordScreenState extends State<RecordScreen> {
       await SystemAudio.instance.stop();
       await _pcmSub?.cancel();
       await _wav?.close().catchError((_) {});
+      await _levelsOut?.close();
       await _rec.cancel().catchError((_) {});
       await store.delete(m.id);
       if (mounted) {
@@ -263,6 +270,18 @@ class _RecordScreenState extends State<RecordScreen> {
       _stopForStorage();
     };
     _wav = wav;
+    if (_source == SoundSource.both) {
+      final levels = ChannelLevels(
+        '${(await MeetingStore.instance.dirFor(m.id)).path}/$channelLevelsFile',
+      );
+      try {
+        await levels.open();
+        _levelsOut = levels;
+      } catch (e) {
+        // Only the labels "me" / "the others" are lost without it.
+        debugPrint('channel levels not kept: $e');
+      }
+    }
     LiveTranscriber? live;
     if (provider != null) {
       live = LiveTranscriber(
@@ -285,8 +304,14 @@ class _RecordScreenState extends State<RecordScreen> {
     final title = t('recording');
     final text = t(provider != null ? 'live_notif_text' : 'notif_text');
 
-    void emit(Uint8List pcm, double? micDb) {
+    void emit(
+      Uint8List pcm,
+      double? micDb, {
+      Uint8List? micPart,
+      Uint8List? sysPart,
+    }) {
       wav.add(pcm);
+      _levelsOut?.add(micPart, sysPart, pcm.length);
       live?.add(pcm);
       // The recorder reports no level for raw sound: measure it here,
       // five times a second like the file recorder does.
@@ -353,7 +378,13 @@ class _RecordScreenState extends State<RecordScreen> {
   double _peakMicDb = -160;
   double _peakSysDb = -160;
 
-  void Function(Uint8List pcm, double? micDb)? _emit;
+  void Function(
+    Uint8List pcm,
+    double? micDb, {
+    Uint8List? micPart,
+    Uint8List? sysPart,
+  })?
+  _emit;
 
   void _listenMic(Stream<Uint8List> stream) {
     _micSeen
@@ -376,8 +407,14 @@ class _RecordScreenState extends State<RecordScreen> {
             n -= piece;
           }
         }
-        final out = _source.usesSystem ? _mixer.mixMic(pcm) : pcm;
-        emit(out, pcmDb(pcm));
+        if (_source.usesSystem) {
+          final r = _mixer.mix(pcm, gate: _echo);
+          // The level of the microphone itself, so its echo being turned
+          // down never reads as a lost microphone.
+          emit(r.mixed, pcmDb(pcm), micPart: r.mic, sysPart: r.system);
+        } else {
+          emit(pcm, pcmDb(pcm));
+        }
       },
       onError: (Object e) => debugPrint('microphone stream error: $e'),
       onDone: () => debugPrint('microphone stream ended'),
@@ -392,7 +429,8 @@ class _RecordScreenState extends State<RecordScreen> {
     var n = ((behind - .2) * liveSampleRate).round() * 2;
     while (n > 0) {
       final piece = math.min(n, liveSampleRate * 2);
-      emit(_mixer.tick(piece), -160);
+      final sys = _mixer.tick(piece);
+      emit(sys, -160, sysPart: sys);
       n -= piece;
     }
   }
@@ -616,6 +654,7 @@ class _RecordScreenState extends State<RecordScreen> {
       await SystemAudio.instance.stop();
       await _pcmSub?.cancel();
       await _wav?.close().catchError((_) {});
+      await _levelsOut?.close();
       final live = _live;
       if (live != null) {
         // The last words arrive a moment after the sound.
@@ -673,6 +712,7 @@ class _RecordScreenState extends State<RecordScreen> {
     await SystemAudio.instance.stop();
     await _pcmSub?.cancel();
     await _wav?.close().catchError((_) {});
+    await _levelsOut?.close();
     await _rec.cancel();
     _ticker?.cancel();
     _micPoll?.cancel();
@@ -716,6 +756,8 @@ class _RecordScreenState extends State<RecordScreen> {
     _live = null;
     _notes = null;
     _wav = null;
+    _levelsOut = null;
+    _echo = EchoGate();
     _emit = null;
     _pcmSub = null;
     _sysSub = null;
@@ -769,6 +811,7 @@ class _RecordScreenState extends State<RecordScreen> {
       _clock?.cancel();
       _sysSub?.cancel();
       SystemAudio.instance.stop();
+      _levelsOut?.close();
       _live?.cancel();
       _rec.dispose();
     }

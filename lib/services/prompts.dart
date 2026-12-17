@@ -413,6 +413,25 @@ String lengthGuide(int durationSec) {
   _ => (effort: 'medium', maxTokens: 16000),
 };
 
+/// Which speakers were at the microphone and which in the call, when both
+/// were recorded apart ('' when not known).
+String sideNote(Meeting m) {
+  String of(String side) => [
+    for (final e in m.speakerSide.entries)
+      if (e.value == side) m.speakerName(e.key),
+  ].join(', ');
+  final me = of('me');
+  final room = of('room');
+  final remote = of('remote');
+  if (me.isEmpty && room.isEmpty && remote.isEmpty) return '';
+  return [
+    'Sound channels (measured, reliable):',
+    if (me.isNotEmpty) '$me = the user who recorded, at the microphone;',
+    if (room.isNotEmpty) '$room = in the room with the user (microphone);',
+    if (remote.isNotEmpty) '$remote = remote participants (call audio).',
+  ].join(' ');
+}
+
 String transcriptForPrompt(
   Meeting m, {
   String glossary = '',
@@ -437,6 +456,8 @@ String transcriptForPrompt(
       .map((e) => '${e.key} = ${e.value}')
       .join(', ');
   if (names.isNotEmpty) b.writeln('Speakers: $names');
+  final sides = sideNote(m);
+  if (sides.isNotEmpty) b.writeln(sides);
   if (m.attendees.isNotEmpty) {
     b.writeln(
       'Invited (from the calendar event${m.calendarEvent?.isNotEmpty == true ? ' "${m.calendarEvent}"' : ''}): '

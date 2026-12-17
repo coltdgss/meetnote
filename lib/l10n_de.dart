@@ -143,6 +143,9 @@ const Map<String, String> deStrings = {
   'save': 'Speichern',
   'ok': 'OK',
   'speaker': 'Sprecher',
+  'speaker_me': 'Sie (Mikrofon)',
+  'side_remote': 'online',
+  'side_room': 'im Raum',
   'missing_stt_key':
       'Kein API-Schlüssel für die Spracherkennung. Öffne die Einstellungen.',
   'missing_llm_key': 'Kein API-Schlüssel für die Zusammenfassungs-KI. Öffne die Einstellungen.',

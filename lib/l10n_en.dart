@@ -146,6 +146,9 @@ const Map<String, String> enStrings = {
   'save': 'Save',
   'ok': 'OK',
   'speaker': 'Speaker',
+  'speaker_me': 'You (microphone)',
+  'side_remote': 'online',
+  'side_room': 'in the room',
   'missing_stt_key':
       'No API key for the speech recognition service. Open Settings.',
   'missing_llm_key': 'No API key for the summary AI. Open Settings.',

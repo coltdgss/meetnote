@@ -315,6 +315,7 @@ class Meeting {
     Map<String, String>? speakerNames,
     List<String>? terms,
     Map<String, String>? speakerGuesses,
+    Map<String, String>? speakerSide,
     List<Doubt>? doubts,
     Map<String, VoiceMatch>? speakerVoice,
     Map<String, List<double>>? speakerPrints,
@@ -345,6 +346,7 @@ class Meeting {
        speakerNames = speakerNames ?? {},
        terms = terms ?? [],
        speakerGuesses = speakerGuesses ?? {},
+       speakerSide = speakerSide ?? {},
        doubts = doubts ?? [],
        speakerVoice = speakerVoice ?? {},
        speakerPrints = speakerPrints ?? {},
@@ -371,6 +373,11 @@ class Meeting {
 
   /// Names the app guessed for speaker labels; shown as suggestions only.
   Map<String, String> speakerGuesses;
+
+  /// Where each speaker label was heard when the microphone and the device's
+  /// sound were both recorded: me (the one person at the microphone), room
+  /// (one of several there) or remote (in the call). See labelBySide.
+  Map<String, String> speakerSide;
 
   /// Lines that may be misheard, found after transcription.
   List<Doubt> doubts;
@@ -463,6 +470,7 @@ class Meeting {
     speakerNames = o.speakerNames;
     terms = o.terms;
     speakerGuesses = o.speakerGuesses;
+    speakerSide = o.speakerSide;
     doubts = o.doubts;
     speakerVoice = o.speakerVoice;
     speakerPrints = o.speakerPrints;
@@ -502,6 +510,7 @@ class Meeting {
     'speakerNames': speakerNames,
     'terms': terms,
     'speakerGuesses': speakerGuesses,
+    if (speakerSide.isNotEmpty) 'speakerSide': speakerSide,
     'doubts': doubts.map((d) => d.toJson()).toList(),
     if (speakerVoice.isNotEmpty)
       'speakerVoice': speakerVoice.map((k, v) => MapEntry(k, v.toJson())),
@@ -554,6 +563,9 @@ class Meeting {
     terms: ((j['terms'] as List?) ?? []).map((e) => '$e').toList(),
     speakerGuesses: Map<String, String>.from(
       (j['speakerGuesses'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ?? {},
+    ),
+    speakerSide: Map<String, String>.from(
+      (j['speakerSide'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ?? {},
     ),
     doubts: [
       for (final d in (j['doubts'] as List?) ?? const [])

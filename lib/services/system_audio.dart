@@ -1,17 +1,21 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 
 import '../platform.dart';
+import 'channel_split.dart';
 import 'wav_writer.dart';
 
 /// Where a recording takes its sound from.
 ///  - mic: the microphone only (a meeting in the room).
 ///  - system: what the device plays (an online meeting or class heard
 ///    through speakers or headphones).
-///  - both: the two mixed, for an online meeting where you also speak.
+///  - both: the two mixed, for an online meeting where you also speak. The
+///    microphone's echo of the loudspeakers is turned down, and how loud
+///    each side was is kept, so "me" and "the others" can be told apart.
 enum SoundSource {
   mic,
   system,
@@ -128,10 +132,22 @@ class PcmMixer {
   }
 
   /// Mixes a microphone chunk with the same length of device sound.
-  Uint8List mixMic(Uint8List mic) {
+  Uint8List mixMic(Uint8List mic) => mix(mic).mixed;
+
+  /// Mixes a microphone chunk with the same length of device sound, and
+  /// gives the two sides too, so they can be kept apart. With [gate], the
+  /// microphone is turned down where it only hears the loudspeakers, before
+  /// it is mixed.
+  ({Uint8List mic, Uint8List system, Uint8List mixed}) mix(
+    Uint8List mic, {
+    EchoGate? gate,
+  }) {
     final n = mic.length & ~1;
     final sys = _takeSystem(n);
-    final a = ByteData.sublistView(mic);
+    final clean = gate == null
+        ? Uint8List.sublistView(mic, 0, n)
+        : gate.process(Uint8List.sublistView(mic, 0, n), sys, ahead: _ahead());
+    final a = ByteData.sublistView(clean);
     final b = ByteData.sublistView(sys);
     final out = Uint8List(n);
     final o = ByteData.sublistView(out);
@@ -143,7 +159,22 @@ class PcmMixer {
         Endian.little,
       );
     }
-    return out;
+    return (mic: clean, system: sys, mixed: out);
+  }
+
+  /// Loudness (mean square) of the next 300 ms of device sound already
+  /// received: when it arrives late, the microphone heard it first.
+  double _ahead() {
+    _flatten();
+    final n = math.min(_pending.length, 16000 * 2 * 3 ~/ 10) & ~1;
+    var peak = 0.0;
+    for (var at = 0; at < n; at += 320) {
+      final e = pcmEnergy(
+        Uint8List.sublistView(_pending, at, math.min(n, at + 320)),
+      );
+      if (e > peak) peak = e;
+    }
+    return peak;
   }
 
   /// Device sound only: the next [bytes] of it, silence where none came.
