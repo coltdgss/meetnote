@@ -558,6 +558,14 @@ List<String> sttKeyterms(
   return out.take(max).toList();
 }
 
+/// Chat apps that run on the user's own subscription, with the page where
+/// a new chat starts (used on computers; phones share to the apps).
+const chatWebApps = [
+  ('ChatGPT', 'https://chatgpt.com/'),
+  ('Claude', 'https://claude.ai/new'),
+  ('Gemini', 'https://gemini.google.com/app'),
+];
+
 /// Instructions for analysing a meeting in a chat app (Claude, Gemini,
 /// ChatGPT) the user already pays for, which has no API key MeetNote could
 /// use. Same analysis as the app's own, written as a readable report.

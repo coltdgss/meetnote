@@ -154,7 +154,12 @@ class _Choice extends StatelessWidget {
 }
 
 class _KeyField extends StatefulWidget {
-  const _KeyField({required this.label, required this.k, required this.url});
+  const _KeyField({
+    super.key,
+    required this.label,
+    required this.k,
+    required this.url,
+  });
   final String label;
   final ApiKey k;
 
@@ -465,4 +470,145 @@ class _SoundSourceChoice extends StatelessWidget {
       );
     },
   );
+}
+
+/// Sign in to OpenRouter instead of making and pasting a key: the browser
+/// opens, the user allows MeetNote, and the key comes back by itself. A
+/// phone that lost the app in the meantime can paste the code instead.
+class _OpenRouterConnect extends StatefulWidget {
+  const _OpenRouterConnect();
+
+  @override
+  State<_OpenRouterConnect> createState() => _OpenRouterConnectState();
+}
+
+class _OpenRouterConnectState extends State<_OpenRouterConnect> {
+  bool _busy = false;
+
+  Future<void> _connect() async {
+    final sign = OpenRouterSignIn();
+    final messenger = ScaffoldMessenger.of(context);
+    final nav = Navigator.of(context);
+    var waiting = true;
+    String? key;
+    Object? error;
+    setState(() => _busy = true);
+    final done = sign.signIn().then((k) => key = k, onError: (e) => error = e)
+      ..whenComplete(() {
+        if (waiting) nav.pop('done');
+      });
+    final choice = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) => AlertDialog(
+        title: Text(t('openrouter_connect')),
+        content: Text(t('openrouter_waiting')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, 'cancel'),
+            child: Text(t('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, 'manual'),
+            child: Text(t('openrouter_manual')),
+          ),
+        ],
+      ),
+    );
+    waiting = false;
+    if (choice != 'done') await sign.close();
+    await done;
+    if (choice == 'manual' && mounted) {
+      await launchUrl(sign.manualUrl, mode: LaunchMode.externalApplication);
+      if (!mounted) return;
+      final code = await _askCode();
+      error = null;
+      if (code != null && code.trim().isNotEmpty) {
+        try {
+          key = await sign.exchange(code);
+        } catch (e) {
+          error = e;
+        }
+      }
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final k = key;
+    if (k != null) {
+      final s = Settings.instance;
+      await s.setKey(ApiKey.openrouter, k);
+      // Signing in is a choice to analyse with it: use it unless the chosen
+      // provider already has a key, and leave the Gemini-only free plan.
+      if (s.isFree) await s.set('plan', 'paid');
+      if (!s.hasKey(Settings.keyFor(s.llmProvider))) {
+        await s.set('llmProvider', 'openrouter');
+      }
+      messenger.showSnackBar(SnackBar(content: Text(t('openrouter_done'))));
+    } else if (error != null &&
+        !(error is OpenRouterAuthException &&
+            (error as OpenRouterAuthException).code == 'canceled')) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            t('openrouter_failed').replaceAll('{e}', friendlyError('$error')),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<String?> _askCode() {
+    final c = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(t('openrouter_code')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(t('openrouter_code_hint')),
+            const SizedBox(height: 12),
+            TextField(
+              controller: c,
+              autofocus: true,
+              autocorrect: false,
+              decoration: const InputDecoration(border: OutlineInputBorder()),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(d, c.text),
+            child: Text(t('save')),
+          ),
+        ],
+      ),
+    ).whenComplete(c.dispose);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final connected = Settings.instance.hasKey(ApiKey.openrouter);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(connected ? Icons.link : Icons.login),
+      title: Text(t('openrouter_connect')),
+      subtitle: Text(
+        connected ? t('openrouter_connected') : t('openrouter_connect_desc'),
+      ),
+      trailing: _busy
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.chevron_right),
+      onTap: _busy ? null : _connect,
+    );
+  }
 }

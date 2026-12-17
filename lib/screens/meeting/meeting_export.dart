@@ -179,12 +179,54 @@ mixin _MeetingExport on State<MeetingScreen> {
       customTemplate: s.customTemplate,
     );
     final text = '$prompt\n\n${transcriptForPrompt(m, glossary: s.glossary)}';
+    if (isDesktop) return _openChatWeb(text);
     await Clipboard.setData(ClipboardData(text: prompt));
     if (mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(t('chat_app_hint'))));
     }
     await _shareFile('${_fileName(m)} - transcript.txt', utf8Bytes(text));
+  }
+
+  /// On a computer the chat apps are web pages (or apps that do not take
+  /// shared files): the transcript with its instructions goes on the
+  /// clipboard and the chosen chat opens in the browser, ready to paste.
+  Future<void> _openChatWeb(String text) async {
+    final pick = await showDialog<(String, String)>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: Text(t('chat_app_pick')),
+        children: [
+          for (final (name, url) in chatWebApps)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, (name, url)),
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.open_in_new),
+                title: Text(name),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (pick == null || !mounted) return;
+    final (name, url) = pick;
+    final messenger = ScaffoldMessenger.of(context);
+    await Clipboard.setData(ClipboardData(text: text));
+    final opened = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+    messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 10),
+        content: Text(
+          (opened ? t('chat_app_web_hint') : t('chat_app_web_open'))
+              .replaceAll('{x}', name)
+              .replaceAll('{u}', url),
+        ),
+      ),
+    );
   }
 
   /// Saves the whole meeting (details, full report, full transcript) as
