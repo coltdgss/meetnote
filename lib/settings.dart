@@ -147,6 +147,9 @@ class Settings extends ChangeNotifier {
   /// suggested from past meetings before each recording starts.
   bool askBeforeRecord = true;
 
+  /// Ask, before each recording, whether everyone agreed to be recorded.
+  bool consentCheck = true;
+
   /// Recognise saved people by their voice after transcription.
   bool voiceMatch = true;
 
@@ -252,6 +255,7 @@ class Settings extends ChangeNotifier {
     audioKeepDays = _prefs.getInt('audioKeepDays') ?? audioKeepDays;
     autoProcess = _prefs.getBool('autoProcess') ?? autoProcess;
     askBeforeRecord = _prefs.getBool('askBeforeRecord') ?? askBeforeRecord;
+    consentCheck = _prefs.getBool('consentCheck') ?? consentCheck;
     calendarLink = _prefs.getBool('calendarLink') ?? calendarLink;
     voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
     micMode = _prefs.getString('micMode') ?? micMode;
@@ -467,6 +471,8 @@ class Settings extends ChangeNotifier {
         autoProcess = v;
       case 'askBeforeRecord':
         askBeforeRecord = v;
+      case 'consentCheck':
+        consentCheck = v;
       case 'useBluetoothMic':
         useBluetoothMic = v;
       case 'batteryGuideShown':

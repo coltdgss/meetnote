@@ -1,0 +1,354 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n.dart';
+import '../services/record_habits.dart';
+import '../services/usage.dart';
+import '../settings.dart';
+import 'widgets.dart';
+
+/// A short announcement to read out before recording, by spoken language.
+/// It says what is recorded, why, that an AI service processes it, and
+/// that anyone may say no.
+const announcements = {
+  'vi':
+      'Xin phép mọi người: cuộc họp này sẽ được ghi âm và chép lời bằng AI '
+      'để làm biên bản. Bản ghi chỉ dùng cho cuộc họp này và chỉ chia sẻ với '
+      'người tham dự. Nếu ai không đồng ý, xin cho biết để tôi không ghi âm.',
+  'ja':
+      '皆さま、本日の会議は議事録作成のため録音し、AIで文字起こしいたします。'
+      '録音はこの会議の目的にのみ使い、出席者以外には共有しません。'
+      'ご都合の悪い方がいらっしゃれば、録音はいたしませんのでお知らせください。',
+  'en':
+      'Before we start: this meeting will be recorded and transcribed by an '
+      'AI service to prepare the minutes. The recording is only used for this '
+      'meeting and only shared with the attendees. If anyone does not agree, '
+      'please say so and I will not record.',
+  'ko':
+      '시작하기 전에 알려 드립니다. 회의록 작성을 위해 이 회의를 녹음하고 AI로 '
+      '받아 적습니다. 녹음은 이 회의 용도로만 쓰고 참석자에게만 공유합니다. '
+      '동의하지 않으시는 분은 말씀해 주시면 녹음하지 않겠습니다.',
+  'zh':
+      '開始前說明一下：為了製作會議紀錄，本次會議將錄音並由AI轉寫成文字。'
+      '錄音只用於本次會議，只分享給與會者。如有人不同意，請告訴我，我就不錄音。',
+  'de':
+      'Bevor wir beginnen: Dieses Meeting wird für das Protokoll aufgenommen '
+      'und von einem KI-Dienst transkribiert. Die Aufnahme wird nur für dieses '
+      'Meeting verwendet und nur mit den Teilnehmenden geteilt. Wenn jemand '
+      'nicht einverstanden ist, sagen Sie es bitte, dann nehme ich nicht auf.',
+  'es':
+      'Antes de empezar: esta reunión se grabará y un servicio de IA la '
+      'transcribirá para preparar el acta. La grabación solo se usa para esta '
+      'reunión y solo se comparte con los asistentes. Si alguien no está de '
+      'acuerdo, dígalo y no grabaré.',
+  'pt':
+      'Antes de começarmos: esta reunião será gravada e transcrita por um '
+      'serviço de IA para preparar a ata. A gravação só será usada para esta '
+      'reunião e só será partilhada com os participantes. Se alguém não '
+      'concordar, diga e eu não gravo.',
+};
+
+/// The announcement for [meetingLang], or for the interface language when
+/// the meeting language is automatic or has no text of its own.
+String announcementFor(String meetingLang) =>
+    announcements[meetingLang] ??
+    announcements[Settings.instance.effectiveUiLang] ??
+    announcements['en']!;
+
+/// AI services that will receive the meeting's audio or text, as names.
+/// Speech recognition on the device sends nothing, but the report is
+/// always written by an online AI.
+List<String> cloudServices(Settings s) {
+  final ids = <String>{
+    if (s.liveStt != 'local') ...[?s.effectiveLive, s.effectiveStt],
+    s.effectiveLlm,
+  };
+  return [for (final p in ids) providerLabel(p)];
+}
+
+/// Asks the user to confirm that everyone agreed to be recorded before a
+/// recording starts. Skipped when the meeting's preparation already says
+/// so, or when the user turned the reminder off; a confidential meeting
+/// that goes to online AI services is still pointed out. On confirmation
+/// the time is kept on [setup]. Returns false when the user backs out.
+Future<bool> confirmRecordingConsent(
+  BuildContext context,
+  RecordSetup setup,
+) async {
+  final s = Settings.instance;
+  final agreed = setup.prep?.consent == true;
+  final confidential = setup.prep?.secrecy == 'confidential';
+  if (agreed && !confidential) {
+    setup.consentAt ??= DateTime.now();
+    return true;
+  }
+  if (!s.consentCheck && !confidential) return true;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (_) => ConsentDialog(
+      meetingLang: setup.meetingLang,
+      askConsent: !agreed,
+      confidentialServices: confidential ? cloudServices(s) : null,
+    ),
+  );
+  if (ok != true) return false;
+  setup.consentAt ??= DateTime.now();
+  return true;
+}
+
+/// The question before recording: everyone agreed? With a sample
+/// announcement to read out and, for a confidential meeting, where its
+/// sound and text will be sent.
+class ConsentDialog extends StatefulWidget {
+  const ConsentDialog({
+    super.key,
+    required this.meetingLang,
+    this.askConsent = true,
+    this.confidentialServices,
+  });
+
+  final String meetingLang;
+
+  /// Whether to ask about consent (false when the preparation already
+  /// says everyone agreed and only the confidential warning is left).
+  final bool askConsent;
+
+  /// Online AI services a confidential meeting would go to; null when the
+  /// meeting is not confidential.
+  final List<String>? confidentialServices;
+
+  @override
+  State<ConsentDialog> createState() => _ConsentDialogState();
+}
+
+class _ConsentDialogState extends State<ConsentDialog> {
+  bool _dontAsk = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final text = announcementFor(widget.meetingLang);
+    final services = widget.confidentialServices;
+    return AlertDialog(
+      icon: Icon(Icons.record_voice_over_outlined, color: scheme.primary),
+      title: Text(
+        t(widget.askConsent ? 'consent_title' : 'consent_conf_title'),
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.askConsent) ...[
+              Text(t('consent_body')),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            t('consent_script'),
+                            style: theme.textTheme.labelLarge,
+                          ),
+                        ),
+                        IconButton(
+                          key: const ValueKey('consent_copy'),
+                          tooltip: t('consent_copy'),
+                          icon: const Icon(Icons.copy, size: 20),
+                          onPressed: () async {
+                            await Clipboard.setData(ClipboardData(text: text));
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                              SnackBar(content: Text(t('consent_copied'))),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                    SelectableText(text, style: theme.textTheme.bodyMedium),
+                  ],
+                ),
+              ),
+            ],
+            if (services != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: scheme.errorContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.lock_outline, color: scheme.onErrorContainer),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        t('consent_confidential')
+                            .replaceAll('{p}', services.join(', ')),
+                        style: TextStyle(color: scheme.onErrorContainer),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (widget.askConsent)
+              CheckboxListTile(
+                key: const ValueKey('consent_dont_ask'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _dontAsk,
+                onChanged: (v) => setState(() => _dontAsk = v ?? false),
+                title: Text(
+                  t('consent_dont_ask'),
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Icons.gavel_outlined, size: 18),
+                label: Text(t('legal_guide')),
+                onPressed: () => openLegalGuide(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(t('cancel')),
+        ),
+        FilledButton(
+          key: const ValueKey('consent_ok'),
+          onPressed: () {
+            if (_dontAsk) Settings.instance.setBool('consentCheck', false);
+            Navigator.pop(context, true);
+          },
+          child: Text(t(widget.askConsent ? 'consent_ok' : 'consent_conf_ok')),
+        ),
+      ],
+    );
+  }
+}
+
+/// Asks before a person's voice is kept as a voice print: it is biometric
+/// data, kept only with that person's agreement.
+Future<bool> confirmVoiceConsent(
+  BuildContext context,
+  List<String> names,
+) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      icon: const Icon(Icons.fingerprint),
+      title: Text(t('voice_consent_title')),
+      content: Text(
+        t('voice_consent_body').replaceAll('{n}', names.join(', ')),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: Text(t('voice_consent_skip')),
+        ),
+        FilledButton(
+          key: const ValueKey('voice_consent_ok'),
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(t('voice_consent_ok')),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
+}
+
+void openLegalGuide(BuildContext context) =>
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const LegalGuideScreen()));
+
+/// Number of points in the legal guide (keys legal_1_t/legal_1_b ...).
+const legalPoints = 8;
+
+/// What to do to record meetings lawfully: consent, personal data, AI
+/// services, voice prints, keeping and sharing, AI mistakes, other
+/// countries. General guidance, not legal advice.
+class LegalGuideScreen extends StatelessWidget {
+  const LegalGuideScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: Text(t('legal_guide'))),
+      body: Readable(
+        child: SafeArea(
+          top: false,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(t('legal_intro'), style: theme.textTheme.bodyLarge),
+              const SizedBox(height: 12),
+              for (var i = 1; i <= legalPoints; i++)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CircleAvatar(
+                          radius: 14,
+                          backgroundColor: scheme.primaryContainer,
+                          child: Text(
+                            '$i',
+                            style: TextStyle(
+                              color: scheme.onPrimaryContainer,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t('legal_${i}_t'),
+                                style: theme.textTheme.titleSmall,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(t('legal_${i}_b')),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 4),
+              Text(
+                t('legal_footer'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

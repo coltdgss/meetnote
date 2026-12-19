@@ -357,6 +357,7 @@ class Meeting {
     List<Attendee>? attendees,
     this.calendarEvent,
     this.prep,
+    this.consentAt,
     this.analysisStale = false,
     Map<String, int>? timings,
     this.sttJob,
@@ -498,6 +499,10 @@ class Meeting {
   /// What the user set up before the meeting (parties, agenda, goal...).
   MeetingPrep? prep;
 
+  /// When the user confirmed, before recording, that everyone agreed to be
+  /// recorded. Null for imported files and older meetings.
+  DateTime? consentAt;
+
   /// The transcript was changed after the latest analysis, so the report may
   /// not match it until the analysis is run again.
   bool analysisStale;
@@ -546,6 +551,7 @@ class Meeting {
     attendees = o.attendees;
     calendarEvent = o.calendarEvent;
     prep = o.prep;
+    consentAt = o.consentAt;
     analysisStale = o.analysisStale;
     timings = o.timings;
     sttJob = o.sttJob;
@@ -592,6 +598,7 @@ class Meeting {
       'attendees': [for (final a in attendees) a.toJson()],
     if (calendarEvent != null) 'calendarEvent': calendarEvent,
     if (prep case final p? when !p.isEmpty) 'prep': p.toJson(),
+    if (consentAt != null) 'consentAt': consentAt!.toIso8601String(),
     if (analysisStale) 'stale': true,
     if (timings.isNotEmpty) 'timings': timings,
     if (sttJob != null) 'sttJob': sttJob,
@@ -674,6 +681,7 @@ class Meeting {
     ],
     calendarEvent: j['calendarEvent'] as String?,
     prep: j['prep'] is Map ? MeetingPrep.fromJson(j['prep'] as Map) : null,
+    consentAt: DateTime.tryParse('${j['consentAt'] ?? ''}'),
     analysisStale: j['stale'] == true,
     timings: {
       for (final e in ((j['timings'] as Map?) ?? const {}).entries)

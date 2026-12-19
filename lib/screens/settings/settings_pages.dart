@@ -99,7 +99,7 @@ enum _PageId {
     minutes => _minutesBasic(),
     people => _peopleBasic(context),
     backup => const [],
-    about => const [_About()],
+    about => [const _About(), _legalTile(context)],
   };
 
   List<Widget> advanced(BuildContext context) => switch (this) {
@@ -145,6 +145,8 @@ List<_SearchEntry> _searchIndex() {
     e(t('mic_mode'), _PageId.recording),
     e(t('live_stt'), _PageId.recording),
     e(t('ask_before_record'), _PageId.recording),
+    e(t('consent_check'), _PageId.recording, true),
+    e(t('legal_guide'), _PageId.about),
     e(t('auto_process'), _PageId.recording),
     e(t('lang_packs'), _PageId.recording, s.liveStt != 'local'),
     e(t('sound_source'), _PageId.recording, true),
@@ -518,6 +520,14 @@ List<Widget> _recordingAdvanced(BuildContext context) {
       value: s.calendarLink,
       onChanged: (v) => _setCalendarLink(context, v),
     ),
+    SwitchListTile(
+      key: const ValueKey('consent_check'),
+      contentPadding: EdgeInsets.zero,
+      title: Text(t('consent_check')),
+      subtitle: Text(t('consent_check_desc')),
+      value: s.consentCheck,
+      onChanged: (v) => s.setBool('consentCheck', v),
+    ),
   ];
 }
 
@@ -654,3 +664,14 @@ List<Widget> _peopleAdvanced() {
     ),
   ];
 }
+
+/// Opens the guide to recording lawfully.
+Widget _legalTile(BuildContext context) => ListTile(
+  key: const ValueKey('legal_guide'),
+  contentPadding: EdgeInsets.zero,
+  leading: const Icon(Icons.gavel_outlined),
+  title: Text(t('legal_guide')),
+  subtitle: Text(t('legal_guide_desc')),
+  trailing: const Icon(Icons.chevron_right),
+  onTap: () => openLegalGuide(context),
+);
