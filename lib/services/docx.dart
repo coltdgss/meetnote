@@ -147,8 +147,8 @@ String _table(List<List<String>> rows, int width, {bool gap = true}) {
   final narrow = rows.first.first.length <= 1;
   final List<int> widths;
   if (narrow && cols == 5) {
-    final rest = width - 500 - 900;
-    widths = [500, 900, rest * 6 ~/ 10, rest * 2 ~/ 10, rest * 2 ~/ 10];
+    final rest = width - 500 - 1150;
+    widths = [500, 1150, rest * 6 ~/ 10, rest * 2 ~/ 10, rest * 2 ~/ 10];
   } else if (cols == 2) {
     // A label column (header with an empty second cell, like a details
     // block) is narrow; otherwise the first column holds the text.
