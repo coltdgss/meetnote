@@ -204,6 +204,26 @@ Future<void> waitFor(
   throw TestFailure('Timed out waiting for $f');
 }
 
+/// Waits until [f] is inside the screen, e.g. a button on a bottom sheet
+/// that is still sliding up. A tap before that lands off-screen and is lost.
+Future<void> waitOnScreen(
+  WidgetTester tester,
+  Finder f, {
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  await waitFor(tester, f);
+  final view = tester.view.physicalSize / tester.view.devicePixelRatio;
+  final end = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(end)) {
+    final c = tester.getCenter(f.first);
+    if (c.dx >= 0 && c.dy >= 0 && c.dx < view.width && c.dy < view.height) {
+      return;
+    }
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  throw TestFailure('Still off-screen after $timeout: $f');
+}
+
 /// Presses Android's back button. tester.pageBack() looks for the back
 /// button type of package:flutter/material, which material_ui replaces.
 Future<void> goBack(WidgetTester tester) async {
@@ -299,6 +319,8 @@ void main() {
     _step('Setup sheet before recording: start with the suggestions.');
     await waitFor(tester, findText('Chuẩn bị ghi âm'));
     expect(findText('Bán hàng / khách hàng'), findsOneWidget);
+    // The sheet slides up; tap Start once it is in sight.
+    await waitOnScreen(tester, findText('Bắt đầu ghi'));
     await tester.tap(findText('Bắt đầu ghi'));
     await waitFor(tester, findText('Đang ghi âm'));
     // The timer starts once the microphone really records.
