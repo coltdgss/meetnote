@@ -4,6 +4,12 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Cài đặt dạng menu, gọn hơn
+- Màn hình Cài đặt giờ là một menu ngắn: thẻ "Sẵn sàng ghi họp" (hoặc "Cần thêm API key", chạm để nhập) và 7 dòng: AI & tài khoản, Ngôn ngữ, Ghi âm, Biên bản, Người & từ ngữ, Sao lưu & khôi phục, Giới thiệu. Mỗi dòng ghi lựa chọn hiện tại.
+- Mỗi dòng mở trang riêng: lựa chọn chính ở trên, phần ít dùng gập vào "Nâng cao".
+- Trang AI chỉ hiện key mà lựa chọn hiện tại cần; key khác, chọn từng hãng, tự chuyển AI, giới hạn chi phí và model nằm trong Nâng cao. Các bộ AI gợi ý gom thành một danh sách chọn.
+- Nút tìm cài đặt (gõ có dấu hay không dấu đều được); chọn kết quả sẽ mở đúng trang, mở sẵn Nâng cao nếu cần.
+
 ### Chuyển nhanh ngôn ngữ ngay cạnh nút ghi
 - Cạnh nút Ghi âm có nút "VI | JA": bấm 1 lần để đổi ngôn ngữ nói. Ngôn ngữ đang dùng được tô màu.
 - Nút này cũng có trên màn hình đang ghi (cạnh nút tạm dừng) và luôn hiện trong suốt buổi ghi. Đổi giữa chừng thì chép lời trực tiếp mở phiên mới bằng ngôn ngữ mới; lời đang nghe dở của phiên cũ vẫn được giữ.

@@ -18,60 +18,52 @@ const presets = [
   (id: 'openai', stt: 'assemblyai', llm: 'openai'),
 ];
 
-/// Ready-made combinations with their cost per meeting hour and the keys
-/// they need; tapping one sets both providers.
+/// Ready-made combinations in one list, with the cost per meeting hour
+/// and the keys still missing; picking one sets both providers. Any other
+/// pair (set under "Advanced") shows as "custom".
 class _Presets extends StatelessWidget {
   const _Presets();
 
   @override
   Widget build(BuildContext context) {
     final s = Settings.instance;
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(t('presets'), style: theme.textTheme.titleSmall),
-          const SizedBox(height: 4),
-          for (final p in presets)
-            Builder(
-              builder: (context) {
-                final selected =
-                    s.sttProvider == p.stt && s.llmProvider == p.llm;
-                final cost =
-                    defaultCostPerHour(p.stt, s.modelFor(p.stt), 'stt') +
-                    defaultCostPerHour(p.llm, s.modelFor(p.llm), 'llm');
-                final missing = [
-                  for (final x in {p.stt, p.llm})
-                    if (!s.hasKey(Settings.keyFor(x))) providerLabel(x),
-                ];
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 6),
-                  color: selected ? theme.colorScheme.primaryContainer : null,
-                  child: ListTile(
-                    leading: Icon(
-                      selected
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_unchecked,
-                    ),
-                    title: Text(t('preset_${p.id}')),
-                    subtitle: Text(
-                      '${t('preset_${p.id}_desc')}\n'
-                      '${t('cost_per_hour_short').replaceAll('{cost}', fmtUsd(cost))}'
-                      '${missing.isEmpty ? '' : ' · ${t('preset_needs_key').replaceAll('{p}', missing.join(', '))}'}',
-                    ),
-                    isThreeLine: true,
-                    onTap: () async {
-                      await s.set('sttProvider', p.stt);
-                      await s.set('llmProvider', p.llm);
-                    },
-                  ),
-                );
-              },
-            ),
-        ],
-      ),
+    final current = presets
+        .where((p) => s.sttProvider == p.stt && s.llmProvider == p.llm)
+        .firstOrNull;
+    String costLine(String stt, String llm) {
+      final cost =
+          defaultCostPerHour(stt, s.modelFor(stt), 'stt') +
+          defaultCostPerHour(llm, s.modelFor(llm), 'llm');
+      final missing = [
+        for (final x in {stt, llm})
+          if (!s.hasKey(Settings.keyFor(x))) providerLabel(x),
+      ];
+      return [
+        t('cost_per_hour_short').replaceAll('{cost}', fmtUsd(cost)),
+        if (missing.isNotEmpty)
+          t('preset_needs_key').replaceAll('{p}', missing.join(', ')),
+      ].join(' · ');
+    }
+
+    return _Choice(
+      // Shown again when "Advanced" changes the pair.
+      key: ValueKey('preset-${current?.id}'),
+      label: t('preset_pick'),
+      value: current?.id ?? 'custom',
+      options: {
+        for (final p in presets) p.id: t('preset_${p.id}'),
+        'custom': t('preset_custom'),
+      },
+      onChanged: (v) async {
+        final p = presets.where((p) => p.id == v).firstOrNull;
+        if (p == null) return;
+        await s.set('sttProvider', p.stt);
+        await s.set('llmProvider', p.llm);
+      },
+      help: [
+        if (current != null) t('preset_${current.id}_desc'),
+        costLine(s.sttProvider, s.llmProvider),
+      ].join('\n'),
     );
   }
 }
