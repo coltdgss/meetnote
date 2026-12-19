@@ -46,6 +46,15 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('group_recording')));
       await tester.pumpAndSettle();
       expect(find.text(t('mic_mode')), findsOneWidget);
+      // Every AI choice sits in the AI section: live transcription is
+      // not in the recording group any more.
+      expect(find.text(t('live_stt')), findsNothing);
+      // Closed groups show their main choice in one line.
+      expect(find.textContaining(t('plan_${plan}_short')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('group_ai')));
+      await tester.pumpAndSettle();
+      expect(find.text(t('live_stt')), findsOneWidget);
+      expect(find.text(t('sec_ai').toUpperCase()), findsOneWidget);
       // With a group open the button closes all; then open everything so
       // every setting is laid out and checked.
       await tester.tap(find.byTooltip(t('collapse_all')));

@@ -70,10 +70,22 @@ class SettingsScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                _Section(t('sec_general'), icon: Icons.tune),
                 _Group(
                   id: 'language',
                   title: t('grp_language'),
                   icon: Icons.translate,
+                  summary: [
+                    t('sum_meeting').replaceAll(
+                      '{l}',
+                      languageOptions[s.meetingLang] ?? t('lang_auto'),
+                    ),
+                    t('sum_output').replaceAll(
+                      '{l}',
+                      languageOptions[s.outputLang] ??
+                          t('lang_${s.outputLang}'),
+                    ),
+                  ].join(' · '),
                   children: [
                     _Choice(
                       label: t('ui_lang'),
@@ -99,10 +111,18 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ],
                 ),
+                _Section(t('sec_ai'), icon: Icons.auto_awesome),
                 _Group(
                   id: 'ai',
                   title: t('grp_ai'),
                   icon: Icons.auto_awesome_outlined,
+                  summary: [
+                    t('plan_${s.plan}_short'),
+                    {
+                      providerLabel(s.effectiveStt),
+                      providerLabel(s.effectiveLlm),
+                    }.join(' + '),
+                  ].join(' · '),
                   children: [
                     _Choice(
                       label: t('plan'),
@@ -171,57 +191,14 @@ class SettingsScreen extends StatelessWidget {
                             ),
                           ),
                     ],
-                  ],
-                ),
-                _Group(
-                  id: 'cost',
-                  title: t('cost_section'),
-                  icon: Icons.savings_outlined,
-                  children: [
-                    const _UsageCard(),
-                    if (s.isFree)
-                      _NumberSetting(
-                        key: const ValueKey('freeDailyRequests'),
-                        label: t('free_limit'),
-                        help: t('free_limit_help'),
-                        value: Usage.instance.freeDailyRequests.toDouble(),
-                        whole: true,
-                        onSave: (v) => Usage.instance.setFreeDailyRequests(
-                          v?.round() ?? 0,
-                        ),
-                      )
-                    else ...[
-                      _NumberSetting(
-                        key: const ValueKey('monthlyBudget'),
-                        label: t('monthly_budget'),
-                        value: Usage.instance.monthlyBudget,
-                        onSave: (v) => Usage.instance.setMonthlyBudget(v ?? 0),
+                    const Divider(height: 24),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        t('sub_live'),
+                        style: Theme.of(context).textTheme.labelLarge,
                       ),
-                      for (final p in {s.effectiveStt, s.effectiveLlm})
-                        _NumberSetting(
-                          key: ValueKey('credit_$p'),
-                          label: t('credit_field')
-                              .replaceAll('{p}', providerLabel(p)),
-                          help: t('credit_help'),
-                          value: Usage.instance.creditLeft(p),
-                          onSave: (v) => Usage.instance.setCredit(p, v),
-                        ),
-                    ],
-                    _NumberSetting(
-                      key: const ValueKey('dailyMeetings'),
-                      label: t('daily_meetings'),
-                      value: Usage.instance.dailyMeetings.toDouble(),
-                      whole: true,
-                      onSave: (v) =>
-                          Usage.instance.setDailyMeetings(v?.round() ?? 0),
                     ),
-                  ],
-                ),
-                _Group(
-                  id: 'recording',
-                  title: t('recording_section'),
-                  icon: Icons.mic,
-                  children: [
                     _Choice(
                       label: t('live_stt'),
                       value:
@@ -284,115 +261,16 @@ class SettingsScreen extends StatelessWidget {
                             t('analyse_live_needs'),
                         ].join('\n'),
                       ),
-                    const _SoundSourceChoice(),
-                    _Choice(
-                      label: t('mic_mode'),
-                      value: s.micMode,
-                      options: {'room': t('mic_room'), 'near': t('mic_near')},
-                      onChanged: (v) => s.set('micMode', v),
-                      help: t('mic_${s.micMode}_desc'),
-                    ),
-                    _Choice(
-                      label: t('audio_quality'),
-                      value: s.audioQuality,
-                      options: {
-                        'standard': t('quality_standard'),
-                        'high': t('quality_high'),
-                      },
-                      onChanged: (v) => s.set('audioQuality', v),
-                    ),
-                    if (isAndroid)
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(t('bt_mic')),
-                        subtitle: Text(t('bt_mic_desc')),
-                        value: s.useBluetoothMic,
-                        onChanged: (v) => s.setBool('useBluetoothMic', v),
-                      ),
-                    if (isAndroid) const _BatteryTile(),
-                  ],
-                ),
-                _Group(
-                  id: 'analysis',
-                  title: t('analysis_section'),
-                  icon: Icons.psychology,
-                  children: [
-                    _Choice(
-                      label: t('analysis_mode'),
-                      value: s.analysisMode,
-                      options: {
-                        'quick': t('mode_quick'),
-                        'deep': t('mode_deep'),
-                        'expert': t('mode_expert'),
-                      },
-                      onChanged: (v) => s.set('analysisMode', v),
-                      help: t('mode_${s.analysisMode}_desc'),
-                    ),
-                    _Choice(
-                      label: t('meeting_type'),
-                      value: s.meetingType,
-                      options: {for (final k in meetingTypes) k: t('type_$k')},
-                      onChanged: (v) => s.set('meetingType', v),
-                      help: t('meeting_type_help'),
-                    ),
-                    _TextSetting(
-                      label: t('custom_template'),
-                      name: 'customTemplate',
-                      value: s.customTemplate,
-                      maxLines: 5,
-                      hint: t('custom_template_hint'),
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(t('calendar_link')),
-                      subtitle: Text(
-                        t(
-                          isAndroid
-                              ? 'calendar_link_desc_android'
-                              : 'calendar_link_desc_desktop',
-                        ),
-                      ),
-                      value: s.calendarLink,
-                      onChanged: (v) => _setCalendarLink(context, v),
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(t('auto_process')),
-                      subtitle: Text(t('auto_process_desc')),
-                      value: s.autoProcess,
-                      onChanged: s.setAutoProcess,
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(t('ask_before_record')),
-                      subtitle: Text(t('ask_before_record_desc')),
-                      value: s.askBeforeRecord,
-                      onChanged: (v) => s.setBool('askBeforeRecord', v),
-                    ),
-                  ],
-                ),
-                _Group(
-                  id: 'voice',
-                  title: t('grp_voice'),
-                  icon: Icons.record_voice_over_outlined,
-                  children: [
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.groups_outlined),
-                      title: Text(t('people')),
-                      subtitle: Text(t('voice_where')),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const PeopleScreen()),
-                      ),
-                    ),
-                    const VoiceModelCard(),
                   ],
                 ),
                 _Group(
                   id: 'api_keys',
                   title: t('grp_keys'),
                   icon: Icons.key,
+                  summary: switch (ApiKey.values.where(s.hasKey).length) {
+                    0 => t('keys_none'),
+                    final n => t('keys_count').replaceAll('{n}', '$n'),
+                  },
                   children: [
                     _KeyField(
                       label: 'AssemblyAI',
@@ -428,17 +306,49 @@ class SettingsScreen extends StatelessWidget {
                         k: ApiKey.soniox,
                         url: 'https://console.soniox.com/',
                       ),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.backup_outlined),
-                      title: Text(t('drive_backup')),
-                      subtitle: SyncService.instance.connected
-                          ? Text(SyncService.instance.email)
-                          : null,
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const SyncScreen()),
+                  ],
+                ),
+                _Group(
+                  id: 'cost',
+                  title: t('cost_section'),
+                  icon: Icons.savings_outlined,
+                  children: [
+                    const _UsageCard(),
+                    if (s.isFree)
+                      _NumberSetting(
+                        key: const ValueKey('freeDailyRequests'),
+                        label: t('free_limit'),
+                        help: t('free_limit_help'),
+                        value: Usage.instance.freeDailyRequests.toDouble(),
+                        whole: true,
+                        onSave: (v) => Usage.instance.setFreeDailyRequests(
+                          v?.round() ?? 0,
+                        ),
+                      )
+                    else ...[
+                      _NumberSetting(
+                        key: const ValueKey('monthlyBudget'),
+                        label: t('monthly_budget'),
+                        value: Usage.instance.monthlyBudget,
+                        onSave: (v) => Usage.instance.setMonthlyBudget(v ?? 0),
                       ),
+                      for (final p in {s.effectiveStt, s.effectiveLlm})
+                        _NumberSetting(
+                          key: ValueKey('credit_$p'),
+                          label: t('credit_field')
+                              .replaceAll('{p}', providerLabel(p)),
+                          help: t('credit_help'),
+                          value: Usage.instance.creditLeft(p),
+                          onSave: (v) => Usage.instance.setCredit(p, v),
+                        ),
+                    ],
+                    _NumberSetting(
+                      key: const ValueKey('dailyMeetings'),
+                      label: t('daily_meetings'),
+                      value: Usage.instance.dailyMeetings.toDouble(),
+                      whole: true,
+                      onSave: (v) =>
+                          Usage.instance.setDailyMeetings(v?.round() ?? 0),
                     ),
                   ],
                 ),
@@ -499,6 +409,117 @@ class SettingsScreen extends StatelessWidget {
                         value: s.openaiFastModel,
                       ),
                     ],
+                  ],
+                ),
+                _Section(t('sec_meetings'), icon: Icons.mic_none),
+                _Group(
+                  id: 'recording',
+                  title: t('recording_section'),
+                  icon: Icons.mic,
+                  children: [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(t('ask_before_record')),
+                      subtitle: Text(t('ask_before_record_desc')),
+                      value: s.askBeforeRecord,
+                      onChanged: (v) => s.setBool('askBeforeRecord', v),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(t('calendar_link')),
+                      subtitle: Text(
+                        t(
+                          isAndroid
+                              ? 'calendar_link_desc_android'
+                              : 'calendar_link_desc_desktop',
+                        ),
+                      ),
+                      value: s.calendarLink,
+                      onChanged: (v) => _setCalendarLink(context, v),
+                    ),
+                    const _SoundSourceChoice(),
+                    _Choice(
+                      label: t('mic_mode'),
+                      value: s.micMode,
+                      options: {'room': t('mic_room'), 'near': t('mic_near')},
+                      onChanged: (v) => s.set('micMode', v),
+                      help: t('mic_${s.micMode}_desc'),
+                    ),
+                    _Choice(
+                      label: t('audio_quality'),
+                      value: s.audioQuality,
+                      options: {
+                        'standard': t('quality_standard'),
+                        'high': t('quality_high'),
+                      },
+                      onChanged: (v) => s.set('audioQuality', v),
+                    ),
+                    if (isAndroid)
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(t('bt_mic')),
+                        subtitle: Text(t('bt_mic_desc')),
+                        value: s.useBluetoothMic,
+                        onChanged: (v) => s.setBool('useBluetoothMic', v),
+                      ),
+                    if (isAndroid) const _BatteryTile(),
+                  ],
+                ),
+                _Group(
+                  id: 'analysis',
+                  title: t('analysis_section'),
+                  icon: Icons.psychology,
+                  children: [
+                    _Choice(
+                      label: t('analysis_mode'),
+                      value: s.analysisMode,
+                      options: {
+                        'quick': t('mode_quick'),
+                        'deep': t('mode_deep'),
+                        'expert': t('mode_expert'),
+                      },
+                      onChanged: (v) => s.set('analysisMode', v),
+                      help: t('mode_${s.analysisMode}_desc'),
+                    ),
+                    _Choice(
+                      label: t('meeting_type'),
+                      value: s.meetingType,
+                      options: {for (final k in meetingTypes) k: t('type_$k')},
+                      onChanged: (v) => s.set('meetingType', v),
+                      help: t('meeting_type_help'),
+                    ),
+                    _TextSetting(
+                      label: t('custom_template'),
+                      name: 'customTemplate',
+                      value: s.customTemplate,
+                      maxLines: 5,
+                      hint: t('custom_template_hint'),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(t('auto_process')),
+                      subtitle: Text(t('auto_process_desc')),
+                      value: s.autoProcess,
+                      onChanged: s.setAutoProcess,
+                    ),
+                  ],
+                ),
+                _Group(
+                  id: 'voice',
+                  title: t('grp_voice'),
+                  icon: Icons.record_voice_over_outlined,
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.groups_outlined),
+                      title: Text(t('people')),
+                      subtitle: Text(t('voice_where')),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const PeopleScreen()),
+                      ),
+                    ),
+                    const VoiceModelCard(),
                   ],
                 ),
                 _Group(
@@ -585,6 +606,29 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ],
                 ),
+                _Section(t('sec_app'), icon: Icons.phone_android),
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+                    leading: Icon(
+                      Icons.backup_outlined,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    title: Text(
+                      t('drive_backup'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    subtitle: SyncService.instance.connected
+                        ? Text(SyncService.instance.email)
+                        : null,
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const SyncScreen()),
+                    ),
+                  ),
+                ),
                 SectionTitle(t('about_section'), icon: Icons.info_outline),
                 const _About(),
                 const SizedBox(height: 32),
@@ -592,6 +636,32 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A heading over several groups: General, AI, Meetings, App.
+class _Section extends StatelessWidget {
+  const _Section(this.text, {required this.icon});
+  final String text;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 8),
+          Text(
+            text.toUpperCase(),
+            style: Theme.of(context).textTheme.labelLarge
+                ?.copyWith(color: color, letterSpacing: 0.8),
+          ),
+        ],
       ),
     );
   }
@@ -605,12 +675,17 @@ class _Group extends StatelessWidget {
     required this.title,
     required this.icon,
     required this.children,
+    this.summary,
   });
 
   final String id;
   final String title;
   final IconData icon;
   final List<Widget> children;
+
+  /// One line under the title showing the current choice, so the main
+  /// points can be read without opening the group.
+  final String? summary;
 
   static const all = {
     'language',
@@ -648,7 +723,21 @@ class _Group extends StatelessWidget {
                   Icon(icon, size: 22, color: theme.colorScheme.primary),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(title, style: theme.textTheme.titleMedium),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: theme.textTheme.titleMedium),
+                        if (summary != null && !isOpen)
+                          Text(
+                            summary!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                   AnimatedRotation(
                     turns: isOpen ? 0.5 : 0,

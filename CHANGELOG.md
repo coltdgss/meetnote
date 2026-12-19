@@ -4,6 +4,12 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Cài đặt sắp xếp lại theo 4 khu
+- Cài đặt chia thành 4 khu có tiêu đề: **Chung** (ngôn ngữ), **AI** (gói & dịch vụ AI, API key, chi phí & giới hạn, model nâng cao), **Ghi âm & biên bản** (ghi âm, phân tích, người tham gia, ngữ cảnh, tự học), **Dữ liệu & ứng dụng** (sao lưu, giới thiệu).
+- Mọi lựa chọn AI nằm chung một chỗ: "Chép lời trực tiếp khi họp", "Gói ngôn ngữ trên máy" và "Phân tích khi nào" chuyển từ nhóm Ghi âm sang nhóm Gói & dịch vụ AI (mục con "Trong lúc họp").
+- "Hỏi tuỳ chọn trước khi ghi" và "Lấy tên từ lịch" chuyển từ Phân tích sang Ghi âm. "Sao lưu & khôi phục" tách khỏi nhóm API key thành mục riêng.
+- Nhóm đang đóng hiện một dòng tóm tắt lựa chọn hiện tại (ví dụ "Có phí · AssemblyAI + Gemini", "Đã nhập 2 key", ngôn ngữ họp/biên bản).
+
 ### Micro và âm thanh máy tách riêng (chế độ "Cả hai")
 - Khi dùng loa ngoài, micro không còn thu lại tiếng loa thành tiếng vọng: app học xem micro nghe loa to cỡ nào rồi hạ micro xuống khi nó chỉ nghe tiếng loa. Khi có người nói vào micro, kể cả nói chen, micro vẫn được giữ nguyên. Đeo tai nghe thì gần như không có gì thay đổi.
 - Lúc ghi âm, app lưu thêm độ to của từng bên (micro và âm thanh máy), mỗi 0,1 giây, vào file nhỏ `channels.lvl` (vài KB mỗi phút) đặt cạnh file ghi âm.
