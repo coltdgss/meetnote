@@ -21,7 +21,6 @@ import '../services/story.dart';
 import '../services/brief.dart';
 import '../services/calendar.dart';
 import '../services/email.dart';
-import '../services/meeting_file.dart';
 import '../services/pack.dart' show safeFileName;
 import '../services/pdf_export.dart';
 import 'meeting_type_picker.dart';
@@ -38,6 +37,7 @@ import '../services/verify.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'dictionary_screen.dart';
+import 'pack_dialog.dart';
 import 'projects_ui.dart';
 import 'record_setup.dart' show meetingLangOptions, pickChoice;
 import 'speakers_screen.dart';
@@ -587,6 +587,36 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     }
   }
 
+  /// A small title over a group of the ⋮ menu; it cannot be picked.
+  PopupMenuItem<String> _menuHeader(String text) => PopupMenuItem<String>(
+    enabled: false,
+    height: 32,
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.labelMedium
+          ?.copyWith(color: Theme.of(context).colorScheme.primary),
+    ),
+  );
+
+  PopupMenuItem<String> _menuItem(
+    String value,
+    IconData icon,
+    String text, {
+    bool enabled = true,
+  }) => PopupMenuItem<String>(
+    value: value,
+    enabled: enabled,
+    child: Row(
+      children: [
+        Icon(icon, size: 20),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis),
+        ),
+      ],
+    ),
+  );
+
   Future<void> _delete() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -870,12 +900,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                 PopupMenuButton<String>(
                   onSelected: (v) {
                     switch (v) {
-                      case 'share_story':
-                        _shareStory();
-                      case 'save_whole':
-                        _saveWhole();
-                      case 'share':
-                        _share();
+                      case 'files':
+                        sendMeetings(context, [m]);
                       case 'brief':
                         _shareBrief();
                       case 'memo':
@@ -885,10 +911,6 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                                 MemoScreen(meeting: m, openLine: _showLine),
                           ),
                         );
-                      case 'share_docx':
-                        _shareDocx();
-                      case 'share_pdf':
-                        _sharePdf();
                       case 'email':
                         _email();
                       case 'share_ics':
@@ -921,109 +943,111 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                         _delete();
                     }
                   },
+                  // Grouped by what the user wants to do. "Send quickly" is
+                  // the send icon on the bar, so it is not repeated here.
                   itemBuilder: (_) => [
-                    PopupMenuItem(value: 'rename', child: Text(t('rename'))),
-                    PopupMenuItem(
-                      value: 'share_story',
-                      enabled: m.analysis != null || m.segments.isNotEmpty,
-                      child: Text(t('share_story')),
+                    _menuHeader(t('menu_info')),
+                    _menuItem('rename', Icons.edit_outlined, t('rename')),
+                    _menuItem(
+                      'meeting_type',
+                      Icons.category_outlined,
+                      '${t('meeting_type')}: '
+                          '${t('type_${m.meetingType ?? Settings.instance.meetingType}')}',
                     ),
-                    PopupMenuItem(
-                      value: 'save_whole',
-                      enabled: m.analysis != null || m.segments.isNotEmpty,
-                      child: Text(t('save_meeting')),
+                    _menuItem(
+                      'meeting_lang',
+                      Icons.translate,
+                      '${t('meeting_lang')}: '
+                          '${meetingLangOptions()[m.meetingLang ?? Settings.instance.meetingLang] ?? m.meetingLang}',
                     ),
-                    PopupMenuItem(
-                      value: 'brief',
+                    _menuItem(
+                      'prep',
+                      Icons.assignment_outlined,
+                      m.prep == null
+                          ? t('prep_title')
+                          : '${t('prep_title')}: ${prepSummary(m.prep)}',
+                    ),
+                    _menuItem(
+                      'speakers',
+                      Icons.record_voice_over_outlined,
+                      t('rename_speakers'),
+                      enabled: m.segments.isNotEmpty,
+                    ),
+                    _menuItem(
+                      'link_event',
+                      Icons.event_outlined,
+                      t('link_event'),
+                    ),
+                    const PopupMenuDivider(),
+                    _menuHeader(t('menu_view')),
+                    _menuItem(
+                      'brief',
+                      Icons.short_text,
+                      t('brief'),
                       enabled: m.analysis != null,
-                      child: Text(t('brief')),
                     ),
-                    PopupMenuItem(
-                      value: 'memo',
+                    _menuItem(
+                      'memo',
+                      Icons.table_chart_outlined,
+                      t('memo'),
                       enabled: m.segments.isNotEmpty,
-                      child: Text(t('memo')),
                     ),
-                    PopupMenuItem(value: 'share', child: Text(t('share'))),
-                    PopupMenuItem(
-                      value: 'share_docx',
+                    const PopupMenuDivider(),
+                    _menuHeader(t('menu_send')),
+                    _menuItem(
+                      'files',
+                      Icons.file_present_outlined,
+                      t('send_files'),
                       enabled: m.analysis != null || m.segments.isNotEmpty,
-                      child: Text(t('share_docx')),
                     ),
-                    PopupMenuItem(
-                      value: 'email',
+                    _menuItem(
+                      'email',
+                      Icons.mail_outline,
+                      t('send_email'),
                       enabled: m.analysis != null || m.segments.isNotEmpty,
-                      child: Text(t('send_email')),
                     ),
-                    PopupMenuItem(
-                      value: 'share_pdf',
-                      enabled: m.analysis != null || m.segments.isNotEmpty,
-                      child: Text(t('share_pdf')),
-                    ),
-                    PopupMenuItem(
-                      value: 'share_ics',
+                    _menuItem(
+                      'share_ics',
+                      Icons.event_available_outlined,
+                      t('share_ics'),
                       enabled: m.analysis != null,
-                      child: Text(t('share_ics')),
                     ),
-                    PopupMenuItem(
-                      value: 'chat_app',
+                    _menuItem(
+                      'chat_app',
+                      Icons.forum_outlined,
+                      t('chat_app'),
                       enabled: m.segments.isNotEmpty,
-                      child: Text(t('chat_app')),
                     ),
-                    PopupMenuItem(
-                      value: 'meeting_type',
-                      child: Text(
-                        '${t('meeting_type')}: '
-                        '${t('type_${m.meetingType ?? Settings.instance.meetingType}')}',
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'prep',
-                      child: Text(
-                        m.prep == null
-                            ? t('prep_title')
-                            : '${t('prep_title')}: ${prepSummary(m.prep)}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'meeting_lang',
-                      child: Text(
-                        '${t('meeting_lang')}: '
-                        '${meetingLangOptions()[m.meetingLang ?? Settings.instance.meetingLang] ?? m.meetingLang}',
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'link_event',
-                      child: Text(t('link_event')),
-                    ),
-                    PopupMenuItem(
-                      value: 'speakers',
-                      enabled: m.segments.isNotEmpty,
-                      child: Text(t('rename_speakers')),
-                    ),
-                    PopupMenuItem(
-                      value: 'reanalyze',
+                    const PopupMenuDivider(),
+                    _menuHeader(t('menu_redo')),
+                    _menuItem(
+                      'reanalyze',
+                      Icons.auto_awesome_outlined,
+                      t('reanalyze'),
                       enabled: running == null && m.segments.isNotEmpty,
-                      child: Text(t('reanalyze')),
                     ),
-                    PopupMenuItem(
-                      value: 'feedback',
-                      enabled: m.analysis != null,
-                      child: Text(t('feedback')),
-                    ),
-                    PopupMenuItem(
-                      value: 'retranscribe',
+                    _menuItem(
+                      'retranscribe',
+                      Icons.hearing_outlined,
+                      t('retranscribe'),
                       enabled:
                           running == null &&
                           !SyncService.instance.isOffloaded(m),
-                      child: Text(t('retranscribe')),
                     ),
-                    PopupMenuItem(
-                      value: 'move',
-                      child: Text(t('move_to_project')),
+                    _menuItem(
+                      'feedback',
+                      Icons.rate_review_outlined,
+                      t('feedback'),
+                      enabled: m.analysis != null,
                     ),
-                    PopupMenuItem(value: 'delete', child: Text(t('delete'))),
+                    const PopupMenuDivider(),
+                    _menuHeader(t('menu_manage')),
+                    _menuItem(
+                      'move',
+                      Icons.drive_file_move_outlined,
+                      t('move_to_project'),
+                    ),
+                    _menuItem('delete', Icons.delete_outline, t('delete')),
                   ],
                 ),
               ],

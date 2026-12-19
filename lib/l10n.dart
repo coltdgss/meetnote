@@ -248,7 +248,7 @@ const Map<String, List<String>> _strings = {
     'Không đọc được lịch. Thử kết nối lại trong Cài đặt.',
     'カレンダーを読めませんでした。設定で再接続してください。',
   ],
-  'link_event': ['Liên kết sự kiện lịch', 'カレンダーの予定と関連付け'],
+  'link_event': ['Lấy tên & người dự từ lịch', 'カレンダーの予定から名前と参加者を取り込む'],
   'storage_section': ['Dung lượng trên máy', '端末の容量'],
   'storage_used': [
     'Các cuộc họp chiếm {total}, trong đó âm thanh {audio}.',
@@ -1602,4 +1602,10 @@ const Map<String, List<String>> _strings = {
   'prep_restore': ['Khôi phục', '復元'],
   'prep_ignore': ['Bỏ qua', '無視'],
   'prep_drag': ['Kéo để đổi thứ tự', 'ドラッグで並べ替え'],
+  'menu_info': ['Thông tin cuộc họp', '会議の情報'],
+  'menu_view': ['Xem', '表示'],
+  'menu_send': ['Gửi & lưu', '送信・保存'],
+  'menu_redo': ['Xử lý lại', 'やり直す'],
+  'menu_manage': ['Sắp xếp', '整理'],
+  'send_files': ['Gửi hoặc lưu file (Word, PDF…)', 'ファイルで送る・保存（Word・PDF…）'],
 };
