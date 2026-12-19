@@ -764,4 +764,10 @@ const Map<String, String> enStrings = {
   'prep_collapse_all': 'Collapse all',
   'prep_expand_all': 'Expand all',
   'prep_find_person': 'Find a person',
+  'prep_unsaved': 'Discard unsaved changes?',
+  'prep_discard': 'Discard',
+  'prep_keep_editing': 'Keep editing',
+  'prep_save_next': 'Save & add next',
+  'prep_removed': 'Removed: {x}',
+  'prep_added_one': 'Added: {x}',
 };

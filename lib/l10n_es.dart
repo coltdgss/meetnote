@@ -750,4 +750,10 @@ const Map<String, String> esStrings = {
   'prep_collapse_all': 'Contraer todo',
   'prep_expand_all': 'Expandir todo',
   'prep_find_person': 'Buscar persona',
+  'prep_unsaved': '¿Descartar los cambios sin guardar?',
+  'prep_discard': 'Descartar',
+  'prep_keep_editing': 'Seguir editando',
+  'prep_save_next': 'Guardar y añadir otro',
+  'prep_removed': 'Eliminado: {x}',
+  'prep_added_one': 'Añadido: {x}',
 };

@@ -755,4 +755,10 @@ const Map<String, String> koStrings = {
   'prep_collapse_all': '모두 접기',
   'prep_expand_all': '모두 펼치기',
   'prep_find_person': '참석자 검색',
+  'prep_unsaved': '저장하지 않은 변경을 버릴까요?',
+  'prep_discard': '버리기',
+  'prep_keep_editing': '계속 편집',
+  'prep_save_next': '저장 후 다음',
+  'prep_removed': '삭제됨: {x}',
+  'prep_added_one': '추가됨: {x}',
 };

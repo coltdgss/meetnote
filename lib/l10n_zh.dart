@@ -747,4 +747,10 @@ const Map<String, String> zhStrings = {
   'prep_collapse_all': '全部收合',
   'prep_expand_all': '全部展開',
   'prep_find_person': '搜尋人員',
+  'prep_unsaved': '要捨棄未儲存的變更嗎？',
+  'prep_discard': '捨棄',
+  'prep_keep_editing': '繼續編輯',
+  'prep_save_next': '儲存並新增下一位',
+  'prep_removed': '已刪除：{x}',
+  'prep_added_one': '已新增：{x}',
 };

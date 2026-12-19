@@ -1412,4 +1412,10 @@ const Map<String, List<String>> _strings = {
   'prep_collapse_all': ['Thu gọn tất cả', 'すべて折りたたむ'],
   'prep_expand_all': ['Mở tất cả', 'すべて展開'],
   'prep_find_person': ['Tìm người', '参加者を検索'],
+  'prep_unsaved': ['Bỏ các thay đổi chưa lưu?', '保存していない変更を破棄しますか？'],
+  'prep_discard': ['Bỏ thay đổi', '破棄'],
+  'prep_keep_editing': ['Sửa tiếp', '編集を続ける'],
+  'prep_save_next': ['Lưu & thêm tiếp', '保存して次へ'],
+  'prep_removed': ['Đã xoá: {x}', '削除しました: {x}'],
+  'prep_added_one': ['Đã thêm: {x}', '追加しました: {x}'],
 };

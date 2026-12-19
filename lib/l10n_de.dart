@@ -762,4 +762,10 @@ const Map<String, String> deStrings = {
   'prep_collapse_all': 'Alle einklappen',
   'prep_expand_all': 'Alle ausklappen',
   'prep_find_person': 'Person suchen',
+  'prep_unsaved': 'Ungespeicherte Änderungen verwerfen?',
+  'prep_discard': 'Verwerfen',
+  'prep_keep_editing': 'Weiter bearbeiten',
+  'prep_save_next': 'Speichern & weiter',
+  'prep_removed': 'Entfernt: {x}',
+  'prep_added_one': 'Hinzugefügt: {x}',
 };

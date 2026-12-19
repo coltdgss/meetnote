@@ -2,6 +2,9 @@
 /// and people, agenda, materials. Everything is optional.
 library;
 
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../languages.dart';
@@ -19,19 +22,29 @@ Future<MeetingPrep?> showMeetingPrep(
   Meeting? previous,
 }) {
   final wide = MediaQuery.sizeOf(context).width >= 720;
-  final screen = PrepScreen(initial: initial, previous: previous);
   return showDialog<MeetingPrep>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => wide
-        ? Dialog(
-            clipBehavior: Clip.antiAlias,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760, maxHeight: 820),
-              child: screen,
-            ),
-          )
-        : Dialog.fullscreen(child: screen),
+    builder: (c) {
+      // Read here: inside the dialog the keyboard inset is already taken out.
+      final screen = PrepScreen(
+        initial: initial,
+        previous: previous,
+        keyboardOpen: MediaQuery.viewInsetsOf(c).bottom > 0,
+      );
+      return wide
+          ? Dialog(
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: 760,
+                  maxHeight: 820,
+                ),
+                child: screen,
+              ),
+            )
+          : Dialog.fullscreen(child: screen);
+    },
   );
 }
 
@@ -55,10 +68,18 @@ String prepSummary(MeetingPrep? p, {String? empty, bool withName = true}) {
 }
 
 class PrepScreen extends StatefulWidget {
-  const PrepScreen({super.key, required this.initial, this.previous});
+  const PrepScreen({
+    super.key,
+    required this.initial,
+    this.previous,
+    this.keyboardOpen = false,
+  });
 
   final MeetingPrep initial;
   final Meeting? previous;
+
+  /// The on-screen keyboard is up: the bottom bar steps aside for it.
+  final bool keyboardOpen;
 
   @override
   State<PrepScreen> createState() => _PrepScreenState();
@@ -73,10 +94,54 @@ class _PrepScreenState extends State<PrepScreen> {
   final _carry = TextEditingController();
   List<String> _known = [];
 
+  /// Messages show inside the popup, above its own bottom bar.
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  ScaffoldMessengerState get _messenger => _messengerKey.currentState!;
+
+  /// The preparation as it was opened, to tell whether anything changed.
+  late String _start;
+
+  String _snapshot() => jsonEncode(_collect().toJson());
+
+  /// Closes with ✕ or Back: asks first when something was changed.
+  Future<void> _close() async {
+    if (_snapshot() == _start) {
+      Navigator.pop(context);
+      return;
+    }
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t('prep_unsaved')),
+        actions: [
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(c).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(c, 'discard'),
+            child: Text(t('prep_discard')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: Text(t('prep_keep_editing')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, 'done'),
+            child: Text(t('prep_done')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (choice == 'discard') Navigator.pop(context);
+    if (choice == 'done') _done();
+  }
+
   @override
   void initState() {
     super.initState();
     _fill(widget.initial.copy());
+    _start = _snapshot();
     PeopleStore.instance.load().then((list) {
       if (mounted) setState(() => _known = [for (final p in list) p.name]);
     });
@@ -148,8 +213,7 @@ class _PrepScreenState extends State<PrepScreen> {
     final saved = await PrepStore.instance.save(_p);
     if (!mounted) return;
     setState(() => _p.id = saved.id);
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(t('prep_saved'))));
+    _messenger.showSnackBar(SnackBar(content: Text(t('prep_saved'))));
   }
 
   Future<void> _openSaved() async {
@@ -164,8 +228,7 @@ class _PrepScreenState extends State<PrepScreen> {
     final prev = widget.previous;
     final lines = prev == null ? const <String>[] : carryOverFrom(prev);
     if (lines.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(t('prep_carry_none'))));
+      _messenger.showSnackBar(SnackBar(content: Text(t('prep_carry_none'))));
       return;
     }
     final have = splitItems(_carry.text, commas: false);
@@ -180,120 +243,133 @@ class _PrepScreenState extends State<PrepScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return DefaultTabController(
-      length: 4,
-      child: ScaffoldMessenger(
-        child: Scaffold(
-          appBar: AppBar(
-            leading: IconButton(
-              icon: const Icon(Icons.close),
-              tooltip: t('cancel'),
-              onPressed: () => Navigator.pop(context),
-            ),
-            titleSpacing: 0,
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(t('prep_title')),
-                Text(
-                  prepSummary(_p, empty: t('prep_subtitle')),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              PopupMenuButton<String>(
-                onSelected: (v) => switch (v) {
-                  'open' => _openSaved(),
-                  'save' => _saveForLater(),
-                  _ => setState(() => _fill(MeetingPrep())),
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'open',
-                    child: ListTile(
-                      leading: const Icon(Icons.folder_open_outlined),
-                      title: Text(t('prep_open_saved')),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'save',
-                    child: ListTile(
-                      leading: const Icon(Icons.bookmark_add_outlined),
-                      title: Text(t('prep_save_template')),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'clear',
-                    child: ListTile(
-                      leading: const Icon(Icons.restart_alt),
-                      title: Text(t('prep_clear')),
+    final typing = widget.keyboardOpen;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _close();
+      },
+      child: DefaultTabController(
+        length: 4,
+        child: ScaffoldMessenger(
+          key: _messengerKey,
+          child: Scaffold(
+            appBar: AppBar(
+              leading: IconButton(
+                icon: const Icon(Icons.close),
+                tooltip: t('cancel'),
+                onPressed: _close,
+              ),
+              titleSpacing: 0,
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(t('prep_title')),
+                  Text(
+                    prepSummary(_p, empty: t('prep_subtitle')),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
-            ],
-            bottom: TabBar(
-              isScrollable: false,
-              labelPadding: EdgeInsets.zero,
-              tabs: [
-                Tab(
-                  icon: const Icon(Icons.flag_outlined),
-                  text: t('prep_tab_overview'),
-                ),
-                Tab(
-                  icon: _badge(
-                    const Icon(Icons.groups_outlined),
-                    _p.peopleCount,
-                  ),
-                  text: t('prep_tab_people'),
-                ),
-                Tab(
-                  icon: _badge(
-                    const Icon(Icons.format_list_numbered),
-                    _p.agendaItems.length,
-                  ),
-                  text: t('prep_tab_agenda'),
-                ),
-                Tab(
-                  icon: const Icon(Icons.description_outlined),
-                  text: t('prep_tab_materials'),
+              actions: [
+                PopupMenuButton<String>(
+                  onSelected: (v) => switch (v) {
+                    'open' => _openSaved(),
+                    'save' => _saveForLater(),
+                    _ => setState(() => _fill(MeetingPrep())),
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'open',
+                      child: ListTile(
+                        leading: const Icon(Icons.folder_open_outlined),
+                        title: Text(t('prep_open_saved')),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'save',
+                      child: ListTile(
+                        leading: const Icon(Icons.bookmark_add_outlined),
+                        title: Text(t('prep_save_template')),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'clear',
+                      child: ListTile(
+                        leading: const Icon(Icons.restart_alt),
+                        title: Text(t('prep_clear')),
+                      ),
+                    ),
+                  ],
                 ),
               ],
-            ),
-          ),
-          body: TabBarView(
-            children: [_overview(), _people(), _agenda(), _materialsTab()],
-          ),
-          bottomNavigationBar: SafeArea(
-            child: Container(
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: scheme.outlineVariant)),
+              bottom: TabBar(
+                isScrollable: false,
+                labelPadding: EdgeInsets.zero,
+                tabs: [
+                  Tab(
+                    icon: const Icon(Icons.flag_outlined),
+                    text: t('prep_tab_overview'),
+                  ),
+                  Tab(
+                    icon: _badge(
+                      const Icon(Icons.groups_outlined),
+                      _p.peopleCount,
+                    ),
+                    text: t('prep_tab_people'),
+                  ),
+                  Tab(
+                    icon: _badge(
+                      const Icon(Icons.format_list_numbered),
+                      _p.agendaItems.length,
+                    ),
+                    text: t('prep_tab_agenda'),
+                  ),
+                  Tab(
+                    icon: const Icon(Icons.description_outlined),
+                    text: t('prep_tab_materials'),
+                  ),
+                ],
               ),
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      t('prep_subtitle'),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
+            ),
+            body: TabBarView(
+              children: [_overview(), _people(), _agenda(), _materialsTab()],
+            ),
+            // The keyboard needs the room while typing; Done comes back after.
+            bottomNavigationBar: typing
+                ? null
+                : SafeArea(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: scheme.outlineVariant),
+                        ),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              t('prep_subtitle'),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          FilledButton.icon(
+                            icon: const Icon(Icons.check),
+                            label: Text(t('prep_done')),
+                            onPressed: _done,
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  FilledButton.icon(
-                    icon: const Icon(Icons.check),
-                    label: Text(t('prep_done')),
-                    onPressed: _done,
-                  ),
-                ],
-              ),
-            ),
           ),
         ),
       ),
@@ -576,7 +652,7 @@ class _PrepScreenState extends State<PrepScreen> {
       }
     });
     if (notify) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      _messenger.showSnackBar(
         SnackBar(
           content: Text(
             t('prep_paste_added')
@@ -645,7 +721,7 @@ class _PrepScreenState extends State<PrepScreen> {
       // People without a party heading join this party.
       setState(() => party.people.addAll(into!.people));
       _merge(parsed);
-      ScaffoldMessenger.of(context).showSnackBar(
+      _messenger.showSnackBar(
         SnackBar(
           content: Text(
             t('prep_paste_added')
@@ -750,7 +826,12 @@ class _PrepScreenState extends State<PrepScreen> {
                         case 'paste':
                           await _paste(party);
                         default:
+                          final at = _p.parties.indexOf(party);
                           setState(() => _p.parties.remove(party));
+                          _undoable(
+                            party.name,
+                            () => _p.parties.insert(at, party),
+                          );
                       }
                     },
                     itemBuilder: (_) => [
@@ -894,59 +975,107 @@ class _PrepScreenState extends State<PrepScreen> {
     return ok == true;
   }
 
+  /// Adds or edits a person. "Save & add next" keeps the dialog coming for
+  /// the next person of the same party, for fast entry of long lists.
   Future<void> _personDialog(PrepParty party, PrepPerson? existing) async {
+    PrepParty? next = party;
+    var edit = existing;
+    while (next != null && mounted) {
+      next = await _personDialogOnce(next, edit);
+      edit = null;
+    }
+  }
+
+  /// One round of [_personDialog]; returns the party to add the next
+  /// person to, or null when done.
+  Future<PrepParty?> _personDialogOnce(
+    PrepParty party,
+    PrepPerson? existing,
+  ) async {
     final p = existing?.copy() ?? PrepPerson();
+    var target = party;
     final title = TextEditingController(text: p.title);
+    final titleFocus = FocusNode();
     final langs = {'': t('prep_lang_any'), ...languageOptions};
+    final named = _p.parties.length > 1;
     final result = await showDialog<String>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
+          scrollable: true,
           title: Text(existing == null ? t('prep_add_person') : p.name),
           content: SizedBox(
             width: 420,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _NameField(
-                    initial: p.name,
-                    options: _known,
-                    label: t('prep_person_name'),
-                    onChanged: (v) => p.name = v,
-                  ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _NameField(
+                  initial: p.name,
+                  options: _known,
+                  label: t('prep_person_name'),
+                  onChanged: (v) => p.name = v,
+                  onSubmitted: titleFocus.requestFocus,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: title,
+                  focusNode: titleFocus,
+                  textInputAction: TextInputAction.done,
+                  decoration: _input(label: t('prep_person_title')),
+                  onSubmitted: (_) =>
+                      Navigator.pop(c, existing == null ? 'next' : 'save'),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: p.role,
+                  isExpanded: true,
+                  decoration: _input(label: t('prep_person_role')),
+                  items: [
+                    for (final r in prepRoles)
+                      DropdownMenuItem(value: r, child: Text(t('role_$r'))),
+                  ],
+                  onChanged: (v) => set(() => p.role = v ?? 'member'),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: langs.containsKey(p.lang) ? p.lang : '',
+                  isExpanded: true,
+                  decoration: _input(label: t('prep_person_lang')),
+                  items: [
+                    for (final e in langs.entries)
+                      DropdownMenuItem(value: e.key, child: Text(e.value)),
+                  ],
+                  onChanged: (v) => set(() => p.lang = v ?? ''),
+                ),
+                if (named) ...[
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: title,
-                    decoration: _input(label: t('prep_person_title')),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: p.role,
-                    decoration: _input(label: t('prep_person_role')),
+                  DropdownButtonFormField<PrepParty>(
+                    initialValue: target,
+                    isExpanded: true,
+                    decoration: _input(label: t('prep_party')),
                     items: [
-                      for (final r in prepRoles)
-                        DropdownMenuItem(value: r, child: Text(t('role_$r'))),
+                      for (final x in _p.parties)
+                        DropdownMenuItem(
+                          value: x,
+                          child: Text(
+                            x.name.trim().isEmpty ? t('prep_party') : x.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                     ],
-                    onChanged: (v) => set(() => p.role = v ?? 'member'),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: langs.containsKey(p.lang) ? p.lang : '',
-                    decoration: _input(label: t('prep_person_lang')),
-                    items: [
-                      for (final e in langs.entries)
-                        DropdownMenuItem(value: e.key, child: Text(e.value)),
-                    ],
-                    onChanged: (v) => set(() => p.lang = v ?? ''),
+                    onChanged: (v) => set(() => target = v ?? target),
                   ),
                 ],
-              ),
+              ],
             ),
           ),
+          actionsOverflowButtonSpacing: 4,
           actions: [
             if (existing != null)
               TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(c).colorScheme.error,
+                ),
                 onPressed: () => Navigator.pop(c, 'delete'),
                 child: Text(t('delete')),
               ),
@@ -954,6 +1083,11 @@ class _PrepScreenState extends State<PrepScreen> {
               onPressed: () => Navigator.pop(c),
               child: Text(t('cancel')),
             ),
+            if (existing == null)
+              TextButton(
+                onPressed: () => Navigator.pop(c, 'next'),
+                child: Text(t('prep_save_next')),
+              ),
             FilledButton(
               onPressed: () => Navigator.pop(c, 'save'),
               child: Text(t('save')),
@@ -966,19 +1100,54 @@ class _PrepScreenState extends State<PrepScreen> {
       ..name = p.name.trim()
       ..title = title.text.trim();
     title.dispose();
-    if (!mounted) return;
+    titleFocus.dispose();
+    if (!mounted) return null;
+    if (result == 'delete' && existing != null) {
+      final at = party.people.indexOf(existing);
+      setState(() => party.people.remove(existing));
+      _undoable(existing.name, () => party.people.insert(at, existing));
+      return null;
+    }
+    if ((result != 'save' && result != 'next') || p.isEmpty) return null;
     setState(() {
-      if (result == 'delete') {
+      if (existing == null) {
+        target.people.add(p);
+      } else if (identical(target, party)) {
+        party.people[party.people.indexOf(existing)] = p;
+      } else {
         party.people.remove(existing);
-      } else if (result == 'save' && !p.isEmpty) {
-        if (existing == null) {
-          party.people.add(p);
-        } else {
-          party.people[party.people.indexOf(existing)] = p;
-        }
+        target.people.add(p);
       }
+      _folded.remove(target);
     });
+    if (result == 'next') {
+      _toast(t('prep_added_one').replaceAll('{x}', p.name));
+      return target;
+    }
+    return null;
   }
+
+  void _toast(String text, {SnackBarAction? action}) {
+    final m = _messenger..hideCurrentSnackBar();
+    m.showSnackBar(
+      SnackBar(
+        content: Text(text),
+        action: action,
+        duration: Duration(seconds: action == null ? 2 : 6),
+      ),
+    );
+  }
+
+  /// Says that [what] was removed, with Undo running [restore].
+  void _undoable(String what, VoidCallback restore) => _toast(
+    t('prep_removed').replaceAll('{x}', what.trim().isEmpty ? '—' : what),
+    action: SnackBarAction(
+      label: t('undo'),
+      onPressed: () {
+        if (mounted) setState(restore);
+      },
+    ),
+  );
 
   // ── Agenda ────────────────────────────────────────────────────────────
 
@@ -1097,7 +1266,14 @@ class _PrepScreenState extends State<PrepScreen> {
                     autofocus: true,
                     minLines: 1,
                     maxLines: 3,
+                    textInputAction: TextInputAction.done,
                     decoration: _input(label: t('prep_item_title')),
+                    onChanged: (_) => set(() {}),
+                    onSubmitted: (_) {
+                      if (title.text.trim().isNotEmpty) {
+                        Navigator.pop(c, 'save');
+                      }
+                    },
                   ),
                   const SizedBox(height: 12),
                   SizedBox(
@@ -1131,6 +1307,10 @@ class _PrepScreenState extends State<PrepScreen> {
                         child: TextField(
                           controller: minutes,
                           keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(3),
+                          ],
                           decoration: _input(label: t('prep_item_minutes')),
                         ),
                       ),
@@ -1151,7 +1331,9 @@ class _PrepScreenState extends State<PrepScreen> {
               child: Text(t('cancel')),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(c, 'save'),
+              onPressed: title.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(c, 'save'),
               child: Text(t('save')),
             ),
           ],
@@ -1166,8 +1348,10 @@ class _PrepScreenState extends State<PrepScreen> {
     minutes.dispose();
     if (!mounted) return;
     setState(() {
-      if (result == 'delete') {
+      if (result == 'delete' && existing != null) {
+        final at = _p.agenda.indexOf(existing);
         _p.agenda.remove(existing);
+        _undoable(existing.title, () => _p.agenda.insert(at, existing));
       } else if (result == 'save' && a.title.isNotEmpty) {
         if (existing == null) {
           _p.agenda.add(a);
@@ -1431,9 +1615,11 @@ class _NameField extends StatelessWidget {
     required this.options,
     required this.label,
     required this.onChanged,
+    this.onSubmitted,
   });
 
   final String initial;
+  final VoidCallback? onSubmitted;
   final List<String> options;
   final String label;
   final ValueChanged<String> onChanged;
@@ -1452,8 +1638,14 @@ class _NameField extends StatelessWidget {
       focusNode: focus,
       autofocus: initial.isEmpty,
       decoration: _input(label: label),
+      textInputAction: onSubmitted == null
+          ? TextInputAction.done
+          : TextInputAction.next,
       onChanged: onChanged,
-      onSubmitted: (_) => onSubmit(),
+      onSubmitted: (_) {
+        onSubmit();
+        onSubmitted?.call();
+      },
     ),
   );
 }

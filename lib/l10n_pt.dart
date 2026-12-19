@@ -762,4 +762,10 @@ const Map<String, String> ptStrings = {
   'prep_collapse_all': 'Recolher tudo',
   'prep_expand_all': 'Expandir tudo',
   'prep_find_person': 'Buscar pessoa',
+  'prep_unsaved': 'Descartar alterações não salvas?',
+  'prep_discard': 'Descartar',
+  'prep_keep_editing': 'Continuar editando',
+  'prep_save_next': 'Salvar e adicionar outro',
+  'prep_removed': 'Removido: {x}',
+  'prep_added_one': 'Adicionado: {x}',
 };

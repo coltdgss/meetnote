@@ -210,4 +210,89 @@ Công ty A:
     expect(note, contains('12 parties, 120 people'));
     expect(note, contains('N11-9'));
   });
+
+  Future<MeetingPrep?> Function() openPopup(
+    WidgetTester tester,
+    MeetingPrep start,
+  ) {
+    MeetingPrep? got;
+    var closed = false;
+    return () async {
+      Settings.instance.uiLang = 'vi';
+      tester.view.physicalSize = const Size(412 * 3, 891 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                got = await showMeetingPrep(context, start);
+                closed = true;
+              },
+              child: Text(closed ? 'closed' : 'open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      return got;
+    };
+  }
+
+  testWidgets('closing with changes asks first; without changes it does not', (
+    tester,
+  ) async {
+    await openPopup(tester, _sample())();
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.text('Bỏ các thay đổi chưa lưu?'), findsNothing);
+    expect(find.text('Chuẩn bị cuộc họp'), findsNothing);
+
+    await openPopup(tester, _sample())();
+    await tester.tap(find.text('Chia sẻ thông tin'));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.text('Bỏ các thay đổi chưa lưu?'), findsOneWidget);
+    await tester.tap(find.text('Sửa tiếp'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chuẩn bị cuộc họp'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bỏ thay đổi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chuẩn bị cuộc họp'), findsNothing);
+  });
+
+  testWidgets('a removed person comes back with Undo', (tester) async {
+    await openPopup(tester, _sample())();
+    await tester.tap(find.text('Thành phần'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lê Hoa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xoá'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lê Hoa'), findsNothing);
+    await tester.tap(find.text('Hoàn tác'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lê Hoa'), findsOneWidget);
+  });
+
+  testWidgets('Save & add next keeps adding people', (tester) async {
+    await openPopup(tester, _sample())();
+    await tester.tap(find.text('Thành phần'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Thêm người').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'Trần Bình');
+    await tester.tap(find.text('Lưu & thêm tiếp'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'Phạm Cường');
+    await tester.tap(find.text('Lưu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trần Bình'), findsOneWidget);
+    expect(find.text('Phạm Cường'), findsOneWidget);
+  });
 }
