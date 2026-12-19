@@ -93,8 +93,8 @@ const Map<String, String> deStrings = {
   'share_pdf': 'Als PDF exportieren',
   'send_email': 'Protokoll per E-Mail senden',
   'brief': 'Kurzfassung (Einleitung, Kernpunkte, Fazit)',
-  'memo': 'Vereinbarungsprotokoll (Tabellen)',
-  'memo_intro': 'Erstellt ein Dokument für Partner nach dem Meeting: Fazit, Änderungen zur Vorversion, Beteiligte und Rollen, was jede Partei darf und nicht darf, vereinbarte Regeln und eine Checkliste offener Punkte (Priorität, Verantwortlich, Frist). Ein KI-Aufruf; Export nach Word.',
+  'memo': 'Besprechungsprotokoll (Tabellen)',
+  'memo_intro': 'Erstellt nach jedem Meeting (Team, Kunde, Partner, Schule…) ein Dokument zum Versenden: Fazit, Änderungen zur Vorversion, Beteiligte und Rollen, Aufgaben und Grenzen jeder Partei, Vereinbartes und eine Checkliste offener Punkte (Priorität, Verantwortlich, Frist). Nicht besprochene Abschnitte entfallen. Ein KI-Aufruf; Export nach Word.',
   'memo_previous': 'Vorversion (optional)',
   'memo_previous_hint':
       'Mit Vorversion vergleicht „Änderungen" alt und neu Punkt für Punkt.',

@@ -26,23 +26,23 @@ class _Fake extends Analyzer {
 }
 
 const _memo = {
-  'title': 'A × B 協業スキーム（2026-12-18 MTG反映版）',
-  'conclusion': '越境はAとBの直接連携で開始。',
+  'title': '新サイト制作計画（2026-12-18 会議）',
+  'conclusion': 'まずトップページから着手。',
   'changes': [
-    {'item': '座組の範囲', 'before': '4社協業', 'after': '当面は3社 | 1社は切り離し'},
+    {'item': '範囲', 'before': '全ページ', 'after': 'トップのみ | 残りは次期'},
   ],
   'parties': [
-    {'group': '日本側', 'name': '株式会社A', 'role': '求人開拓'},
+    {'group': '社内', 'name': 'デザインチーム', 'role': '画面設計'},
   ],
   'abilities': [
-    {'party': 'A', 'can': '有料職業紹介', 'cannot': '求職者手数料の徴収'},
+    {'party': 'デザインチーム', 'can': '画面設計', 'cannot': 'コーディング'},
   ],
   'rules': [
-    {'topic': '日本語レベル', 'text': 'N2以上が目安'},
+    {'topic': '連絡', 'text': '週1回の定例'},
   ],
   'todo': [
-    {'priority': 'high', 'task': '契約原本へ押印', 'owner': 'A', 'due': 'ASAP'},
-    {'priority': 'low', 'task': '訪問日程', 'owner': '双方', 'due': ''},
+    {'priority': 'high', 'task': '見積書を送る', 'owner': '営業', 'due': 'ASAP'},
+    {'priority': 'low', 'task': '公開日の確認', 'owner': '全員', 'due': ''},
   ],
 };
 
@@ -62,17 +62,17 @@ String _documentXml(List<int> docx) => utf8.decode(
 void main() {
   test('memo Markdown has the five sections with tables', () {
     final md = memoMarkdown({..._memo, 'lang': 'ja'});
-    expect(md, startsWith('# A × B 協業スキーム'));
-    expect(md, contains('**結論: 越境はAとBの直接連携で開始。**'));
-    expect(md, contains('## 0. MTGで変わったこと'));
-    expect(md, contains('| 項目 | 旧版の記載 | MTG後の整理 |'));
+    expect(md, startsWith('# 新サイト制作計画'));
+    expect(md, contains('**結論: まずトップページから着手。**'));
+    expect(md, contains('## 0. 会議で変わったこと'));
+    expect(md, contains('| 項目 | 以前 | 会議後 |'));
     // A pipe inside a cell must not split it.
-    expect(md, contains('| 座組の範囲 | 4社協業 | 当面は3社 ／ 1社は切り離し |'));
-    expect(md, contains('## 1. 相関図'));
-    expect(md, contains('## 2. できること／できないこと'));
-    expect(md, contains('- **日本語レベル**: N2以上が目安'));
-    expect(md, contains('| ☐ | 高 | 契約原本へ押印 | A | ASAP |'));
-    expect(md, contains('| ☐ | 低 | 訪問日程 | 双方 | — |'));
+    expect(md, contains('| 範囲 | 全ページ | トップのみ ／ 残りは次期 |'));
+    expect(md, contains('## 1. 関係者と役割'));
+    expect(md, contains('## 2. 関係者別の担当と制約'));
+    expect(md, contains('- **連絡**: 週1回の定例'));
+    expect(md, contains('| ☐ | 高 | 見積書を送る | 営業 | ASAP |'));
+    expect(md, contains('| ☐ | 低 | 公開日の確認 | 全員 | — |'));
   });
 
   test('empty sections are left out; Vietnamese headings', () {
@@ -95,7 +95,7 @@ void main() {
       'lang': 'vi',
     });
     expect(md, isNot(contains('## 0.')));
-    expect(md, contains('## 4. Việc chưa xong'));
+    expect(md, contains('## 4. Việc còn mở'));
     expect(md, contains('| ☑ | Trung bình | x | — | — |'));
   });
 
@@ -105,7 +105,7 @@ void main() {
     );
     expect('<w:tbl>'.allMatches(xml).length, 4);
     expect(xml, contains('<w:tblHeader/>'));
-    expect(xml, contains('契約原本へ押印'));
+    expect(xml, contains('見積書を送る'));
     // The "|---|" separator row is not a table row.
     expect(xml, isNot(contains('---')));
   });
@@ -160,7 +160,7 @@ void main() {
     );
     final prev = previousMemo(now, [old, other, now], tree);
     expect(prev?.meeting.id, 'old');
-    expect(prev?.text, contains('契約原本へ押印'));
+    expect(prev?.text, contains('見積書を送る'));
     expect(previousMemo(now, [now], tree), isNull);
   });
 }

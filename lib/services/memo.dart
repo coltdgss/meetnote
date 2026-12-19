@@ -1,9 +1,10 @@
-/// The "agreement memo": a business document made from a meeting, laid out
-/// the way partners write up what a meeting changed (for example a
-/// "…（MTG反映版）" Word file): a one-line conclusion, then tables for what
-/// changed against the previous version, who the parties are and their
-/// roles, what each party can and cannot do, the operating rules agreed,
+/// The meeting record in tables: a document anyone can send after any
+/// meeting (team, client, partner, school, family...): a short conclusion,
+/// then what changed against the previous version, who is involved and
+/// their roles, what each party takes on and its limits, what was agreed,
 /// and a checklist of what is still open (priority, owner, deadline).
+/// Nothing in it is tied to a kind of meeting or a number of parties: the
+/// model fills only what the meeting talked about.
 ///
 /// It is made on request with one AI call and kept in the meeting's
 /// analysis under 'memo', so it is not paid for again and it syncs with the
@@ -70,15 +71,15 @@ String memoSystemPrompt(String outputLang, {required bool hasPrevious}) {
       ? 'The user gave the PREVIOUS VERSION of this document. "before" is what it said about the item (or "—" when it said nothing); "after" is how this meeting changed, settled or added to it. List every item the meeting changed or added; leave out items it did not touch.'
       : 'There is no previous version. "before" is how things stood before this meeting as people in it describe it ("—" when nobody said); "after" is what this meeting changed, settled or added.';
   return '''
-You turn a business meeting into an agreement memo, the kind partners send each other after a meeting: short, factual, every line something a reader can act on. The transcript may be in Vietnamese, Japanese, English or a mix. $lang
-Keep names of people and companies, licence numbers, amounts, percentages and dates exactly as spoken. Use only what the meeting (and the previous version, when given) says; never invent a party, number, owner or deadline. When something was said to be unconfirmed, add "(to be confirmed)" in the document's language.
-- title: "<parties or subject> <kind of document> (<meeting date> meeting update)", for example "A × B × C partnership scheme (2026-12-18 meeting update)".
-- conclusion: 1-3 sentences with the bottom line: what was agreed, what starts first, what was split off or postponed.
-- changes: $before item is a short label (scope, flow of money, target, contact, ...).
-- parties: the parties involved and how they relate (who sends what to whom, who pays whom). group is the side or category (for example "Japan side / employer side"); name is the organisation or person, with licence or registration numbers when said; role is what it does and how it connects to the others. Add rows for the flow of money and the flow of people or goods when the meeting describes them (group "Flow of money", name "A → B → C").
-- abilities: for each party (and "All" for shared points), what it can do and what it cannot do or must watch out for, under the agreed scheme and any rules or licences mentioned.
-- rules: the operating rules agreed (scope, criteria, process, timelines, targets, contact channels, ...), one topic each.
-- todo: everything still open: tasks, contracts to sign, filings, questions to settle. priority high when it blocks the start or has a near deadline; owner is the party or person; due is the deadline as said ("ASAP", a date, "before X starts"), or "" when none was said.
+You turn a meeting of any kind (team, project, client, partner, supplier, interview, school, community, family...) into a meeting record that people can send around afterwards: short, factual, every line something a reader can act on. The transcript may be in any language or a mix. $lang
+Keep names of people and organisations, reference numbers, amounts, percentages and dates exactly as spoken. Use only what the meeting (and the previous version, when given) says; never invent a party, number, owner or deadline. When something was said to be unconfirmed, add "(to be confirmed)" in the document's language.
+- title: the subject of the meeting and the meeting date, for example "Website redesign plan (2026-12-18 meeting)". Use the names the meeting uses.
+- conclusion: 1-3 sentences with the bottom line: what was decided, what happens first, what was postponed or left open.
+- changes: $before item is a short label for the thing that changed (scope, plan, budget, schedule, owner, process, ...).
+- parties: everyone involved, as many rows as there are: organisations, teams, roles or individuals, whichever level the meeting talks at. group is the side or category they belong to (for example the company, the team, "client side", "internal"); name is the party; role is what it does and how it connects to the others. When the meeting describes how something moves between parties (money, goods, information, approvals, people), add a row for it with group naming the flow and name like "A → B → C". Leave the list empty when the meeting has only one party and no roles to tell apart.
+- abilities: for each party that took on something or has limits (and "All" for shared points): can is what it will do, may do or is responsible for; cannot is what it will not do, may not do, or must watch out for.
+- rules: what was agreed for how things will work from now on (criteria, process, schedule, targets, communication, ...), one topic each.
+- todo: everything still open: tasks, documents to send or sign, questions to settle, things to check. priority high when it blocks progress or has a near deadline; owner is the party or person; due is the deadline as said ("ASAP", a date, "before X"), or "" when none was said.
 Leave a list empty when the meeting has nothing for it.''';
 }
 
@@ -165,9 +166,9 @@ Future<Map<String, dynamic>> makeMemo(
     system: memoSystemPrompt(outputLang, hasPrevious: prev.isNotEmpty),
     user: source,
     task: prev.isEmpty
-        ? 'Write the agreement memo for this meeting.'
+        ? 'Write the meeting record for this meeting.'
         : 'PREVIOUS VERSION OF THE DOCUMENT:\n$prev\n\n'
-              'Write the updated agreement memo for this meeting.',
+              'Write the updated meeting record for this meeting.',
     schema: memoSchema,
     hint: memoSchemaHint,
     mode: 'deep',
@@ -186,25 +187,25 @@ const _heads = {
     'Kết luận',
     '0. Những gì thay đổi sau cuộc họp',
     'Hạng mục|Trước đây|Sau cuộc họp',
-    '1. Sơ đồ quan hệ (các bên và vai trò)',
-    'Phân loại|Chủ thể|Vai trò / dòng chảy',
-    '2. Việc làm được / không làm được (theo từng bên)',
-    'Chủ thể|Làm được|Không làm được / lưu ý',
-    '3. Quy tắc vận hành đã thống nhất',
-    '4. Việc chưa xong — checklist',
-    '☐|Ưu tiên|Việc chưa xong|Phụ trách|Hạn',
+    '1. Các bên liên quan và vai trò',
+    'Nhóm|Bên liên quan|Vai trò / liên hệ',
+    '2. Trách nhiệm và giới hạn của từng bên',
+    'Bên|Sẽ làm / được làm|Không làm / cần lưu ý',
+    '3. Những điều đã thống nhất',
+    '4. Việc còn mở — checklist',
+    '☐|Ưu tiên|Việc còn mở|Phụ trách|Hạn',
     'Cao|Trung bình|Thấp',
   ],
   'ja': [
     '結論',
-    '0. MTGで変わったこと（修正・追加）',
-    '項目|旧版の記載|MTG後の整理',
-    '1. 相関図（MTG後の座組）',
-    '区分|主体|役割・流れ',
-    '2. できること／できないこと（主体別）',
-    '主体|できること|できないこと・注意',
-    '3. MTGで合意した運用ルール',
-    '4. まだできていないこと — チェックリスト',
+    '0. 会議で変わったこと',
+    '項目|以前|会議後',
+    '1. 関係者と役割',
+    '区分|関係者|役割・関係',
+    '2. 関係者別の担当と制約',
+    '関係者|行うこと・できること|行わないこと・注意',
+    '3. 合意事項',
+    '4. 未完了事項 — チェックリスト',
     '☐|優先度|未完了事項|担当|期限',
     '高|中|低',
   ],
@@ -212,11 +213,11 @@ const _heads = {
     'Conclusion',
     '0. What the meeting changed',
     'Item|Before|After the meeting',
-    '1. Parties and how they relate',
-    'Side|Party|Role / flow',
-    '2. What each party can and cannot do',
-    'Party|Can do|Cannot do / watch out',
-    '3. Operating rules agreed',
+    '1. Who is involved and their roles',
+    'Group|Party|Role / links',
+    '2. What each party takes on and its limits',
+    'Party|Will do / may do|Will not do / watch out',
+    '3. What was agreed',
     '4. Still open — checklist',
     '☐|Priority|Open item|Owner|Due',
     'High|Medium|Low',

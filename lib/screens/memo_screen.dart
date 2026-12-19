@@ -24,7 +24,7 @@ List<Map> _maps(Object? v) => [
     if (x is Map) x,
 ];
 
-/// The agreement memo of a meeting (see services/memo.dart): made on
+/// The meeting record in tables (see services/memo.dart): made on
 /// request, then shown as sections of cards, with a Word file to send.
 class MemoScreen extends StatefulWidget {
   const MemoScreen({super.key, required this.meeting});

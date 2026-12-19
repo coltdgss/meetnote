@@ -179,10 +179,10 @@ const Map<String, List<String>> _strings = {
   'share_pdf': ['Xuất file PDF', 'PDF ファイルで共有'],
   'send_email': ['Gửi biên bản qua email', '議事録をメールで送る'],
   'brief': ['Tóm tắt ngắn (mở bài, ý chính, kết luận)', '短い要約（導入・要点・結論）'],
-  'memo': ['Biên bản thỏa thuận (dạng bảng)', '合意メモ（表形式・MTG反映版）'],
+  'memo': ['Biên bản cuộc họp (dạng bảng)', '会議記録（表形式）'],
   'memo_intro': [
-    'Tạo tài liệu kiểu "bản phản ánh cuộc họp" để gửi đối tác: kết luận, những gì thay đổi so với bản trước, sơ đồ các bên và vai trò, việc mỗi bên làm được / không làm được, quy tắc đã thống nhất và checklist việc chưa xong (ưu tiên, phụ trách, hạn). Tốn 1 lần gọi AI; xuất được file Word.',
-    '取引先に送る「MTG反映版」形式の資料を作ります：結論、前版からの変更点、相関図（主体と役割）、主体別のできること／できないこと、合意した運用ルール、未完了チェックリスト（優先度・担当・期限）。AI呼び出し1回、Wordで出力できます。',
+    'Tạo tài liệu gửi sau bất kỳ cuộc họp nào (nội bộ, khách hàng, đối tác, trường học…): kết luận, những gì thay đổi so với bản trước, các bên liên quan và vai trò, trách nhiệm và giới hạn của từng bên, những điều đã thống nhất và checklist việc còn mở (ưu tiên, phụ trách, hạn). Mục nào cuộc họp không nói tới thì bỏ trống. Tốn 1 lần gọi AI; xuất được file Word.',
+    'どんな会議（社内、顧客、取引先、学校など）の後でも送れる資料を作ります：結論、前版からの変更点、関係者と役割、関係者別の担当と制約、合意事項、未完了チェックリスト（優先度・担当・期限）。会議で出なかった項目は省きます。AI呼び出し1回、Wordで出力できます。',
   ],
   'memo_previous': ['Bản trước (không bắt buộc)', '前の版（任意）'],
   'memo_previous_hint': [
@@ -191,14 +191,14 @@ const Map<String, List<String>> _strings = {
   ],
   'memo_use_earlier': [
     'Dùng biên bản của cuộc họp trước trong dự án',
-    '同じプロジェクトの前回の会議のメモを使う',
+    '同じプロジェクトの前回の会議記録を使う',
   ],
   'memo_pick_file': [
     'Chọn file bản trước (.docx, .txt, .md)',
     '前の版のファイルを選ぶ（.docx, .txt, .md）',
   ],
   'memo_paste': ['…hoặc dán nội dung bản trước vào đây', '…または前の版の内容をここに貼り付け'],
-  'memo_make': ['Tạo biên bản', 'メモを作成'],
+  'memo_make': ['Tạo biên bản', '記録を作成'],
   'memo_making': ['Đang tạo… (khoảng 1 phút)', '作成中…（約1分）'],
   'memo_redo': ['Tạo lại', '作り直す'],
   'memo_file_empty': [
@@ -206,7 +206,7 @@ const Map<String, List<String>> _strings = {
     'このファイルから文字を読み取れませんでした。',
   ],
   'memo_copy': ['Sao chép (Markdown)', 'コピー（Markdown）'],
-  'memo_copied': ['Đã sao chép biên bản', 'メモをコピーしました'],
+  'memo_copied': ['Đã sao chép biên bản', '会議記録をコピーしました'],
   'brief_opening': ['Mở đầu', '導入'],
   'brief_body': ['Các ý chính', '要点'],
   'brief_conclusion': ['Kết luận', '結論'],
