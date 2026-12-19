@@ -203,17 +203,15 @@ class Pipeline extends ChangeNotifier {
         m.error = null;
         await store.save(m);
         final sttClock = Stopwatch()..start();
-        final keyterms = sttKeyterms(
-          s.glossary,
-          s.autoGlossary
-              ? [
-                  ...s.knownPeople,
-                  for (final p in await PeopleStore.instance.load()) p.name,
-                  ...s.learnedFixes.values,
-                  ...s.learnedTerms,
-                ]
-              : const [],
-        );
+        final keyterms = sttKeyterms(s.glossary, [
+          ...?m.prep?.listenFor,
+          if (s.autoGlossary) ...[
+            ...s.knownPeople,
+            for (final p in await PeopleStore.instance.load()) p.name,
+            ...s.learnedFixes.values,
+            ...s.learnedTerms,
+          ],
+        ]);
         final audio = File(await store.audioPath(m));
         if (useLive) {
           m.segments = await _finishLive(m, audio, s, keyterms);

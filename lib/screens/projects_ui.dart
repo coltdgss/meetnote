@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n.dart';
 import '../projects.dart';
 import 'people_screen.dart';
+import 'prep_list_screen.dart';
 import 'sync_screen.dart';
 import 'widgets.dart';
 
@@ -379,6 +380,16 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
                   Navigator.of(context).pop();
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const PeopleScreen()),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.fact_check_outlined),
+                title: Text(t('prep_title')),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PrepListScreen()),
                   );
                 },
               ),

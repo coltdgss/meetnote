@@ -1,0 +1,97 @@
+/// Meeting preparations saved ahead of time: drafts for an upcoming meeting
+/// and templates for meetings that repeat. Kept in documents/prep/preps.json
+/// so a Drive sync or backup carries them.
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+
+import '../models.dart';
+import '../platform.dart';
+import 'safe_file.dart';
+
+class PrepStore extends ChangeNotifier {
+  PrepStore._();
+  static final PrepStore instance = PrepStore._();
+
+  List<MeetingPrep> preps = [];
+  bool _loaded = false;
+
+  /// Replaced in tests.
+  @visibleForTesting
+  Future<Directory> Function()? dirOverride;
+
+  Future<File> _file() async {
+    final base = dirOverride != null
+        ? await dirOverride!()
+        : Directory('${(await appDocumentsDir()).path}/prep');
+    await base.create(recursive: true);
+    return File('${base.path}/preps.json');
+  }
+
+  Future<List<MeetingPrep>> load() async {
+    if (_loaded) return preps;
+    final f = await _file();
+    if (await f.exists()) {
+      try {
+        preps = [
+          for (final p in jsonDecode(await readFileSafely(f)) as List)
+            if (p is Map) MeetingPrep.fromJson(p),
+        ];
+      } catch (e) {
+        debugPrint('preps.json unreadable: $e');
+      }
+    }
+    _loaded = true;
+    return preps;
+  }
+
+  /// Reads the file again on next use, e.g. after a sync replaced it.
+  Future<void> reload() async {
+    _loaded = false;
+    await load();
+    notifyListeners();
+  }
+
+  /// Saves [p] (a copy), newest first. Gives it an id when it has none.
+  Future<MeetingPrep> save(MeetingPrep p) async {
+    await load();
+    final c = p.copy()..updatedAt = DateTime.now();
+    if (c.id.isEmpty) c.id = 'p${DateTime.now().microsecondsSinceEpoch}';
+    preps
+      ..removeWhere((x) => x.id == c.id)
+      ..insert(0, c);
+    await _write();
+    return c;
+  }
+
+  Future<void> delete(String id) async {
+    await load();
+    preps.removeWhere((x) => x.id == id);
+    await _write();
+  }
+
+  Future<void> _write() async {
+    await writeFileSafely(
+      await _file(),
+      jsonEncode([for (final p in preps) p.toJson()]),
+    );
+    notifyListeners();
+  }
+}
+
+/// To-dos of [m]'s report, as lines for the next meeting's preparation.
+List<String> carryOverFrom(Meeting m) {
+  final items = (m.analysis?['action_items'] as List?) ?? const [];
+  return [
+    for (final a in items)
+      if (a is Map && '${a['task'] ?? ''}'.trim().isNotEmpty)
+        [
+          '${a['task']}'.trim(),
+          if ('${a['owner'] ?? ''}'.trim().isNotEmpty) '${a['owner']}'.trim(),
+          if ('${a['due'] ?? ''}'.trim().isNotEmpty) '${a['due']}'.trim(),
+        ].join(' · '),
+  ];
+}

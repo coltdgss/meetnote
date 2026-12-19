@@ -1,0 +1,166 @@
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meetnote/models.dart';
+import 'package:meetnote/screens/prep_screen.dart';
+import 'package:meetnote/services/prep_store.dart';
+import 'package:meetnote/services/prompts.dart';
+import 'package:meetnote/settings.dart';
+
+MeetingPrep _sample() => MeetingPrep(
+  name: 'Họp định kỳ với đối tác A',
+  purpose: 'decide',
+  goal: 'Chốt lịch giao hàng tháng 1',
+  location: 'Zoom',
+  secrecy: 'confidential',
+  parties: [
+    PrepParty(
+      name: 'Công ty B',
+      side: 'ours',
+      people: [
+        PrepPerson(name: 'Nguyễn An', title: 'Giám đốc', role: 'decider'),
+        PrepPerson(name: 'Lê Hoa', role: 'secretary', lang: 'vi'),
+      ],
+    ),
+    PrepParty(
+      name: '株式会社A',
+      side: 'theirs',
+      people: [PrepPerson(name: '山田 太郎', title: '部長', lang: 'ja')],
+    ),
+    PrepParty(), // left empty: dropped from counts
+  ],
+  agenda: [
+    AgendaItem(title: 'Báo cáo tiến độ', kind: 'report', minutes: 10),
+    AgendaItem(title: 'Lịch giao hàng', kind: 'decide', owner: 'Nguyễn An'),
+    AgendaItem(),
+  ],
+  terms: ['山田 (やまだ)', 'PLX'],
+  carryOver: ['Gửi báo giá · Hoa'],
+  consent: true,
+);
+
+Meeting _meeting() =>
+    Meeting(id: 'm', title: 't', createdAt: DateTime(2026), audioFile: 'a');
+
+void main() {
+  test('a preparation survives saving with the meeting', () {
+    final m = _meeting()..prep = _sample();
+    final back = Meeting.fromJson(m.toJson()).prep!;
+    expect(back.toJson(), _sample().toJson());
+    expect(back.partyCount, 2);
+    expect(back.peopleCount, 3);
+    expect(back.agendaItems.length, 2);
+    expect(back.plannedMinutes, 10);
+    expect(back.consent, isTrue);
+  });
+
+  test('an empty preparation is not saved with the meeting', () {
+    final m = _meeting()..prep = MeetingPrep(consent: true);
+    expect(m.toJson().containsKey('prep'), isFalse);
+    expect(MeetingPrep().promptNote(), isEmpty);
+  });
+
+  test('the AI gets parties, sides, roles, agenda and goal', () {
+    final m = _meeting()..prep = _sample();
+    final text = transcriptForPrompt(m);
+    expect(text, contains('Meeting preparation'));
+    expect(text, contains('2 parties, 3 people'));
+    expect(text, contains("Công ty B (the user's side)"));
+    expect(text, contains('株式会社A (the other side): 山田 太郎, 部長'));
+    expect(text, contains('Nguyễn An, Giám đốc, decider'));
+    expect(text, contains('2. Lịch giao hàng [decide], led by Nguyễn An'));
+    expect(text, contains('Chốt lịch giao hàng tháng 1'));
+    expect(text, contains('Gửi báo giá'));
+    expect(text, contains('not discussed'));
+    // Kept in the header, which survives condensing of long meetings.
+    expect(
+      text.indexOf('Meeting preparation'),
+      lessThan(text.indexOf('Meeting recorded ')),
+    );
+  });
+
+  test('names and terms are boosted in speech recognition', () {
+    final words = sttKeyterms('', _sample().listenFor);
+    expect(
+      words,
+      containsAll(['Nguyễn An', '山田 太郎', 'Công ty B', '山田', 'PLX']),
+    );
+    expect(words, isNot(contains('山田 (やまだ)')));
+  });
+
+  test('people become attendees', () {
+    expect(_sample().attendees.map((a) => a.label), [
+      'Nguyễn An',
+      'Lê Hoa',
+      '山田 太郎',
+    ]);
+  });
+
+  test('open to-dos are taken from the previous report', () {
+    final m = _meeting()
+      ..analysis = {
+        'action_items': [
+          {'task': 'Gửi báo giá', 'owner': 'Hoa', 'due': '20/12'},
+          {'task': ''},
+        ],
+      };
+    expect(carryOverFrom(m), ['Gửi báo giá · Hoa · 20/12']);
+  });
+
+  test('saved preparations are kept newest first and can be deleted', () async {
+    final dir = await Directory.systemTemp.createTemp('prep');
+    final store = PrepStore.instance..dirOverride = () async => dir;
+    final a = await store.save(_sample());
+    final b = await store.save(MeetingPrep(name: 'B', goal: 'x'));
+    expect(store.preps.map((p) => p.name), ['B', 'Họp định kỳ với đối tác A']);
+    await store.save(a..goal = 'mới');
+    expect(store.preps.first.id, a.id);
+    expect(store.preps.length, 2);
+    await store.reload();
+    expect(store.preps.first.goal, 'mới');
+    await store.delete(b.id);
+    expect(store.preps.map((p) => p.id), [a.id]);
+    await dir.delete(recursive: true);
+  });
+
+  testWidgets('the popup edits a copy and returns it on Done', (tester) async {
+    Settings.instance.uiLang = 'vi';
+    tester.view.physicalSize = const Size(412 * 3, 891 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final start = _sample();
+    MeetingPrep? got;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => got = await showMeetingPrep(context, start),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chuẩn bị cuộc họp'), findsOneWidget);
+    await tester.tap(find.text('Ra quyết định'));
+    await tester.pump();
+    await tester.tap(find.text('Chia sẻ thông tin'));
+    await tester.pump();
+    await tester.tap(find.text('Thành phần'));
+    await tester.pumpAndSettle();
+    expect(find.text('山田 太郎'), findsOneWidget);
+    await tester.tap(find.text('Chương trình'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lịch giao hàng'), findsOneWidget);
+    await tester.tap(find.text('Xong'));
+    await tester.pumpAndSettle();
+    expect(got, isNotNull);
+    expect(got!.purpose, 'share');
+    expect(start.purpose, 'decide');
+    // Blank rows are tidied away on Done.
+    expect(got!.parties.length, 2);
+    expect(got!.agenda.length, 2);
+  });
+}

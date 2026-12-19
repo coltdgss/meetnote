@@ -1,0 +1,1168 @@
+/// The meeting preparation popup (会議の準備): purpose and goal, parties
+/// and people, agenda, materials. Everything is optional.
+library;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../languages.dart';
+import '../l10n.dart';
+import '../models.dart';
+import '../services/people.dart';
+import '../services/prep_store.dart';
+
+/// Opens the preparation popup on a copy of [initial]. Returns the edited
+/// preparation when closed with Done, null when closed with ✕. [previous]
+/// is the last meeting of the same project, for its open to-dos.
+Future<MeetingPrep?> showMeetingPrep(
+  BuildContext context,
+  MeetingPrep initial, {
+  Meeting? previous,
+}) {
+  final wide = MediaQuery.sizeOf(context).width >= 720;
+  final screen = PrepScreen(initial: initial, previous: previous);
+  return showDialog<MeetingPrep>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => wide
+        ? Dialog(
+            clipBehavior: Clip.antiAlias,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760, maxHeight: 820),
+              child: screen,
+            ),
+          )
+        : Dialog.fullscreen(child: screen),
+  );
+}
+
+/// Short line about what a preparation holds, e.g. "2 parties · 6 people ·
+/// 4 items · 60 min"; [empty] when nothing is filled in.
+String prepSummary(MeetingPrep? p, {String? empty, bool withName = true}) {
+  if (p == null || p.isEmpty) return empty ?? t('prep_none_yet');
+  final items = p.agendaItems;
+  return [
+    if (withName && p.name.isNotEmpty) p.name,
+    if (p.purpose.isNotEmpty) t('purpose_${p.purpose}'),
+    if (p.partyCount > 0 || p.peopleCount > 0)
+      t('prep_count')
+          .replaceAll('{p}', '${p.partyCount}')
+          .replaceAll('{n}', '${p.peopleCount}'),
+    if (items.isNotEmpty)
+      t('prep_agenda_count')
+          .replaceAll('{n}', '${items.length}')
+          .replaceAll('{m}', '${p.plannedMinutes}'),
+  ].join(' · ');
+}
+
+class PrepScreen extends StatefulWidget {
+  const PrepScreen({super.key, required this.initial, this.previous});
+
+  final MeetingPrep initial;
+  final Meeting? previous;
+
+  @override
+  State<PrepScreen> createState() => _PrepScreenState();
+}
+
+class _PrepScreenState extends State<PrepScreen> {
+  late MeetingPrep _p;
+  final _goal = TextEditingController();
+  final _location = TextEditingController();
+  final _materials = TextEditingController();
+  final _terms = TextEditingController();
+  final _carry = TextEditingController();
+  List<String> _known = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _fill(widget.initial.copy());
+    PeopleStore.instance.load().then((list) {
+      if (mounted) setState(() => _known = [for (final p in list) p.name]);
+    });
+  }
+
+  void _fill(MeetingPrep p) {
+    _p = p;
+    _goal.text = p.goal;
+    _location.text = p.location;
+    _materials.text = p.materials;
+    _terms.text = p.terms.join('\n');
+    _carry.text = p.carryOver.join('\n');
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_goal, _location, _materials, _terms, _carry]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  /// The preparation with the text boxes read in.
+  MeetingPrep _collect() => _p
+    ..goal = _goal.text.trim()
+    ..location = _location.text.trim()
+    ..materials = _materials.text.trim()
+    ..terms = splitItems(_terms.text, commas: false)
+    ..carryOver = splitItems(_carry.text, commas: false)
+    ..parties.removeWhere((x) => x.name.trim().isEmpty && x.people.isEmpty)
+    ..agenda.removeWhere((a) => a.title.trim().isEmpty);
+
+  void _done() => Navigator.pop(context, _collect().copy());
+
+  Future<void> _saveForLater() async {
+    final name = TextEditingController(text: _p.name);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t('prep_save_template')),
+        content: TextField(
+          controller: name,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: t('prep_template_name'),
+            border: const OutlineInputBorder(),
+          ),
+          onSubmitted: (_) => Navigator.pop(c, true),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(t('save')),
+          ),
+        ],
+      ),
+    );
+    final typed = name.text.trim();
+    name.dispose();
+    if (ok != true || !mounted) return;
+    _collect().name = typed;
+    final saved = await PrepStore.instance.save(_p);
+    if (!mounted) return;
+    setState(() => _p.id = saved.id);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(t('prep_saved'))));
+  }
+
+  Future<void> _openSaved() async {
+    final list = await PrepStore.instance.load();
+    if (!mounted) return;
+    final picked = await pickSavedPrep(context, list);
+    if (picked == null || !mounted) return;
+    setState(() => _fill(picked.copy()));
+  }
+
+  void _pullCarryOver() {
+    final prev = widget.previous;
+    final lines = prev == null ? const <String>[] : carryOverFrom(prev);
+    if (lines.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t('prep_carry_none'))));
+      return;
+    }
+    final have = splitItems(_carry.text, commas: false);
+    _carry.text = [
+      ...have,
+      ...lines.where((l) => !have.contains(l)),
+    ].join('\n');
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return DefaultTabController(
+      length: 4,
+      child: ScaffoldMessenger(
+        child: Scaffold(
+          appBar: AppBar(
+            leading: IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: t('cancel'),
+              onPressed: () => Navigator.pop(context),
+            ),
+            titleSpacing: 0,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t('prep_title')),
+                Text(
+                  prepSummary(_p, empty: t('prep_subtitle')),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              PopupMenuButton<String>(
+                onSelected: (v) => switch (v) {
+                  'open' => _openSaved(),
+                  'save' => _saveForLater(),
+                  _ => setState(() => _fill(MeetingPrep())),
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'open',
+                    child: ListTile(
+                      leading: const Icon(Icons.folder_open_outlined),
+                      title: Text(t('prep_open_saved')),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'save',
+                    child: ListTile(
+                      leading: const Icon(Icons.bookmark_add_outlined),
+                      title: Text(t('prep_save_template')),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'clear',
+                    child: ListTile(
+                      leading: const Icon(Icons.restart_alt),
+                      title: Text(t('prep_clear')),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            bottom: TabBar(
+              isScrollable: false,
+              labelPadding: EdgeInsets.zero,
+              tabs: [
+                Tab(
+                  icon: const Icon(Icons.flag_outlined),
+                  text: t('prep_tab_overview'),
+                ),
+                Tab(
+                  icon: _badge(
+                    const Icon(Icons.groups_outlined),
+                    _p.peopleCount,
+                  ),
+                  text: t('prep_tab_people'),
+                ),
+                Tab(
+                  icon: _badge(
+                    const Icon(Icons.format_list_numbered),
+                    _p.agendaItems.length,
+                  ),
+                  text: t('prep_tab_agenda'),
+                ),
+                Tab(
+                  icon: const Icon(Icons.description_outlined),
+                  text: t('prep_tab_materials'),
+                ),
+              ],
+            ),
+          ),
+          body: TabBarView(
+            children: [_overview(), _people(), _agenda(), _materialsTab()],
+          ),
+          bottomNavigationBar: SafeArea(
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: scheme.outlineVariant)),
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      t('prep_subtitle'),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  FilledButton.icon(
+                    icon: const Icon(Icons.check),
+                    label: Text(t('prep_done')),
+                    onPressed: _done,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _badge(Widget icon, int n) =>
+      n == 0 ? icon : Badge(label: Text('$n'), child: icon);
+
+  // ── Overview ──────────────────────────────────────────────────────────
+
+  Widget _overview() {
+    return _Page(
+      children: [
+        _Section(
+          icon: Icons.track_changes,
+          title: t('prep_purpose'),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final k in prepPurposes)
+                ChoiceChip(
+                  label: Text(t('purpose_$k')),
+                  selected: _p.purpose == k,
+                  onSelected: (on) => setState(() => _p.purpose = on ? k : ''),
+                ),
+            ],
+          ),
+        ),
+        _Section(
+          icon: Icons.emoji_events_outlined,
+          title: t('prep_goal'),
+          child: TextField(
+            controller: _goal,
+            minLines: 2,
+            maxLines: 5,
+            decoration: _input(hint: t('prep_goal_hint')),
+          ),
+        ),
+        _Section(
+          icon: Icons.place_outlined,
+          title: t('prep_location'),
+          child: TextField(
+            controller: _location,
+            decoration: _input(hint: t('prep_location_hint')),
+          ),
+        ),
+        _Section(
+          icon: Icons.lock_outline,
+          title: t('prep_secrecy'),
+          child: SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: [
+                for (final k in prepSecrecy)
+                  ButtonSegment(
+                    value: k,
+                    label: Text(t('secrecy_${k.isEmpty ? 'none' : k}')),
+                  ),
+              ],
+              selected: {_p.secrecy},
+              onSelectionChanged: (v) => setState(() => _p.secrecy = v.first),
+            ),
+          ),
+        ),
+        Card.outlined(
+          margin: const EdgeInsets.only(top: 4),
+          child: SwitchListTile(
+            secondary: const Icon(Icons.mic_none),
+            title: Text(t('prep_consent')),
+            subtitle: Text(t('prep_consent_hint')),
+            value: _p.consent,
+            onChanged: (v) => setState(() => _p.consent = v),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ── Participants ──────────────────────────────────────────────────────
+
+  Widget _people() {
+    final theme = Theme.of(context);
+    return _Page(
+      children: [
+        if (_p.parties.isNotEmpty)
+          _Counter(
+            icon: Icons.groups_outlined,
+            text: t('prep_count')
+                .replaceAll('{p}', '${_p.partyCount}')
+                .replaceAll('{n}', '${_p.peopleCount}'),
+          ),
+        if (_p.parties.isEmpty)
+          _Empty(icon: Icons.groups_outlined, text: t('prep_no_parties')),
+        for (final party in _p.parties) _partyCard(party),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            if (_p.parties.isEmpty) ...[
+              for (final side in ['ours', 'theirs'])
+                OutlinedButton.icon(
+                  icon: Icon(_sideIcon(side)),
+                  label: Text(t('side_$side')),
+                  onPressed: () => _addParty(side),
+                ),
+            ] else
+              OutlinedButton.icon(
+                icon: const Icon(Icons.add_business_outlined),
+                label: Text(t('prep_add_party')),
+                onPressed: () => _addParty(
+                  _p.parties.any((x) => x.side == 'theirs')
+                      ? 'other'
+                      : 'theirs',
+                ),
+              ),
+          ],
+        ),
+        SizedBox(height: theme.useMaterial3 ? 8 : 0),
+      ],
+    );
+  }
+
+  static IconData _sideIcon(String side) => switch (side) {
+    'ours' => Icons.home_work_outlined,
+    'theirs' => Icons.handshake_outlined,
+    _ => Icons.domain_outlined,
+  };
+
+  Color _sideColor(String side) {
+    final s = Theme.of(context).colorScheme;
+    return switch (side) {
+      'ours' => s.primary,
+      'theirs' => s.tertiary,
+      _ => s.secondary,
+    };
+  }
+
+  Future<void> _addParty(String side) async {
+    final party = PrepParty(side: side);
+    if (await _editParty(party, isNew: true) && mounted) {
+      setState(() => _p.parties.add(party));
+    }
+  }
+
+  Widget _partyCard(PrepParty party) {
+    final theme = Theme.of(context);
+    final color = _sideColor(party.side);
+    final people = party.people;
+    return Card.outlined(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(left: BorderSide(color: color, width: 4)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ListTile(
+              leading: CircleAvatar(
+                backgroundColor: color.withValues(alpha: 0.14),
+                foregroundColor: color,
+                child: Icon(_sideIcon(party.side)),
+              ),
+              title: Text(
+                party.name.trim().isEmpty ? t('prep_party') : party.name,
+                style: theme.textTheme.titleMedium,
+              ),
+              subtitle: Row(
+                children: [
+                  Text(t('side_${party.side}')),
+                  const SizedBox(width: 10),
+                  Icon(
+                    Icons.person_outline,
+                    size: 16,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  Text(' ${people.where((x) => !x.isEmpty).length}'),
+                ],
+              ),
+              trailing: PopupMenuButton<String>(
+                onSelected: (v) async {
+                  if (v == 'edit') {
+                    if (await _editParty(party) && mounted) setState(() {});
+                  } else {
+                    setState(() => _p.parties.remove(party));
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'edit', child: Text(t('prep_edit'))),
+                  PopupMenuItem(value: 'delete', child: Text(t('delete'))),
+                ],
+              ),
+              onTap: () async {
+                if (await _editParty(party) && mounted) setState(() {});
+              },
+            ),
+            if (people.isNotEmpty) const Divider(height: 1),
+            for (final person in people)
+              ListTile(
+                dense: true,
+                leading: CircleAvatar(
+                  radius: 16,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                  child: Text(
+                    _initials(person.name),
+                    style: theme.textTheme.labelMedium,
+                  ),
+                ),
+                title: Text(
+                  person.name.isEmpty ? '—' : person.name,
+                  style: theme.textTheme.bodyLarge,
+                ),
+                subtitle: Text(
+                  [
+                    if (person.title.isNotEmpty) person.title,
+                    // Other roles show as a badge on the right.
+                    if (person.role == 'member') t('role_member'),
+                    if (person.lang.isNotEmpty)
+                      languageOptions[person.lang] ?? person.lang,
+                  ].join(' · '),
+                ),
+                trailing: person.role == 'member'
+                    ? null
+                    : _RoleBadge(role: person.role),
+                onTap: () => _personDialog(party, person),
+              ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+                child: TextButton.icon(
+                  icon: const Icon(Icons.person_add_alt_1_outlined),
+                  label: Text(t('prep_add_person')),
+                  onPressed: () => _personDialog(party, null),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.first.isEmpty) return '?';
+    // Japanese and Chinese names: the first character of the family name.
+    final first = parts.first.characters.first;
+    if (parts.length == 1 || first.codeUnitAt(0) > 0x2E80) return first;
+    return (first + parts.last.characters.first).toUpperCase();
+  }
+
+  Future<bool> _editParty(PrepParty party, {bool isNew = false}) async {
+    final name = TextEditingController(text: party.name);
+    var side = party.side;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: Text(isNew ? t('prep_add_party') : t('prep_party')),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: name,
+                  autofocus: true,
+                  decoration: _input(
+                    label: t('prep_party'),
+                    hint: t('prep_party_hint'),
+                  ),
+                  onSubmitted: (_) => Navigator.pop(c, true),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final k in prepSides)
+                        ButtonSegment(value: k, label: Text(t('side_$k'))),
+                    ],
+                    selected: {side},
+                    onSelectionChanged: (v) => set(() => side = v.first),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(t('cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(t('save')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) {
+      party
+        ..name = name.text.trim()
+        ..side = side;
+    }
+    name.dispose();
+    return ok == true;
+  }
+
+  Future<void> _personDialog(PrepParty party, PrepPerson? existing) async {
+    final p = existing?.copy() ?? PrepPerson();
+    final title = TextEditingController(text: p.title);
+    final langs = {'': t('prep_lang_any'), ...languageOptions};
+    final result = await showDialog<String>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: Text(existing == null ? t('prep_add_person') : p.name),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _NameField(
+                    initial: p.name,
+                    options: _known,
+                    label: t('prep_person_name'),
+                    onChanged: (v) => p.name = v,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: title,
+                    decoration: _input(label: t('prep_person_title')),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: p.role,
+                    decoration: _input(label: t('prep_person_role')),
+                    items: [
+                      for (final r in prepRoles)
+                        DropdownMenuItem(value: r, child: Text(t('role_$r'))),
+                    ],
+                    onChanged: (v) => set(() => p.role = v ?? 'member'),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: langs.containsKey(p.lang) ? p.lang : '',
+                    decoration: _input(label: t('prep_person_lang')),
+                    items: [
+                      for (final e in langs.entries)
+                        DropdownMenuItem(value: e.key, child: Text(e.value)),
+                    ],
+                    onChanged: (v) => set(() => p.lang = v ?? ''),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            if (existing != null)
+              TextButton(
+                onPressed: () => Navigator.pop(c, 'delete'),
+                child: Text(t('delete')),
+              ),
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: Text(t('cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, 'save'),
+              child: Text(t('save')),
+            ),
+          ],
+        ),
+      ),
+    );
+    p
+      ..name = p.name.trim()
+      ..title = title.text.trim();
+    title.dispose();
+    if (!mounted) return;
+    setState(() {
+      if (result == 'delete') {
+        party.people.remove(existing);
+      } else if (result == 'save' && !p.isEmpty) {
+        if (existing == null) {
+          party.people.add(p);
+        } else {
+          party.people[party.people.indexOf(existing)] = p;
+        }
+      }
+    });
+  }
+
+  // ── Agenda ────────────────────────────────────────────────────────────
+
+  Widget _agenda() {
+    final items = _p.agenda;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: ReorderableListView.builder(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          buildDefaultDragHandles: false,
+          header: items.isEmpty
+              ? _Empty(
+                  icon: Icons.format_list_numbered,
+                  text: t('prep_no_agenda'),
+                )
+              : _Counter(
+                  icon: Icons.schedule,
+                  text: t('prep_agenda_count')
+                      .replaceAll('{n}', '${_p.agendaItems.length}')
+                      .replaceAll('{m}', '${_p.plannedMinutes}'),
+                ),
+          footer: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Center(
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.playlist_add),
+                label: Text(t('prep_add_item')),
+                onPressed: () => _itemDialog(null),
+              ),
+            ),
+          ),
+          itemCount: items.length,
+          onReorderItem: (from, to) =>
+              setState(() => items.insert(to, items.removeAt(from))),
+          itemBuilder: (_, i) => _agendaTile(i, items[i]),
+        ),
+      ),
+    );
+  }
+
+  Widget _agendaTile(int i, AgendaItem a) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final kindColor = switch (a.kind) {
+      'decide' => scheme.error,
+      'report' => scheme.secondary,
+      _ => scheme.primary,
+    };
+    return Card.outlined(
+      key: ObjectKey(a),
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        leading: CircleAvatar(
+          radius: 16,
+          backgroundColor: scheme.primaryContainer,
+          foregroundColor: scheme.onPrimaryContainer,
+          child: Text('${i + 1}', style: theme.textTheme.labelLarge),
+        ),
+        title: Text(a.title),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _Tag(text: t('kind_${a.kind}'), color: kindColor),
+              if (a.owner.isNotEmpty)
+                Text(a.owner, style: theme.textTheme.bodySmall),
+              if (a.minutes > 0)
+                Text(
+                  '${a.minutes}′',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        trailing: ReorderableDragStartListener(
+          index: i,
+          child: const Icon(Icons.drag_indicator),
+        ),
+        onTap: () => _itemDialog(a),
+      ),
+    );
+  }
+
+  Future<void> _itemDialog(AgendaItem? existing) async {
+    final a = existing == null
+        ? AgendaItem()
+        : AgendaItem.fromJson(existing.toJson());
+    final title = TextEditingController(text: a.title);
+    final minutes = TextEditingController(
+      text: a.minutes > 0 ? '${a.minutes}' : '',
+    );
+    final names = {
+      for (final p in _p.people)
+        if (p.name.isNotEmpty) p.name,
+      ..._known,
+    }.toList();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: Text(existing == null ? t('prep_add_item') : t('prep_edit')),
+          content: SizedBox(
+            width: 460,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: title,
+                    autofocus: true,
+                    minLines: 1,
+                    maxLines: 3,
+                    decoration: _input(label: t('prep_item_title')),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      segments: [
+                        for (final k in agendaKinds)
+                          ButtonSegment(value: k, label: Text(t('kind_$k'))),
+                      ],
+                      selected: {a.kind},
+                      onSelectionChanged: (v) => set(() => a.kind = v.first),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: _NameField(
+                          initial: a.owner,
+                          options: names,
+                          label: t('prep_item_owner'),
+                          onChanged: (v) => a.owner = v,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 2,
+                        child: TextField(
+                          controller: minutes,
+                          keyboardType: TextInputType.number,
+                          decoration: _input(label: t('prep_item_minutes')),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            if (existing != null)
+              TextButton(
+                onPressed: () => Navigator.pop(c, 'delete'),
+                child: Text(t('delete')),
+              ),
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: Text(t('cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, 'save'),
+              child: Text(t('save')),
+            ),
+          ],
+        ),
+      ),
+    );
+    a
+      ..title = title.text.trim()
+      ..owner = a.owner.trim()
+      ..minutes = int.tryParse(minutes.text.trim()) ?? 0;
+    title.dispose();
+    minutes.dispose();
+    if (!mounted) return;
+    setState(() {
+      if (result == 'delete') {
+        _p.agenda.remove(existing);
+      } else if (result == 'save' && a.title.isNotEmpty) {
+        if (existing == null) {
+          _p.agenda.add(a);
+        } else {
+          _p.agenda[_p.agenda.indexOf(existing)] = a;
+        }
+      }
+    });
+  }
+
+  // ── Materials ─────────────────────────────────────────────────────────
+
+  Widget _materialsTab() {
+    return _Page(
+      children: [
+        _Section(
+          icon: Icons.assignment_late_outlined,
+          title: t('prep_carry'),
+          action: widget.previous == null
+              ? null
+              : TextButton.icon(
+                  icon: const Icon(Icons.history, size: 18),
+                  label: Text(t('prep_carry_pull')),
+                  onPressed: _pullCarryOver,
+                ),
+          child: TextField(
+            controller: _carry,
+            minLines: 2,
+            maxLines: 8,
+            decoration: _input(hint: t('prep_carry_hint')),
+          ),
+        ),
+        _Section(
+          icon: Icons.spellcheck,
+          title: t('prep_terms'),
+          child: TextField(
+            controller: _terms,
+            minLines: 2,
+            maxLines: 8,
+            decoration: _input(hint: t('prep_terms_hint')),
+          ),
+        ),
+        _Section(
+          icon: Icons.description_outlined,
+          title: t('prep_materials'),
+          child: TextField(
+            controller: _materials,
+            minLines: 5,
+            maxLines: 16,
+            decoration: _input(hint: t('prep_materials_hint')),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+InputDecoration _input({String? label, String? hint}) => InputDecoration(
+  labelText: label,
+  hintText: hint,
+  border: const OutlineInputBorder(),
+  isDense: true,
+);
+
+/// Lets the user pick a saved preparation. Returns a copy, or null.
+Future<MeetingPrep?> pickSavedPrep(
+  BuildContext context,
+  List<MeetingPrep> list,
+) => showDialog<MeetingPrep>(
+  context: context,
+  builder: (c) => SimpleDialog(
+    title: Text(t('prep_open_saved')),
+    children: [
+      if (list.isEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+          child: Text(t('prep_no_saved')),
+        ),
+      for (final p in list)
+        SimpleDialogOption(
+          onPressed: () => Navigator.pop(c, p.copy()),
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.event_note_outlined),
+            title: Text(p.name.isEmpty ? t('prep_title') : p.name),
+            subtitle: Text(
+              prepSummary(
+                MeetingPrep.fromJson(p.toJson()..remove('name')),
+                empty: '—',
+              ),
+            ),
+          ),
+        ),
+    ],
+  ),
+);
+
+/// A scrolling tab page, centred and not too wide on tablets and computers.
+class _Page extends StatelessWidget {
+  const _Page({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+    children: [
+      Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _Section extends StatelessWidget {
+  const _Section({
+    required this.icon,
+    required this.title,
+    required this.child,
+    this.action,
+  });
+
+  final IconData icon;
+  final String title;
+  final Widget child;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: theme.colorScheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              ?action,
+            ],
+          ),
+          const SizedBox(height: 8),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _Counter extends StatelessWidget {
+  const _Counter({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: scheme.primary),
+          const SizedBox(width: 8),
+          Text(
+            text,
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(color: scheme.primary, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+      child: Column(
+        children: [
+          Icon(icon, size: 48, color: theme.colorScheme.outline),
+          const SizedBox(height: 12),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag({required this.text, required this.color});
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w600),
+    ),
+  );
+}
+
+class _RoleBadge extends StatelessWidget {
+  const _RoleBadge({required this.role});
+  final String role;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return _Tag(
+      text: t('role_$role'),
+      color: role == 'decider' || role == 'chair'
+          ? scheme.primary
+          : scheme.secondary,
+    );
+  }
+}
+
+/// A name box that suggests known names as the user types.
+class _NameField extends StatelessWidget {
+  const _NameField({
+    required this.initial,
+    required this.options,
+    required this.label,
+    required this.onChanged,
+  });
+
+  final String initial;
+  final List<String> options;
+  final String label;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Autocomplete<String>(
+    initialValue: TextEditingValue(text: initial),
+    optionsBuilder: (v) {
+      final q = v.text.trim().toLowerCase();
+      if (q.isEmpty) return const Iterable<String>.empty();
+      return options.where((o) => o.toLowerCase().contains(q)).take(8);
+    },
+    onSelected: onChanged,
+    fieldViewBuilder: (_, controller, focus, onSubmit) => TextField(
+      controller: controller,
+      focusNode: focus,
+      autofocus: initial.isEmpty,
+      decoration: _input(label: label),
+      onChanged: onChanged,
+      onSubmitted: (_) => onSubmit(),
+    ),
+  );
+}

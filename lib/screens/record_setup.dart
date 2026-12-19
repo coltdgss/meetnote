@@ -9,12 +9,14 @@ import '../platform.dart';
 import '../projects.dart';
 import '../services/calendar.dart';
 import '../services/local_speech.dart';
+import '../services/prep_store.dart';
 import '../services/prompts.dart';
 import '../services/record_habits.dart';
 import '../services/system_audio.dart';
 import '../settings.dart';
 import 'language_packs_screen.dart';
 import 'meeting_type_picker.dart';
+import 'prep_screen.dart';
 import 'projects_ui.dart';
 
 /// Suggestions for a recording starting now, from [meetings] already
@@ -79,6 +81,7 @@ Future<RecordSetup?> showRecordSetup(
   List<Meeting> meetings,
 ) async {
   await ProjectStore.instance.load();
+  await PrepStore.instance.load();
   final systemOk = await SystemAudio.instance.supported();
   if (!context.mounted) return null;
   return showModalBottomSheet<RecordSetup>(
@@ -231,6 +234,98 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     return matchEvent(list, now, now.add(const Duration(minutes: 30)))?.title;
   }
 
+  /// The latest analysed meeting of the chosen project (or of all meetings
+  /// when none is chosen), for the open to-dos it left.
+  Meeting? _previous() {
+    final tree = ProjectStore.instance.tree;
+    final list = [
+      for (final m in widget.meetings)
+        if (m.analysis != null &&
+            (_setup.projectId == null ||
+                tree.projectOf(m.id) == _setup.projectId))
+          m,
+    ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list.firstOrNull;
+  }
+
+  void _usePrep(MeetingPrep? p) {
+    setState(() {
+      _setup.prep = p == null || p.isEmpty ? null : p;
+      final name = p?.name.trim() ?? '';
+      if (name.isNotEmpty && !_touched.contains('title')) {
+        _title.text = name;
+      }
+      if (p?.purpose == 'negotiate' && !_touched.contains('type')) {
+        _setup.meetingType = 'negotiation';
+      }
+    });
+  }
+
+  Future<void> _openPrep() async {
+    final p = await showMeetingPrep(
+      context,
+      _setup.prep ?? MeetingPrep(),
+      previous: _previous(),
+    );
+    if (p != null && mounted) _usePrep(p);
+  }
+
+  Widget _prepCard() {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final prep = _setup.prep;
+    final ready = prep != null && !prep.isEmpty;
+    final saved = PrepStore.instance.preps;
+    return Card.outlined(
+      margin: const EdgeInsets.only(top: 12, bottom: 4),
+      color: ready ? scheme.primaryContainer.withValues(alpha: 0.35) : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            leading: Icon(
+              ready ? Icons.fact_check : Icons.fact_check_outlined,
+              color: scheme.primary,
+            ),
+            title: Text(t('prep_title')),
+            subtitle: Text(
+              prepSummary(prep, withName: false),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: ready
+                ? IconButton(
+                    tooltip: t('prep_clear'),
+                    icon: const Icon(Icons.close),
+                    onPressed: () => _usePrep(null),
+                  )
+                : const Icon(Icons.chevron_right),
+            onTap: _openPrep,
+          ),
+          if (!ready && saved.isNotEmpty)
+            SizedBox(
+              height: 44,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                children: [
+                  for (final p in saved.take(6))
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ActionChip(
+                        avatar: const Icon(Icons.event_note_outlined, size: 18),
+                        label: Text(p.name.isEmpty ? t('prep_title') : p.name),
+                        onPressed: () => _usePrep(p.copy()),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   void _start() {
     if (_dontAsk) Settings.instance.setBool('askBeforeRecord', false);
     _setup.title = _title.text.trim();
@@ -324,7 +419,8 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                               isDense: true,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          _prepCard(),
+                          const SizedBox(height: 4),
                           _Option(
                             icon: Icons.article_outlined,
                             label: t('meeting_type'),

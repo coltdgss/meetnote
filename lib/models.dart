@@ -1,6 +1,10 @@
 /// Data model for one recorded meeting.
 library;
 
+import 'prep.dart';
+
+export 'prep.dart';
+
 enum MeetingStatus { recorded, transcribing, analyzing, done, error, recording }
 
 class Segment {
@@ -335,6 +339,7 @@ class Meeting {
     this.soundSource,
     List<Attendee>? attendees,
     this.calendarEvent,
+    this.prep,
     this.analysisStale = false,
     Map<String, int>? timings,
     this.sttJob,
@@ -445,6 +450,9 @@ class Meeting {
   /// calendar was not looked at yet, '' when no event matched.
   String? calendarEvent;
 
+  /// What the user set up before the meeting (parties, agenda, goal...).
+  MeetingPrep? prep;
+
   /// The transcript was changed after the latest analysis, so the report may
   /// not match it until the analysis is run again.
   bool analysisStale;
@@ -491,6 +499,7 @@ class Meeting {
     soundSource = o.soundSource;
     attendees = o.attendees;
     calendarEvent = o.calendarEvent;
+    prep = o.prep;
     analysisStale = o.analysisStale;
     timings = o.timings;
     sttJob = o.sttJob;
@@ -534,6 +543,7 @@ class Meeting {
     if (attendees.isNotEmpty)
       'attendees': [for (final a in attendees) a.toJson()],
     if (calendarEvent != null) 'calendarEvent': calendarEvent,
+    if (prep case final p? when !p.isEmpty) 'prep': p.toJson(),
     if (analysisStale) 'stale': true,
     if (timings.isNotEmpty) 'timings': timings,
     if (sttJob != null) 'sttJob': sttJob,
@@ -611,6 +621,7 @@ class Meeting {
         if (a is Map) Attendee.fromJson(a),
     ],
     calendarEvent: j['calendarEvent'] as String?,
+    prep: j['prep'] is Map ? MeetingPrep.fromJson(j['prep'] as Map) : null,
     analysisStale: j['stale'] == true,
     timings: {
       for (final e in ((j['timings'] as Map?) ?? const {}).entries)

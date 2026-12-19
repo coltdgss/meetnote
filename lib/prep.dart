@@ -1,0 +1,367 @@
+/// What is set up before a meeting (会議の事前準備): purpose and goal, the
+/// parties (companies or departments) and their people, the agenda, the
+/// materials and terms, and the to-dos left from the previous meeting.
+/// Every part is optional; whatever is filled in helps name speakers and
+/// shapes the report.
+library;
+
+import 'models.dart';
+
+String _s(Object? v) => v == null ? '' : '$v'.trim();
+List _l(Object? v) => v is List ? v : const [];
+
+/// Why the meeting is held.
+const prepPurposes = ['share', 'decide', 'align', 'ideas', 'negotiate'];
+
+/// What a person does in the meeting.
+const prepRoles = [
+  'chair',
+  'decider',
+  'presenter',
+  'secretary',
+  'member',
+  'observer',
+];
+
+/// Which side a party is on.
+const prepSides = ['ours', 'theirs', 'other'];
+
+/// What an agenda item is for.
+const agendaKinds = ['report', 'discuss', 'decide'];
+
+/// How widely the meeting's content may be shared.
+const prepSecrecy = ['', 'internal', 'confidential'];
+
+class PrepPerson {
+  PrepPerson({
+    this.name = '',
+    this.title = '',
+    this.role = 'member',
+    this.lang = '',
+  });
+
+  String name;
+
+  /// Job title (役職), e.g. 部長, Giám đốc.
+  String title;
+
+  /// One of [prepRoles].
+  String role;
+
+  /// Language the person speaks in the meeting ('' when not known).
+  String lang;
+
+  bool get isEmpty => name.trim().isEmpty && title.trim().isEmpty;
+
+  Map<String, dynamic> toJson() => {
+    if (name.isNotEmpty) 'name': name,
+    if (title.isNotEmpty) 'title': title,
+    if (role != 'member') 'role': role,
+    if (lang.isNotEmpty) 'lang': lang,
+  };
+
+  factory PrepPerson.fromJson(Map j) => PrepPerson(
+    name: _s(j['name']),
+    title: _s(j['title']),
+    role: prepRoles.contains(j['role']) ? j['role'] as String : 'member',
+    lang: _s(j['lang']),
+  );
+
+  PrepPerson copy() => PrepPerson.fromJson(toJson());
+}
+
+/// A company, department or team taking part.
+class PrepParty {
+  PrepParty({this.name = '', this.side = 'ours', List<PrepPerson>? people})
+    : people = people ?? [];
+
+  String name;
+
+  /// One of [prepSides].
+  String side;
+  List<PrepPerson> people;
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'side': side,
+    if (people.isNotEmpty) 'people': [for (final p in people) p.toJson()],
+  };
+
+  factory PrepParty.fromJson(Map j) => PrepParty(
+    name: _s(j['name']),
+    side: prepSides.contains(j['side']) ? j['side'] as String : 'other',
+    people: [
+      for (final p in _l(j['people']))
+        if (p is Map) PrepPerson.fromJson(p),
+    ],
+  );
+}
+
+class AgendaItem {
+  AgendaItem({
+    this.title = '',
+    this.kind = 'discuss',
+    this.owner = '',
+    this.minutes = 0,
+  });
+
+  String title;
+
+  /// One of [agendaKinds].
+  String kind;
+
+  /// Who presents or leads the item.
+  String owner;
+
+  /// Planned time; 0 when not set.
+  int minutes;
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+    'kind': kind,
+    if (owner.isNotEmpty) 'owner': owner,
+    if (minutes > 0) 'minutes': minutes,
+  };
+
+  factory AgendaItem.fromJson(Map j) => AgendaItem(
+    title: _s(j['title']),
+    kind: agendaKinds.contains(j['kind']) ? j['kind'] as String : 'discuss',
+    owner: _s(j['owner']),
+    minutes: j['minutes'] is num ? (j['minutes'] as num).toInt() : 0,
+  );
+}
+
+class MeetingPrep {
+  MeetingPrep({
+    this.id = '',
+    this.name = '',
+    this.purpose = '',
+    this.goal = '',
+    this.location = '',
+    this.secrecy = '',
+    List<PrepParty>? parties,
+    List<AgendaItem>? agenda,
+    this.materials = '',
+    List<String>? terms,
+    List<String>? carryOver,
+    this.consent = false,
+    this.updatedAt,
+  }) : parties = parties ?? [],
+       agenda = agenda ?? [],
+       terms = terms ?? [],
+       carryOver = carryOver ?? [];
+
+  /// Id when saved for later use (a draft or template); '' otherwise.
+  String id;
+
+  /// Name of the saved preparation, e.g. "Họp định kỳ với đối tác A".
+  String name;
+
+  /// One of [prepPurposes], or '' when not set.
+  String purpose;
+
+  /// What must be settled for the meeting to count as a success.
+  String goal;
+  String location;
+
+  /// One of [prepSecrecy].
+  String secrecy;
+  List<PrepParty> parties;
+  List<AgendaItem> agenda;
+
+  /// Background or pasted materials (資料).
+  String materials;
+
+  /// Names and terms to listen for, e.g. "山田 (やまだ)".
+  List<String> terms;
+
+  /// Open to-dos from the previous meeting (前回の宿題).
+  List<String> carryOver;
+
+  /// Everyone agreed to the recording (録音の同意).
+  bool consent;
+  DateTime? updatedAt;
+
+  Iterable<PrepPerson> get people =>
+      parties.expand((p) => p.people).where((p) => !p.isEmpty);
+
+  int get peopleCount => people.length;
+
+  int get partyCount => parties.where((p) => p.name.trim().isNotEmpty).length;
+
+  List<AgendaItem> get agendaItems =>
+      agenda.where((a) => a.title.trim().isNotEmpty).toList();
+
+  int get plannedMinutes => agendaItems.fold(0, (s, a) => s + a.minutes);
+
+  /// Nothing that would change the analysis is filled in.
+  bool get isEmpty =>
+      purpose.isEmpty &&
+      goal.trim().isEmpty &&
+      location.trim().isEmpty &&
+      secrecy.isEmpty &&
+      partyCount == 0 &&
+      peopleCount == 0 &&
+      agendaItems.isEmpty &&
+      materials.trim().isEmpty &&
+      terms.isEmpty &&
+      carryOver.isEmpty;
+
+  /// Names and terms for speech recognition to prefer: people's names and
+  /// the terms, with any reading in brackets left off.
+  List<String> get listenFor => [
+    for (final p in people)
+      if (p.name.trim().isNotEmpty) p.name.trim(),
+    ...parties.map((p) => p.name.trim()).where((n) => n.isNotEmpty),
+    for (final t in terms)
+      t.replaceAll(RegExp(r'\s*[(（][^)）]*[)）]'), '').trim(),
+  ].where((x) => x.isNotEmpty).toList();
+
+  /// People with a name, as calendar-style attendees, so speaker naming and
+  /// exports use them.
+  List<Attendee> get attendees => [
+    for (final p in people)
+      if (p.name.trim().isNotEmpty) Attendee(name: p.name.trim()),
+  ];
+
+  Map<String, dynamic> toJson() => {
+    if (id.isNotEmpty) 'id': id,
+    if (name.isNotEmpty) 'name': name,
+    if (purpose.isNotEmpty) 'purpose': purpose,
+    if (goal.isNotEmpty) 'goal': goal,
+    if (location.isNotEmpty) 'location': location,
+    if (secrecy.isNotEmpty) 'secrecy': secrecy,
+    if (parties.isNotEmpty) 'parties': [for (final p in parties) p.toJson()],
+    if (agenda.isNotEmpty) 'agenda': [for (final a in agenda) a.toJson()],
+    if (materials.isNotEmpty) 'materials': materials,
+    if (terms.isNotEmpty) 'terms': terms,
+    if (carryOver.isNotEmpty) 'carryOver': carryOver,
+    if (consent) 'consent': true,
+    if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
+  };
+
+  factory MeetingPrep.fromJson(Map j) => MeetingPrep(
+    id: _s(j['id']),
+    name: _s(j['name']),
+    purpose: prepPurposes.contains(j['purpose']) ? j['purpose'] as String : '',
+    goal: _s(j['goal']),
+    location: _s(j['location']),
+    secrecy: prepSecrecy.contains(j['secrecy']) ? j['secrecy'] as String : '',
+    parties: [
+      for (final p in _l(j['parties']))
+        if (p is Map) PrepParty.fromJson(p),
+    ],
+    agenda: [
+      for (final a in _l(j['agenda']))
+        if (a is Map) AgendaItem.fromJson(a),
+    ],
+    materials: _s(j['materials']),
+    terms: [
+      for (final x in _l(j['terms']))
+        if (_s(x).isNotEmpty) _s(x),
+    ],
+    carryOver: [
+      for (final x in _l(j['carryOver']))
+        if (_s(x).isNotEmpty) _s(x),
+    ],
+    consent: j['consent'] == true,
+    updatedAt: DateTime.tryParse(_s(j['updatedAt'])),
+  );
+
+  /// A separate copy that can be edited without touching this one.
+  MeetingPrep copy() => MeetingPrep.fromJson(toJson());
+
+  /// Context for the AI, in English like the rest of the prompts. Empty when
+  /// nothing is filled in.
+  String promptNote({int maxMaterials = 4000}) {
+    if (isEmpty) return '';
+    const purposeText = {
+      'share': 'share information',
+      'decide': 'make decisions',
+      'align': 'reach agreement between the parties',
+      'ideas': 'gather ideas',
+      'negotiate': 'negotiate terms',
+    };
+    const sideText = {
+      'ours': "the user's side",
+      'theirs': 'the other side',
+      'other': 'third party',
+    };
+    final b = StringBuffer('Meeting preparation by the user (planned, ')
+      ..writeln('may differ from what happened):');
+    if (purpose.isNotEmpty) b.writeln('- Purpose: ${purposeText[purpose]}.');
+    if (goal.trim().isNotEmpty) {
+      b.writeln('- Goal (success means): ${goal.trim()}');
+    }
+    if (location.trim().isNotEmpty) b.writeln('- Place: ${location.trim()}');
+    if (secrecy == 'confidential') b.writeln('- Confidential meeting.');
+    final named = parties.where(
+      (p) => p.name.trim().isNotEmpty || p.people.any((x) => !x.isEmpty),
+    );
+    if (named.isNotEmpty) {
+      b.writeln(
+        '- Participants: $partyCount parties, $peopleCount people expected.',
+      );
+      for (final p in named) {
+        final who = [
+          for (final x in p.people)
+            if (!x.isEmpty)
+              [
+                if (x.name.trim().isNotEmpty) x.name.trim(),
+                if (x.title.trim().isNotEmpty) x.title.trim(),
+                if (x.role != 'member') x.role,
+                if (x.lang.isNotEmpty) 'speaks ${x.lang}',
+              ].join(', '),
+        ];
+        final label = p.name.trim().isEmpty ? '(unnamed party)' : p.name.trim();
+        b.writeln(
+          '  * $label (${sideText[p.side]})'
+          '${who.isEmpty ? '' : ': ${who.join('; ')}'}',
+        );
+      }
+    }
+    final items = agendaItems;
+    if (items.isNotEmpty) {
+      b.writeln('- Agenda:');
+      for (final (i, a) in items.indexed) {
+        b.writeln(
+          '  ${i + 1}. ${a.title.trim()} [${a.kind}]'
+          '${a.owner.trim().isEmpty ? '' : ', led by ${a.owner.trim()}'}'
+          '${a.minutes > 0 ? ', ${a.minutes} min' : ''}',
+        );
+      }
+    }
+    if (carryOver.isNotEmpty) {
+      b.writeln('- Open to-dos from the previous meeting:');
+      for (final c in carryOver) {
+        b.writeln('  * $c');
+      }
+    }
+    if (terms.isNotEmpty) b.writeln('- Names and terms: ${terms.join(', ')}');
+    final mat = materials.trim();
+    if (mat.isNotEmpty) {
+      b.writeln(
+        '- Materials:\n'
+        '${mat.length > maxMaterials ? '${mat.substring(0, maxMaterials)}…' : mat}',
+      );
+    }
+    b.writeln(
+      'Use this to name speakers and their sides, and to follow the agenda. '
+      'In the report, say which agenda items were not discussed or left '
+      'without a conclusion, whether the goal was reached, and what happened '
+      'to the open to-dos. Never treat the plan as something that was said.',
+    );
+    return b.toString();
+  }
+}
+
+/// Splits a text box into list items (one per line, or separated by
+/// commas or Japanese commas), dropping blanks and repeats.
+List<String> splitItems(String text, {bool commas = true}) {
+  final seen = <String>{};
+  return [
+    for (final raw in text.split(commas ? RegExp(r'[\n,;、，；]') : '\n'))
+      if (raw.trim().isNotEmpty && seen.add(raw.trim().toLowerCase()))
+        raw.trim(),
+  ];
+}
