@@ -15,9 +15,13 @@ import '../services/record_habits.dart';
 import '../services/system_audio.dart';
 import '../settings.dart';
 import 'language_packs_screen.dart';
+import 'meeting_lang_picker.dart';
 import 'meeting_type_picker.dart';
 import 'prep_screen.dart';
 import 'projects_ui.dart';
+
+export 'meeting_lang_picker.dart'
+    show meetingLangName, meetingLangOptions, pickMeetingLang;
 
 /// Suggestions for a recording starting now, from [meetings] already
 /// recorded. [calendarEvent] is the event going on now, if known.
@@ -50,7 +54,12 @@ RecordSuggestion suggestFor(
     ),
     calendarEvent: calendarEvent,
     meetingTypes: meetingTypes.toSet(),
-    meetingLangs: meetingLangOptions().keys.toSet(),
+    meetingLangs: {
+      ...meetingLangOptions().keys,
+      // Mixes used before stay valid suggestions.
+      for (final m in meetings)
+        if (isMixLang(m.meetingLang)) m.meetingLang!,
+    },
     outputLangs: outputLangOptions().keys.toSet(),
     sources: sources,
     projects: {
@@ -59,12 +68,6 @@ RecordSuggestion suggestFor(
     },
   );
 }
-
-/// Spoken-language choices for a meeting: auto or one language.
-Map<String, String> meetingLangOptions() => {
-  'auto': t('lang_auto'),
-  ...languageOptions,
-};
 
 /// Report-language choices for a meeting.
 Map<String, String> outputLangOptions() => {
@@ -163,7 +166,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
         (pack != null && packs.installed.contains(pack.id))) {
       return const SizedBox.shrink();
     }
-    final lang = meetingLangOptions()[_setup.meetingLang] ?? _setup.meetingLang;
+    final lang = meetingLangName(_setup.meetingLang);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
       child: Row(
@@ -367,7 +370,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final tree = ProjectStore.instance.tree;
-    final langs = meetingLangOptions(), outs = outputLangOptions();
+    final outs = outputLangOptions();
     final sug = _suggestion;
     return Padding(
       padding: EdgeInsets.only(
@@ -454,13 +457,12 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                           _Option(
                             icon: Icons.record_voice_over_outlined,
                             label: t('meeting_lang'),
-                            value:
-                                langs[_setup.meetingLang] ?? _setup.meetingLang,
+                            value: meetingLangName(_setup.meetingLang),
                             why: _why('lang', sug.meetingLang.reason),
                             onTap: () async {
-                              final v = await _pick(
+                              final v = await pickMeetingLang(
+                                context,
                                 t('meeting_lang'),
-                                langs,
                                 _setup.meetingLang,
                               );
                               if (v == null || !mounted) return;

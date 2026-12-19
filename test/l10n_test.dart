@@ -84,7 +84,7 @@ void main() {
       geminiSttPrompt('zh', const []),
       contains('Traditional Chinese characters'),
     );
-    expect(geminiSttPrompt('auto', const []), contains('may mix'));
+    expect(geminiSttPrompt('auto', const []), contains('Detect the languages'));
     expect(analysisSystemPrompt('de'), contains('in German.'));
     expect(
       analysisSystemPrompt('zh'),

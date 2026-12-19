@@ -82,37 +82,48 @@ class AssemblyAiStt implements SpeechToText {
     final audioUrl = up['upload_url'] as String;
 
     onProgress?.call('transcribe');
-    Map<String, dynamic> request(List<String> terms) => {
+    final mix = mixParts(language);
+    Map<String, dynamic> request(List<String> terms, {bool limit = true}) => {
       'audio_url': audioUrl,
-      // STT-3.7 handles Vietnamese/Japanese code switching; Universal-2 is the fallback.
+      // STT-3.7 handles code switching; Universal-2 is the fallback.
       'speech_models': ['assemblyai-stt-3-7', 'universal-2'],
       'speaker_labels': true,
       'punctuate': true,
       'format_text': true,
+      // A mix: only the chosen languages, switching even mid-sentence.
+      if (mix.isNotEmpty && limit) 'language_codes': mix,
+      if (mix.isNotEmpty && !limit) ...{
+        'language_detection': true,
+        'language_detection_options': {'code_switching': true},
+      },
       if (language == 'auto') 'language_detection': true,
-      if (language != 'auto') 'language_code': language,
+      if (language != 'auto' && mix.isEmpty) 'language_code': language,
       // Names and terms the recognizer should prefer (Universal-2 takes 200).
       if (terms.isNotEmpty) 'keyterms_prompt': terms.take(200).toList(),
     };
-    Map<String, dynamic> job;
-    try {
-      job = await postJson(
-        provider,
-        Uri.parse('$_base/v2/transcript'),
-        _auth,
-        request(keyterms),
-      );
-    } on ApiException {
-      // If the terms are refused (e.g. for a language), transcribe without them.
-      if (keyterms.isEmpty) rethrow;
-      job = await postJson(
-        provider,
-        Uri.parse('$_base/v2/transcript'),
-        _auth,
-        request(const []),
-      );
+    // Tried in order until one is accepted: a mix may be refused as a
+    // language list (Universal-2 takes only English plus one), and the
+    // terms may be refused for a language.
+    final tries = [
+      request(keyterms),
+      if (mix.isNotEmpty) request(keyterms, limit: false),
+      if (keyterms.isNotEmpty) request(const [], limit: mix.isEmpty),
+    ];
+    Map<String, dynamic>? job;
+    for (final (i, body) in tries.indexed) {
+      try {
+        job = await postJson(
+          provider,
+          Uri.parse('$_base/v2/transcript'),
+          _auth,
+          body,
+        );
+        break;
+      } on ApiException {
+        if (i == tries.length - 1) rethrow;
+      }
     }
-    final id = job['id'] as String;
+    final id = job!['id'] as String;
     onJob?.call(id);
     try {
       return await _poll(id, onJob);
@@ -443,9 +454,13 @@ String geminiSttPrompt(
   String speakers = '',
 }) {
   final spokenLang = languageOf(language);
-  final lang = spokenLang == null
-      ? 'The meeting may mix Vietnamese, Japanese and English, even inside one sentence.'
-      : 'The meeting is in ${spokenLang.spoken}.${spokenLang.sttNote}';
+  final mix = mixParts(language);
+  final lang = spokenLang != null
+      ? 'The meeting is in ${spokenLang.spoken}.${spokenLang.sttNote}'
+      : mix.isNotEmpty
+      ? 'The meeting mixes ${spokenList(mix)}; speakers switch between them, even inside one sentence. Write each word in the language it is spoken in.'
+            '${mix.map((c) => languageOf(c)!.sttNote).join()}'
+      : 'Detect the languages actually spoken; speakers may switch language, even inside one sentence.';
   final vocab = keyterms.isEmpty
       ? ''
       : '\nThese names and terms may occur; when you hear them, write them exactly like this: ${keyterms.join(', ')}. Do not add them if they are not spoken.';

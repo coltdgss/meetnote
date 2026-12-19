@@ -17,6 +17,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
+import '../languages.dart';
 import '../models.dart';
 import 'live_stt.dart';
 import 'stt.dart';
@@ -108,12 +109,19 @@ const localPacks = [
   ),
 ];
 
-/// The pack that transcribes meeting language [lang], if any.
+/// The pack that transcribes meeting language [lang], if any. A mix takes
+/// the pack that knows all its languages (SenseVoice for Japanese with
+/// English), otherwise the one that detects the language itself.
 LocalPack? localPackFor(String lang) {
+  final mix = mixParts(lang);
   for (final p in localPacks) {
-    if (p.languages.contains(lang)) return p;
+    if (mix.isEmpty
+        ? p.languages.contains(lang)
+        : mix.every(p.languages.contains)) {
+      return p;
+    }
   }
-  return null;
+  return mix.isEmpty ? null : localPackFor('auto');
 }
 
 /// Files and settings a recogniser needs; plain data, so it can be sent to
@@ -303,7 +311,8 @@ class LocalPacks extends ChangeNotifier {
 /// Recogniser for [m]. Call [sherpa.initBindings] first.
 sherpa.OfflineRecognizer _recognizer(LocalModel m) {
   final f = m.files;
-  final lang = m.language == 'auto' ? '' : m.language;
+  // Auto and mixes: the model detects the language of each piece.
+  final lang = languageOf(m.language) == null ? '' : m.language;
   final model = switch (m.kind) {
     LocalModelKind.transducer => sherpa.OfflineModelConfig(
       transducer: sherpa.OfflineTransducerModelConfig(

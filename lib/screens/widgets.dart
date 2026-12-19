@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
-import '../languages.dart';
 import '../models.dart';
 import '../services/http_util.dart';
 import '../services/pipeline.dart';
 import '../services/usage.dart';
 import '../settings.dart';
+import 'meeting_lang_picker.dart';
 
 String fmtDate(DateTime d) {
   final l = d.toLocal();
@@ -210,7 +210,7 @@ Future<bool> confirmAction(
   return ok == true;
 }
 
-/// Short name of a spoken language on the quick switch: VI, JA, ...
+/// Short name of a spoken language on the quick switch: VI, JA, VI+JA...
 String quickLangLabel(String code) =>
     code == 'auto' ? t('lang_auto') : code.toUpperCase();
 
@@ -239,7 +239,7 @@ class QuickLangSwitch extends StatelessWidget {
       s.quickLangA,
       if (s.quickLangB != s.quickLangA) s.quickLangB,
     ];
-    final name = languageOf(current)?.native ?? quickLangLabel(current);
+    final name = meetingLangName(current);
     final onTap = onChanged == null
         ? null
         : () => onChanged!(s.quickNext(current));

@@ -26,6 +26,7 @@ import '../services/wav_writer.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'battery_guide.dart';
+import 'meeting_lang_picker.dart';
 import 'widgets.dart';
 
 /// Records a meeting. Pops with the new meeting id once stopped.
@@ -629,7 +630,7 @@ class _RecordScreenState extends State<RecordScreen> {
     } else if (m.langAt(at) != lang) {
       list.add(LangSwitch(at: at, lang: lang));
     }
-    final name = languageOf(lang)?.native ?? lang;
+    final name = meetingLangName(lang);
     var note = t('quick_lang_switched').replaceAll('{lang}', name);
     final live = _live;
     if (live != null) {

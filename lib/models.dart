@@ -1,6 +1,7 @@
 /// Data model for one recorded meeting.
 library;
 
+import 'languages.dart';
 import 'prep.dart';
 
 export 'prep.dart';
@@ -471,12 +472,14 @@ class Meeting {
     return lang;
   }
 
-  /// Language for transcribing the whole recording at once: auto when
-  /// more than one language was spoken.
-  String? get wholeLang =>
-      {meetingLang, for (final s in langSwitches) s.lang}.length > 1
-      ? 'auto'
-      : meetingLang;
+  /// Language for transcribing the whole recording at once: with more than
+  /// one language spoken, the mix of all of them (auto when one is auto).
+  String? get wholeLang {
+    final all = {meetingLang, for (final s in langSwitches) s.lang};
+    if (all.length <= 1) return meetingLang;
+    if (all.any((l) => spokenParts(l).isEmpty)) return 'auto';
+    return mixCode([for (final l in all) ...spokenParts(l)]);
+  }
 
   /// Sets one spoken language for the whole meeting.
   void setMeetingLang(String lang) {

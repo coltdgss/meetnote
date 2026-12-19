@@ -342,7 +342,16 @@ const Map<String, List<String>> _strings = {
   // Settings screen
   'ui_lang': ['Ngôn ngữ giao diện', '表示言語'],
   'meeting_lang': ['Ngôn ngữ cuộc họp', '会議の言語'],
-  'lang_auto': ['Tự động / trộn Việt-Nhật', '自動 / 日越混在'],
+  'lang_auto': ['Tự động nhận diện', '自動判定'],
+  'lang_mix': ['Trộn: {x}', '混在: {x}'],
+  'lang_mix_other': ['Trộn các ngôn ngữ khác…', 'ほかの言語を混在で選ぶ…'],
+  'lang_mix_title': ['Ngôn ngữ nói trong cuộc họp', '会議で話される言語'],
+  'lang_mix_hint': [
+    'Chọn từ 2 ngôn ngữ trở lên. Nhận diện giọng nói chỉ nghe các ngôn ngữ này, kể cả khi đổi giữa câu.',
+    '2つ以上選んでください。音声認識はこれらの言語だけを聞き取り、文の途中で切り替わっても対応します。',
+  ],
+  'lang_mix_setting': ['Ngôn ngữ trộn', '混在する言語'],
+  'lang_mix_need': ['Chọn ít nhất 2 ngôn ngữ', '2つ以上選んでください'],
   'lang_system': ['Theo ngôn ngữ của máy', '端末の言語に合わせる'],
   'output_lang': ['Ngôn ngữ báo cáo', 'レポートの言語'],
   'lang_both': ['Song ngữ Việt + Nhật', 'ベトナム語＋日本語'],
@@ -476,8 +485,8 @@ const Map<String, List<String>> _strings = {
   'key_get': ['Lấy API key {x}', '{x}のAPIキーを取得'],
   'key_ok': ['Key hợp lệ, kết nối được', 'キーは有効です（接続OK）'],
   'stt_assemblyai_note': [
-    'AssemblyAI: tách người nói tốt, hỗ trợ trộn Việt-Nhật.',
-    'AssemblyAI：話者分離に強く、日越混在に対応。',
+    'AssemblyAI: tách người nói tốt, hỗ trợ trộn nhiều ngôn ngữ.',
+    'AssemblyAI：話者分離に強く、多言語の混在に対応。',
   ],
   'stt_gemini_note': [
     'Gemini: một key dùng cho cả nhận diện và tổng hợp.',
@@ -1248,8 +1257,8 @@ const Map<String, List<String>> _strings = {
     'AssemblyAI キーを使用。会議中に話者も分けます。約 \$0.30/時。',
   ],
   'live_soniox_desc': [
-    'Cần key Soniox (soniox.com). Có tách người nói, giỏi câu trộn Việt Nhật. Khoảng \$0.12/giờ.',
-    'Soniox キーが必要（soniox.com）。話者分離あり、日越混在の文に強い。約 \$0.12/時。',
+    'Cần key Soniox (soniox.com). Có tách người nói, giỏi câu trộn nhiều ngôn ngữ. Khoảng \$0.12/giờ.',
+    'Soniox キーが必要（soniox.com）。話者分離あり、多言語が混ざる文に強い。約 \$0.12/時。',
   ],
   'live_no_key': [
     'Chưa có key {p}: cuộc họp sẽ được chép sau khi ghi xong như trước.',

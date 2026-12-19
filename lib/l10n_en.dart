@@ -179,7 +179,13 @@ const Map<String, String> enStrings = {
   // Settings screen
   'ui_lang': 'App language',
   'meeting_lang': 'Meeting language',
-  'lang_auto': 'Auto / mixed Vietnamese-Japanese',
+  'lang_auto': 'Detect automatically',
+  'lang_mix': 'Mixed: {x}',
+  'lang_mix_other': 'Mix other languages…',
+  'lang_mix_title': 'Languages spoken in the meeting',
+  'lang_mix_hint': 'Pick two or more. Speech recognition listens for these languages only, even when speakers switch mid-sentence.',
+  'lang_mix_setting': 'Mixed languages',
+  'lang_mix_need': 'Pick at least 2 languages',
   'lang_system': 'Same as phone',
   'output_lang': 'Report language',
   'lang_both': 'Bilingual Vietnamese + Japanese',
@@ -337,7 +343,7 @@ const Map<String, String> enStrings = {
   'key_get': 'Get a {x} API key',
   'key_ok': 'Key is valid and reachable',
   'stt_assemblyai_note':
-      'AssemblyAI: good speaker separation, handles mixed Vietnamese-Japanese.',
+      'AssemblyAI: good speaker separation, handles mixed languages.',
   'stt_gemini_note': 'Gemini: one key for both transcription and summary.',
   'imported': 'File imported',
   'quick_lang_a': 'Quick-switch language 1',
@@ -617,7 +623,7 @@ const Map<String, String> enStrings = {
   'live_off_desc': 'The whole file is transcribed after recording, as before.',
   'live_gemini_desc': 'Uses your Gemini key. Text appears while people speak. Gemini does not separate speakers live, so after the meeting the app groups lines by voice on the phone (download the voice model under Participants). About \$0.7/hour (estimate).',
   'live_assemblyai_desc': 'Uses your AssemblyAI key. Separates speakers during the meeting. About \$0.30/hour.',
-  'live_soniox_desc': 'Needs a Soniox key (soniox.com). Separates speakers, strong on mixed Vietnamese/Japanese. About \$0.12/hour.',
+  'live_soniox_desc': 'Needs a Soniox key (soniox.com). Separates speakers, strong on mixed languages. About \$0.12/hour.',
   'live_no_key':
       'No {p} key yet: meetings are transcribed after recording, as before.',
   'live_on': 'Live transcription · {p}',
