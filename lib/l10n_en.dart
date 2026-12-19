@@ -756,4 +756,12 @@ const Map<String, String> enStrings = {
   'prep_edit_after':
       'The preparation changed. Analyse again for the report to use it.',
   'prep_edit': 'Edit',
+  'prep_paste': 'Paste a list',
+  'prep_paste_hint': 'One person per line: Name, Job title.\nA line ending with ":" is a party.\n\nCompany A:\nJane Doe, Director\nJohn Roe, Note taker\nCompany B:\nTaro Yamada, Manager',
+  'prep_paste_added': 'Added {p} parties, {n} people',
+  'prep_people_from_prev': 'Take participants from the previous meeting',
+  'prep_people_from_saved': 'Take participants from a saved one',
+  'prep_collapse_all': 'Collapse all',
+  'prep_expand_all': 'Expand all',
+  'prep_find_person': 'Find a person',
 };

@@ -747,4 +747,12 @@ const Map<String, String> koStrings = {
       '다가올 회의를 준비하거나 정기 회의용 템플릿을 저장하세요. 녹음을 시작할 때 녹음 준비 화면에서 고릅니다.',
   'prep_edit_after': '준비 내용이 바뀌었습니다. 다시 분석하면 보고서에 반영됩니다.',
   'prep_edit': '편집',
+  'prep_paste': '목록 붙여넣기',
+  'prep_paste_hint': '한 줄에 한 명: 이름, 직함\n":"로 끝나는 줄은 조직 이름입니다.\n\n회사 A:\n김민수, 이사\n이지은, 서기\n회사 B:\n山田 太郎, 部長',
+  'prep_paste_added': '{p}개 조직, {n}명 추가됨',
+  'prep_people_from_prev': '지난 회의 참석자 가져오기',
+  'prep_people_from_saved': '저장된 준비에서 참석자 가져오기',
+  'prep_collapse_all': '모두 접기',
+  'prep_expand_all': '모두 펼치기',
+  'prep_find_person': '참석자 검색',
 };

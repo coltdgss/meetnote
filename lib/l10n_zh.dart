@@ -739,4 +739,12 @@ const Map<String, String> zhStrings = {
   'prep_list_hint': '預先準備即將到來的會議，或儲存為定期會議的範本。開始錄音時在錄音準備畫面中選擇。',
   'prep_edit_after': '準備內容已變更。重新分析後報告才會採用。',
   'prep_edit': '編輯',
+  'prep_paste': '貼上名單',
+  'prep_paste_hint': '每行一人：姓名, 職稱\n以「:」結尾的行是單位名稱。\n\n公司 A:\n王小明, 總經理\n李美華, 記錄\n公司 B:\n山田 太郎, 部長',
+  'prep_paste_added': '已新增 {p} 個單位、{n} 人',
+  'prep_people_from_prev': '匯入上次會議的參與者',
+  'prep_people_from_saved': '從已儲存的準備匯入參與者',
+  'prep_collapse_all': '全部收合',
+  'prep_expand_all': '全部展開',
+  'prep_find_person': '搜尋人員',
 };

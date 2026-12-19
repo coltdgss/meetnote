@@ -365,3 +365,58 @@ List<String> splitItems(String text, {bool commas = true}) {
         raw.trim(),
   ];
 }
+
+/// Reads a pasted list of parties and people, one per line:
+///
+///     Công ty A:
+///     Nguyễn An, Giám đốc
+///     Lê Hoa - Thư ký
+///     株式会社B：
+///     山田 太郎　部長
+///
+/// A line ending with ':' starts a party; any other line is a person, with
+/// the job title after a comma, tab, ' - ', '|' or '/'. A Japanese name and
+/// title split by a full-width space work too. People before the first
+/// party go into [into] (or a new unnamed party on [side]). Bullets and
+/// numbering are dropped.
+List<PrepParty> parseRoster(
+  String text, {
+  String side = 'ours',
+  PrepParty? into,
+}) {
+  final out = <PrepParty>[];
+  PrepParty? current = into;
+  for (var line in text.split('\n')) {
+    line = line.replaceFirst(RegExp(r'^\s*(?:[-*•・●]|\d+[.)、])\s*'), '').trim();
+    if (line.isEmpty) continue;
+    if (line.endsWith(':') || line.endsWith('：')) {
+      current = PrepParty(
+        name: line.substring(0, line.length - 1).trim(),
+        side: out.isEmpty && into == null ? side : 'theirs',
+      );
+      out.add(current);
+      continue;
+    }
+    var parts = line.split(RegExp(r'\s*(?:[,，、\t|/]| - | – )\s*'));
+    if (parts.length == 1 && line.contains('　')) {
+      // 山田 太郎　部長: the last full-width space separates the title.
+      final at = line.lastIndexOf('　');
+      parts = [line.substring(0, at), line.substring(at + 1)];
+    }
+    final person = PrepPerson(
+      name: parts.first.trim(),
+      title: parts
+          .skip(1)
+          .map((x) => x.trim())
+          .where((x) => x.isNotEmpty)
+          .join(', '),
+    );
+    if (person.isEmpty) continue;
+    if (current == null) {
+      current = PrepParty(side: side);
+      out.add(current);
+    }
+    current.people.add(person);
+  }
+  return out;
+}

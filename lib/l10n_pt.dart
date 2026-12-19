@@ -754,4 +754,12 @@ const Map<String, String> ptStrings = {
   'prep_edit_after':
       'A preparação mudou. Analise de novo para o relatório usá-la.',
   'prep_edit': 'Editar',
+  'prep_paste': 'Colar uma lista',
+  'prep_paste_hint': 'Uma pessoa por linha: Nome, Cargo.\nUma linha que termina com ":" é uma parte.\n\nEmpresa A:\nAna Lima, Diretora\nLuís Costa, Secretário\nEmpresa B:\nTaro Yamada, Gerente',
+  'prep_paste_added': '{p} partes e {n} pessoas adicionadas',
+  'prep_people_from_prev': 'Trazer participantes da reunião anterior',
+  'prep_people_from_saved': 'Trazer participantes de uma salva',
+  'prep_collapse_all': 'Recolher tudo',
+  'prep_expand_all': 'Expandir tudo',
+  'prep_find_person': 'Buscar pessoa',
 };

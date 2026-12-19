@@ -1398,4 +1398,18 @@ const Map<String, List<String>> _strings = {
     '準備内容が変わりました。再分析するとレポートに反映されます。',
   ],
   'prep_edit': ['Sửa', '編集'],
+  'prep_paste': ['Dán danh sách', '一覧を貼り付け'],
+  'prep_paste_hint': [
+    'Mỗi dòng một người: Họ tên, Chức danh.\nDòng kết thúc bằng dấu ":" là tên đơn vị.\n\nCông ty A:\nNguyễn An, Giám đốc\nLê Hoa, Thư ký\n株式会社B:\n山田 太郎, 部長',
+    '1行に1人: 氏名, 役職\n「:」で終わる行は会社・部署名です。\n\n株式会社B:\n山田 太郎, 部長\n佐藤 花子, 課長\nCông ty A:\nNguyễn An, Giám đốc',
+  ],
+  'prep_paste_added': ['Đã thêm {p} đơn vị, {n} người', '{p}社・{n}名を追加しました'],
+  'prep_people_from_prev': ['Lấy thành phần từ cuộc họp trước', '前回の参加者を取り込む'],
+  'prep_people_from_saved': [
+    'Lấy thành phần từ bản đã lưu',
+    '保存した準備から参加者を取り込む',
+  ],
+  'prep_collapse_all': ['Thu gọn tất cả', 'すべて折りたたむ'],
+  'prep_expand_all': ['Mở tất cả', 'すべて展開'],
+  'prep_find_person': ['Tìm người', '参加者を検索'],
 };

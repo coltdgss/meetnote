@@ -84,6 +84,9 @@ class _PrepScreenState extends State<PrepScreen> {
 
   void _fill(MeetingPrep p) {
     _p = p;
+    _folded
+      ..clear()
+      ..addAll(p.peopleCount > 8 ? p.parties : const []);
     _goal.text = p.goal;
     _location.text = p.location;
     _materials.text = p.materials;
@@ -374,27 +377,77 @@ class _PrepScreenState extends State<PrepScreen> {
 
   // ── Participants ──────────────────────────────────────────────────────
 
+  /// Parties shown folded (header and counts only).
+  final _folded = <PrepParty>{};
+
+  /// Text typed in the person search, lower case.
+  String _query = '';
+
+  bool _matches(PrepPerson x) =>
+      _query.isEmpty ||
+      x.name.toLowerCase().contains(_query) ||
+      x.title.toLowerCase().contains(_query);
+
   Widget _people() {
     final theme = Theme.of(context);
+    final parties = _p.parties;
+    final many = _p.peopleCount > 8 || parties.length > 3;
+    final shown = [
+      for (final party in parties)
+        if (_query.isEmpty ||
+            party.name.toLowerCase().contains(_query) ||
+            party.people.any(_matches))
+          party,
+    ];
     return _Page(
       children: [
-        if (_p.parties.isNotEmpty)
+        if (parties.isEmpty)
+          _Empty(icon: Icons.groups_outlined, text: t('prep_no_parties'))
+        else ...[
           _Counter(
             icon: Icons.groups_outlined,
             text: t('prep_count')
                 .replaceAll('{p}', '${_p.partyCount}')
                 .replaceAll('{n}', '${_p.peopleCount}'),
+            trailing: many
+                ? TextButton(
+                    onPressed: () => setState(() {
+                      if (_folded.length == parties.length) {
+                        _folded.clear();
+                      } else {
+                        _folded.addAll(parties);
+                      }
+                    }),
+                    child: Text(
+                      t(
+                        _folded.length == parties.length
+                            ? 'prep_expand_all'
+                            : 'prep_collapse_all',
+                      ),
+                    ),
+                  )
+                : null,
           ),
-        if (_p.parties.isEmpty)
-          _Empty(icon: Icons.groups_outlined, text: t('prep_no_parties')),
-        for (final party in _p.parties) _partyCard(party),
+          _sideTotals(),
+          if (many)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: TextField(
+                onChanged: (v) =>
+                    setState(() => _query = v.trim().toLowerCase()),
+                decoration: _input(hint: t('prep_find_person'))
+                    .copyWith(prefixIcon: const Icon(Icons.search)),
+              ),
+            ),
+        ],
+        for (final party in shown) _partyCard(party),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           alignment: WrapAlignment.center,
           children: [
-            if (_p.parties.isEmpty) ...[
+            if (parties.isEmpty) ...[
               for (final side in ['ours', 'theirs'])
                 OutlinedButton.icon(
                   icon: Icon(_sideIcon(side)),
@@ -406,16 +459,207 @@ class _PrepScreenState extends State<PrepScreen> {
                 icon: const Icon(Icons.add_business_outlined),
                 label: Text(t('prep_add_party')),
                 onPressed: () => _addParty(
-                  _p.parties.any((x) => x.side == 'theirs')
-                      ? 'other'
-                      : 'theirs',
+                  parties.any((x) => x.side == 'theirs') ? 'other' : 'theirs',
                 ),
               ),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.content_paste_go),
+              label: Text(t('prep_paste')),
+              onPressed: () => _paste(null),
+            ),
+            if ((widget.previous?.prep?.parties ?? const []).isNotEmpty)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.history),
+                label: Text(t('prep_people_from_prev')),
+                onPressed: () =>
+                    _merge(widget.previous!.prep!.parties, notify: true),
+              ),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.bookmarks_outlined),
+              label: Text(t('prep_people_from_saved')),
+              onPressed: _peopleFromSaved,
+            ),
           ],
         ),
         SizedBox(height: theme.useMaterial3 ? 8 : 0),
       ],
     );
+  }
+
+  /// Parties and people per side, e.g. "Bên mình 2 · 12 | Đối tác 3 · 9".
+  Widget _sideTotals() {
+    final theme = Theme.of(context);
+    final chips = [
+      for (final side in prepSides)
+        if (_p.parties.any((x) => x.side == side))
+          (
+            side,
+            _p.parties.where((x) => x.side == side).length,
+            _p.parties
+                .where((x) => x.side == side)
+                .expand((x) => x.people)
+                .where((x) => !x.isEmpty)
+                .length,
+          ),
+    ];
+    if (chips.length < 2) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final (side, parties, people) in chips)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: _sideColor(side).withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(_sideIcon(side), size: 16, color: _sideColor(side)),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${t('side_$side')}  ',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: _sideColor(side),
+                    ),
+                  ),
+                  Flexible(
+                    child: Text(
+                      t('prep_count')
+                          .replaceAll('{p}', '$parties')
+                          .replaceAll('{n}', '$people'),
+                      style: theme.textTheme.labelMedium,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Adds [parties] (copies): a party with the same name gets the people it
+  /// does not have yet; others are added. Returns how many people were new.
+  int _merge(List<PrepParty> parties, {bool notify = false}) {
+    var newParties = 0, newPeople = 0;
+    setState(() {
+      for (final src in parties) {
+        final key = src.name.trim().toLowerCase();
+        var dst = key.isEmpty
+            ? null
+            : _p.parties
+                  .where((x) => x.name.trim().toLowerCase() == key)
+                  .firstOrNull;
+        if (dst == null) {
+          dst = PrepParty(name: src.name, side: src.side);
+          _p.parties.add(dst);
+          newParties++;
+        }
+        for (final person in src.people) {
+          final n = person.name.trim().toLowerCase();
+          if (n.isNotEmpty &&
+              dst.people.any((x) => x.name.trim().toLowerCase() == n)) {
+            continue;
+          }
+          dst.people.add(person.copy());
+          newPeople++;
+        }
+      }
+      if (_p.peopleCount > 8) {
+        _folded.addAll(_p.parties.where((x) => !_folded.contains(x)));
+      }
+    });
+    if (notify) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t('prep_paste_added')
+                .replaceAll('{p}', '$newParties')
+                .replaceAll('{n}', '$newPeople'),
+          ),
+        ),
+      );
+    }
+    return newPeople;
+  }
+
+  Future<void> _peopleFromSaved() async {
+    final list = await PrepStore.instance.load();
+    if (!mounted) return;
+    final picked = await pickSavedPrep(context, [
+      for (final p in list)
+        if (p.parties.isNotEmpty) p,
+    ]);
+    if (picked == null || !mounted) return;
+    _merge(picked.parties, notify: true);
+  }
+
+  /// Pastes a list of people (and parties) into [party], or into new
+  /// parties when null.
+  Future<void> _paste(PrepParty? party) async {
+    final box = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(
+          party == null ? t('prep_paste') : '${t('prep_paste')}: ${party.name}',
+        ),
+        content: SizedBox(
+          width: 480,
+          child: TextField(
+            controller: box,
+            autofocus: true,
+            minLines: 8,
+            maxLines: 14,
+            decoration: _input(hint: t('prep_paste_hint')),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(t('prep_add_person')),
+          ),
+        ],
+      ),
+    );
+    final text = box.text;
+    box.dispose();
+    if (ok != true || !mounted) return;
+    final into = party == null ? null : PrepParty(name: party.name);
+    final parsed = parseRoster(
+      text,
+      side: _p.parties.any((x) => x.side == 'ours') ? 'theirs' : 'ours',
+      into: into,
+    );
+    if (party != null) {
+      // People without a party heading join this party.
+      setState(() => party.people.addAll(into!.people));
+      _merge(parsed);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t('prep_paste_added')
+                .replaceAll('{p}', '${parsed.length}')
+                .replaceAll(
+                  '{n}',
+                  '${into!.people.length + parsed.fold(0, (s, x) => s + x.people.length)}',
+                ),
+          ),
+        ),
+      );
+    } else {
+      _merge(parsed, notify: true);
+    }
   }
 
   static IconData _sideIcon(String side) => switch (side) {
@@ -443,7 +687,16 @@ class _PrepScreenState extends State<PrepScreen> {
   Widget _partyCard(PrepParty party) {
     final theme = Theme.of(context);
     final color = _sideColor(party.side);
-    final people = party.people;
+    final people = [
+      for (final x in party.people)
+        if (_matches(x) || party.name.toLowerCase().contains(_query)) x,
+    ];
+    final count = party.people.where((x) => !x.isEmpty).length;
+    final folded = _query.isEmpty && _folded.contains(party);
+    final leaders = [
+      for (final x in party.people)
+        if (x.role == 'decider' || x.role == 'chair') x.name,
+    ];
     return Card.outlined(
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
@@ -473,67 +726,99 @@ class _PrepScreenState extends State<PrepScreen> {
                     size: 16,
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
-                  Text(' ${people.where((x) => !x.isEmpty).length}'),
+                  Text(' $count'),
+                  if (folded && leaders.isNotEmpty)
+                    Flexible(
+                      child: Text(
+                        '  ·  ${leaders.join(', ')}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                 ],
               ),
-              trailing: PopupMenuButton<String>(
-                onSelected: (v) async {
-                  if (v == 'edit') {
-                    if (await _editParty(party) && mounted) setState(() {});
-                  } else {
-                    setState(() => _p.parties.remove(party));
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(value: 'edit', child: Text(t('prep_edit'))),
-                  PopupMenuItem(value: 'delete', child: Text(t('delete'))),
-                ],
-              ),
-              onTap: () async {
-                if (await _editParty(party) && mounted) setState(() {});
-              },
-            ),
-            if (people.isNotEmpty) const Divider(height: 1),
-            for (final person in people)
-              ListTile(
-                dense: true,
-                leading: CircleAvatar(
-                  radius: 16,
-                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                  child: Text(
-                    _initials(person.name),
-                    style: theme.textTheme.labelMedium,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PopupMenuButton<String>(
+                    onSelected: (v) async {
+                      switch (v) {
+                        case 'edit':
+                          if (await _editParty(party) && mounted) {
+                            setState(() {});
+                          }
+                        case 'paste':
+                          await _paste(party);
+                        default:
+                          setState(() => _p.parties.remove(party));
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: 'edit', child: Text(t('prep_edit'))),
+                      PopupMenuItem(
+                        value: 'paste',
+                        child: Text(t('prep_paste')),
+                      ),
+                      PopupMenuItem(value: 'delete', child: Text(t('delete'))),
+                    ],
                   ),
-                ),
-                title: Text(
-                  person.name.isEmpty ? '—' : person.name,
-                  style: theme.textTheme.bodyLarge,
-                ),
-                subtitle: Text(
-                  [
-                    if (person.title.isNotEmpty) person.title,
-                    // Other roles show as a badge on the right.
-                    if (person.role == 'member') t('role_member'),
-                    if (person.lang.isNotEmpty)
-                      languageOptions[person.lang] ?? person.lang,
-                  ].join(' · '),
-                ),
-                trailing: person.role == 'member'
-                    ? null
-                    : _RoleBadge(role: person.role),
-                onTap: () => _personDialog(party, person),
+                  Icon(folded ? Icons.expand_more : Icons.expand_less),
+                ],
               ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
-                child: TextButton.icon(
-                  icon: const Icon(Icons.person_add_alt_1_outlined),
-                  label: Text(t('prep_add_person')),
-                  onPressed: () => _personDialog(party, null),
-                ),
-              ),
+              onTap: () => setState(() {
+                if (!_folded.remove(party)) _folded.add(party);
+              }),
             ),
+            if (!folded) ...[
+              if (people.isNotEmpty) const Divider(height: 1),
+              for (final person in people)
+                ListTile(
+                  dense: true,
+                  leading: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                    child: Text(
+                      _initials(person.name),
+                      style: theme.textTheme.labelMedium,
+                    ),
+                  ),
+                  title: Text(
+                    person.name.isEmpty ? '—' : person.name,
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                  subtitle: Text(
+                    [
+                      if (person.title.isNotEmpty) person.title,
+                      // Other roles show as a badge on the right.
+                      if (person.role == 'member') t('role_member'),
+                      if (person.lang.isNotEmpty)
+                        languageOptions[person.lang] ?? person.lang,
+                    ].join(' · '),
+                  ),
+                  trailing: person.role == 'member'
+                      ? null
+                      : _RoleBadge(role: person.role),
+                  onTap: () => _personDialog(party, person),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+                child: Wrap(
+                  spacing: 4,
+                  children: [
+                    TextButton.icon(
+                      icon: const Icon(Icons.person_add_alt_1_outlined),
+                      label: Text(t('prep_add_person')),
+                      onPressed: () => _personDialog(party, null),
+                    ),
+                    TextButton.icon(
+                      icon: const Icon(Icons.content_paste_go),
+                      label: Text(t('prep_paste')),
+                      onPressed: () => _paste(party),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -1047,9 +1332,10 @@ class _Section extends StatelessWidget {
 }
 
 class _Counter extends StatelessWidget {
-  const _Counter({required this.icon, required this.text});
+  const _Counter({required this.icon, required this.text, this.trailing});
   final IconData icon;
   final String text;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -1060,11 +1346,16 @@ class _Counter extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: scheme.primary),
           const SizedBox(width: 8),
-          Text(
-            text,
-            style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(color: scheme.primary, fontWeight: FontWeight.w600),
+          Expanded(
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: scheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
+          ?trailing,
         ],
       ),
     );

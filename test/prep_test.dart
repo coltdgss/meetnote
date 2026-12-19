@@ -163,4 +163,51 @@ void main() {
     expect(got!.parties.length, 2);
     expect(got!.agenda.length, 2);
   });
+
+  test('a pasted list makes parties and people', () {
+    final got = parseRoster('''
+Công ty A:
+1. Nguyễn An, Giám đốc
+- Lê Hoa - Thư ký
+株式会社B：
+・山田 太郎　部長
+佐藤 花子	チームリーダー / PM
+
+''');
+    expect(got.map((p) => p.name), ['Công ty A', '株式会社B']);
+    expect(got.map((p) => p.side), ['ours', 'theirs']);
+    expect(got[0].people.map((x) => '${x.name}|${x.title}'), [
+      'Nguyễn An|Giám đốc',
+      'Lê Hoa|Thư ký',
+    ]);
+    expect(got[1].people.map((x) => '${x.name}|${x.title}'), [
+      '山田 太郎|部長',
+      '佐藤 花子|チームリーダー, PM',
+    ]);
+  });
+
+  test('people pasted without a heading join the given party', () {
+    final into = PrepParty(name: 'X');
+    final got = parseRoster('An\nBình, KD', into: into);
+    expect(got, isEmpty);
+    expect(into.people.map((x) => x.name), ['An', 'Bình']);
+  });
+
+  test('a big meeting has no limit on parties or people', () {
+    final p = MeetingPrep(
+      parties: [
+        for (var i = 0; i < 12; i++)
+          PrepParty(
+            name: 'Đơn vị $i',
+            side: i == 0 ? 'ours' : 'theirs',
+            people: [for (var j = 0; j < 10; j++) PrepPerson(name: 'N$i-$j')],
+          ),
+      ],
+    );
+    expect(p.partyCount, 12);
+    expect(p.peopleCount, 120);
+    final note = p.promptNote();
+    expect(note, contains('12 parties, 120 people'));
+    expect(note, contains('N11-9'));
+  });
 }

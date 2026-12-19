@@ -753,4 +753,13 @@ const Map<String, String> deStrings = {
   'prep_list_hint': 'Bereiten Sie eine anstehende Besprechung vor oder speichern Sie eine Vorlage für wiederkehrende Termine. Beim Start der Aufnahme wählen Sie sie aus.',
   'prep_edit_after': 'Die Vorbereitung wurde geändert. Erneut analysieren, damit der Bericht sie nutzt.',
   'prep_edit': 'Bearbeiten',
+  'prep_paste': 'Liste einfügen',
+  'prep_paste_hint': 'Eine Person pro Zeile: Name, Position.\nEine Zeile mit ":" am Ende ist eine Partei.\n\nFirma A:\nAnna Berg, Leitung\nTom Wolf, Protokoll\nFirma B:\nTaro Yamada, Manager',
+  'prep_paste_added': '{p} Parteien, {n} Personen hinzugefügt',
+  'prep_people_from_prev': 'Teilnehmende der letzten Besprechung übernehmen',
+  'prep_people_from_saved':
+      'Teilnehmende aus gespeicherter Vorbereitung übernehmen',
+  'prep_collapse_all': 'Alle einklappen',
+  'prep_expand_all': 'Alle ausklappen',
+  'prep_find_person': 'Person suchen',
 };
