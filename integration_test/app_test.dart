@@ -265,21 +265,11 @@ void main() {
     _step('Settings screen opens and shows the analysis section.');
     await tester.tap(find.byIcon(Icons.settings));
     await waitFor(tester, findText('Cài đặt'));
-    // Settings are grouped and start closed: open the analysis group.
-    _step('Settings are grouped and start closed: open the analysis group.');
+    // Settings start as a short menu: open the minutes page.
+    _step('Settings start as a short menu: open the minutes page.');
+    await tester.tap(find.byKey(const ValueKey('page_minutes')));
+    await waitFor(tester, findText('Chế độ phân tích'));
     final settingsList = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('group_analysis')),
-      200,
-      scrollable: settingsList,
-    );
-    await tester.tap(find.byKey(const ValueKey('group_analysis')));
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.scrollUntilVisible(
-      findText('Chế độ phân tích'),
-      200,
-      scrollable: settingsList,
-    );
     await tester.pump(const Duration(milliseconds: 500));
     expect(findText('Chuyên sâu'), findsOneWidget);
     await tester.scrollUntilVisible(
@@ -288,6 +278,7 @@ void main() {
       scrollable: settingsList,
     );
     await tester.pump(const Duration(milliseconds: 500));
+    await goBack(tester);
     await goBack(tester);
     await waitFor(tester, findText('Ghi âm'));
 

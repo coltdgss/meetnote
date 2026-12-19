@@ -1,0 +1,656 @@
+part of '../settings_screen.dart';
+
+/// The topics of the settings menu. Each knows its title, the one-line
+/// summary shown in the menu, and the widgets of its page: the main
+/// choices first, the less used ones under "Advanced".
+enum _PageId {
+  ai(Icons.auto_awesome),
+  language(Icons.translate),
+  recording(Icons.mic),
+  minutes(Icons.description_outlined),
+  people(Icons.groups_outlined),
+  backup(Icons.cloud_upload_outlined),
+  about(Icons.info_outline);
+
+  const _PageId(this.icon);
+  final IconData icon;
+
+  String get title => switch (this) {
+    ai => t('page_ai'),
+    language => t('grp_language'),
+    recording => t('recording_section'),
+    minutes => t('page_minutes'),
+    people => t('page_people'),
+    backup => t('drive_backup'),
+    about => t('about_section'),
+  };
+
+  void open(BuildContext context, {bool openAdvanced = false}) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => this == backup
+            ? const SyncScreen()
+            : _SettingsPage(this, openAdvanced: openAdvanced),
+      ),
+    );
+  }
+
+  String summary() {
+    final s = Settings.instance;
+    switch (this) {
+      case ai:
+        return [
+          if (s.isFree) t('plan_free_short'),
+          {
+            providerLabel(s.effectiveStt),
+            providerLabel(s.effectiveLlm),
+          }.join(' + '),
+          switch (ApiKey.values.where(s.hasKey).length) {
+            0 => t('keys_none'),
+            final n => t('keys_count').replaceAll('{n}', '$n'),
+          },
+        ].join(' · ');
+      case language:
+        return [
+          t(
+            'sum_meeting',
+          ).replaceAll('{l}', languageOptions[s.meetingLang] ?? t('lang_auto')),
+          t('sum_output').replaceAll(
+            '{l}',
+            languageOptions[s.outputLang] ?? t('lang_${s.outputLang}'),
+          ),
+        ].join(' · ');
+      case recording:
+        return [
+          t('mic_${s.micMode}_short'),
+          t('sum_live').replaceAll('{p}', _liveLabel(s)),
+        ].join(' · ');
+      case minutes:
+        return [
+          t('mode_${s.analysisMode}'),
+          t('type_${s.meetingType}'),
+        ].join(' · ');
+      case people:
+        return t('sum_people')
+            .replaceAll('{terms}', '${s.learnedTerms.length}')
+            .replaceAll('{people}', '${s.knownPeople.length}');
+      case backup:
+        return SyncService.instance.connected
+            ? SyncService.instance.email
+            : t('sum_backup_off');
+      case about:
+        return '${t('version')} ${versionLabel()}';
+    }
+  }
+
+  /// What "Advanced" holds, shown while it is closed.
+  String advancedSummary() => switch (this) {
+    ai => t('adv_ai'),
+    recording => t('adv_recording'),
+    minutes => t('adv_minutes'),
+    people => t('adv_people'),
+    _ => '',
+  };
+
+  List<Widget> basic(BuildContext context) => switch (this) {
+    ai => _aiBasic(context),
+    language => _languageBasic(),
+    recording => _recordingBasic(context),
+    minutes => _minutesBasic(),
+    people => _peopleBasic(context),
+    backup => const [],
+    about => const [_About()],
+  };
+
+  List<Widget> advanced(BuildContext context) => switch (this) {
+    ai => _aiAdvanced(context),
+    recording => _recordingAdvanced(context),
+    minutes => _minutesAdvanced(),
+    people => _peopleAdvanced(),
+    _ => const [],
+  };
+}
+
+/// Every setting by name, for the search box.
+List<_SearchEntry> _searchIndex() {
+  final s = Settings.instance;
+  _SearchEntry e(String label, _PageId page, [bool advanced = false]) =>
+      (label: label, page: page, advanced: advanced);
+  final basicKeys = _neededProviders(s);
+  return [
+    e(t('plan'), _PageId.ai),
+    if (!s.isFree) e(t('preset_pick'), _PageId.ai),
+    e(t('cost_section'), _PageId.ai),
+    for (final p in _keyProviders)
+      e(
+        t('api_key_for').replaceAll('{p}', providerLabel(p)),
+        _PageId.ai,
+        !basicKeys.contains(p),
+      ),
+    if (!s.isFree) ...[
+      e(t('stt_provider'), _PageId.ai, true),
+      e(t('llm_provider'), _PageId.ai, true),
+      e(t('llm_auto_switch'), _PageId.ai, true),
+      e(t('monthly_budget'), _PageId.ai, true),
+    ] else
+      e(t('free_limit'), _PageId.ai, true),
+    e(t('daily_meetings'), _PageId.ai, true),
+    e(t('models'), _PageId.ai, true),
+    e(t('fast_report'), _PageId.ai, true),
+    e(t('ui_lang'), _PageId.language),
+    e(t('meeting_lang'), _PageId.language),
+    e(t('quick_lang_a'), _PageId.language),
+    e(t('quick_lang_b'), _PageId.language),
+    e(t('output_lang'), _PageId.language),
+    e(t('mic_mode'), _PageId.recording),
+    e(t('live_stt'), _PageId.recording),
+    e(t('ask_before_record'), _PageId.recording),
+    e(t('auto_process'), _PageId.recording),
+    e(t('lang_packs'), _PageId.recording, s.liveStt != 'local'),
+    e(t('sound_source'), _PageId.recording, true),
+    e(t('audio_quality'), _PageId.recording, true),
+    if (isAndroid) e(t('bt_mic'), _PageId.recording, true),
+    if (isAndroid) e(t('battery_title'), _PageId.recording, true),
+    e(t('calendar_link'), _PageId.recording, true),
+    e(t('analysis_mode'), _PageId.minutes),
+    e(t('meeting_type'), _PageId.minutes),
+    if (!s.isFree) e(t('analyse_when'), _PageId.minutes),
+    e(t('custom_template'), _PageId.minutes, true),
+    e(t('people'), _PageId.people),
+    e(t('glossary_hint'), _PageId.people),
+    e(t('dictionary'), _PageId.people),
+    e(t('voice_model'), _PageId.people, true),
+    e(t('auto_glossary'), _PageId.people, true),
+    e(t('learned_terms'), _PageId.people, true),
+    e(t('learned_fixes'), _PageId.people, true),
+    e(t('term_meanings'), _PageId.people, true),
+    e(t('known_people'), _PageId.people, true),
+    e(t('lessons'), _PageId.people, true),
+    e(t('drive_backup'), _PageId.backup),
+    e(t('version'), _PageId.about),
+    e(t('bug_report'), _PageId.about),
+  ];
+}
+
+const _keyProviders = [
+  'assemblyai',
+  'gemini',
+  'claude',
+  'openai',
+  'openrouter',
+  'soniox',
+];
+
+const _keyUrls = {
+  'assemblyai': 'https://www.assemblyai.com/dashboard/api-keys',
+  'gemini': 'https://aistudio.google.com/app/apikey',
+  'claude': 'https://platform.claude.com/settings/keys',
+  'openai': 'https://platform.openai.com/api-keys',
+  'openrouter': 'https://openrouter.ai/settings/keys',
+  'soniox': 'https://console.soniox.com/',
+};
+
+/// The services the current choices use, whose keys the AI page shows
+/// first. Other keys wait under "Advanced".
+List<String> _neededProviders(Settings s) {
+  if (s.isFree) return const ['gemini'];
+  return {
+    s.sttProvider,
+    s.llmProvider,
+    if (const {'gemini', 'assemblyai', 'soniox'}.contains(s.liveStt)) s.liveStt,
+  }.toList()..sort(
+    (a, b) => _keyProviders.indexOf(a).compareTo(_keyProviders.indexOf(b)),
+  );
+}
+
+List<Widget> _keyFields(Settings s, Iterable<String> providers) => [
+  for (final p in providers) ...[
+    if (p == 'openrouter') const _OpenRouterConnect(),
+    _KeyField(
+      // Rebuilt when signing in to OpenRouter replaces the key.
+      key: p == 'openrouter' ? ValueKey(s.key(ApiKey.openrouter)) : null,
+      label: providerLabel(p),
+      k: Settings.keyFor(p),
+      url: _keyUrls[p]!,
+    ),
+  ],
+];
+
+String _liveLabel(Settings s) => switch (s.liveStt) {
+  'off' => t('live_off'),
+  'local' => t('live_local'),
+  final p => providerLabel(s.isFree ? 'gemini' : p),
+};
+
+List<Widget> _aiBasic(BuildContext context) {
+  final s = Settings.instance;
+  final small = Theme.of(context).textTheme.bodySmall;
+  return [
+    _Segments(
+      label: t('plan'),
+      value: s.plan,
+      options: {'free': t('plan_free_short'), 'paid': t('plan_paid_short')},
+      onChanged: (v) => s.set('plan', v),
+      help: t('plan_${s.plan}_desc'),
+    ),
+    if (!s.isFree) const _Presets(),
+    for (final (chosen, used) in [
+      (s.sttProvider, s.effectiveStt),
+      (s.llmProvider, s.effectiveLlm),
+    ])
+      if (!s.isFree && chosen != used)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(
+            t('plan_auto_note').replaceAll('{p}', providerLabel(used)),
+            style: small,
+          ),
+        ),
+    _Heading(t('keys_needed')),
+    ..._keyFields(s, _neededProviders(s)),
+    _Heading(t('cost_section')),
+    const _UsageCard(),
+  ];
+}
+
+List<Widget> _aiAdvanced(BuildContext context) {
+  final s = Settings.instance;
+  final theme = Theme.of(context);
+  final needed = _neededProviders(s);
+  return [
+    if (!s.isFree) ...[
+      _Choice(
+        label: t('stt_provider'),
+        value: s.sttProvider,
+        options: const {'assemblyai': 'AssemblyAI', 'gemini': 'Google Gemini'},
+        onChanged: (v) => s.set('sttProvider', v),
+        help: s.sttProvider == 'gemini'
+            ? t('stt_gemini_note')
+            : t('stt_assemblyai_note'),
+      ),
+      _Choice(
+        label: t('llm_provider'),
+        value: s.llmProvider,
+        options: const {
+          'claude': 'Anthropic Claude',
+          'gemini': 'Google Gemini',
+          'openai': 'OpenAI',
+          'openrouter': 'OpenRouter (Claude, Gemini, GPT)',
+        },
+        onChanged: (v) => s.set('llmProvider', v),
+      ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        secondary: const Icon(Icons.swap_horiz),
+        title: Text(t('llm_auto_switch')),
+        subtitle: Text(t('llm_auto_switch_desc')),
+        value: s.llmAutoSwitch,
+        onChanged: (v) => s.setBool('llmAutoSwitch', v),
+      ),
+      if (s.llmChain.length > 1)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(
+            t(
+              'llm_order_note',
+            ).replaceAll('{list}', s.llmChain.map(providerLabel).join(' → ')),
+            style: theme.textTheme.bodySmall,
+          ),
+        ),
+    ],
+    _Heading(t('other_keys')),
+    ..._keyFields(s, [
+      for (final p in _keyProviders)
+        if (!needed.contains(p) && (p != 'soniox' || !s.isFree)) p,
+    ]),
+    _Heading(t('limits')),
+    if (s.isFree)
+      _NumberSetting(
+        key: const ValueKey('freeDailyRequests'),
+        label: t('free_limit'),
+        help: t('free_limit_help'),
+        value: Usage.instance.freeDailyRequests.toDouble(),
+        whole: true,
+        onSave: (v) => Usage.instance.setFreeDailyRequests(v?.round() ?? 0),
+      )
+    else ...[
+      _NumberSetting(
+        key: const ValueKey('monthlyBudget'),
+        label: t('monthly_budget'),
+        value: Usage.instance.monthlyBudget,
+        onSave: (v) => Usage.instance.setMonthlyBudget(v ?? 0),
+      ),
+      for (final p in {s.effectiveStt, s.effectiveLlm})
+        _NumberSetting(
+          key: ValueKey('credit_$p'),
+          label: t('credit_field').replaceAll('{p}', providerLabel(p)),
+          help: t('credit_help'),
+          value: Usage.instance.creditLeft(p),
+          onSave: (v) => Usage.instance.setCredit(p, v),
+        ),
+    ],
+    _NumberSetting(
+      key: const ValueKey('dailyMeetings'),
+      label: t('daily_meetings'),
+      value: Usage.instance.dailyMeetings.toDouble(),
+      whole: true,
+      onSave: (v) => Usage.instance.setDailyMeetings(v?.round() ?? 0),
+    ),
+    _Heading(t('models')),
+    _TextSetting(label: 'Claude', name: 'claudeModel', value: s.claudeModel),
+    _TextSetting(label: 'Gemini', name: 'geminiModel', value: s.geminiModel),
+    _TextSetting(label: 'OpenAI', name: 'openaiModel', value: s.openaiModel),
+    _TextSetting(
+      label: 'OpenRouter',
+      name: 'openrouterModel',
+      value: s.openrouterModel,
+    ),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      secondary: const Icon(Icons.bolt),
+      title: Text(t('fast_report')),
+      subtitle: Text(t('fast_report_desc')),
+      value: s.fastReport,
+      onChanged: (v) => s.setBool('fastReport', v),
+    ),
+    if (s.fastReport) ...[
+      Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 4),
+        child: Text(t('fast_models'), style: theme.textTheme.labelLarge),
+      ),
+      _TextSetting(
+        label: 'Claude',
+        name: 'claudeFastModel',
+        value: s.claudeFastModel,
+      ),
+      _TextSetting(
+        label: 'Gemini',
+        name: 'geminiFastModel',
+        value: s.geminiFastModel,
+      ),
+      _TextSetting(
+        label: 'OpenAI',
+        name: 'openaiFastModel',
+        value: s.openaiFastModel,
+      ),
+    ],
+  ];
+}
+
+List<Widget> _languageBasic() {
+  final s = Settings.instance;
+  return [
+    _Choice(
+      label: t('ui_lang'),
+      value: s.uiLang,
+      options: {'system': t('lang_system'), ...languageOptions},
+      onChanged: (v) => s.set('uiLang', v),
+    ),
+    _Choice(
+      label: t('meeting_lang'),
+      value: s.meetingLang,
+      options: {'auto': t('lang_auto'), ...languageOptions},
+      onChanged: (v) => s.set('meetingLang', v),
+    ),
+    _Choice(
+      // A swap changes both: shown again with the new value.
+      key: ValueKey('quickLangA-${s.quickLangA}'),
+      label: t('quick_lang_a'),
+      value: s.quickLangA,
+      options: languageOptions,
+      onChanged: (v) => _setQuickLangs(v, s.quickLangB),
+    ),
+    _Choice(
+      key: ValueKey('quickLangB-${s.quickLangB}'),
+      label: t('quick_lang_b'),
+      value: s.quickLangB,
+      options: languageOptions,
+      onChanged: (v) => _setQuickLangs(s.quickLangA, v),
+      help: t('quick_lang_help'),
+    ),
+    _Choice(
+      label: t('output_lang'),
+      value: s.outputLang,
+      options: {
+        ...languageOptions,
+        'meeting': t('lang_meeting'),
+        'both': t('lang_both'),
+      },
+      onChanged: (v) => s.set('outputLang', v),
+    ),
+  ];
+}
+
+Widget _langPacksTile(BuildContext context) => ListTile(
+  contentPadding: EdgeInsets.zero,
+  leading: const Icon(Icons.download_for_offline_outlined),
+  title: Text(t('lang_packs')),
+  subtitle: Text(t('lang_packs_short')),
+  trailing: const Icon(Icons.chevron_right),
+  onTap: () =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const LanguagePacksScreen())),
+);
+
+List<Widget> _recordingBasic(BuildContext context) {
+  final s = Settings.instance;
+  return [
+    _Segments(
+      label: t('mic_mode'),
+      value: s.micMode,
+      options: {'room': t('mic_room_short'), 'near': t('mic_near_short')},
+      onChanged: (v) => s.set('micMode', v),
+      help: t('mic_${s.micMode}_desc'),
+    ),
+    _Choice(
+      label: t('live_stt'),
+      value: s.isFree && s.liveStt != 'off' && s.liveStt != 'local'
+          ? 'gemini'
+          : s.liveStt,
+      options: {
+        'off': t('live_off'),
+        'local': t('live_local'),
+        'gemini': 'Google Gemini',
+        if (!s.isFree) ...{'assemblyai': 'AssemblyAI', 'soniox': 'Soniox'},
+      },
+      onChanged: (v) => s.set('liveStt', v),
+      help: s.liveStt == 'off'
+          ? t('live_off_desc')
+          : [
+              t(
+                'live_${s.isFree && s.liveStt != 'local' ? 'gemini' : s.liveStt}_desc',
+              ),
+              if (s.effectiveLive == null)
+                t('live_no_key').replaceAll(
+                  '{p}',
+                  providerLabel(s.isFree ? 'gemini' : s.liveStt),
+                ),
+            ].join('\n'),
+    ),
+    if (s.liveStt == 'local') _langPacksTile(context),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(t('ask_before_record')),
+      subtitle: Text(t('ask_before_record_desc')),
+      value: s.askBeforeRecord,
+      onChanged: (v) => s.setBool('askBeforeRecord', v),
+    ),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(t('auto_process')),
+      subtitle: Text(t('auto_process_desc')),
+      value: s.autoProcess,
+      onChanged: s.setAutoProcess,
+    ),
+  ];
+}
+
+List<Widget> _recordingAdvanced(BuildContext context) {
+  final s = Settings.instance;
+  return [
+    const _SoundSourceChoice(),
+    _Choice(
+      label: t('audio_quality'),
+      value: s.audioQuality,
+      options: {'standard': t('quality_standard'), 'high': t('quality_high')},
+      onChanged: (v) => s.set('audioQuality', v),
+    ),
+    if (isAndroid)
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(t('bt_mic')),
+        subtitle: Text(t('bt_mic_desc')),
+        value: s.useBluetoothMic,
+        onChanged: (v) => s.setBool('useBluetoothMic', v),
+      ),
+    if (isAndroid) const _BatteryTile(),
+    if (s.liveStt != 'local') _langPacksTile(context),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(t('calendar_link')),
+      subtitle: Text(
+        t(
+          isAndroid
+              ? 'calendar_link_desc_android'
+              : 'calendar_link_desc_desktop',
+        ),
+      ),
+      value: s.calendarLink,
+      onChanged: (v) => _setCalendarLink(context, v),
+    ),
+  ];
+}
+
+List<Widget> _minutesBasic() {
+  final s = Settings.instance;
+  return [
+    _Choice(
+      label: t('analysis_mode'),
+      value: s.analysisMode,
+      options: {
+        'quick': t('mode_quick'),
+        'deep': t('mode_deep'),
+        'expert': t('mode_expert'),
+      },
+      onChanged: (v) => s.set('analysisMode', v),
+      help: t('mode_${s.analysisMode}_desc'),
+    ),
+    _Choice(
+      label: t('meeting_type'),
+      value: s.meetingType,
+      options: {for (final k in meetingTypes) k: t('type_$k')},
+      onChanged: (v) => s.set('meetingType', v),
+      help: t('meeting_type_help'),
+    ),
+    if (!s.isFree)
+      _Choice(
+        label: t('analyse_when'),
+        value: s.liveNotes ? 'live' : 'after',
+        options: {'live': t('analyse_live'), 'after': t('analyse_after')},
+        onChanged: (v) => s.setBool('liveNotes', v == 'live'),
+        help: [
+          t(s.liveNotes ? 'live_notes_desc' : 'analyse_after_desc'),
+          if (s.liveNotes && s.liveStt == 'off') t('analyse_live_needs'),
+        ].join('\n'),
+      ),
+  ];
+}
+
+List<Widget> _minutesAdvanced() {
+  final s = Settings.instance;
+  return [
+    _TextSetting(
+      label: t('custom_template'),
+      name: 'customTemplate',
+      value: s.customTemplate,
+      maxLines: 5,
+      hint: t('custom_template_hint'),
+    ),
+  ];
+}
+
+List<Widget> _peopleBasic(BuildContext context) {
+  final s = Settings.instance;
+  return [
+    ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.groups_outlined),
+      title: Text(t('people')),
+      subtitle: Text(t('voice_where')),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () =>
+          Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const PeopleScreen())),
+    ),
+    ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.translate),
+      title: Text(t('dictionary')),
+      subtitle: Text(t('dict_settings_desc')),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const DictSourcesScreen())),
+    ),
+    const SizedBox(height: 8),
+    _TextSetting(
+      label: t('glossary_hint'),
+      name: 'glossary',
+      value: s.glossary,
+      maxLines: 4,
+    ),
+  ];
+}
+
+List<Widget> _peopleAdvanced() {
+  final s = Settings.instance;
+  return [
+    const VoiceModelCard(),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(t('auto_glossary')),
+      subtitle: Text(t('auto_glossary_desc')),
+      value: s.autoGlossary,
+      onChanged: (v) => s.setBool('autoGlossary', v),
+    ),
+    _LearnedTile(
+      icon: Icons.auto_stories_outlined,
+      title: t('learned_terms'),
+      items: s.learnedTerms,
+      help: t('learned_terms_desc'),
+      onSave: (text) => s.setLearnedTerms(text.split('\n')),
+    ),
+    _LearnedTile(
+      icon: Icons.spellcheck,
+      title: t('learned_fixes'),
+      items: fixLines(s.learnedFixes).split('\n')
+        ..removeWhere((x) => x.isEmpty),
+      help: t('learned_fixes_desc'),
+      onSave: (text) => s.setLearnedFixes(parseFixLines(text)),
+    ),
+    _LearnedTile(
+      icon: Icons.translate,
+      title: t('term_meanings'),
+      items: [for (final e in s.termMeanings.entries) '${e.key} = ${e.value}'],
+      help: t('term_meanings_desc'),
+      onSave: (text) => s.setTermMeanings({
+        for (final line in text.split('\n'))
+          if (line.indexOf('=') case final i when i > 0)
+            line.substring(0, i).trim(): line.substring(i + 1).trim(),
+      }),
+    ),
+    _LearnedTile(
+      icon: Icons.people_outline,
+      title: t('known_people'),
+      items: s.knownPeople,
+      help: t('learned_terms_desc'),
+      onSave: (text) => s.setKnownPeople(text.split('\n')),
+    ),
+    _LearnedTile(
+      icon: Icons.rate_review_outlined,
+      title: t('lessons'),
+      items: s.lessons,
+      help: t('lessons_desc'),
+      onSave: (text) => s.setLessons(text.split('\n')),
+    ),
+  ];
+}

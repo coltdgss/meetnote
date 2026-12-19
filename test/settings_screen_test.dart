@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meetnote/l10n.dart';
+import 'package:meetnote/search.dart';
 import 'package:meetnote/screens/settings_screen.dart';
 import 'package:meetnote/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,37 +37,64 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
       await tester.pump();
-      // Which groups are open is kept while the app runs; start closed.
-      if (find.byTooltip(t('collapse_all')).evaluate().isNotEmpty) {
-        await tester.tap(find.byTooltip(t('collapse_all')));
+      // The menu is short: a status card and one row per topic, with the
+      // current choice under each title.
+      expect(find.byKey(const ValueKey('settings_status')), findsOneWidget);
+      expect(find.textContaining(t('plan_${plan}_short')), findsOneWidget);
+      expect(find.text(t('mic_mode')), findsNothing);
+      // Every page opens; "Advanced" starts closed and opens on tap.
+      for (final page in const [
+        'ai',
+        'language',
+        'recording',
+        'minutes',
+        'people',
+        'about',
+      ]) {
+        final row = find.byKey(ValueKey('page_$page'));
+        await tester.scrollUntilVisible(
+          row,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        final adv = find.byKey(const ValueKey('advanced'));
+        if (adv.evaluate().isNotEmpty) {
+          await tester.ensureVisible(adv);
+          await tester.pumpAndSettle();
+          await tester.tap(adv);
+          await tester.pumpAndSettle();
+        }
+        final list = find.byType(ListView).last;
+        for (var i = 0; i < 20; i++) {
+          await tester.drag(list, const Offset(0, -300));
+          await tester.pump();
+        }
+        expect(tester.takeException(), isNull, reason: page);
+        await tester.pageBack();
         await tester.pumpAndSettle();
       }
-      // Categories start closed: the screen is short until one is opened.
-      expect(find.text(t('mic_mode')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('group_recording')));
+      // Recording: the main choice is on the page, the rest under Advanced.
+      await tester.tap(find.byKey(const ValueKey('page_recording')));
       await tester.pumpAndSettle();
       expect(find.text(t('mic_mode')), findsOneWidget);
-      // Every AI choice sits in the AI section: live transcription is
-      // not in the recording group any more.
-      expect(find.text(t('live_stt')), findsNothing);
-      // Closed groups show their main choice in one line.
-      expect(find.textContaining(t('plan_${plan}_short')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('group_ai')));
-      await tester.pumpAndSettle();
       expect(find.text(t('live_stt')), findsOneWidget);
-      expect(find.text(t('sec_ai').toUpperCase()), findsOneWidget);
-      // With a group open the button closes all; then open everything so
-      // every setting is laid out and checked.
-      await tester.tap(find.byTooltip(t('collapse_all')));
+      expect(find.text(t('audio_quality')), findsNothing);
+      await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text(t('mic_mode')), findsNothing);
-      await tester.tap(find.byTooltip(t('expand_all')));
+      // Search finds a setting without accents and opens its page with
+      // Advanced open.
+      await tester.tap(find.byKey(const ValueKey('settings_search')));
       await tester.pumpAndSettle();
-      final list = find.byType(Scrollable).first;
-      for (var i = 0; i < 30; i++) {
-        await tester.drag(list, const Offset(0, -300));
-        await tester.pump();
-      }
+      await tester.enterText(
+        find.byType(TextField),
+        foldText(t('audio_quality')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, t('audio_quality')));
+      await tester.pumpAndSettle();
+      expect(find.text(t('audio_quality')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
