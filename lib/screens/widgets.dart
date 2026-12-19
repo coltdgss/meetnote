@@ -18,6 +18,39 @@ String fmtDate(DateTime d) {
 String displayTitle(Meeting m) =>
     m.title.startsWith('#') ? m.title.substring(1).trim() : m.title;
 
+/// Asks for a new meeting name, filled with the current one. Returns null
+/// when cancelled, left empty or unchanged.
+Future<String?> askMeetingName(BuildContext context, Meeting m) async {
+  final c = TextEditingController(text: displayTitle(m));
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(t('rename')),
+      content: TextField(
+        key: const ValueKey('meeting_name'),
+        controller: c,
+        autofocus: true,
+        textCapitalization: TextCapitalization.sentences,
+        onSubmitted: (_) => Navigator.pop(ctx, true),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text(t('cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(t('save')),
+        ),
+      ],
+    ),
+  );
+  final name = c.text.trim();
+  disposeAfterDialog(c);
+  if (ok != true || name.isEmpty || name == m.title) return null;
+  return name;
+}
+
 /// Translates known error keys, otherwise shows the raw message.
 String friendlyError(String? e) {
   if (e == null) return '';

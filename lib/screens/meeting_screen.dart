@@ -201,11 +201,10 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
 
   Future<void> _rename() async {
     final m = _m!;
-    final c = TextEditingController(text: displayTitle(m));
-    final v = await _prompt(t('rename'), [c]);
-    if (v != true || c.text.trim().isEmpty || c.text.trim() == m.title) return;
+    final name = await askMeetingName(context, m);
+    if (name == null) return;
     _remember(t('rename'));
-    m.title = c.text.trim();
+    m.title = name;
     await MeetingStore.instance.save(m);
     await _load();
     _showUndo(t('edit_saved'));
@@ -588,30 +587,6 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     }
   }
 
-  Future<bool?> _prompt(String title, List<TextEditingController> ctrls) =>
-      showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final x in ctrls) TextField(controller: x, autofocus: true),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: Text(t('cancel')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: Text(t('save')),
-            ),
-          ],
-        ),
-      );
-
   Future<void> _delete() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -854,12 +829,27 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
           length: 4,
           child: Scaffold(
             appBar: AppBar(
-              title: GestureDetector(
+              // The pencil shows that the name can be changed with a tap.
+              title: InkWell(
+                key: const ValueKey('meeting_title'),
                 onTap: _rename,
-                child: Text(
-                  displayTitle(m),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        displayTitle(m),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.edit_outlined,
+                      size: 18,
+                      semanticLabel: t('rename'),
+                    ),
+                  ],
                 ),
               ),
               actions: [
@@ -932,6 +922,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                     }
                   },
                   itemBuilder: (_) => [
+                    PopupMenuItem(value: 'rename', child: Text(t('rename'))),
                     PopupMenuItem(
                       value: 'share_story',
                       enabled: m.analysis != null || m.segments.isNotEmpty,
@@ -1028,7 +1019,6 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                           !SyncService.instance.isOffloaded(m),
                       child: Text(t('retranscribe')),
                     ),
-                    PopupMenuItem(value: 'rename', child: Text(t('rename'))),
                     PopupMenuItem(
                       value: 'move',
                       child: Text(t('move_to_project')),
