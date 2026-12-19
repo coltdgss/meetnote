@@ -768,4 +768,9 @@ const Map<String, String> deStrings = {
   'prep_save_next': 'Speichern & weiter',
   'prep_removed': 'Entfernt: {x}',
   'prep_added_one': 'Hinzugefügt: {x}',
+  'prep_draft_found':
+      'Es gibt eine unfertige Vorbereitung vom {t}. Wiederherstellen?',
+  'prep_restore': 'Wiederherstellen',
+  'prep_ignore': 'Ignorieren',
+  'prep_drag': 'Zum Sortieren ziehen',
 };

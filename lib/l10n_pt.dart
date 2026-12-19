@@ -768,4 +768,8 @@ const Map<String, String> ptStrings = {
   'prep_save_next': 'Salvar e adicionar outro',
   'prep_removed': 'Removido: {x}',
   'prep_added_one': 'Adicionado: {x}',
+  'prep_draft_found': 'Há uma preparação inacabada de {t}. Restaurar?',
+  'prep_restore': 'Restaurar',
+  'prep_ignore': 'Ignorar',
+  'prep_drag': 'Arraste para reordenar',
 };

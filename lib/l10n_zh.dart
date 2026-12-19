@@ -753,4 +753,8 @@ const Map<String, String> zhStrings = {
   'prep_save_next': '儲存並新增下一位',
   'prep_removed': '已刪除：{x}',
   'prep_added_one': '已新增：{x}',
+  'prep_draft_found': '有 {t} 未完成的準備。要還原嗎？',
+  'prep_restore': '還原',
+  'prep_ignore': '略過',
+  'prep_drag': '拖曳以調整順序',
 };

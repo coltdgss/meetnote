@@ -756,4 +756,8 @@ const Map<String, String> esStrings = {
   'prep_save_next': 'Guardar y añadir otro',
   'prep_removed': 'Eliminado: {x}',
   'prep_added_one': 'Añadido: {x}',
+  'prep_draft_found': 'Hay una preparación sin terminar del {t}. ¿Restaurarla?',
+  'prep_restore': 'Restaurar',
+  'prep_ignore': 'Ignorar',
+  'prep_drag': 'Arrastra para reordenar',
 };

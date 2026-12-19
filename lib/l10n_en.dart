@@ -770,4 +770,9 @@ const Map<String, String> enStrings = {
   'prep_save_next': 'Save & add next',
   'prep_removed': 'Removed: {x}',
   'prep_added_one': 'Added: {x}',
+  'prep_draft_found':
+      'There is an unfinished preparation from {t}. Restore it?',
+  'prep_restore': 'Restore',
+  'prep_ignore': 'Ignore',
+  'prep_drag': 'Drag to reorder',
 };

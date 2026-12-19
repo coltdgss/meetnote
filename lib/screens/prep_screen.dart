@@ -2,6 +2,7 @@
 /// and people, agenda, materials. Everything is optional.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ import '../l10n.dart';
 import '../models.dart';
 import '../services/people.dart';
 import '../services/prep_store.dart';
+import 'widgets.dart' show fmtDate;
 
 /// Opens the preparation popup on a copy of [initial]. Returns the edited
 /// preparation when closed with Done, null when closed with ✕. [previous]
@@ -85,7 +87,7 @@ class PrepScreen extends StatefulWidget {
   State<PrepScreen> createState() => _PrepScreenState();
 }
 
-class _PrepScreenState extends State<PrepScreen> {
+class _PrepScreenState extends State<PrepScreen> with WidgetsBindingObserver {
   late MeetingPrep _p;
   final _goal = TextEditingController();
   final _location = TextEditingController();
@@ -101,11 +103,12 @@ class _PrepScreenState extends State<PrepScreen> {
   /// The preparation as it was opened, to tell whether anything changed.
   late String _start;
 
-  String _snapshot() => jsonEncode(_collect().toJson());
+  String _snapshot() => jsonEncode(_collect().toJson()..remove('updatedAt'));
 
   /// Closes with ✕ or Back: asks first when something was changed.
   Future<void> _close() async {
     if (_snapshot() == _start) {
+      _finish();
       Navigator.pop(context);
       return;
     }
@@ -133,7 +136,10 @@ class _PrepScreenState extends State<PrepScreen> {
       ),
     );
     if (!mounted) return;
-    if (choice == 'discard') Navigator.pop(context);
+    if (choice == 'discard') {
+      _finish();
+      Navigator.pop(context);
+    }
     if (choice == 'done') _done();
   }
 
@@ -142,6 +148,13 @@ class _PrepScreenState extends State<PrepScreen> {
     super.initState();
     _fill(widget.initial.copy());
     _start = _snapshot();
+    _draftSaved = _start;
+    WidgetsBinding.instance.addObserver(this);
+    _draftTimer = Timer.periodic(
+      const Duration(seconds: 3),
+      (_) => unawaited(_keepDraft()),
+    );
+    unawaited(_lookForDraft());
     PeopleStore.instance.load().then((list) {
       if (mounted) setState(() => _known = [for (final p in list) p.name]);
     });
@@ -161,6 +174,8 @@ class _PrepScreenState extends State<PrepScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _draftTimer?.cancel();
     for (final c in [_goal, _location, _materials, _terms, _carry]) {
       c.dispose();
     }
@@ -168,7 +183,9 @@ class _PrepScreenState extends State<PrepScreen> {
   }
 
   /// The preparation with the text boxes read in.
-  MeetingPrep _collect() => _p
+  /// A copy of the preparation with the text boxes read in and blank
+  /// rows left out; what is on screen is not touched.
+  MeetingPrep _collect() => _p.copy()
     ..goal = _goal.text.trim()
     ..location = _location.text.trim()
     ..materials = _materials.text.trim()
@@ -177,7 +194,82 @@ class _PrepScreenState extends State<PrepScreen> {
     ..parties.removeWhere((x) => x.name.trim().isEmpty && x.people.isEmpty)
     ..agenda.removeWhere((a) => a.title.trim().isEmpty);
 
-  void _done() => Navigator.pop(context, _collect().copy());
+  void _done() {
+    _finish();
+    Navigator.pop(context, _collect());
+  }
+
+  // ── Draft ─────────────────────────────────────────────────────────────
+
+  Timer? _draftTimer;
+  String? _draftSaved;
+
+  /// A draft from an earlier session that was not finished.
+  MeetingPrep? _offer;
+
+  Future<void> _keepDraft() async {
+    final now = _snapshot();
+    if (now == _draftSaved) return;
+    _draftSaved = now;
+    if (now == _start) {
+      await PrepStore.instance.clearDraft();
+    } else {
+      await PrepStore.instance.saveDraft(_collect());
+    }
+  }
+
+  Future<void> _lookForDraft() async {
+    final d = await PrepStore.instance.loadDraft();
+    if (d == null || !mounted) return;
+    final age = DateTime.now().difference(d.updatedAt ?? DateTime(2000));
+    final same = jsonEncode(d.toJson()..remove('updatedAt')) == _start;
+    if (age > const Duration(days: 7) || same || d.isEmpty) {
+      await PrepStore.instance.clearDraft();
+      return;
+    }
+    setState(() => _offer = d);
+  }
+
+  /// The popup is closing: the draft is no longer needed.
+  void _finish() {
+    _draftTimer?.cancel();
+    _draftSaved = null;
+    unawaited(PrepStore.instance.clearDraft());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      unawaited(_keepDraft());
+    }
+  }
+
+  Widget _draftBanner() {
+    final d = _offer!;
+    return MaterialBanner(
+      leading: const Icon(Icons.restore),
+      content: Text(
+        t('prep_draft_found').replaceAll('{t}', fmtDate(d.updatedAt!)),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            setState(() => _offer = null);
+            unawaited(PrepStore.instance.clearDraft());
+          },
+          child: Text(t('prep_ignore')),
+        ),
+        FilledButton.tonal(
+          onPressed: () => setState(() {
+            _fill(d..updatedAt = null);
+            _offer = null;
+          }),
+          child: Text(t('prep_restore')),
+        ),
+      ],
+    );
+  }
 
   Future<void> _saveForLater() async {
     final name = TextEditingController(text: _p.name);
@@ -209,10 +301,13 @@ class _PrepScreenState extends State<PrepScreen> {
     final typed = name.text.trim();
     name.dispose();
     if (ok != true || !mounted) return;
-    _collect().name = typed;
-    final saved = await PrepStore.instance.save(_p);
+    final saved = await PrepStore.instance.save(_collect()..name = typed);
     if (!mounted) return;
-    setState(() => _p.id = saved.id);
+    setState(() {
+      _p
+        ..name = typed
+        ..id = saved.id;
+    });
     _messenger.showSnackBar(SnackBar(content: Text(t('prep_saved'))));
   }
 
@@ -336,8 +431,20 @@ class _PrepScreenState extends State<PrepScreen> {
                 ],
               ),
             ),
-            body: TabBarView(
-              children: [_overview(), _people(), _agenda(), _materialsTab()],
+            body: Column(
+              children: [
+                if (_offer != null) _draftBanner(),
+                Expanded(
+                  child: TabBarView(
+                    children: [
+                      _overview(),
+                      _people(),
+                      _agenda(),
+                      _materialsTab(),
+                    ],
+                  ),
+                ),
+              ],
             ),
             // The keyboard needs the room while typing; Done comes back after.
             bottomNavigationBar: typing
@@ -852,35 +959,21 @@ class _PrepScreenState extends State<PrepScreen> {
             ),
             if (!folded) ...[
               if (people.isNotEmpty) const Divider(height: 1),
-              for (final person in people)
-                ListTile(
-                  dense: true,
-                  leading: CircleAvatar(
-                    radius: 16,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    child: Text(
-                      _initials(person.name),
-                      style: theme.textTheme.labelMedium,
-                    ),
+              if (_query.isEmpty && people.length > 1)
+                ReorderableListView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  buildDefaultDragHandles: false,
+                  onReorderItem: (from, to) => setState(
+                    () => party.people.insert(to, party.people.removeAt(from)),
                   ),
-                  title: Text(
-                    person.name.isEmpty ? '—' : person.name,
-                    style: theme.textTheme.bodyLarge,
-                  ),
-                  subtitle: Text(
-                    [
-                      if (person.title.isNotEmpty) person.title,
-                      // Other roles show as a badge on the right.
-                      if (person.role == 'member') t('role_member'),
-                      if (person.lang.isNotEmpty)
-                        languageOptions[person.lang] ?? person.lang,
-                    ].join(' · '),
-                  ),
-                  trailing: person.role == 'member'
-                      ? null
-                      : _RoleBadge(role: person.role),
-                  onTap: () => _personDialog(party, person),
-                ),
+                  children: [
+                    for (final (i, person) in party.people.indexed)
+                      _personTile(party, person, dragIndex: i),
+                  ],
+                )
+              else
+                for (final person in people) _personTile(party, person),
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
                 child: Wrap(
@@ -903,6 +996,57 @@ class _PrepScreenState extends State<PrepScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _personTile(PrepParty party, PrepPerson person, {int? dragIndex}) {
+    final theme = Theme.of(context);
+    final badge = person.role == 'member'
+        ? null
+        : _RoleBadge(role: person.role);
+    return ListTile(
+      key: ObjectKey(person),
+      dense: true,
+      contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 4),
+      leading: CircleAvatar(
+        radius: 16,
+        backgroundColor: theme.colorScheme.surfaceContainerHighest,
+        child: Text(_initials(person.name), style: theme.textTheme.labelMedium),
+      ),
+      title: Text(
+        person.name.isEmpty ? '—' : person.name,
+        style: theme.textTheme.bodyLarge,
+      ),
+      subtitle: Text(
+        [
+          if (person.title.isNotEmpty) person.title,
+          // Other roles show as a badge on the right.
+          if (person.role == 'member') t('role_member'),
+          if (person.lang.isNotEmpty)
+            languageOptions[person.lang] ?? person.lang,
+        ].join(' · '),
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ?badge,
+          if (dragIndex != null)
+            ReorderableDragStartListener(
+              index: dragIndex,
+              child: Tooltip(
+                message: t('prep_drag'),
+                child: const SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Icon(Icons.drag_indicator),
+                ),
+              ),
+            )
+          else if (badge != null)
+            const SizedBox(width: 12),
+        ],
+      ),
+      onTap: () => _personDialog(party, person),
     );
   }
 

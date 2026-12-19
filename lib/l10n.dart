@@ -1418,4 +1418,11 @@ const Map<String, List<String>> _strings = {
   'prep_save_next': ['Lưu & thêm tiếp', '保存して次へ'],
   'prep_removed': ['Đã xoá: {x}', '削除しました: {x}'],
   'prep_added_one': ['Đã thêm: {x}', '追加しました: {x}'],
+  'prep_draft_found': [
+    'Có bản đang nhập dở từ {t} chưa được lưu. Khôi phục?',
+    '{t} に入力途中の準備があります。復元しますか？',
+  ],
+  'prep_restore': ['Khôi phục', '復元'],
+  'prep_ignore': ['Bỏ qua', '無視'],
+  'prep_drag': ['Kéo để đổi thứ tự', 'ドラッグで並べ替え'],
 };

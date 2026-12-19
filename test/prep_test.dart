@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/screens/prep_screen.dart';
@@ -44,6 +45,16 @@ Meeting _meeting() =>
     Meeting(id: 'm', title: 't', createdAt: DateTime(2026), audioFile: 'a');
 
 void main() {
+  setUp(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (_) async => Directory.systemTemp.path,
+        );
+    final dir = Directory.systemTemp.createTempSync('prep');
+    PrepStore.instance.dirOverride = () async => dir;
+  });
+
   test('a preparation survives saving with the meeting', () {
     final m = _meeting()..prep = _sample();
     final back = Meeting.fromJson(m.toJson()).prep!;
@@ -294,5 +305,59 @@ Công ty A:
     await tester.pumpAndSettle();
     expect(find.text('Trần Bình'), findsOneWidget);
     expect(find.text('Phạm Cường'), findsOneWidget);
+  });
+
+  /// Lets real file reads and writes started in the test zone finish.
+  Future<void> settleIo(WidgetTester tester) async {
+    for (var i = 0; i < 8; i++) {
+      await tester.runAsync(
+        () => Future.delayed(const Duration(milliseconds: 30)),
+      );
+      await tester.pump();
+    }
+  }
+
+  testWidgets('an unfinished preparation is kept and offered again', (
+    tester,
+  ) async {
+    await openPopup(tester, MeetingPrep())();
+    await tester.enterText(find.byType(TextField).first, 'Chốt giá');
+    await tester.pump(const Duration(seconds: 4));
+    await settleIo(tester);
+    final draft = await tester.runAsync(PrepStore.instance.loadDraft);
+    expect(draft?.goal, 'Chốt giá');
+    // The app was killed: the popup opens again later.
+    await tester.pumpWidget(const SizedBox());
+    await openPopup(tester, MeetingPrep())();
+    await settleIo(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Khôi phục'), findsOneWidget);
+    await tester.tap(find.text('Khôi phục'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chốt giá'), findsOneWidget);
+    // Done clears the draft.
+    await tester.tap(find.text('Xong'));
+    await tester.pumpAndSettle();
+    await settleIo(tester);
+    expect(await tester.runAsync(PrepStore.instance.loadDraft), isNull);
+  });
+
+  testWidgets('people can be dragged into another order', (tester) async {
+    final got = openPopup(tester, _sample());
+    await got();
+    await tester.tap(find.text('Thành phần'));
+    await tester.pumpAndSettle();
+    final handle = find.byIcon(Icons.drag_indicator).first;
+    final gesture = await tester.startGesture(tester.getCenter(handle));
+    await tester.pump(const Duration(milliseconds: 100));
+    for (var i = 0; i < 10; i++) {
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+    final a = tester.getTopLeft(find.text('Nguyễn An')).dy;
+    final b = tester.getTopLeft(find.text('Lê Hoa')).dy;
+    expect(a, greaterThan(b));
   });
 }

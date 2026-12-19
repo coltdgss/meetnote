@@ -761,4 +761,8 @@ const Map<String, String> koStrings = {
   'prep_save_next': '저장 후 다음',
   'prep_removed': '삭제됨: {x}',
   'prep_added_one': '추가됨: {x}',
+  'prep_draft_found': '{t}에 작성하던 준비가 있습니다. 복원할까요?',
+  'prep_restore': '복원',
+  'prep_ignore': '무시',
+  'prep_drag': '끌어서 순서 변경',
 };

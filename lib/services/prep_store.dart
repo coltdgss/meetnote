@@ -23,12 +23,37 @@ class PrepStore extends ChangeNotifier {
   @visibleForTesting
   Future<Directory> Function()? dirOverride;
 
-  Future<File> _file() async {
+  Future<File> _file([String name = 'preps.json']) async {
     final base = dirOverride != null
         ? await dirOverride!()
         : Directory('${(await appDocumentsDir()).path}/prep');
     await base.create(recursive: true);
-    return File('${base.path}/preps.json');
+    return File('${base.path}/$name');
+  }
+
+  /// The preparation being typed, kept every few seconds so nothing is lost
+  /// if the app is closed or killed in the middle.
+  Future<void> saveDraft(MeetingPrep p) async {
+    final c = p.copy()..updatedAt = DateTime.now();
+    await writeFileSafely(await _file('draft.json'), jsonEncode(c.toJson()));
+  }
+
+  /// The draft left by a preparation that was not finished, if any.
+  Future<MeetingPrep?> loadDraft() async {
+    final f = await _file('draft.json');
+    if (!await f.exists()) return null;
+    try {
+      final j = jsonDecode(await readFileSafely(f));
+      return j is Map ? MeetingPrep.fromJson(j) : null;
+    } catch (e) {
+      debugPrint('prep draft unreadable: $e');
+      return null;
+    }
+  }
+
+  Future<void> clearDraft() async {
+    final f = await _file('draft.json');
+    if (await f.exists()) await f.delete();
   }
 
   Future<List<MeetingPrep>> load() async {
