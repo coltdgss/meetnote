@@ -21,6 +21,7 @@ import '../storage.dart';
 import 'ask_screen.dart';
 import 'dictionary_screen.dart';
 import 'meeting_screen.dart';
+import 'pack_dialog.dart';
 import 'projects_ui.dart';
 import 'record_screen.dart';
 import 'record_setup.dart';
@@ -43,6 +44,11 @@ class _HomeScreenState extends State<HomeScreen> {
   final _search = TextEditingController();
   bool _wasSyncing = false;
   final _scaffold = GlobalKey<ScaffoldState>();
+
+  /// Meetings picked with a long press, to move, send or delete together.
+  /// Empty when not choosing.
+  final Set<String> _picked = {};
+  bool get _picking => _picked.isNotEmpty;
 
   @override
   void initState() {
@@ -90,7 +96,132 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _applyFilter() {
-    if (mounted) setState(() => _meetings = _filtered(_all));
+    if (!mounted) return;
+    setState(() {
+      _meetings = _filtered(_all);
+      _keepPickedShown();
+    });
+  }
+
+  /// Picked meetings that left the list (filtered out, deleted, synced
+  /// away) are no longer picked, so an action never touches unseen ones.
+  void _keepPickedShown() {
+    final shown = {for (final m in _meetings) m.id};
+    _picked.retainWhere(shown.contains);
+  }
+
+  void _togglePick(Meeting m) => setState(() {
+    if (!_picked.remove(m.id)) _picked.add(m.id);
+  });
+
+  void _endPicking() => setState(_picked.clear);
+
+  List<Meeting> get _pickedMeetings => [
+    for (final m in _meetings)
+      if (_picked.contains(m.id)) m,
+  ];
+
+  Future<void> _movePicked() async {
+    final moved = await moveMeetingsToProject(context, _picked.toList());
+    if (moved) _endPicking();
+  }
+
+  Future<void> _sendPicked() async {
+    final list = _pickedMeetings;
+    _endPicking();
+    await sendMeetings(context, list);
+  }
+
+  /// Deletes the picked meetings and their recordings, after asking. The
+  /// one being recorded now is never deleted.
+  Future<void> _deletePicked() async {
+    final ids = [
+      for (final id in _picked)
+        if (id != RecordScreen.activeId) id,
+    ];
+    if (ids.isEmpty) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        content: Text(
+          ids.length == 1
+              ? t('delete_confirm')
+              : t('delete_many_confirm').replaceAll('{n}', '${ids.length}'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(c).colorScheme.error,
+              foregroundColor: Theme.of(c).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(t('delete')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    for (final id in ids) {
+      await MeetingStore.instance.delete(id);
+    }
+    _endPicking();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(t('deleted_many').replaceAll('{n}', '${ids.length}')),
+      ),
+    );
+    await _reload();
+  }
+
+  /// The app bar while choosing: how many are picked, and what can be done
+  /// with them.
+  AppBar _pickBar() {
+    final all = _picked.length == _meetings.length;
+    return AppBar(
+      leading: IconButton(
+        tooltip: t('cancel'),
+        icon: const Icon(Icons.close),
+        onPressed: _endPicking,
+      ),
+      title: Text(t('picked_n').replaceAll('{n}', '${_picked.length}')),
+      actions: [
+        IconButton(
+          key: const ValueKey('pick_all'),
+          tooltip: all ? t('pick_none') : t('pick_all'),
+          icon: Icon(all ? Icons.deselect : Icons.select_all),
+          onPressed: () => setState(() {
+            if (all) {
+              _picked.clear();
+            } else {
+              _picked.addAll([for (final m in _meetings) m.id]);
+            }
+          }),
+        ),
+        IconButton(
+          key: const ValueKey('pick_move'),
+          tooltip: t('move_to_project'),
+          icon: const Icon(Icons.drive_file_move_outlined),
+          onPressed: _movePicked,
+        ),
+        IconButton(
+          key: const ValueKey('pick_send'),
+          tooltip: t('pack_send'),
+          icon: const Icon(Icons.send_outlined),
+          onPressed: _sendPicked,
+        ),
+        IconButton(
+          key: const ValueKey('pick_delete'),
+          tooltip: t('delete'),
+          icon: const Icon(Icons.delete_outline),
+          onPressed: _deletePicked,
+        ),
+      ],
+    );
   }
 
   /// Which project is shown, and the search box, under the app bar.
@@ -207,6 +338,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _all = list;
       _meetings = _filtered(list);
+      _keepPickedShown();
       _loading = false;
     });
   }
@@ -322,60 +454,75 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Back leaves choosing before it leaves the app.
+    return PopScope(
+      canPop: !_picking,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _endPicking();
+      },
+      child: _scaffoldBody(context),
+    );
+  }
+
+  Widget _scaffoldBody(BuildContext context) {
     return Scaffold(
       key: _scaffold,
       drawer: ProjectDrawer(meetingIds: [for (final m in _all) m.id]),
-      appBar: AppBar(
-        title: const BrandTitle(),
-        actions: [
-          IconButton(
-            tooltip: t('search'),
-            icon: const Icon(Icons.search),
-            onPressed: () => setState(() => _searching = !_searching),
-          ),
-          IconButton(
-            tooltip: t('ask_title'),
-            icon: const Icon(Icons.question_answer_outlined),
-            onPressed: () {
-              final store = ProjectStore.instance;
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => AskScreen(
-                    meetings: _meetings,
-                    scope: store.unfiledOnly
-                        ? t('project_none')
-                        : store.tree.pathLabel(store.current),
-                  ),
+      appBar: _picking
+          ? _pickBar()
+          : AppBar(
+              title: const BrandTitle(),
+              actions: [
+                IconButton(
+                  tooltip: t('search'),
+                  icon: const Icon(Icons.search),
+                  onPressed: () => setState(() => _searching = !_searching),
                 ),
-              );
-            },
-          ),
-          if (!isPlayEdition)
-            IconButton(
-              tooltip: t('dictionary'),
-              icon: const Icon(Icons.translate),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const DictionaryScreen()),
-              ),
+                IconButton(
+                  tooltip: t('ask_title'),
+                  icon: const Icon(Icons.question_answer_outlined),
+                  onPressed: () {
+                    final store = ProjectStore.instance;
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => AskScreen(
+                          meetings: _meetings,
+                          scope: store.unfiledOnly
+                              ? t('project_none')
+                              : store.tree.pathLabel(store.current),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                if (!isPlayEdition)
+                  IconButton(
+                    tooltip: t('dictionary'),
+                    icon: const Icon(Icons.translate),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const DictionaryScreen(),
+                      ),
+                    ),
+                  ),
+                IconButton(
+                  tooltip: t('import_audio'),
+                  icon: const Icon(Icons.upload_file),
+                  onPressed: _import,
+                ),
+                IconButton(
+                  tooltip: t('settings'),
+                  icon: const Icon(Icons.settings),
+                  onPressed: () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                    );
+                    setState(() {});
+                  },
+                ),
+              ],
+              bottom: _filterBar(),
             ),
-          IconButton(
-            tooltip: t('import_audio'),
-            icon: const Icon(Icons.upload_file),
-            onPressed: _import,
-          ),
-          IconButton(
-            tooltip: t('settings'),
-            icon: const Icon(Icons.settings),
-            onPressed: () async {
-              await Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
-              setState(() {});
-            },
-          ),
-        ],
-        bottom: _filterBar(),
-      ),
       body: Readable(
         child: SafeArea(
           top: false,
@@ -401,21 +548,27 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Center(child: Watermark()),
                         );
                       }
+                      final m = _meetings[i];
                       return _MeetingCard(
-                        meeting: _meetings[i],
-                        onTap: () => _open(_meetings[i]),
-                        onRetry: () => _retry(_meetings[i]),
+                        meeting: m,
+                        picking: _picking,
+                        picked: _picked.contains(m.id),
+                        onTap: () => _picking ? _togglePick(m) : _open(m),
+                        onLongPress: () => _togglePick(m),
+                        onRetry: () => _retry(m),
                       );
                     },
                   ),
                 ),
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _record,
-        icon: const Icon(Icons.mic),
-        label: Text(t('record')),
-      ),
+      floatingActionButton: _picking
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _record,
+              icon: const Icon(Icons.mic),
+              label: Text(t('record')),
+            ),
     );
   }
 }
@@ -425,11 +578,19 @@ class _MeetingCard extends StatelessWidget {
   const _MeetingCard({
     required this.meeting,
     required this.onTap,
+    required this.onLongPress,
     required this.onRetry,
+    this.picking = false,
+    this.picked = false,
   });
   final Meeting meeting;
   final VoidCallback onTap;
+  final VoidCallback onLongPress;
   final VoidCallback onRetry;
+
+  /// Choosing several meetings: a tap picks instead of opening.
+  final bool picking;
+  final bool picked;
 
   @override
   Widget build(BuildContext context) {
@@ -439,14 +600,33 @@ class _MeetingCard extends StatelessWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final speakers = meetingSpeakers(m);
+    final scheme = theme.colorScheme;
     return Card(
+      key: ValueKey('meeting_${m.id}'),
       clipBehavior: Clip.antiAlias,
+      color: picked ? scheme.primaryContainer : null,
+      shape: picked
+          ? switch (theme.cardTheme.shape) {
+              final RoundedRectangleBorder b => b.copyWith(
+                side: BorderSide(color: scheme.primary, width: 2),
+              ),
+              _ => null,
+            }
+          : null,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
           child: Row(
             children: [
+              if (picking) ...[
+                Icon(
+                  picked ? Icons.check_circle : Icons.radio_button_unchecked,
+                  color: picked ? scheme.primary : scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -505,7 +685,9 @@ class _MeetingCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              if (_canRetry(m))
+              if (picking)
+                const SizedBox.shrink()
+              else if (_canRetry(m))
                 IconButton(
                   key: ValueKey('retry_${m.id}'),
                   tooltip: m.status == MeetingStatus.error

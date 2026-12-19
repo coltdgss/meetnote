@@ -1,0 +1,156 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meetnote/l10n.dart';
+import 'package:meetnote/models.dart';
+import 'package:meetnote/projects.dart';
+import 'package:meetnote/screens/home_screen.dart';
+import 'package:meetnote/settings.dart';
+import 'package:meetnote/storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Lets real file work started by the screen finish, then redraws.
+Future<void> _settleFiles(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Directory dir;
+
+  setUp(() async {
+    dir = Directory.systemTemp.createTempSync('mn_pick');
+    SharedPreferences.setMockInitialValues({
+      'uiLang': 'vi',
+      'updateCheckedAt': DateTime.now().millisecondsSinceEpoch,
+    });
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => dir.path,
+    );
+    for (final ch in const [
+      'plugins.it_nomads.com/flutter_secure_storage',
+      'flutter_foreground_task/methods',
+    ]) {
+      messenger.setMockMethodCallHandler(
+        MethodChannel(ch),
+        (call) async => call.method.startsWith('is') ? true : null,
+      );
+    }
+    await Settings.instance.load();
+    MeetingStore.instance.useRoot(Directory('${dir.path}/meetings'));
+    for (var i = 1; i <= 3; i++) {
+      await MeetingStore.instance.save(
+        Meeting(
+          id: 'm$i',
+          title: 'Cuộc họp $i',
+          createdAt: DateTime(2026, 12, 10 + i, 9),
+          audioFile: 'audio.ogg',
+          status: MeetingStatus.done,
+        ),
+      );
+    }
+  });
+
+  tearDown(() => dir.deleteSync(recursive: true));
+
+  testWidgets('long press picks meetings; back and X leave choosing', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1236, 2673);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Cuộc họp 1'), findsOneWidget);
+    expect(find.text(t('record')), findsOneWidget);
+
+    // A long press starts choosing with that meeting picked.
+    await tester.longPress(find.text('Cuộc họp 2'));
+    await tester.pumpAndSettle();
+    expect(find.text(t('picked_n').replaceAll('{n}', '1')), findsOneWidget);
+    expect(find.text(t('record')), findsNothing);
+
+    // While choosing, a tap picks instead of opening.
+    await tester.tap(find.text('Cuộc họp 3'));
+    await tester.pumpAndSettle();
+    expect(find.text(t('picked_n').replaceAll('{n}', '2')), findsOneWidget);
+    await tester.tap(find.text('Cuộc họp 3'));
+    await tester.pumpAndSettle();
+    expect(find.text(t('picked_n').replaceAll('{n}', '1')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('pick_all')));
+    await tester.pumpAndSettle();
+    expect(find.text(t('picked_n').replaceAll('{n}', '3')), findsOneWidget);
+
+    // Unpicking the last one ends choosing.
+    await tester.tap(find.byKey(const ValueKey('pick_all')));
+    await tester.pumpAndSettle();
+    expect(find.text(t('record')), findsOneWidget);
+
+    // Back leaves choosing, not the app.
+    await tester.longPress(find.text('Cuộc họp 1'));
+    await tester.pumpAndSettle();
+    final popped = await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(popped, isTrue);
+    expect(find.text(t('record')), findsOneWidget);
+
+    // Send opens the pack dialog for the picked meetings.
+    await tester.longPress(find.text('Cuộc họp 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cuộc họp 2'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('pick_send')));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pumpAndSettle();
+    expect(find.text(t('pack_title').replaceAll('{n}', '2')), findsOneWidget);
+    expect(find.text(t('pack_zip')), findsOneWidget);
+    await tester.tap(find.text(t('cancel')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('deleting picked meetings asks first', (tester) async {
+    tester.view.physicalSize = const Size(1236, 2673);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('Cuộc họp 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cuộc họp 2'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('pick_delete')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(t('delete_many_confirm').replaceAll('{n}', '2')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text(t('delete')).last);
+    await _settleFiles(tester);
+    final left = await tester.runAsync(MeetingStore.instance.list);
+    expect([for (final m in left!) m.id], ['m3']);
+    await _settleFiles(tester);
+    expect(find.text('Cuộc họp 3'), findsOneWidget);
+    expect(find.text('Cuộc họp 1'), findsNothing);
+    expect(ProjectStore.instance.current, isNull);
+  });
+}

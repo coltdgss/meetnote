@@ -446,12 +446,5 @@ mixin _MeetingExport on State<MeetingScreen> {
   }
 
   /// A file name from the meeting title, safe on every system.
-  String _fileName(Meeting m) {
-    final n = displayTitle(m)
-        .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-    final short = n.length > 60 ? n.substring(0, 60).trim() : n;
-    return short.isEmpty ? 'MeetNote' : short;
-  }
+  String _fileName(Meeting m) => safeFileName(displayTitle(m));
 }
