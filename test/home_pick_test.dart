@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meetnote/l10n.dart';
+import 'package:meetnote/meeting_filter.dart';
+import 'package:meetnote/meeting_order.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/projects.dart';
 import 'package:meetnote/screens/home_screen.dart';
@@ -246,5 +248,46 @@ void main() {
     expect(find.text('Cuộc họp 2'), findsOneWidget);
     expect(find.text(t('picked_n').replaceAll('{n}', '2')), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('meetings can be ordered by hand, and the order is kept', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1236, 2673);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await _settleFiles(tester);
+    await tester.tap(find.byTooltip(t('search')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('filter_sort')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('sort_manual')));
+    await _settleFiles(tester);
+    expect(find.text(t('manual_hint')), findsOneWidget);
+    double y(String s) => tester.getCenter(find.text(s)).dy;
+    expect(y('Cuộc họp 3') < y('Cuộc họp 1'), isTrue);
+    // Drag the last meeting to the top by its handle.
+    final handle = find.descendant(
+      of: find.byKey(ValueKey('drag_${_id(1)}')),
+      matching: find.byIcon(Icons.drag_handle),
+    );
+    final gesture = await tester.startGesture(tester.getCenter(handle));
+    await tester.pump(const Duration(milliseconds: 100));
+    for (var i = 0; i < 10; i++) {
+      await gesture.moveBy(const Offset(0, -40));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await gesture.up();
+    await _settleFiles(tester);
+    expect(y('Cuộc họp 1') < y('Cuộc họp 3'), isTrue);
+    expect(MeetingOrder.instance.ids.first, _id(1));
+    expect(MeetingOrder.instance.sort, MeetingSort.manual);
+    await tester.runAsync(
+      () => MeetingOrder.instance.setSort(MeetingSort.newest),
+    );
   });
 }

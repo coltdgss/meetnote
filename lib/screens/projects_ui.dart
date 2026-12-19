@@ -5,6 +5,7 @@ import '../models.dart';
 import '../projects.dart';
 import 'add_meetings_screen.dart';
 import 'people_screen.dart';
+import 'project_order_screen.dart';
 import 'sync_screen.dart';
 import 'widgets.dart';
 
@@ -349,6 +350,20 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
                           ),
+                          if (_store.tree.projects.values
+                                  .where((p) => !p.deleted)
+                                  .length >
+                              1)
+                            IconButton(
+                              key: const ValueKey('project_order'),
+                              tooltip: t('project_order'),
+                              icon: const Icon(Icons.swap_vert),
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const ProjectOrderScreen(),
+                                ),
+                              ),
+                            ),
                           IconButton(
                             tooltip: t('project_new'),
                             icon: const Icon(Icons.create_new_folder_outlined),

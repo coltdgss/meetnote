@@ -732,4 +732,12 @@ const Map<String, String> enStrings = {
   'month_header': '{m}/{y}',
   'meetings_n': '{n} meetings',
   'found_n': '{n} meetings found',
+  'sort_title': 'Name A–Z',
+  'sort_project': 'By project',
+  'sort_manual': 'By hand (drag)',
+  'manual_hint': 'Hold the handle (two lines) on the right and drag to reorder. New meetings go on top.',
+  'project_order': 'Reorder projects',
+  'project_order_hint': 'Hold the handle (two lines) and drag. Sub-projects are ordered within their parent.',
+  'project_order_none':
+      'You need at least 2 projects on the same level to reorder.',
 };

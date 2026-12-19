@@ -3,8 +3,10 @@
 library;
 
 import 'models.dart';
+import 'search.dart';
 
-enum MeetingSort { newest, oldest, longest }
+/// [manual]: the order the user dragged the meetings into.
+enum MeetingSort { newest, oldest, longest, title, project, manual }
 
 enum MeetingPeriod { all, days7, days30, days90, days365 }
 
@@ -114,6 +116,8 @@ class MeetingFilter {
     required String defaultLang,
     String? Function(String meetingId)? projectOf,
     Set<String> Function(String projectId)? subtree,
+    List<String> projectOrder = const [],
+    List<String> manualOrder = const [],
   }) {
     final at = now ?? DateTime.now();
     final out = [
@@ -134,7 +138,64 @@ class MeetingFilter {
         out.sort((a, b) => a.createdAt.compareTo(b.createdAt));
       case MeetingSort.longest:
         out.sort((a, b) => b.durationSec.compareTo(a.durationSec));
+      case MeetingSort.title:
+        final keys = {for (final m in out) m.id: foldText(_title(m))};
+        out.sort((a, b) {
+          final c = keys[a.id]!.compareTo(keys[b.id]!);
+          return c != 0 ? c : b.createdAt.compareTo(a.createdAt);
+        });
+      case MeetingSort.project:
+        // Projects in the drawer's order, meetings in no project last,
+        // newest first inside each.
+        final rank = {
+          for (var i = 0; i < projectOrder.length; i++) projectOrder[i]: i,
+        };
+        int r(Meeting m) => rank[projectOf?.call(m.id)] ?? projectOrder.length;
+        out.sort((a, b) {
+          final c = r(a).compareTo(r(b));
+          return c != 0 ? c : b.createdAt.compareTo(a.createdAt);
+        });
+      case MeetingSort.manual:
+        out.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        final ordered = manuallyOrdered(out, manualOrder);
+        out
+          ..clear()
+          ..addAll(ordered);
     }
     return out;
   }
+}
+
+String _title(Meeting m) =>
+    m.title.startsWith('#') ? m.title.substring(1).trim() : m.title;
+
+/// [meetings] in the dragged [order]; meetings never dragged (new ones)
+/// come first, as they were.
+List<Meeting> manuallyOrdered(List<Meeting> meetings, List<String> order) {
+  final pos = {for (var i = 0; i < order.length; i++) order[i]: i};
+  final fresh = [
+    for (final m in meetings)
+      if (!pos.containsKey(m.id)) m,
+  ];
+  final placed = [
+    for (final m in meetings)
+      if (pos.containsKey(m.id)) m,
+  ]..sort((a, b) => pos[a.id]!.compareTo(pos[b.id]!));
+  return [...fresh, ...placed];
+}
+
+/// The whole hand-made order after [shown] (part of [all], already in
+/// manual order) was rearranged into [moved]: the shown meetings take the
+/// places they held, in their new order; hidden ones stay where they were.
+List<String> mergeManualOrder(
+  List<String> all,
+  List<String> shown,
+  List<String> moved,
+) {
+  final shownSet = shown.toSet();
+  final it = moved.iterator;
+  return [
+    for (final id in all)
+      if (shownSet.contains(id)) (it..moveNext()).current else id,
+  ];
 }

@@ -722,4 +722,11 @@ const Map<String, String> koStrings = {
   'month_header': '{y}년 {m}월',
   'meetings_n': '회의 {n}개',
   'found_n': '회의 {n}개 찾음',
+  'sort_title': '이름순 (A–Z)',
+  'sort_project': '프로젝트별',
+  'sort_manual': '직접 정렬 (끌기)',
+  'manual_hint': '오른쪽 핸들(두 줄)을 누른 채 끌어서 순서를 바꾸세요. 새 회의는 맨 위에 옵니다.',
+  'project_order': '프로젝트 순서 변경',
+  'project_order_hint': '핸들(두 줄)을 누른 채 끄세요. 하위 프로젝트는 상위 안에서 정렬됩니다.',
+  'project_order_none': '같은 단계에 프로젝트가 2개 이상 있어야 합니다.',
 };

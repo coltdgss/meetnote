@@ -731,4 +731,11 @@ const Map<String, String> ptStrings = {
   'month_header': '{m}/{y}',
   'meetings_n': '{n} reuniões',
   'found_n': '{n} reuniões encontradas',
+  'sort_title': 'Nome A–Z',
+  'sort_project': 'Por projeto',
+  'sort_manual': 'Manual (arrastar)',
+  'manual_hint': 'Segure a alça (duas linhas) à direita e arraste. Reuniões novas ficam no topo.',
+  'project_order': 'Ordenar projetos',
+  'project_order_hint': 'Segure a alça (duas linhas) e arraste. Subprojetos são ordenados dentro do projeto pai.',
+  'project_order_none': 'São necessários pelo menos 2 projetos no mesmo nível.',
 };

@@ -729,4 +729,11 @@ const Map<String, String> deStrings = {
   'month_header': '{m}/{y}',
   'meetings_n': '{n} Besprechungen',
   'found_n': '{n} Besprechungen gefunden',
+  'sort_title': 'Name A–Z',
+  'sort_project': 'Nach Projekt',
+  'sort_manual': 'Manuell (ziehen)',
+  'manual_hint': 'Griff (zwei Striche) rechts halten und ziehen. Neue Besprechungen kommen nach oben.',
+  'project_order': 'Projekte ordnen',
+  'project_order_hint': 'Griff (zwei Striche) halten und ziehen. Unterprojekte werden innerhalb ihres Projekts geordnet.',
+  'project_order_none': 'Mindestens 2 Projekte auf derselben Ebene nötig.',
 };

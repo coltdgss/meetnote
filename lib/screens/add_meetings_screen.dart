@@ -82,6 +82,7 @@ class _AddMeetingsScreenState extends State<AddMeetingsScreen> {
       defaultLang: Settings.instance.meetingLang,
       projectOf: tree.projectOf,
       subtree: tree.subtree,
+      projectOrder: tree.ordered(),
     );
     final allShown =
         shown.isNotEmpty && shown.every((m) => _picked.contains(m.id));
@@ -128,6 +129,13 @@ class _AddMeetingsScreenState extends State<AddMeetingsScreen> {
                 filter: _filter,
                 meetings: candidates,
                 showProject: true,
+                sorts: const [
+                  MeetingSort.newest,
+                  MeetingSort.oldest,
+                  MeetingSort.longest,
+                  MeetingSort.title,
+                  MeetingSort.project,
+                ],
                 onChanged: () => setState(() {}),
               ),
             ),

@@ -21,6 +21,7 @@ class Project {
     this.parentId,
     required this.updatedAt,
     this.deleted = false,
+    this.order,
   });
 
   final String id;
@@ -33,12 +34,17 @@ class Project {
   /// Kept as a marker so a deletion also reaches the other phone.
   bool deleted;
 
+  /// Place among its siblings, set by dragging; null: by name after those
+  /// placed by hand.
+  int? order;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
     if (parentId != null) 'parent': parentId,
     'at': updatedAt.toUtc().toIso8601String(),
     if (deleted) 'deleted': true,
+    if (order != null) 'order': order,
   };
 
   factory Project.fromJson(Map<String, dynamic> j) => Project(
@@ -47,6 +53,7 @@ class Project {
     parentId: j['parent'] as String?,
     updatedAt: DateTime.tryParse('${j['at']}') ?? DateTime(2000),
     deleted: j['deleted'] == true,
+    order: (j['order'] as num?)?.toInt(),
   );
 }
 
@@ -121,12 +128,23 @@ class ProjectTree {
     return p == null || p.deleted ? null : p;
   }
 
-  /// Live sub-projects of [parentId] (null: top level), sorted by name.
+  /// Live sub-projects of [parentId] (null: top level): in the order the
+  /// user dragged them to, the others after them by name.
   List<Project> children(String? parentId) =>
       projects.values
           .where((p) => !p.deleted && p.parentId == parentId)
           .toList()
-        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        ..sort((a, b) {
+          final o = (a.order ?? 1 << 30).compareTo(b.order ?? 1 << 30);
+          return o != 0
+              ? o
+              : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        });
+
+  /// Every live project, parents before their children, in display order.
+  List<String> ordered([String? parent]) => [
+    for (final p in children(parent)) ...[p.id, ...ordered(p.id)],
+  ];
 
   /// 1 for a top-level project, 2 for its sub-project, and so on.
   int depth(String id) {
@@ -283,6 +301,20 @@ class ProjectStore extends ChangeNotifier {
     p
       ..name = name.trim()
       ..updatedAt = DateTime.now();
+    await _save();
+  }
+
+  /// Puts the sub-projects of [parentId] in the order of [ids] (dragged by
+  /// hand). Each one changed is dated, so the order reaches other phones.
+  Future<void> reorder(String? parentId, List<String> ids) async {
+    final now = DateTime.now();
+    for (var i = 0; i < ids.length; i++) {
+      final p = tree.get(ids[i]);
+      if (p == null || p.parentId != parentId || p.order == i) continue;
+      p
+        ..order = i
+        ..updatedAt = now;
+    }
     await _save();
   }
 

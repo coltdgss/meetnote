@@ -28,6 +28,7 @@ class MeetingFilterBar extends StatelessWidget {
     required this.meetings,
     required this.onChanged,
     this.showProject = false,
+    this.sorts = MeetingSort.values,
   });
 
   final MeetingFilter filter;
@@ -38,6 +39,9 @@ class MeetingFilterBar extends StatelessWidget {
 
   /// Offer the project chip (the home screen picks projects in its drawer).
   final bool showProject;
+
+  /// The orders offered.
+  final List<MeetingSort> sorts;
 
   Future<T?> _choose<T>(
     BuildContext context,
@@ -75,9 +79,7 @@ class MeetingFilterBar extends StatelessWidget {
 
   Future<void> _sort(BuildContext context) async {
     final v = await _choose(context, t('filter_sort'), {
-      MeetingSort.newest: t('sort_newest'),
-      MeetingSort.oldest: t('sort_oldest'),
-      MeetingSort.longest: t('sort_longest'),
+      for (final s in sorts) s: t('sort_${s.name}'),
     }, filter.sort);
     if (v == null) return;
     filter.sort = v;

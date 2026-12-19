@@ -715,4 +715,11 @@ const Map<String, String> zhStrings = {
   'month_header': '{y}年{m}月',
   'meetings_n': '{n} 場會議',
   'found_n': '找到 {n} 場會議',
+  'sort_title': '名稱 A–Z',
+  'sort_project': '依專案',
+  'sort_manual': '手動排序（拖曳）',
+  'manual_hint': '按住右側的拖曳把手（兩條線）即可調整順序。新會議會放在最上方。',
+  'project_order': '調整專案順序',
+  'project_order_hint': '按住拖曳把手（兩條線）拖曳。子專案在其上層專案內排序。',
+  'project_order_none': '同一層至少需要 2 個專案才能排序。',
 };

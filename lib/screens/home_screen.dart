@@ -7,6 +7,7 @@ import '../brand.dart';
 import '../edition.dart';
 import '../l10n.dart';
 import '../meeting_filter.dart';
+import '../meeting_order.dart';
 import '../models.dart';
 import '../projects.dart';
 import '../search.dart';
@@ -62,6 +63,10 @@ class _HomeScreenState extends State<HomeScreen> {
     ProjectStore.instance.addListener(_applyFilter);
     SyncService.instance.addListener(_onSync);
     ProjectStore.instance.load();
+    MeetingOrder.instance.load().then((_) {
+      _filter.sort = MeetingOrder.instance.sort;
+      _applyFilter();
+    });
     _reload();
     // Picks up what another phone added, and backs up this one.
     SyncService.instance.autoSync();
@@ -94,10 +99,42 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<Meeting> _filtered(List<Meeting> all) {
     final store = ProjectStore.instance;
-    return _filter.apply([
-      for (final m in all)
-        if (store.shows(m.id) && meetingMatches(m, _search.text)) m,
-    ], defaultLang: Settings.instance.meetingLang);
+    return _filter.apply(
+      [
+        for (final m in all)
+          if (store.shows(m.id) && meetingMatches(m, _search.text)) m,
+      ],
+      defaultLang: Settings.instance.meetingLang,
+      projectOf: store.tree.projectOf,
+      projectOrder: store.tree.ordered(),
+      manualOrder: MeetingOrder.instance.ids,
+    );
+  }
+
+  /// The order is kept for next time.
+  void _onFilterChanged() {
+    if (_filter.sort != MeetingOrder.instance.sort) {
+      MeetingOrder.instance.setSort(_filter.sort);
+    }
+    _applyFilter();
+  }
+
+  /// Ordering by hand: drag handles show, and nothing is being chosen.
+  bool get _dragging => _filter.sort == MeetingSort.manual && !_picking;
+
+  /// A meeting was dragged from [from] to [to] in the shown list.
+  Future<void> _moved(int from, int to) async {
+    final shown = [for (final m in _meetings) m.id];
+    final moved = [...shown];
+    final id = moved.removeAt(from);
+    moved.insert(to, id);
+    final newest = [..._all]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final all = [
+      for (final m in manuallyOrdered(newest, MeetingOrder.instance.ids)) m.id,
+    ];
+    await MeetingOrder.instance.setIds(mergeManualOrder(all, shown, moved));
+    _applyFilter();
   }
 
   void _applyFilter() {
@@ -183,18 +220,31 @@ class _HomeScreenState extends State<HomeScreen> {
     await _reload();
   }
 
-  /// The list with a header over each month (when ordered by date).
+  /// The list with a header over each month (ordered by date) or each
+  /// project (ordered by project).
   List<Object> get _rows {
-    if (_filter.sort == MeetingSort.longest) return _meetings;
+    final String Function(Meeting) group;
+    switch (_filter.sort) {
+      case MeetingSort.newest || MeetingSort.oldest:
+        group = (m) => monthLabel(m.createdAt);
+      case MeetingSort.project:
+        final tree = ProjectStore.instance.tree;
+        group = (m) {
+          final p = tree.projectOf(m.id);
+          return p == null ? t('project_none') : tree.pathLabel(p);
+        };
+      default:
+        return _meetings;
+    }
     final out = <Object>[];
     String? last;
     final counts = <String, int>{};
     for (final m in _meetings) {
-      final k = monthLabel(m.createdAt);
+      final k = group(m);
       counts[k] = (counts[k] ?? 0) + 1;
     }
     for (final m in _meetings) {
-      final k = monthLabel(m.createdAt);
+      final k = group(m);
       if (k != last) {
         out.add('$k · ${t('meetings_n').replaceAll('{n}', '${counts[k]}')}');
         last = k;
@@ -260,7 +310,8 @@ class _HomeScreenState extends State<HomeScreen> {
         : store.tree.pathLabel(store.current);
     // Filters show with the search box, and stay while one narrows the
     // list so it never looks like meetings went missing.
-    final filters = _searching || _filter.active > 0;
+    final filters =
+        _searching || _filter.active > 0 || _filter.sort != MeetingSort.newest;
     if (label.isEmpty && !filters) return null;
     final empty = !_loading && _meetings.isEmpty && _all.isNotEmpty;
     final narrowed = _search.text.trim().isNotEmpty || _filter.active > 0;
@@ -304,7 +355,7 @@ class _HomeScreenState extends State<HomeScreen> {
               MeetingFilterBar(
                 filter: _filter,
                 meetings: _all,
-                onChanged: _applyFilter,
+                onChanged: _onFilterChanged,
               ),
             if (label.isNotEmpty)
               SizedBox(
@@ -576,6 +627,47 @@ class _HomeScreenState extends State<HomeScreen> {
               ? const Center(child: CircularProgressIndicator())
               : _meetings.isEmpty
               ? _EmptyHome()
+              : _dragging
+              ? ReorderableListView.builder(
+                  key: const ValueKey('manual_list'),
+                  buildDefaultDragHandles: false,
+                  padding: EdgeInsets.fromLTRB(
+                    12,
+                    4,
+                    12,
+                    MediaQuery.paddingOf(context).bottom + 96,
+                  ),
+                  header: Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 4, 6, 8),
+                    child: Text(
+                      t('manual_hint'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  footer: const Padding(
+                    padding: EdgeInsets.only(top: 16),
+                    child: Center(child: Watermark()),
+                  ),
+                  itemCount: _meetings.length,
+                  onReorderItem: _moved,
+                  itemBuilder: (_, i) {
+                    final m = _meetings[i];
+                    return _MeetingCard(
+                      key: ValueKey('drag_${m.id}'),
+                      meeting: m,
+                      onTap: () => _open(m),
+                      onLongPress: () => _togglePick(m),
+                      onRetry: () => _retry(m),
+                      dragHandle: ReorderableDragStartListener(
+                        index: i,
+                        child: const Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Icon(Icons.drag_handle),
+                        ),
+                      ),
+                    );
+                  },
+                )
               : RefreshIndicator(
                   onRefresh: _reload,
                   child: ListView.builder(
@@ -643,13 +735,18 @@ class _MonthHeader extends StatelessWidget {
 /// One meeting in the list: title, date, length and who spoke.
 class _MeetingCard extends StatelessWidget {
   const _MeetingCard({
+    super.key,
     required this.meeting,
     required this.onTap,
     required this.onLongPress,
     required this.onRetry,
     this.picking = false,
     this.picked = false,
+    this.dragHandle,
   });
+
+  /// Shown at the end while meetings are ordered by hand.
+  final Widget? dragHandle;
   final Meeting meeting;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
@@ -669,7 +766,6 @@ class _MeetingCard extends StatelessWidget {
     final speakers = meetingSpeakers(m);
     final scheme = theme.colorScheme;
     return Card(
-      key: ValueKey('meeting_${m.id}'),
       clipBehavior: Clip.antiAlias,
       color: picked ? scheme.primaryContainer : null,
       shape: picked
@@ -772,6 +868,7 @@ class _MeetingCard extends StatelessWidget {
                 )
               else
                 StatusChip(meeting: m),
+              ?dragHandle,
             ],
           ),
         ),

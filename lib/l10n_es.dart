@@ -720,4 +720,11 @@ const Map<String, String> esStrings = {
   'month_header': '{m}/{y}',
   'meetings_n': '{n} reuniones',
   'found_n': '{n} reuniones encontradas',
+  'sort_title': 'Nombre A–Z',
+  'sort_project': 'Por proyecto',
+  'sort_manual': 'Manual (arrastrar)',
+  'manual_hint': 'Mantén el asa (dos líneas) a la derecha y arrastra. Las reuniones nuevas van arriba.',
+  'project_order': 'Ordenar proyectos',
+  'project_order_hint': 'Mantén el asa (dos líneas) y arrastra. Los subproyectos se ordenan dentro de su proyecto.',
+  'project_order_none': 'Se necesitan al menos 2 proyectos en el mismo nivel.',
 };

@@ -94,4 +94,57 @@ void main() {
   test('people are listed most frequent first', () {
     expect(peopleIn(all), ['Lan', 'Tanaka']);
   });
+
+  test('A–Z ignores accents; by project follows the drawer order', () {
+    final named = [
+      _m('1', DateTime(2026, 1, 1))..title = 'Đào tạo',
+      _m('2', DateTime(2026, 1, 2))..title = '#ánh sáng',
+      _m('3', DateTime(2026, 1, 3))..title = 'Báo giá',
+    ];
+    final f = MeetingFilter()..sort = MeetingSort.title;
+    expect(
+      [for (final m in f.apply(named, defaultLang: 'vi')) m.id],
+      ['2', '3', '1'],
+    );
+    final where = {'1': 'pB', '3': 'pA'};
+    f.sort = MeetingSort.project;
+    expect(
+      [
+        for (final m in f.apply(
+          named,
+          defaultLang: 'vi',
+          projectOf: (id) => where[id],
+          projectOrder: ['pA', 'pB'],
+        ))
+          m.id,
+      ],
+      ['3', '1', '2'],
+    );
+  });
+
+  test('by hand: new meetings first, then the dragged order', () {
+    final f = MeetingFilter()..sort = MeetingSort.manual;
+    expect(
+      [
+        for (final m in f.apply(
+          all,
+          now: now,
+          defaultLang: 'vi',
+          manualOrder: ['c', 'd', 'b'],
+        ))
+          m.id,
+      ],
+      ['a', 'c', 'd', 'b'],
+    );
+  });
+
+  test('dragging inside a filtered list keeps hidden meetings in place', () {
+    // b and d are shown; d is dragged above b.
+    expect(mergeManualOrder(['a', 'b', 'c', 'd'], ['b', 'd'], ['d', 'b']), [
+      'a',
+      'd',
+      'c',
+      'b',
+    ]);
+  });
 }

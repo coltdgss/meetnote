@@ -914,6 +914,22 @@ const Map<String, List<String>> _strings = {
   'move_to_project': ['Chuyển vào dự án', 'プロジェクトへ移動'],
   'moved_to': ['Đã chuyển vào {p}', '{p} に移動しました'],
   'moved_out': ['Đã chuyển về Chưa phân loại', '未分類に戻しました'],
+  'sort_title': ['Tên A–Z', '名前順 (A–Z)'],
+  'sort_project': ['Theo dự án', 'プロジェクト別'],
+  'sort_manual': ['Tự sắp xếp (kéo tay)', '手動で並べ替え'],
+  'manual_hint': [
+    'Giữ nút kéo (hai gạch) bên phải mỗi thẻ rồi kéo lên hoặc xuống. Cuộc họp mới sẽ nằm trên cùng.',
+    '右のハンドル（二本線）を押したままドラッグで並べ替え。新しい会議は一番上に入ります。',
+  ],
+  'project_order': ['Sắp xếp dự án', 'プロジェクトの並べ替え'],
+  'project_order_hint': [
+    'Giữ nút kéo (hai gạch) rồi kéo lên hoặc xuống. Dự án con được sắp xếp trong dự án cha của nó.',
+    'ハンドル（二本線）を押したままドラッグ。サブプロジェクトは親の中で並べ替えます。',
+  ],
+  'project_order_none': [
+    'Cần ít nhất 2 dự án cùng cấp để sắp xếp.',
+    '並べ替えには同じ階層に2つ以上のプロジェクトが必要です。',
+  ],
   'filter_sort': ['Sắp xếp', '並べ替え'],
   'sort_newest': ['Mới nhất', '新しい順'],
   'sort_oldest': ['Cũ nhất', '古い順'],
