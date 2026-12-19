@@ -23,6 +23,7 @@ import '../services/email.dart';
 import '../services/meeting_file.dart';
 import '../services/pdf_export.dart';
 import 'meeting_type_picker.dart';
+import 'memo_screen.dart';
 import '../services/export.dart';
 import '../services/ics.dart';
 import '../services/learning.dart';
@@ -864,6 +865,13 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                         _share();
                       case 'brief':
                         _shareBrief();
+                      case 'memo':
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                MemoScreen(meeting: m, openLine: _showLine),
+                          ),
+                        );
                       case 'share_docx':
                         _shareDocx();
                       case 'share_pdf':
@@ -913,6 +921,11 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                       value: 'brief',
                       enabled: m.analysis != null,
                       child: Text(t('brief')),
+                    ),
+                    PopupMenuItem(
+                      value: 'memo',
+                      enabled: m.segments.isNotEmpty,
+                      child: Text(t('memo')),
                     ),
                     PopupMenuItem(value: 'share', child: Text(t('share'))),
                     PopupMenuItem(
