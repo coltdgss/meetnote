@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -24,6 +25,7 @@ import '../services/meeting_file.dart';
 import '../services/pdf_export.dart';
 import 'meeting_type_picker.dart';
 import 'memo_screen.dart';
+import 'prep_screen.dart';
 import '../services/export.dart';
 import '../services/ics.dart';
 import '../services/learning.dart';
@@ -811,6 +813,26 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     _chooseModeAndRun(transcribe: false);
   }
 
+  /// Shows or changes what was prepared for this meeting and, when it
+  /// already has a report, offers to analyse it again with it.
+  Future<void> _editPrep() async {
+    final m = _m!;
+    final p = await showMeetingPrep(context, m.prep ?? MeetingPrep());
+    if (p == null || !mounted) return;
+    final before = jsonEncode(m.prep?.toJson() ?? const {});
+    if (jsonEncode(p.toJson()) == before) return;
+    setState(() {
+      m.prep = p.isEmpty ? null : p;
+      if (m.attendees.isEmpty) m.attendees = p.attendees;
+    });
+    await MeetingStore.instance.save(m);
+    if (!mounted || m.analysis == null || m.segments.isEmpty) return;
+    if (Pipeline.instance.running[m.id] != null) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(t('prep_edit_after'))));
+    _chooseModeAndRun(transcribe: false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final m = _m;
@@ -884,6 +906,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                         _shareToChatApp();
                       case 'meeting_type':
                         _changeType();
+                      case 'prep':
+                        _editPrep();
                       case 'meeting_lang':
                         _changeMeetingLang();
                       case 'link_event':
@@ -958,6 +982,16 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                       child: Text(
                         '${t('meeting_type')}: '
                         '${t('type_${m.meetingType ?? Settings.instance.meetingType}')}',
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'prep',
+                      child: Text(
+                        m.prep == null
+                            ? t('prep_title')
+                            : '${t('prep_title')}: ${prepSummary(m.prep)}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     PopupMenuItem(
