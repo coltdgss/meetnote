@@ -7,6 +7,7 @@ import 'package:meetnote/l10n.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/projects.dart';
 import 'package:meetnote/screens/home_screen.dart';
+import 'package:meetnote/screens/meeting_filter_bar.dart';
 import 'package:meetnote/settings.dart';
 import 'package:meetnote/storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -193,5 +194,57 @@ void main() {
     expect(store.tree.projectOf(_id(1)), project.id);
     expect(store.tree.projectOf(_id(2)), isNull);
     expect(store.tree.projectOf(_id(3)), project.id);
+  });
+
+  testWidgets('filters narrow the list; select all takes what is shown', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1236, 2673);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    // One meeting still waiting to be processed.
+    await tester.runAsync(() async {
+      final m = (await MeetingStore.instance.load(_id(2)))!;
+      m.status = MeetingStatus.recorded;
+      await MeetingStore.instance.save(m);
+    });
+    await tester.runAsync(() async {
+      await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await _settleFiles(tester);
+    // Months head the list.
+    expect(find.textContaining('Tháng 12/2026'), findsOneWidget);
+    await tester.tap(find.byTooltip(t('search')));
+    await tester.pumpAndSettle();
+    // Test fonts are wide: bring the chip into view first.
+    await tester.ensureVisible(find.byKey(const ValueKey('filter_status')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('filter_status')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('fstatus_done')));
+    await tester.pumpAndSettle();
+    expect(find.text('Cuộc họp 2'), findsNothing);
+    expect(find.text(t('found_n').replaceAll('{n}', '2')), findsOneWidget);
+    await tester.longPress(find.text('Cuộc họp 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('pick_all')));
+    await tester.pumpAndSettle();
+    expect(find.text(t('picked_n').replaceAll('{n}', '2')), findsOneWidget);
+    // Clearing the filter brings the meeting back, still not picked.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('filter_clear')),
+      100,
+      scrollable: find.descendant(
+        of: find.byType(MeetingFilterBar),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('filter_clear')));
+    await tester.pumpAndSettle();
+    expect(find.text('Cuộc họp 2'), findsOneWidget);
+    expect(find.text(t('picked_n').replaceAll('{n}', '2')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

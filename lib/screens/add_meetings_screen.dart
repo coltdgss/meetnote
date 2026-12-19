@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../meeting_filter.dart';
 import '../models.dart';
 import '../projects.dart';
 import '../search.dart';
+import '../settings.dart';
+import 'meeting_filter_bar.dart';
 import 'widgets.dart';
 
 /// Puts meetings into [project]: a list of every meeting not in it yet,
@@ -51,6 +54,7 @@ class AddMeetingsScreen extends StatefulWidget {
 class _AddMeetingsScreenState extends State<AddMeetingsScreen> {
   final _picked = <String>{};
   final _search = TextEditingController();
+  final _filter = MeetingFilter();
 
   @override
   void dispose() {
@@ -70,10 +74,15 @@ class _AddMeetingsScreenState extends State<AddMeetingsScreen> {
       for (final m in widget.meetings)
         if (tree.projectOf(m.id) != widget.project.id) m,
     ];
-    final shown = [
-      for (final m in candidates)
-        if (meetingMatches(m, _search.text)) m,
-    ];
+    final shown = _filter.apply(
+      [
+        for (final m in candidates)
+          if (meetingMatches(m, _search.text)) m,
+      ],
+      defaultLang: Settings.instance.meetingLang,
+      projectOf: tree.projectOf,
+      subtree: tree.subtree,
+    );
     final allShown =
         shown.isNotEmpty && shown.every((m) => _picked.contains(m.id));
     return Scaffold(
@@ -113,6 +122,31 @@ class _AddMeetingsScreenState extends State<AddMeetingsScreen> {
                 onChanged: (_) => setState(() {}),
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: MeetingFilterBar(
+                filter: _filter,
+                meetings: candidates,
+                showProject: true,
+                onChanged: () => setState(() {}),
+              ),
+            ),
+            if (candidates.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    shown.isEmpty
+                        ? t('no_results')
+                        : t('found_n').replaceAll('{n}', '${shown.length}') +
+                              (_picked.isEmpty
+                                  ? ''
+                                  : ' · ${t('picked_n').replaceAll('{n}', '${_picked.length}')}'),
+                    style: muted,
+                  ),
+                ),
+              ),
             Expanded(
               child: candidates.isEmpty
                   ? Center(

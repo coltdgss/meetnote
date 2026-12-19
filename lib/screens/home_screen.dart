@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../brand.dart';
 import '../edition.dart';
 import '../l10n.dart';
+import '../meeting_filter.dart';
 import '../models.dart';
 import '../projects.dart';
 import '../search.dart';
@@ -20,6 +21,7 @@ import '../settings.dart';
 import '../storage.dart';
 import 'ask_screen.dart';
 import 'dictionary_screen.dart';
+import 'meeting_filter_bar.dart';
 import 'meeting_screen.dart';
 import 'pack_dialog.dart';
 import 'projects_ui.dart';
@@ -42,6 +44,9 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _loading = true;
   bool _searching = false;
   final _search = TextEditingController();
+
+  /// Time, status, people and language filters, and the order.
+  final _filter = MeetingFilter();
   bool _wasSyncing = false;
   final _scaffold = GlobalKey<ScaffoldState>();
 
@@ -89,10 +94,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<Meeting> _filtered(List<Meeting> all) {
     final store = ProjectStore.instance;
-    return [
+    return _filter.apply([
       for (final m in all)
         if (store.shows(m.id) && meetingMatches(m, _search.text)) m,
-    ];
+    ], defaultLang: Settings.instance.meetingLang);
   }
 
   void _applyFilter() {
@@ -178,6 +183,27 @@ class _HomeScreenState extends State<HomeScreen> {
     await _reload();
   }
 
+  /// The list with a header over each month (when ordered by date).
+  List<Object> get _rows {
+    if (_filter.sort == MeetingSort.longest) return _meetings;
+    final out = <Object>[];
+    String? last;
+    final counts = <String, int>{};
+    for (final m in _meetings) {
+      final k = monthLabel(m.createdAt);
+      counts[k] = (counts[k] ?? 0) + 1;
+    }
+    for (final m in _meetings) {
+      final k = monthLabel(m.createdAt);
+      if (k != last) {
+        out.add('$k · ${t('meetings_n').replaceAll('{n}', '${counts[k]}')}');
+        last = k;
+      }
+      out.add(m);
+    }
+    return out;
+  }
+
   /// The app bar while choosing: how many are picked, and what can be done
   /// with them.
   AppBar _pickBar() {
@@ -221,6 +247,8 @@ class _HomeScreenState extends State<HomeScreen> {
           onPressed: _deletePicked,
         ),
       ],
+      // Filters stay usable while choosing: narrow, then pick all.
+      bottom: _filterBar(),
     );
   }
 
@@ -230,11 +258,19 @@ class _HomeScreenState extends State<HomeScreen> {
     final label = store.unfiledOnly
         ? t('project_none')
         : store.tree.pathLabel(store.current);
-    if (label.isEmpty && !_searching) return null;
+    // Filters show with the search box, and stay while one narrows the
+    // list so it never looks like meetings went missing.
+    final filters = _searching || _filter.active > 0;
+    if (label.isEmpty && !filters) return null;
     final empty = !_loading && _meetings.isEmpty && _all.isNotEmpty;
+    final narrowed = _search.text.trim().isNotEmpty || _filter.active > 0;
+    final count = !empty && narrowed && _meetings.isNotEmpty;
     return PreferredSize(
       preferredSize: Size.fromHeight(
-        (label.isEmpty ? 0 : 40) + (_searching ? 56 : 0) + (empty ? 28 : 0),
+        (label.isEmpty ? 0 : 40) +
+            (_searching ? 56 : 0) +
+            (filters ? meetingFilterBarHeight : 0) +
+            (empty || count ? 28 : 0),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
@@ -264,6 +300,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   onChanged: (_) => _applyFilter(),
                 ),
               ),
+            if (filters)
+              MeetingFilterBar(
+                filter: _filter,
+                meetings: _all,
+                onChanged: _applyFilter,
+              ),
             if (label.isNotEmpty)
               SizedBox(
                 height: 40,
@@ -280,11 +322,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-            if (empty)
+            if (empty || count)
               SizedBox(
                 height: 28,
                 child: Text(
-                  t('no_results'),
+                  empty
+                      ? t('no_results')
+                      : t('found_n').replaceAll('{n}', '${_meetings.length}'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -465,6 +509,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _scaffoldBody(BuildContext context) {
+    final rows = _rows;
     return Scaffold(
       key: _scaffold,
       drawer: ProjectDrawer(meetings: _all),
@@ -540,15 +585,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       12,
                       MediaQuery.paddingOf(context).bottom + 96,
                     ),
-                    itemCount: _meetings.length + 1,
+                    itemCount: rows.length + 1,
                     itemBuilder: (_, i) {
-                      if (i == _meetings.length) {
+                      if (i == rows.length) {
                         return const Padding(
                           padding: EdgeInsets.only(top: 16),
                           child: Center(child: Watermark()),
                         );
                       }
-                      final m = _meetings[i];
+                      final row = rows[i];
+                      if (row is String) return _MonthHeader(row);
+                      final m = row as Meeting;
                       return _MeetingCard(
                         meeting: m,
                         picking: _picking,
@@ -569,6 +616,26 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: const Icon(Icons.mic),
               label: Text(t('record')),
             ),
+    );
+  }
+}
+
+/// "Tháng 12/2026 · 5 cuộc họp" over the meetings of a month.
+class _MonthHeader extends StatelessWidget {
+  const _MonthHeader(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 12, 6, 4),
+      child: Text(
+        text,
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: theme.colorScheme.primary,
+        ),
+      ),
     );
   }
 }
