@@ -101,6 +101,9 @@ class _RecordScreenState extends State<RecordScreen> {
   /// both sound sources) keeps what was picked.
   late final RecordSetup? _setup = widget.setup;
 
+  /// Spoken language now; can be switched while recording.
+  late String _lang = _setup?.meetingLang ?? Settings.instance.meetingLang;
+
   @override
   void initState() {
     super.initState();
@@ -125,10 +128,7 @@ class _RecordScreenState extends State<RecordScreen> {
     var liveProvider = s.effectiveLive;
     // On device needs the pack of this meeting's language; without it the
     // meeting is transcribed after recording, as with live off.
-    if (liveProvider == 'local' &&
-        !await LocalPacks.instance.readyFor(
-          setup?.meetingLang ?? s.meetingLang,
-        )) {
+    if (liveProvider == 'local' && !await LocalPacks.instance.readyFor(_lang)) {
       liveProvider = null;
     }
     var source = SoundSource.parse(setup?.source ?? s.audioSource);
@@ -167,9 +167,11 @@ class _RecordScreenState extends State<RecordScreen> {
       livePending: liveProvider != null,
       meetingType: setup?.meetingType,
       // Kept on the meeting, so a later change in Settings leaves it alone.
-      meetingLang: setup?.meetingLang ?? s.meetingLang,
+      meetingLang: _lang,
       outputLang: setup?.outputLang,
       soundSource: source.name,
+      prep: setup?.prep,
+      attendees: setup?.prep?.attendees,
     );
     // Saved before recording starts, so an interrupted meeting can be recovered.
     await store.save(m);
@@ -289,7 +291,8 @@ class _RecordScreenState extends State<RecordScreen> {
         () => liveConnectionFor(
           provider,
           provider == 'local' ? '' : s.key(Settings.keyFor(provider))!,
-          language: m.meetingLang ?? s.meetingLang,
+          // Read at each new session, so a switch takes effect.
+          language: _lang,
           terms: [...s.knownPeople, ...s.learnedTerms].take(100).toList(),
         ),
       );
@@ -601,6 +604,51 @@ class _RecordScreenState extends State<RecordScreen> {
       _watch.stop();
     }
     setState(() => _paused = !_paused);
+  }
+
+  /// Switches the spoken language from now on: kept on the meeting with
+  /// the time, and live transcription starts a new session in it.
+  Future<void> _switchLang(String lang) async {
+    final m = _meeting;
+    if (lang == _lang || _stopping) return;
+    setState(() => _lang = lang);
+    _setup?.meetingLang = lang;
+    final s = Settings.instance;
+    if (lang == s.quickLangA || lang == s.quickLangB) {
+      unawaited(s.set('quickLang', lang));
+    }
+    if (m == null) return;
+    final at = _watch.elapsed.inMilliseconds / 1000;
+    final list = m.langSwitches;
+    // Taps a moment apart are one change, not several.
+    while (list.isNotEmpty && at - list.last.at < 3) {
+      list.removeLast();
+    }
+    if (list.isEmpty && at < 3) {
+      m.meetingLang = lang;
+    } else if (m.langAt(at) != lang) {
+      list.add(LangSwitch(at: at, lang: lang));
+    }
+    final name = languageOf(lang)?.native ?? lang;
+    var note = t('quick_lang_switched').replaceAll('{lang}', name);
+    final live = _live;
+    if (live != null) {
+      if (live.provider == 'local' &&
+          !await LocalPacks.instance.readyFor(lang)) {
+        note = t('quick_lang_no_pack').replaceAll('{lang}', name);
+      }
+      // AssemblyAI hears every language in one session.
+      if (live.provider != 'assemblyai') live.renew();
+    }
+    MeetingStore.instance
+        .save(m)
+        .catchError((Object e) => debugPrint('save failed: $e'));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(duration: const Duration(seconds: 2), content: Text(note)),
+      );
   }
 
   /// Closes the recording that [_stop] left running, once the screen is gone.
@@ -1042,6 +1090,11 @@ class _RecordScreenState extends State<RecordScreen> {
                               tooltip: t('discard'),
                               onPressed: _meeting == null ? null : _discard,
                               icon: const Icon(Icons.delete_outline),
+                            ),
+                            QuickLangSwitch(
+                              current: _lang,
+                              height: 56,
+                              onChanged: _stopping ? null : _switchLang,
                             ),
                             IconButton.filled(
                               iconSize: 48,

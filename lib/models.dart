@@ -1,6 +1,10 @@
 /// Data model for one recorded meeting.
 library;
 
+import 'prep.dart';
+
+export 'prep.dart';
+
 enum MeetingStatus { recorded, transcribing, analyzing, done, error, recording }
 
 class Segment {
@@ -284,6 +288,22 @@ class MicGap {
   );
 }
 
+/// The spoken language was switched while recording: from [at] seconds
+/// on, people spoke [lang].
+class LangSwitch {
+  const LangSwitch({required this.at, required this.lang});
+
+  final double at;
+  final String lang;
+
+  Map<String, dynamic> toJson() => {'at': at, 'lang': lang};
+
+  factory LangSwitch.fromJson(Map j) => LangSwitch(
+    at: (j['at'] as num?)?.toDouble() ?? 0,
+    lang: '${j['lang'] ?? 'auto'}',
+  );
+}
+
 /// Someone invited to the meeting, from its calendar event.
 class Attendee {
   const Attendee({this.name = '', this.email = ''});
@@ -332,9 +352,11 @@ class Meeting {
     this.meetingType,
     this.outputLang,
     this.meetingLang,
+    List<LangSwitch>? langSwitches,
     this.soundSource,
     List<Attendee>? attendees,
     this.calendarEvent,
+    this.prep,
     this.analysisStale = false,
     Map<String, int>? timings,
     this.sttJob,
@@ -352,7 +374,8 @@ class Meeting {
        speakerPrints = speakerPrints ?? {},
        micGaps = micGaps ?? [],
        liveGaps = liveGaps ?? [],
-       liveChunks = liveChunks ?? [];
+       liveChunks = liveChunks ?? [],
+       langSwitches = langSwitches ?? [];
 
   final String id;
   String title;
@@ -434,6 +457,33 @@ class Meeting {
   /// the setting.
   String? meetingLang;
 
+  /// Switches of the spoken language made while recording, in time order;
+  /// [meetingLang] is the language the recording started in.
+  List<LangSwitch> langSwitches;
+
+  /// Spoken language at [sec] seconds into the recording.
+  String? langAt(double sec) {
+    var lang = meetingLang;
+    for (final s in langSwitches) {
+      if (s.at > sec) break;
+      lang = s.lang;
+    }
+    return lang;
+  }
+
+  /// Language for transcribing the whole recording at once: auto when
+  /// more than one language was spoken.
+  String? get wholeLang =>
+      {meetingLang, for (final s in langSwitches) s.lang}.length > 1
+      ? 'auto'
+      : meetingLang;
+
+  /// Sets one spoken language for the whole meeting.
+  void setMeetingLang(String lang) {
+    meetingLang = lang;
+    langSwitches = [];
+  }
+
   /// Sound recorded (mic, system or both), kept so the next recording can
   /// suggest the same; null for imported files and older meetings.
   String? soundSource;
@@ -444,6 +494,9 @@ class Meeting {
   /// Name of the calendar event the meeting was linked to: null when the
   /// calendar was not looked at yet, '' when no event matched.
   String? calendarEvent;
+
+  /// What the user set up before the meeting (parties, agenda, goal...).
+  MeetingPrep? prep;
 
   /// The transcript was changed after the latest analysis, so the report may
   /// not match it until the analysis is run again.
@@ -488,9 +541,11 @@ class Meeting {
     meetingType = o.meetingType;
     outputLang = o.outputLang;
     meetingLang = o.meetingLang;
+    langSwitches = o.langSwitches;
     soundSource = o.soundSource;
     attendees = o.attendees;
     calendarEvent = o.calendarEvent;
+    prep = o.prep;
     analysisStale = o.analysisStale;
     timings = o.timings;
     sttJob = o.sttJob;
@@ -530,10 +585,13 @@ class Meeting {
     if (meetingType != null) 'meetingType': meetingType,
     if (outputLang != null) 'outputLang': outputLang,
     if (meetingLang != null) 'meetingLang': meetingLang,
+    if (langSwitches.isNotEmpty)
+      'langSwitches': [for (final l in langSwitches) l.toJson()],
     if (soundSource != null) 'soundSource': soundSource,
     if (attendees.isNotEmpty)
       'attendees': [for (final a in attendees) a.toJson()],
     if (calendarEvent != null) 'calendarEvent': calendarEvent,
+    if (prep case final p? when !p.isEmpty) 'prep': p.toJson(),
     if (analysisStale) 'stale': true,
     if (timings.isNotEmpty) 'timings': timings,
     if (sttJob != null) 'sttJob': sttJob,
@@ -605,12 +663,17 @@ class Meeting {
     meetingType: j['meetingType'] as String?,
     outputLang: j['outputLang'] as String?,
     meetingLang: j['meetingLang'] as String?,
+    langSwitches: [
+      for (final l in (j['langSwitches'] as List?) ?? const [])
+        if (l is Map) LangSwitch.fromJson(l),
+    ],
     soundSource: j['soundSource'] as String?,
     attendees: [
       for (final a in (j['attendees'] as List?) ?? const [])
         if (a is Map) Attendee.fromJson(a),
     ],
     calendarEvent: j['calendarEvent'] as String?,
+    prep: j['prep'] is Map ? MeetingPrep.fromJson(j['prep'] as Map) : null,
     analysisStale: j['stale'] == true,
     timings: {
       for (final e in ((j['timings'] as Map?) ?? const {}).entries)

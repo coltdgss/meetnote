@@ -57,6 +57,19 @@ class Settings extends ChangeNotifier {
   /// code in [languageCodes].
   String meetingLang = 'auto';
 
+  /// The two spoken languages the quick switch next to the record button
+  /// goes between.
+  String quickLangA = 'vi';
+  String quickLangB = 'ja';
+
+  /// Which of the two the next recording starts in.
+  String quickLang = 'vi';
+
+  /// The quick-switch language after [current]: the other of the two (the
+  /// first when [current] is neither).
+  String quickNext(String current) =>
+      current == quickLangA ? quickLangB : quickLangA;
+
   /// Language of the report: a code in [languageCodes] or both
   /// (Vietnamese + Japanese).
   String outputLang = 'vi';
@@ -193,6 +206,9 @@ class Settings extends ChangeNotifier {
     _prefs = await SharedPreferences.getInstance();
     uiLang = _prefs.getString('uiLang') ?? uiLang;
     meetingLang = _prefs.getString('meetingLang') ?? meetingLang;
+    quickLangA = _prefs.getString('quickLangA') ?? quickLangA;
+    quickLangB = _prefs.getString('quickLangB') ?? quickLangB;
+    quickLang = _prefs.getString('quickLang') ?? quickLang;
     outputLang = _prefs.getString('outputLang') ?? outputLang;
     _plan = _prefs.getString('plan');
     sttProvider = _prefs.getString('sttProvider') ?? sttProvider;
@@ -297,6 +313,12 @@ class Settings extends ChangeNotifier {
         uiLang = value;
       case 'meetingLang':
         meetingLang = value;
+      case 'quickLangA':
+        quickLangA = value;
+      case 'quickLangB':
+        quickLangB = value;
+      case 'quickLang':
+        quickLang = value;
       case 'outputLang':
         outputLang = value;
       case 'plan':

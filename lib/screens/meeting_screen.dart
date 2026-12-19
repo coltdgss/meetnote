@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -21,8 +22,11 @@ import '../services/brief.dart';
 import '../services/calendar.dart';
 import '../services/email.dart';
 import '../services/meeting_file.dart';
+import '../services/pack.dart' show safeFileName;
 import '../services/pdf_export.dart';
 import 'meeting_type_picker.dart';
+import 'memo_screen.dart';
+import 'prep_screen.dart';
 import '../services/export.dart';
 import '../services/ics.dart';
 import '../services/learning.dart';
@@ -758,7 +762,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       setState(() {
         m.meetingType = type;
         if (langChanged) m.outputLang = lang;
-        if (spokenChanged) m.meetingLang = spoken;
+        if (spokenChanged) m.setMeetingLang(spoken);
       });
       await MeetingStore.instance.save(m);
     }
@@ -783,7 +787,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     );
     if (v == null || v == current || !mounted) return;
     _remember(t('meeting_lang'));
-    setState(() => m.meetingLang = v);
+    setState(() => m.setMeetingLang(v));
     await MeetingStore.instance.save(m);
     if (!mounted) return;
     _showUndo(t('meeting_lang_saved'));
@@ -807,6 +811,26 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     if (!mounted || m.analysis == null || m.segments.isEmpty) return;
     if (Pipeline.instance.running[m.id] != null) return;
     // The analysis dialog explains the change and waits for the button.
+    _chooseModeAndRun(transcribe: false);
+  }
+
+  /// Shows or changes what was prepared for this meeting and, when it
+  /// already has a report, offers to analyse it again with it.
+  Future<void> _editPrep() async {
+    final m = _m!;
+    final p = await showMeetingPrep(context, m.prep ?? MeetingPrep());
+    if (p == null || !mounted) return;
+    final before = jsonEncode(m.prep?.toJson() ?? const {});
+    if (jsonEncode(p.toJson()) == before) return;
+    setState(() {
+      m.prep = p.isEmpty ? null : p;
+      if (m.attendees.isEmpty) m.attendees = p.attendees;
+    });
+    await MeetingStore.instance.save(m);
+    if (!mounted || m.analysis == null || m.segments.isEmpty) return;
+    if (Pipeline.instance.running[m.id] != null) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(t('prep_edit_after'))));
     _chooseModeAndRun(transcribe: false);
   }
 
@@ -864,6 +888,13 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                         _share();
                       case 'brief':
                         _shareBrief();
+                      case 'memo':
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                MemoScreen(meeting: m, openLine: _showLine),
+                          ),
+                        );
                       case 'share_docx':
                         _shareDocx();
                       case 'share_pdf':
@@ -876,6 +907,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                         _shareToChatApp();
                       case 'meeting_type':
                         _changeType();
+                      case 'prep':
+                        _editPrep();
                       case 'meeting_lang':
                         _changeMeetingLang();
                       case 'link_event':
@@ -914,6 +947,11 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                       enabled: m.analysis != null,
                       child: Text(t('brief')),
                     ),
+                    PopupMenuItem(
+                      value: 'memo',
+                      enabled: m.segments.isNotEmpty,
+                      child: Text(t('memo')),
+                    ),
                     PopupMenuItem(value: 'share', child: Text(t('share'))),
                     PopupMenuItem(
                       value: 'share_docx',
@@ -945,6 +983,16 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                       child: Text(
                         '${t('meeting_type')}: '
                         '${t('type_${m.meetingType ?? Settings.instance.meetingType}')}',
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'prep',
+                      child: Text(
+                        m.prep == null
+                            ? t('prep_title')
+                            : '${t('prep_title')}: ${prepSummary(m.prep)}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     PopupMenuItem(

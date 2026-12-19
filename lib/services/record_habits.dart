@@ -34,6 +34,7 @@ class RecordSetup {
     required this.source,
     this.projectId,
     this.calendarEvent,
+    this.prep,
   });
 
   /// Typed or suggested title; empty lets the app name the meeting.
@@ -50,6 +51,9 @@ class RecordSetup {
 
   /// Calendar event the meeting is about to be recorded in, if known.
   String? calendarEvent;
+
+  /// What the user prepared for the meeting (parties, agenda...), if any.
+  MeetingPrep? prep;
 }
 
 /// A past meeting as far as habits go.

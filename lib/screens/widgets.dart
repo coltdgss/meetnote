@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../languages.dart';
 import '../models.dart';
 import '../services/http_util.dart';
 import '../services/pipeline.dart';
 import '../services/usage.dart';
+import '../settings.dart';
 
 String fmtDate(DateTime d) {
   final l = d.toLocal();
@@ -206,4 +208,88 @@ Future<bool> confirmAction(
     ),
   );
   return ok == true;
+}
+
+/// Short name of a spoken language on the quick switch: VI, JA, ...
+String quickLangLabel(String code) =>
+    code == 'auto' ? t('lang_auto') : code.toUpperCase();
+
+/// One button, next to the record button, that switches the spoken
+/// language between the two chosen in Settings. Both are shown and the one
+/// in use is filled, so the language can be read at a glance.
+class QuickLangSwitch extends StatelessWidget {
+  const QuickLangSwitch({
+    super.key,
+    required this.current,
+    required this.onChanged,
+    this.height = 48,
+  });
+
+  /// Language in use (may be neither of the two, e.g. auto).
+  final String current;
+  final ValueChanged<String>? onChanged;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Settings.instance;
+    final scheme = Theme.of(context).colorScheme;
+    final shown = [
+      if (current != s.quickLangA && current != s.quickLangB) current,
+      s.quickLangA,
+      if (s.quickLangB != s.quickLangA) s.quickLangB,
+    ];
+    final name = languageOf(current)?.native ?? quickLangLabel(current);
+    final onTap = onChanged == null
+        ? null
+        : () => onChanged!(s.quickNext(current));
+    return Semantics(
+      button: true,
+      label: '${t('meeting_lang')}: $name',
+      child: Tooltip(
+        message: '${t('meeting_lang')}: $name\n${t('quick_lang_tip')}',
+        child: Material(
+          color: scheme.surfaceContainerHigh,
+          shape: StadiumBorder(side: BorderSide(color: scheme.outlineVariant)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              height: height,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final code in shown)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: ShapeDecoration(
+                          shape: const StadiumBorder(),
+                          color: code == current
+                              ? scheme.primary
+                              : Colors.transparent,
+                        ),
+                        child: Text(
+                          quickLangLabel(code),
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: code == current
+                                    ? scheme.onPrimary
+                                    : scheme.onSurfaceVariant,
+                              ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -447,6 +447,8 @@ String transcriptForPrompt(
   if (m.terms.isNotEmpty) {
     b.writeln('Names and terms found in this meeting: ${m.terms.join(', ')}\n');
   }
+  final prep = m.prep?.promptNote() ?? '';
+  if (prep.isNotEmpty) b.writeln(prep);
   b.writeln(
     'Meeting recorded ${m.createdAt.toIso8601String()}, '
     'duration ${fmtTime(m.durationSec)}.',
@@ -458,7 +460,7 @@ String transcriptForPrompt(
   if (names.isNotEmpty) b.writeln('Speakers: $names');
   final sides = sideNote(m);
   if (sides.isNotEmpty) b.writeln(sides);
-  if (m.attendees.isNotEmpty) {
+  if (m.attendees.isNotEmpty && (m.prep?.peopleCount ?? 0) == 0) {
     b.writeln(
       'Invited (from the calendar event${m.calendarEvent?.isNotEmpty == true ? ' "${m.calendarEvent}"' : ''}): '
       '${m.attendees.map((a) => a.label).join(', ')}. '
