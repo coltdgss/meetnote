@@ -8,7 +8,17 @@ import 'package:archive/archive.dart';
 /// Handles what the report uses: #/## headings, "- " list items, **bold**,
 /// _italic_ lines, "---" and pipe tables ("| a | b |", first row is the
 /// header, a "|---|" row under it is skipped).
-Uint8List markdownToDocx(String markdown, {String title = ''}) {
+///
+/// [compact] is for documents made of tables: narrower margins (1.5 cm),
+/// a smaller title and no blank line after each table, so more fits on a
+/// page.
+Uint8List markdownToDocx(
+  String markdown, {
+  String title = '',
+  bool compact = false,
+}) {
+  final margin = compact ? 850 : 1134;
+  final width = 11906 - 2 * margin;
   final body = StringBuffer();
   final lines = const LineSplitter().convert(markdown);
   for (var i = 0; i < lines.length; i++) {
@@ -26,7 +36,7 @@ Uint8List markdownToDocx(String markdown, {String title = ''}) {
         rows.add([for (final c in inner.split('|')) c.trim()]);
       }
       i--;
-      body.write(_table(rows));
+      body.write(_table(rows, width, gap: !compact));
     } else if (line == '---') {
       body.write(_para('', style: 'Rule'));
     } else if (line.startsWith('# ')) {
@@ -41,21 +51,46 @@ Uint8List markdownToDocx(String markdown, {String title = ''}) {
   }
   final doc =
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-      '<w:document xmlns:w="$_w"><w:body>$body'
-      '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>'
-      '<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/>'
+      '<w:document xmlns:w="$_w" xmlns:r="$_r"><w:body>$body'
+      '<w:sectPr><w:footerReference w:type="default" r:id="rId2"/>'
+      '<w:pgSz w:w="11906" w:h="16838"/>'
+      '<w:pgMar w:top="$margin" w:right="$margin" w:bottom="$margin" w:left="$margin" w:header="567" w:footer="567" w:gutter="0"/>'
       '</w:sectPr></w:body></w:document>';
   final a = Archive()
     ..addFile(ArchiveFile.string('[Content_Types].xml', _contentTypes))
     ..addFile(ArchiveFile.string('_rels/.rels', _rels))
     ..addFile(ArchiveFile.string('word/_rels/document.xml.rels', _docRels))
-    ..addFile(ArchiveFile.string('word/styles.xml', _styles))
+    ..addFile(
+      ArchiveFile.string('word/styles.xml', compact ? _compactStyles : _styles),
+    )
     ..addFile(ArchiveFile.string('docProps/core.xml', _core(title)))
+    ..addFile(ArchiveFile.string('word/footer1.xml', _footer(title, width)))
     ..addFile(ArchiveFile.string('word/document.xml', doc));
   return Uint8List.fromList(ZipEncoder().encode(a));
 }
 
 const _w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const _r =
+    'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+
+/// Footer on every page: the title on the left, "page / pages" on the
+/// right, so printed pages stay in order and say what they belong to.
+String _footer(String title, int width) {
+  String field(String code) =>
+      '<w:r><w:fldChar w:fldCharType="begin"/></w:r>'
+      '<w:r><w:instrText xml:space="preserve"> $code </w:instrText></w:r>'
+      '<w:r><w:fldChar w:fldCharType="separate"/></w:r>'
+      '<w:r><w:t>1</w:t></w:r>'
+      '<w:r><w:fldChar w:fldCharType="end"/></w:r>';
+  final short = title.length > 70 ? '${title.substring(0, 70)}…' : title;
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      '<w:ftr xmlns:w="$_w"><w:p><w:pPr><w:pStyle w:val="Footer"/>'
+      '<w:tabs><w:tab w:val="right" w:pos="$width"/></w:tabs></w:pPr>'
+      '<w:r><w:t xml:space="preserve">${_esc(short)}</w:t></w:r>'
+      '<w:r><w:tab/></w:r>${field('PAGE')}'
+      '<w:r><w:t xml:space="preserve"> / </w:t></w:r>${field('NUMPAGES')}'
+      '</w:p></w:ftr>';
+}
 
 String _esc(String s) => s
     .replaceAll('&', '&amp;')
@@ -91,17 +126,16 @@ String _para(String text, {String? style}) {
 }
 
 /// A table with borders; the first row is the shaded, bold header.
-String _table(List<List<String>> rows) {
+String _table(List<List<String>> rows, int width, {bool gap = true}) {
   if (rows.isEmpty) return '';
   final cols = rows.map((r) => r.length).reduce((a, b) => a > b ? a : b);
   // Shares of the page: a narrow check-mark column (and the priority
   // after it) for checklists; three-column tables give the last column,
   // where the details go, the most room.
-  const width = 9638;
   final narrow = rows.first.first.length <= 1;
   final List<int> widths;
   if (narrow && cols == 5) {
-    const rest = width - 500 - 900;
+    final rest = width - 500 - 900;
     widths = [500, 900, rest * 6 ~/ 10, rest * 2 ~/ 10, rest * 2 ~/ 10];
   } else if (cols == 3) {
     widths = [width * 22 ~/ 100, width * 30 ~/ 100, width * 48 ~/ 100];
@@ -124,7 +158,12 @@ String _table(List<List<String>> rows) {
   b.write('</w:tblGrid>');
   for (final (r, row) in rows.indexed) {
     b.write('<w:tr>');
-    if (r == 0) b.write('<w:trPr><w:tblHeader/></w:trPr>');
+    // A row stays on one page; the header row repeats on every page.
+    b.write(
+      r == 0
+          ? '<w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>'
+          : '<w:trPr><w:cantSplit/></w:trPr>',
+    );
     for (var c = 0; c < cols; c++) {
       final text = c < row.length ? row[c] : '';
       b.write('<w:tc><w:tcPr><w:tcW w:w="${w(c)}" w:type="dxa"/>');
@@ -139,7 +178,7 @@ String _table(List<List<String>> rows) {
     }
     b.write('</w:tr>');
   }
-  b.write('</w:tbl>${_para('')}');
+  b.write(gap ? '</w:tbl>${_para('')}' : '</w:tbl>');
   return b.toString();
 }
 
@@ -156,6 +195,7 @@ const _contentTypes =
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
     '<Default Extension="xml" ContentType="application/xml"/>'
     '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+    '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>'
     '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
     '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'
     '</Types>';
@@ -171,6 +211,7 @@ const _docRels =
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
     '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
     '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>'
     '</Relationships>';
 
 const _styles =
@@ -189,8 +230,25 @@ const _styles =
     '<w:rPr><w:b/><w:color w:val="1F3A5F"/><w:sz w:val="28"/></w:rPr></w:style>'
     '<w:style w:type="paragraph" w:styleId="ListBullet"><w:name w:val="List Bullet"/><w:basedOn w:val="Normal"/>'
     '<w:pPr><w:spacing w:after="60"/><w:ind w:left="360" w:hanging="240"/></w:pPr></w:style>'
+    '<w:style w:type="paragraph" w:styleId="Footer"><w:name w:val="footer"/><w:basedOn w:val="Normal"/>'
+    '<w:pPr><w:spacing w:after="0"/></w:pPr><w:rPr><w:color w:val="808080"/><w:sz w:val="16"/></w:rPr></w:style>'
     '<w:style w:type="paragraph" w:styleId="Cell"><w:name w:val="Table Cell"/><w:basedOn w:val="Normal"/>'
     '<w:pPr><w:spacing w:before="40" w:after="40" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="18"/></w:rPr></w:style>'
     '<w:style w:type="paragraph" w:styleId="Rule"><w:name w:val="Rule"/><w:basedOn w:val="Normal"/>'
     '<w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="BBBBBB"/></w:pBdr></w:pPr></w:style>'
     '</w:styles>';
+
+/// [_styles] with a smaller title and tighter spacing, for table documents.
+final _compactStyles = _styles
+    .replaceFirst(
+      '<w:pPr><w:spacing w:after="240"/></w:pPr><w:rPr><w:b/><w:color w:val="1F3A5F"/><w:sz w:val="40"/>',
+      '<w:pPr><w:spacing w:after="120"/></w:pPr><w:rPr><w:b/><w:color w:val="1F3A5F"/><w:sz w:val="32"/>',
+    )
+    .replaceFirst(
+      '<w:spacing w:before="240" w:after="120"/><w:outlineLvl',
+      '<w:spacing w:before="200" w:after="80"/><w:outlineLvl',
+    )
+    .replaceFirst(
+      '<w:sz w:val="28"/></w:rPr></w:style>',
+      '<w:sz w:val="24"/></w:rPr></w:style>',
+    );

@@ -106,6 +106,16 @@ void main() {
     expect('<w:tbl>'.allMatches(xml).length, 4);
     expect(xml, contains('<w:tblHeader/>'));
     expect(xml, contains('見積書を送る'));
+    // Print: every page has a footer with "page / pages"; rows do not
+    // break across pages.
+    final zip = ZipDecoder().decodeBytes(
+      markdownToDocx('# T\n\n| a |\n|---|\n| 1 |', title: 'T', compact: true),
+    );
+    expect(
+      utf8.decode(zip.findFile('word/footer1.xml')!.content as List<int>),
+      contains('NUMPAGES'),
+    );
+    expect(xml, contains('<w:cantSplit/>'));
     // The "|---|" separator row is not a table row.
     expect(xml, isNot(contains('---')));
   });

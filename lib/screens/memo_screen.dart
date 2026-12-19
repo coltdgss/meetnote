@@ -155,7 +155,7 @@ class _MemoScreenState extends State<MemoScreen> {
     final dir = await getTemporaryDirectory();
     final f = File('${dir.path}${Platform.pathSeparator}$_fileName.docx');
     await f.writeAsBytes(
-      markdownToDocx(_markdown, title: _s(_memo!['title'])),
+      markdownToDocx(_markdown, title: _s(_memo!['title']), compact: true),
       flush: true,
     );
     await SharePlus.instance.share(
@@ -299,7 +299,7 @@ class _MemoScreenState extends State<MemoScreen> {
     String next() => h < heads.length ? heads[h++] : '';
 
     Widget section(String title, List<Widget> children) => Padding(
-      padding: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.only(top: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -317,9 +317,9 @@ class _MemoScreenState extends State<MemoScreen> {
     );
 
     Widget row(String head, List<(String, String)> lines) => Card(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 6),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -333,7 +333,7 @@ class _MemoScreenState extends State<MemoScreen> {
             for (final (label, text) in lines)
               if (text.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 6),
+                  padding: const EdgeInsets.only(top: 3),
                   child: Text.rich(
                     TextSpan(
                       children: [
@@ -456,7 +456,7 @@ class _MemoScreenState extends State<MemoScreen> {
           section(next(), [
             for (final r in rules)
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(bottom: 6),
                 child: Text.rich(
                   TextSpan(
                     children: [
@@ -478,8 +478,10 @@ class _MemoScreenState extends State<MemoScreen> {
             return section(next(), [
               for (final x in todo)
                 Card(
-                  margin: const EdgeInsets.only(bottom: 8),
+                  margin: const EdgeInsets.only(bottom: 6),
                   child: CheckboxListTile(
+                    dense: true,
+                    visualDensity: VisualDensity.compact,
                     controlAffinity: ListTileControlAffinity.leading,
                     value: x['done'] == true,
                     onChanged: (_) => _toggle(x),
