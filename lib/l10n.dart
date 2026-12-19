@@ -446,6 +446,18 @@ const Map<String, List<String>> _strings = {
     'Gemini：1つのキーで文字起こしと要約の両方。',
   ],
   'imported': ['Đã nhập file', '読み込みました'],
+  'quick_lang_a': ['Ngôn ngữ chuyển nhanh 1', 'クイック切替の言語 1'],
+  'quick_lang_b': ['Ngôn ngữ chuyển nhanh 2', 'クイック切替の言語 2'],
+  'quick_lang_help': [
+    'Nút cạnh nút ghi âm chuyển qua lại giữa 2 ngôn ngữ này chỉ với 1 lần bấm, cả trước và trong khi ghi.',
+    '録音ボタンの横のボタンで、録音前も録音中もこの2つの言語をワンタップで切り替えられます。',
+  ],
+  'quick_lang_tip': ['Bấm để đổi ngôn ngữ nói', 'タップで話す言語を切り替え'],
+  'quick_lang_switched': ['Từ đây nhận diện bằng {lang}', 'ここから{lang}で認識します'],
+  'quick_lang_no_pack': [
+    'Máy chưa có gói nhận diện {lang}: đoạn này sẽ được nhận diện sau buổi họp',
+    '{lang}の認識パックが未導入です。この部分は会議後に認識します',
+  ],
   'meeting_lang_saved': ['Đã đổi ngôn ngữ cuộc họp', '会議の言語を変更しました'],
   'on_device': ['Trên máy', '端末上'],
   'live_local': ['Trên máy (offline, miễn phí)', '端末上（オフライン・無料）'],

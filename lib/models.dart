@@ -284,6 +284,22 @@ class MicGap {
   );
 }
 
+/// The spoken language was switched while recording: from [at] seconds
+/// on, people spoke [lang].
+class LangSwitch {
+  const LangSwitch({required this.at, required this.lang});
+
+  final double at;
+  final String lang;
+
+  Map<String, dynamic> toJson() => {'at': at, 'lang': lang};
+
+  factory LangSwitch.fromJson(Map j) => LangSwitch(
+    at: (j['at'] as num?)?.toDouble() ?? 0,
+    lang: '${j['lang'] ?? 'auto'}',
+  );
+}
+
 /// Someone invited to the meeting, from its calendar event.
 class Attendee {
   const Attendee({this.name = '', this.email = ''});
@@ -332,6 +348,7 @@ class Meeting {
     this.meetingType,
     this.outputLang,
     this.meetingLang,
+    List<LangSwitch>? langSwitches,
     this.soundSource,
     List<Attendee>? attendees,
     this.calendarEvent,
@@ -352,7 +369,8 @@ class Meeting {
        speakerPrints = speakerPrints ?? {},
        micGaps = micGaps ?? [],
        liveGaps = liveGaps ?? [],
-       liveChunks = liveChunks ?? [];
+       liveChunks = liveChunks ?? [],
+       langSwitches = langSwitches ?? [];
 
   final String id;
   String title;
@@ -434,6 +452,33 @@ class Meeting {
   /// the setting.
   String? meetingLang;
 
+  /// Switches of the spoken language made while recording, in time order;
+  /// [meetingLang] is the language the recording started in.
+  List<LangSwitch> langSwitches;
+
+  /// Spoken language at [sec] seconds into the recording.
+  String? langAt(double sec) {
+    var lang = meetingLang;
+    for (final s in langSwitches) {
+      if (s.at > sec) break;
+      lang = s.lang;
+    }
+    return lang;
+  }
+
+  /// Language for transcribing the whole recording at once: auto when
+  /// more than one language was spoken.
+  String? get wholeLang =>
+      {meetingLang, for (final s in langSwitches) s.lang}.length > 1
+      ? 'auto'
+      : meetingLang;
+
+  /// Sets one spoken language for the whole meeting.
+  void setMeetingLang(String lang) {
+    meetingLang = lang;
+    langSwitches = [];
+  }
+
   /// Sound recorded (mic, system or both), kept so the next recording can
   /// suggest the same; null for imported files and older meetings.
   String? soundSource;
@@ -488,6 +533,7 @@ class Meeting {
     meetingType = o.meetingType;
     outputLang = o.outputLang;
     meetingLang = o.meetingLang;
+    langSwitches = o.langSwitches;
     soundSource = o.soundSource;
     attendees = o.attendees;
     calendarEvent = o.calendarEvent;
@@ -530,6 +576,8 @@ class Meeting {
     if (meetingType != null) 'meetingType': meetingType,
     if (outputLang != null) 'outputLang': outputLang,
     if (meetingLang != null) 'meetingLang': meetingLang,
+    if (langSwitches.isNotEmpty)
+      'langSwitches': [for (final l in langSwitches) l.toJson()],
     if (soundSource != null) 'soundSource': soundSource,
     if (attendees.isNotEmpty)
       'attendees': [for (final a in attendees) a.toJson()],
@@ -605,6 +653,10 @@ class Meeting {
     meetingType: j['meetingType'] as String?,
     outputLang: j['outputLang'] as String?,
     meetingLang: j['meetingLang'] as String?,
+    langSwitches: [
+      for (final l in (j['langSwitches'] as List?) ?? const [])
+        if (l is Map) LangSwitch.fromJson(l),
+    ],
     soundSource: j['soundSource'] as String?,
     attendees: [
       for (final a in (j['attendees'] as List?) ?? const [])

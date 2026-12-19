@@ -758,7 +758,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       setState(() {
         m.meetingType = type;
         if (langChanged) m.outputLang = lang;
-        if (spokenChanged) m.meetingLang = spoken;
+        if (spokenChanged) m.setMeetingLang(spoken);
       });
       await MeetingStore.instance.save(m);
     }
@@ -783,7 +783,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     );
     if (v == null || v == current || !mounted) return;
     _remember(t('meeting_lang'));
-    setState(() => m.meetingLang = v);
+    setState(() => m.setMeetingLang(v));
     await MeetingStore.instance.save(m);
     if (!mounted) return;
     _showUndo(t('meeting_lang_saved'));

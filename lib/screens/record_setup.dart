@@ -76,8 +76,9 @@ Map<String, String> outputLangOptions() => {
 /// closed without starting.
 Future<RecordSetup?> showRecordSetup(
   BuildContext context,
-  List<Meeting> meetings,
-) async {
+  List<Meeting> meetings, {
+  String? startLang,
+}) async {
   await ProjectStore.instance.load();
   final systemOk = await SystemAudio.instance.supported();
   if (!context.mounted) return null;
@@ -85,7 +86,11 @@ Future<RecordSetup?> showRecordSetup(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => RecordSetupSheet(meetings: meetings, systemOk: systemOk),
+    builder: (_) => RecordSetupSheet(
+      meetings: meetings,
+      systemOk: systemOk,
+      startLang: startLang,
+    ),
   );
 }
 
@@ -95,7 +100,11 @@ class RecordSetupSheet extends StatefulWidget {
     required this.meetings,
     required this.systemOk,
     this.findEvent,
+    this.startLang,
   });
+
+  /// Spoken language picked on the quick switch; wins over habits.
+  final String? startLang;
 
   final List<Meeting> meetings;
 
@@ -125,6 +134,10 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     super.initState();
     _suggestion = suggestFor(widget.meetings, systemOk: widget.systemOk);
     _setup = _suggestion.toSetup();
+    if (widget.startLang case final l?) {
+      _setup.meetingLang = l;
+      _touched.add('lang');
+    }
     _title.text = _setup.title;
     // The sheet shows at once; the calendar fills in when it answers.
     unawaited(_lookUpEvent());
@@ -359,6 +372,11 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                                 _touched.add('lang');
                                 _setup.meetingLang = v;
                               });
+                              // The quick switch shows the same language.
+                              final s = Settings.instance;
+                              if (v == s.quickLangA || v == s.quickLangB) {
+                                s.set('quickLang', v);
+                              }
                             },
                           ),
                           _packHint(),

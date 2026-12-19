@@ -114,6 +114,7 @@ Future<void> _setCalendarLink(BuildContext context, bool on) async {
 
 class _Choice extends StatelessWidget {
   const _Choice({
+    super.key,
     required this.label,
     required this.value,
     required this.options,

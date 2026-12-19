@@ -4,6 +4,12 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Chuyển nhanh ngôn ngữ ngay cạnh nút ghi
+- Cạnh nút Ghi âm có nút "VI | JA": bấm 1 lần để đổi ngôn ngữ nói. Ngôn ngữ đang dùng được tô màu.
+- Nút này cũng có trên màn hình đang ghi (cạnh nút tạm dừng) và luôn hiện trong suốt buổi ghi. Đổi giữa chừng thì chép lời trực tiếp mở phiên mới bằng ngôn ngữ mới; lời đang nghe dở của phiên cũ vẫn được giữ.
+- App nhớ đổi ngôn ngữ ở giây thứ mấy. Sau buổi họp, các đoạn chép lời bị sót được nhận diện bằng đúng ngôn ngữ của đoạn đó; nếu phải chép lại cả file thì app để AI tự nhận ngôn ngữ.
+- Cài đặt → Ngôn ngữ: chọn 2 ngôn ngữ hay dùng (mặc định Tiếng Việt và 日本語).
+
 ### Micro và âm thanh máy tách riêng (chế độ "Cả hai")
 - Khi dùng loa ngoài, micro không còn thu lại tiếng loa thành tiếng vọng: app học xem micro nghe loa to cỡ nào rồi hạ micro xuống khi nó chỉ nghe tiếng loa. Khi có người nói vào micro, kể cả nói chen, micro vẫn được giữ nguyên. Đeo tai nghe thì gần như không có gì thay đổi.
 - Lúc ghi âm, app lưu thêm độ to của từng bên (micro và âm thanh máy), mỗi 0,1 giây, vào file nhỏ `channels.lvl` (vài KB mỗi phút) đặt cạnh file ghi âm.

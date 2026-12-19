@@ -320,6 +320,12 @@ const Map<String, String> deStrings = {
   'stt_gemini_note':
       'Gemini: ein Schlüssel für Transkription und Zusammenfassung.',
   'imported': 'Datei importiert',
+  'quick_lang_a': 'Schnellwechsel-Sprache 1',
+  'quick_lang_b': 'Schnellwechsel-Sprache 2',
+  'quick_lang_help': 'Die Taste neben der Aufnahmetaste wechselt mit einem Tipp zwischen diesen zwei Sprachen, vor und während der Aufnahme.',
+  'quick_lang_tip': 'Tippen, um die gesprochene Sprache zu wechseln',
+  'quick_lang_switched': 'Ab hier wird {lang} erkannt',
+  'quick_lang_no_pack': 'Kein Gerätepaket für {lang}: dieser Teil wird nach der Besprechung erkannt',
   'meeting_lang_saved': 'Besprechungssprache geändert',
   'on_device': 'Auf dem Gerät',
   'live_local': 'Auf dem Gerät (offline, kostenlos)',

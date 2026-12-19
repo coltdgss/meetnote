@@ -239,14 +239,18 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _record() async {
     // Choices are filled in from past meetings; the sheet only asks when
     // the user wants it (Settings > ask before recording).
+    // The spoken language is the one shown on the quick switch next to
+    // the record button.
+    final lang = Settings.instance.quickLang;
     final RecordSetup? setup;
     if (Settings.instance.askBeforeRecord) {
-      setup = await showRecordSetup(context, _all);
+      setup = await showRecordSetup(context, _all, startLang: lang);
       if (setup == null || !mounted) return;
     } else {
       await ProjectStore.instance.load();
       final systemOk = await SystemAudio.instance.supported();
-      setup = suggestFor(_all, systemOk: systemOk).toSetup();
+      setup = suggestFor(_all, systemOk: systemOk).toSetup()
+        ..meetingLang = lang;
       if (!mounted) return;
     }
     final id = await Navigator.of(context).push<String>(
@@ -411,10 +415,24 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _record,
-        icon: const Icon(Icons.mic),
-        label: Text(t('record')),
+      floatingActionButton: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListenableBuilder(
+            listenable: Settings.instance,
+            builder: (_, _) => QuickLangSwitch(
+              current: Settings.instance.quickLang,
+              height: 56,
+              onChanged: (v) => Settings.instance.set('quickLang', v),
+            ),
+          ),
+          const SizedBox(width: 12),
+          FloatingActionButton.extended(
+            onPressed: _record,
+            icon: const Icon(Icons.mic),
+            label: Text(t('record')),
+          ),
+        ],
       ),
     );
   }

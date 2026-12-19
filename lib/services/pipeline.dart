@@ -221,7 +221,7 @@ class Pipeline extends ChangeNotifier {
           final stt = await _sttFor(m, s);
           m.segments = await stt.transcribe(
             audio,
-            language: m.meetingLang ?? s.meetingLang,
+            language: m.wholeLang ?? s.meetingLang,
             keyterms: keyterms,
             onProgress: (p) => _step(id, p),
             resumeJob: resumeJob,
@@ -559,14 +559,18 @@ class Pipeline extends ChangeNotifier {
     }
   }
 
-  /// Speech recognition for [m]: on the device when it was transcribed
-  /// live there, or when no cloud key is set, and the meeting language's
-  /// pack is installed; otherwise the cloud provider from Settings.
-  Future<SpeechToText> _sttFor(Meeting m, Settings s) async {
-    final lang = m.meetingLang ?? s.meetingLang;
+  /// Speech recognition for [m] (or the part of it spoken in [lang]): on
+  /// the device when it was transcribed live there, or when no cloud key is
+  /// set, and the language's pack is installed; otherwise the cloud
+  /// provider from Settings. With several languages spoken, the device
+  /// uses the pack of the language the meeting started in.
+  Future<SpeechToText> _sttFor(Meeting m, Settings s, {String? lang}) async {
+    final want = lang ?? m.wholeLang ?? s.meetingLang;
     final wantLocal = m.liveStt == 'local' || !s.hasKey(s.sttKey);
     if (wantLocal) {
-      final model = await LocalPacks.instance.modelFor(lang);
+      final model =
+          await LocalPacks.instance.modelFor(want) ??
+          await LocalPacks.instance.modelFor(m.meetingLang ?? s.meetingLang);
       if (model != null) return LocalStt(model);
     }
     return SpeechToText.fromSettings(s);
@@ -593,7 +597,7 @@ class Pipeline extends ChangeNotifier {
       final stt = await _sttFor(m, s);
       final out = await stt.transcribe(
         audio,
-        language: m.meetingLang ?? s.meetingLang,
+        language: m.wholeLang ?? s.meetingLang,
         keyterms: keyterms,
         onProgress: (p) => _step(id, p),
         durationSec: total,
@@ -607,17 +611,21 @@ class Pipeline extends ChangeNotifier {
     final left = <MicGap>[];
     if (m.liveGaps.isNotEmpty) {
       _step(id, 'gaps');
-      final stt = await _sttFor(m, s);
+      // One recogniser per language: the language may have been switched
+      // while recording.
+      final stts = <String, SpeechToText>{};
       for (final (i, g) in m.liveGaps.indexed) {
         if (g.end - g.start < .5) continue;
+        final lang = m.langAt(g.start) ?? s.meetingLang;
         final a = (g.start - .5).clamp(0.0, total);
         final b = g.end + .5;
         final tmp = '${audio.parent.path}/gap_$i.wav';
         try {
           final piece = await sliceWav(audio.path, a, b, tmp);
+          final stt = stts[lang] ??= await _sttFor(m, s, lang: lang);
           final got = await stt.transcribe(
             piece,
-            language: m.meetingLang ?? s.meetingLang,
+            language: lang,
             keyterms: keyterms,
           );
           for (final x in got) {

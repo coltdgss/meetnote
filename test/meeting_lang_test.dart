@@ -34,4 +34,45 @@ void main() {
     );
     expect(Meeting.fromJson(m.toJson()).meetingLang, 'es');
   });
+
+  test('languages switched while recording are kept with their times', () {
+    final m = Meeting(
+      id: 'x',
+      title: 't',
+      createdAt: DateTime(2026),
+      audioFile: 'audio.wav',
+      meetingLang: 'vi',
+      langSwitches: const [
+        LangSwitch(at: 60, lang: 'ja'),
+        LangSwitch(at: 120, lang: 'vi'),
+      ],
+    );
+    expect(m.langAt(0), 'vi');
+    expect(m.langAt(59.9), 'vi');
+    expect(m.langAt(60), 'ja');
+    expect(m.langAt(119), 'ja');
+    expect(m.langAt(500), 'vi');
+    // Both languages spoken: the whole file is transcribed with detection.
+    expect(m.wholeLang, 'auto');
+    final back = Meeting.fromJson(m.toJson());
+    expect(back.langAt(90), 'ja');
+    expect(back.langSwitches.length, 2);
+    // Choosing one language afterwards drops the switches.
+    back.setMeetingLang('ja');
+    expect(back.langSwitches, isEmpty);
+    expect(back.wholeLang, 'ja');
+  });
+
+  test('a meeting in one language transcribes in that language', () {
+    final m = Meeting(
+      id: 'x',
+      title: 't',
+      createdAt: DateTime(2026),
+      audioFile: 'audio.wav',
+      meetingLang: 'ja',
+    );
+    expect(m.wholeLang, 'ja');
+    expect(m.langAt(10), 'ja');
+    expect(m.toJson().containsKey('langSwitches'), isFalse);
+  });
 }

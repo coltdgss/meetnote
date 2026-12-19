@@ -305,6 +305,48 @@ void main() {
       await live.finish();
     });
 
+    test('switching the language opens a new session in it', () async {
+      var lang = 'vi';
+      final langs = <String>[];
+      final conns = <FakeConn>[];
+      final live = LiveTranscriber('gemini', () {
+        langs.add(lang);
+        final c = FakeConn();
+        conns.add(c);
+        return c;
+      });
+      await feed(live, 10, loud);
+      conns.first.onInterim!('xin chào');
+      lang = 'ja';
+      live.renew();
+      await Future<void>.delayed(Duration.zero);
+      expect(langs, ['vi', 'ja']);
+      expect(conns.first.ended, isTrue);
+      // Words the old session was still hearing are kept.
+      expect(live.lines.single.text, 'xin chào');
+      await feed(live, 10, loud);
+      expect(conns[1].sent, isNotEmpty);
+      expect(live.gaps, isEmpty);
+      await live.finish();
+    });
+
+    test('a switch while connecting replaces that connection', () async {
+      var lang = 'vi';
+      final langs = <String>[];
+      final live = LiveTranscriber('gemini', () {
+        langs.add(lang);
+        return FakeConn();
+      });
+      live.add(frame()); // starts connecting
+      live.add(frame());
+      lang = 'ja';
+      live.renew();
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(langs, ['vi', 'ja']);
+      await live.finish();
+    });
+
     test('a goAway from the server opens the next connection', () async {
       final conns = <FakeConn>[];
       final live = make(conns);

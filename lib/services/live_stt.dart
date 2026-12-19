@@ -295,6 +295,7 @@ class LiveTranscriber extends ChangeNotifier {
 
   Future<void> _open() async {
     _connecting = true;
+    _renewPending = false;
     final c = _connect();
     final info = _of(c);
     c.onFinal = (list) {
@@ -368,6 +369,11 @@ class LiveTranscriber extends ChangeNotifier {
       _failed('$e');
     } finally {
       _connecting = false;
+    }
+    // Made before a renewal was asked for: replaced at once.
+    if (_renewPending && _conn == c) {
+      _renewPending = false;
+      _rotate(c);
     }
   }
 
@@ -466,6 +472,22 @@ class LiveTranscriber extends ChangeNotifier {
     interim = '';
     unawaited(old.end());
     if (!_connecting) _open();
+  }
+
+  /// Set when [renew] is asked while a connection is being opened.
+  bool _renewPending = false;
+
+  /// Ends the current session and opens a new one at once, made again by
+  /// the connection maker: used when the spoken language was switched.
+  /// Words already sent still come back from the old session.
+  void renew() {
+    if (_finished) return;
+    final c = _conn;
+    if (c != null) {
+      _rotate(c);
+    } else if (_connecting) {
+      _renewPending = true;
+    }
   }
 
   /// Sends what is left, waits for the last words, then closes. Audio still

@@ -88,6 +88,23 @@ class SettingsScreen extends StatelessWidget {
                       onChanged: (v) => s.set('meetingLang', v),
                     ),
                     _Choice(
+                      // A swap changes both: shown again with the new value.
+                      key: ValueKey('quickLangA-${s.quickLangA}'),
+                      label: t('quick_lang_a'),
+                      value: s.quickLangA,
+                      options: languageOptions,
+                      onChanged: (v) => _setQuickLangs(v, s.quickLangB),
+                    ),
+                    _Choice(
+                      // A swap changes both: shown again with the new value.
+                      key: ValueKey('quickLangB-${s.quickLangB}'),
+                      label: t('quick_lang_b'),
+                      value: s.quickLangB,
+                      options: languageOptions,
+                      onChanged: (v) => _setQuickLangs(s.quickLangA, v),
+                      help: t('quick_lang_help'),
+                    ),
+                    _Choice(
                       label: t('output_lang'),
                       value: s.outputLang,
                       options: {
@@ -676,4 +693,21 @@ class _Group extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Saves the two quick-switch languages. Picking the language already in
+/// the other slot swaps the two. The language the next recording starts in
+/// stays one of them.
+Future<void> _setQuickLangs(String a, String b) async {
+  final s = Settings.instance;
+  if (a == b) {
+    if (a != s.quickLangA) {
+      b = s.quickLangA;
+    } else {
+      a = s.quickLangB;
+    }
+  }
+  await s.set('quickLangA', a);
+  await s.set('quickLangB', b);
+  if (s.quickLang != a && s.quickLang != b) await s.set('quickLang', a);
 }
