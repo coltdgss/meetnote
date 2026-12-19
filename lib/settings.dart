@@ -509,8 +509,16 @@ class Settings extends ChangeNotifier {
   String? get effectiveLive {
     if (liveStt == 'off') return null;
     if (liveStt == 'local') return 'local';
+    return cloudLive;
+  }
+
+  /// Online live service that has a key: the chosen one, else the cheapest.
+  /// Also the stand-in when on-device is chosen but the meeting language
+  /// has no pack on the phone, so the transcript still shows live.
+  String? get cloudLive {
     if (isFree) return hasKey(ApiKey.gemini) ? 'gemini' : null;
-    if (hasKey(keyFor(liveStt))) return liveStt;
+    const cloud = {'soniox', 'assemblyai', 'gemini'};
+    if (cloud.contains(liveStt) && hasKey(keyFor(liveStt))) return liveStt;
     // The chosen service has no key: the cheapest one that has a key
     // (Soniox ~\$0.12/h, AssemblyAI ~\$0.30/h, Gemini ~\$0.70/h).
     for (final p in const ['soniox', 'assemblyai', 'gemini']) {
