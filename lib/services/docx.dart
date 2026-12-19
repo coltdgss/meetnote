@@ -21,6 +21,9 @@ Uint8List markdownToDocx(
   final width = 11906 - 2 * margin;
   final body = StringBuffer();
   final lines = const LineSplitter().convert(markdown);
+  // Compact tables have no blank line after them: the text that follows
+  // gets a little room instead.
+  var afterTable = false;
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i].trimRight();
     if (line.isEmpty) continue;
@@ -29,7 +32,7 @@ Uint8List markdownToDocx(
       while (i < lines.length && lines[i].trimRight().startsWith('|')) {
         final r = lines[i].trim();
         i++;
-        if (RegExp(r'^\|[\s:|-]+\|$').hasMatch(r)) continue;
+        if (RegExp(r'^\|(\s*:?-+:?\s*\|)+$').hasMatch(r)) continue;
         final inner = r.endsWith('|') && r.length > 1
             ? r.substring(1, r.length - 1)
             : r.substring(1);
@@ -37,6 +40,8 @@ Uint8List markdownToDocx(
       }
       i--;
       body.write(_table(rows, width, gap: !compact));
+      afterTable = compact;
+      continue;
     } else if (line == '---') {
       body.write(_para('', style: 'Rule'));
     } else if (line.startsWith('# ')) {
@@ -46,8 +51,9 @@ Uint8List markdownToDocx(
     } else if (line.startsWith('- ')) {
       body.write(_para('• ${line.substring(2)}', style: 'ListBullet'));
     } else {
-      body.write(_para(line));
+      body.write(_para(line, before: afterTable ? 160 : null));
     }
+    afterTable = false;
   }
   final doc =
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -100,9 +106,15 @@ String _esc(String s) => s
 
 /// One paragraph; **bold** parts become bold runs and a line wrapped in
 /// _underscores_ is italic.
-String _para(String text, {String? style}) {
+String _para(String text, {String? style, int? before}) {
   final b = StringBuffer('<w:p>');
-  if (style != null) b.write('<w:pPr><w:pStyle w:val="$style"/></w:pPr>');
+  if (style != null || before != null) {
+    b
+      ..write('<w:pPr>')
+      ..write(style == null ? '' : '<w:pStyle w:val="$style"/>')
+      ..write(before == null ? '' : '<w:spacing w:before="$before"/>')
+      ..write('</w:pPr>');
+  }
   var italic = false;
   var t = text;
   if (t.length > 2 && t.startsWith('_') && t.endsWith('_')) {
@@ -137,6 +149,12 @@ String _table(List<List<String>> rows, int width, {bool gap = true}) {
   if (narrow && cols == 5) {
     final rest = width - 500 - 900;
     widths = [500, 900, rest * 6 ~/ 10, rest * 2 ~/ 10, rest * 2 ~/ 10];
+  } else if (cols == 2) {
+    // A label column (header with an empty second cell, like a details
+    // block) is narrow; otherwise the first column holds the text.
+    final label = rows.first.length > 1 && rows.first[1].isEmpty;
+    final a = width * (label ? 22 : 75) ~/ 100;
+    widths = [a, width - a];
   } else if (cols == 3) {
     widths = [width * 22 ~/ 100, width * 30 ~/ 100, width * 48 ~/ 100];
   } else {
@@ -162,6 +180,10 @@ String _table(List<List<String>> rows, int width, {bool gap = true}) {
     b.write(
       r == 0
           ? '<w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>'
+          // A row with blank cells is for writing in (a signature):
+          // give it room.
+          : row.length < cols || row.any((c) => c.isEmpty)
+          ? '<w:trPr><w:cantSplit/><w:trHeight w:val="640"/></w:trPr>'
           : '<w:trPr><w:cantSplit/></w:trPr>',
     );
     for (var c = 0; c < cols; c++) {

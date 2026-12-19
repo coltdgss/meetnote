@@ -19,16 +19,15 @@ import '../storage.dart';
 import 'widgets.dart';
 
 String _s(Object? v) => v == null ? '' : '$v'.trim();
-List<Map> _maps(Object? v) => [
-  for (final x in (v is List ? v : const []))
-    if (x is Map) x,
-];
 
 /// The meeting record in tables (see services/memo.dart): made on
-/// request, then shown as sections of cards, with a Word file to send.
+/// request, then shown as sections of cards that can be edited, added to
+/// and deleted before the Word file is sent. A point's line number opens
+/// that line of the transcript ([openLine], 1-based).
 class MemoScreen extends StatefulWidget {
-  const MemoScreen({super.key, required this.meeting});
+  const MemoScreen({super.key, required this.meeting, this.openLine});
   final Meeting meeting;
+  final Future<void> Function(Object? seg)? openLine;
 
   @override
   State<MemoScreen> createState() => _MemoScreenState();
@@ -175,9 +174,8 @@ class _MemoScreenState extends State<MemoScreen> {
   }
 
   Future<void> _toggle(Map item) async {
-    setState(() => item['done'] = item['done'] != true);
-    m.analysis = {...?m.analysis, 'memo': _memo};
-    await MeetingStore.instance.save(m);
+    item['done'] = item['done'] != true;
+    await _save();
   }
 
   @override
@@ -287,113 +285,350 @@ class _MemoScreenState extends State<MemoScreen> {
     );
   }
 
-  Widget _view(BuildContext context) {
-    final theme = Theme.of(context);
-    final memo = _memo!;
-    // Headings come from the Markdown, so screen and Word file match.
-    final heads = [
-      for (final l in _markdown.split('\n'))
-        if (l.startsWith('## ')) l.substring(3),
-    ];
-    var h = 0;
-    String next() => h < heads.length ? heads[h++] : '';
+  Future<void> _save() async {
+    setState(() {});
+    m.analysis = {...?m.analysis, 'memo': _memo};
+    await MeetingStore.instance.save(m);
+  }
 
-    Widget section(String title, List<Widget> children) => Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            title,
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.bold,
+  /// Edits one item of the list [list] (a new one when [index] is null),
+  /// or deletes it. [fields] are (key, label, choices); choices are
+  /// (value, label) pairs for a field picked from a list.
+  Future<void> _editItem(
+    String list,
+    int? index,
+    List<(String, String, List<(String, String)>?)> fields,
+  ) async {
+    final items = [
+      for (final x in (_memo![list] is List ? _memo![list] as List : const []))
+        if (x is Map) Map<String, dynamic>.from(x),
+    ];
+    final item = index == null ? <String, dynamic>{} : items[index];
+    final result = await _editDialog(
+      title: index == null ? t('memo_add') : t('memo_edit'),
+      fields: fields,
+      values: item,
+      canDelete: index != null,
+    );
+    if (result == null) return;
+    if (result.isEmpty) {
+      items.removeAt(index!);
+    } else if (index == null) {
+      items.add(result);
+    } else {
+      items[index] = {...item, ...result};
+    }
+    _memo![list] = items;
+    await _save();
+  }
+
+  /// Edits plain fields of the memo itself, or of its 'info' block.
+  Future<void> _editFields(
+    List<(String, String, List<(String, String)>?)> fields, {
+    bool info = false,
+  }) async {
+    final target = info
+        ? Map<String, dynamic>.from((_memo!['info'] as Map?) ?? const {})
+        : _memo!;
+    final result = await _editDialog(
+      title: t('memo_edit'),
+      fields: fields,
+      values: target,
+      canDelete: false,
+    );
+    if (result == null) return;
+    if (info) {
+      _memo!['info'] = {...target, ...result};
+    } else {
+      _memo!.addAll(result);
+    }
+    await _save();
+  }
+
+  /// A dialog with one text field (or a choice) per field. Returns the new
+  /// values, {} to delete, or null when cancelled.
+  Future<Map<String, dynamic>?> _editDialog({
+    required String title,
+    required List<(String, String, List<(String, String)>?)> fields,
+    required Map values,
+    required bool canDelete,
+  }) {
+    final ctrl = {
+      for (final (k, _, choices) in fields)
+        if (choices == null) k: TextEditingController(text: _s(values[k])),
+    };
+    final picked = {
+      for (final (k, _, choices) in fields)
+        if (choices != null)
+          k: choices.any((c) => c.$1 == _s(values[k]))
+              ? _s(values[k])
+              : choices.first.$1,
+    };
+    return showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: Text(title),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final (k, label, choices) in fields)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: choices == null
+                          ? TextField(
+                              controller: ctrl[k],
+                              minLines: 1,
+                              maxLines: 6,
+                              decoration: InputDecoration(
+                                labelText: label,
+                                border: const OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                            )
+                          : DropdownButtonFormField<String>(
+                              initialValue: picked[k],
+                              decoration: InputDecoration(
+                                labelText: label,
+                                border: const OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                              items: [
+                                for (final (v, l) in choices)
+                                  DropdownMenuItem(value: v, child: Text(l)),
+                              ],
+                              onChanged: (v) => set(() => picked[k] = v!),
+                            ),
+                    ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 8),
-          ...children,
-        ],
-      ),
-    );
-
-    Widget row(String head, List<(String, String)> lines) => Card(
-      margin: const EdgeInsets.only(bottom: 6),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (head.isNotEmpty)
-              Text(
-                head,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
+          actions: [
+            if (canDelete)
+              TextButton(
+                onPressed: () => Navigator.pop(c, <String, dynamic>{}),
+                child: Text(
+                  t('delete'),
+                  style: TextStyle(color: Theme.of(c).colorScheme.error),
                 ),
               ),
-            for (final (label, text) in lines)
-              if (text.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 3),
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: '$label: ',
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        TextSpan(text: text),
-                      ],
-                    ),
-                  ),
-                ),
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: Text(t('cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, <String, dynamic>{
+                for (final e in ctrl.entries) e.key: e.value.text.trim(),
+                ...picked,
+              }),
+              child: Text(t('save')),
+            ),
           ],
         ),
       ),
     );
+  }
 
-    final changes = _maps(memo['changes']);
-    final parties = _maps(memo['parties']);
-    final abilities = _maps(memo['abilities']);
-    final rules = _maps(memo['rules']);
-    final todo = _maps(memo['todo']);
-    // Column names of each table, from its Markdown header row. Empty
-    // sections have no table, so the tables are walked in order.
-    var tableNo = 0;
-    List<String> colsNext() {
-      final lines = _markdown.split('\n');
-      var seen = 0;
-      for (var i = 0; i < lines.length - 1; i++) {
-        if (lines[i].startsWith('|') && lines[i + 1].startsWith('|---')) {
-          if (seen == tableNo) {
-            tableNo++;
-            return [
-              for (final c in lines[i].split('|'))
-                if (c.trim().isNotEmpty) c.trim(),
-            ];
-          }
-          seen++;
-        }
-      }
-      tableNo++;
-      return const ['', '', '', '', ''];
-    }
-
-    final prio = {
+  Widget _view(BuildContext context) {
+    final theme = Theme.of(context);
+    final memo = _memo!;
+    final l = memoLabels(memoLang(memo, _lang));
+    final titles = memoSections(memo, l);
+    final info = memo['info'] is Map ? memo['info'] as Map : const {};
+    final prioNames = l['prio']!.split('|');
+    final prio = [
+      ('high', prioNames[0]),
+      ('medium', prioNames[1]),
+      ('low', prioNames[2]),
+    ];
+    final prioColor = {
       'high': theme.colorScheme.error,
       'medium': theme.colorScheme.tertiary,
       'low': theme.colorScheme.outline,
     };
+    List<String> cols(String k) => l['${k}_cols']!.split('|');
+
+    // The line a point comes from, as a small chip that opens it.
+    Widget? line(Object? seg) =>
+        seg is num && seg > 0 && widget.openLine != null
+        ? ActionChip(
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            label: Text('#${seg.toInt()}'),
+            onPressed: () => widget.openLine!(seg),
+          )
+        : null;
+
+    Widget section(String key, List<Widget> children, {VoidCallback? add}) {
+      final title = titles[key];
+      if (title == null && add == null) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title ?? l[key]!,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                if (add != null)
+                  IconButton(
+                    tooltip: t('memo_add'),
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.add),
+                    onPressed: add,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            ...children,
+          ],
+        ),
+      );
+    }
+
+    Widget card(
+      String head,
+      List<(String, String)> lines, {
+      Object? seg,
+      VoidCallback? onTap,
+    }) {
+      final chip = line(seg);
+      return Card(
+        margin: const EdgeInsets.only(bottom: 6),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 8, 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (head.isNotEmpty)
+                        Text(
+                          head,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      for (final (label, text) in lines)
+                        if (text.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Text.rich(
+                              TextSpan(
+                                children: [
+                                  if (label.isNotEmpty)
+                                    TextSpan(
+                                      text: '$label: ',
+                                      style: TextStyle(
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  TextSpan(text: text),
+                                ],
+                              ),
+                            ),
+                          ),
+                    ],
+                  ),
+                ),
+                ?chip,
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    List<Map> items(String k) => [
+      for (final x in (memo[k] is List ? memo[k] as List : const []))
+        if (x is Map) x,
+    ];
+
+    final decisions = items('decisions');
+    final changes = items('changes');
+    final parties = items('parties');
+    final abilities = items('abilities');
+    final rules = items('rules');
+    final risks = items('risks');
+    final todo = items('todo');
+
+    final fDecision = [
+      ('text', cols('decisions')[0], null),
+      ('by', cols('decisions')[1], null),
+    ];
+    final fChange = [
+      ('item', cols('changes')[0], null),
+      ('before', cols('changes')[1], null),
+      ('after', cols('changes')[2], null),
+    ];
+    final fParty = [
+      ('group', cols('parties')[0], null),
+      ('name', cols('parties')[1], null),
+      ('role', cols('parties')[2], null),
+    ];
+    final fAbility = [
+      ('party', cols('abilities')[0], null),
+      ('can', cols('abilities')[1], null),
+      ('cannot', cols('abilities')[2], null),
+    ];
+    final fRule = [('topic', '', null), ('text', l['rules']!, null)];
+    final fRisk = <(String, String, List<(String, String)>?)>[
+      ('kind', '', [('risk', l['risk']!), ('question', l['question']!)]),
+      ('text', l['risks']!, null),
+    ];
+    final fTodo = <(String, String, List<(String, String)>?)>[
+      ('task', cols('todo')[2], null),
+      ('priority', cols('todo')[1], prio),
+      ('owner', cols('todo')[3], null),
+      ('due', cols('todo')[4], null),
+    ];
+    final fInfo = [
+      for (final k in [
+        'date',
+        'place',
+        'purpose',
+        'attendees',
+        'absent',
+        'recorder',
+      ])
+        (k, l[k]!, null),
+    ];
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
-        Text(
-          _s(memo['title']),
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
+        Text(t('memo_tap_edit'), style: theme.textTheme.bodySmall),
+        const SizedBox(height: 8),
+        InkWell(
+          onTap: () => _editFields([
+            ('title', t('memo_title'), null),
+            ('conclusion', l['conclusion']!, null),
+            ('next_meeting', l['next_meeting']!, null),
+          ]),
+          child: Text(
+            _s(memo['title']),
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
         if (m.analysisStale)
@@ -404,111 +639,140 @@ class _MemoScreenState extends State<MemoScreen> {
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ),
+        const SizedBox(height: 8),
+        card(l['info']!, [
+          for (final k in fInfo)
+            if (_s(info[k.$1]).isNotEmpty) (k.$2, _s(info[k.$1])),
+        ], onTap: () => _editFields(fInfo, info: true)),
         if (_s(memo['conclusion']).isNotEmpty)
           Card(
             color: theme.colorScheme.primaryContainer,
-            margin: const EdgeInsets.only(top: 12),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                _s(memo['conclusion']),
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.onPrimaryContainer,
+            margin: const EdgeInsets.only(top: 4),
+            child: InkWell(
+              onTap: () =>
+                  _editFields([('conclusion', l['conclusion']!, null)]),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  '${l['conclusion']}: ${_s(memo['conclusion'])}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onPrimaryContainer,
+                  ),
                 ),
               ),
             ),
           ),
-        if (changes.isNotEmpty)
-          () {
-            final c = colsNext();
-            return section(next(), [
-              for (final x in changes)
-                row(_s(x['item']), [
-                  (c.elementAtOrNull(1) ?? '', _s(x['before'])),
-                  (c.elementAtOrNull(2) ?? '', _s(x['after'])),
-                ]),
-            ]);
-          }(),
-        if (parties.isNotEmpty)
-          () {
-            final c = colsNext();
-            return section(next(), [
-              for (final x in parties)
-                row(_s(x['name']), [
-                  (c.elementAtOrNull(0) ?? '', _s(x['group'])),
-                  (c.elementAtOrNull(2) ?? '', _s(x['role'])),
-                ]),
-            ]);
-          }(),
-        if (abilities.isNotEmpty)
-          () {
-            final c = colsNext();
-            return section(next(), [
-              for (final x in abilities)
-                row(_s(x['party']), [
-                  (c.elementAtOrNull(1) ?? '', _s(x['can'])),
-                  (c.elementAtOrNull(2) ?? '', _s(x['cannot'])),
-                ]),
-            ]);
-          }(),
-        if (rules.isNotEmpty)
-          section(next(), [
-            for (final r in rules)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      const TextSpan(text: '• '),
-                      if (_s(r['topic']).isNotEmpty)
-                        TextSpan(
-                          text: '${_s(r['topic'])}: ',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      TextSpan(text: _s(r['text'])),
-                    ],
-                  ),
+        section('decisions', [
+          for (final (i, x) in decisions.indexed)
+            card(
+              _s(x['text']),
+              [(cols('decisions')[1], _s(x['by']))],
+              seg: x['seg'],
+              onTap: () => _editItem('decisions', i, fDecision),
+            ),
+        ], add: () => _editItem('decisions', null, fDecision)),
+        section('changes', [
+          for (final (i, x) in changes.indexed)
+            card(
+              _s(x['item']),
+              [
+                (cols('changes')[1], _s(x['before'])),
+                (cols('changes')[2], _s(x['after'])),
+              ],
+              seg: x['seg'],
+              onTap: () => _editItem('changes', i, fChange),
+            ),
+        ], add: () => _editItem('changes', null, fChange)),
+        section('parties', [
+          for (final (i, x) in parties.indexed)
+            card(_s(x['name']), [
+              (cols('parties')[0], _s(x['group'])),
+              (cols('parties')[2], _s(x['role'])),
+            ], onTap: () => _editItem('parties', i, fParty)),
+        ], add: () => _editItem('parties', null, fParty)),
+        section('abilities', [
+          for (final (i, x) in abilities.indexed)
+            card(_s(x['party']), [
+              (cols('abilities')[1], _s(x['can'])),
+              (cols('abilities')[2], _s(x['cannot'])),
+            ], onTap: () => _editItem('abilities', i, fAbility)),
+        ], add: () => _editItem('abilities', null, fAbility)),
+        section('rules', [
+          for (final (i, x) in rules.indexed)
+            card(
+              _s(x['topic']),
+              [('', _s(x['text']))],
+              seg: x['seg'],
+              onTap: () => _editItem('rules', i, fRule),
+            ),
+        ], add: () => _editItem('rules', null, fRule)),
+        section('risks', [
+          for (final (i, x) in risks.indexed)
+            card(
+              l[_s(x['kind']) == 'question' ? 'question' : 'risk']!,
+              [('', _s(x['text']))],
+              seg: x['seg'],
+              onTap: () => _editItem('risks', i, fRisk),
+            ),
+        ], add: () => _editItem('risks', null, fRisk)),
+        section('todo', [
+          for (final (i, x) in todo.indexed)
+            Card(
+              margin: const EdgeInsets.only(bottom: 6),
+              child: ListTile(
+                dense: true,
+                visualDensity: VisualDensity.compact,
+                contentPadding: const EdgeInsets.only(left: 4, right: 8),
+                onTap: () => _editItem('todo', i, fTodo),
+                leading: Checkbox(
+                  value: x['done'] == true,
+                  onChanged: (_) => _toggle(x),
+                ),
+                title: Text(
+                  _s(x['task']),
+                  style: x['done'] == true
+                      ? const TextStyle(decoration: TextDecoration.lineThrough)
+                      : null,
+                ),
+                subtitle: Text(
+                  [
+                    if (_s(x['owner']).isNotEmpty)
+                      '${cols('todo')[3]}: ${_s(x['owner'])}',
+                    if (_s(x['due']).isNotEmpty)
+                      '${cols('todo')[4]}: ${_s(x['due'])}',
+                  ].join(' · '),
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ?line(x['seg']),
+                    Icon(
+                      Icons.flag,
+                      color:
+                          prioColor[_s(x['priority'])] ?? prioColor['medium'],
+                    ),
+                  ],
                 ),
               ),
+            ),
+        ], add: () => _editItem('todo', null, fTodo)),
+        if (titles['next_meeting'] != null)
+          section('next_meeting', [
+            card(
+              '',
+              [('', _s(memo['next_meeting']))],
+              onTap: () =>
+                  _editFields([('next_meeting', l['next_meeting']!, null)]),
+            ),
           ]),
-        if (todo.isNotEmpty)
-          () {
-            final c = colsNext();
-            return section(next(), [
-              for (final x in todo)
-                Card(
-                  margin: const EdgeInsets.only(bottom: 6),
-                  child: CheckboxListTile(
-                    dense: true,
-                    visualDensity: VisualDensity.compact,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: x['done'] == true,
-                    onChanged: (_) => _toggle(x),
-                    title: Text(
-                      _s(x['task']),
-                      style: x['done'] == true
-                          ? const TextStyle(
-                              decoration: TextDecoration.lineThrough,
-                            )
-                          : null,
-                    ),
-                    subtitle: Text(
-                      [
-                        if (_s(x['owner']).isNotEmpty)
-                          '${c.elementAtOrNull(3) ?? ''}: ${_s(x['owner'])}',
-                        if (_s(x['due']).isNotEmpty)
-                          '${c.elementAtOrNull(4) ?? ''}: ${_s(x['due'])}',
-                      ].join(' · '),
-                    ),
-                    secondary: Icon(
-                      Icons.flag,
-                      color: prio[_s(x['priority'])] ?? prio['medium'],
-                    ),
-                  ),
-                ),
-            ]);
-          }(),
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Text(
+            '${titles['signoff']} — ${t('memo_signoff_note')}',
+            style: theme.textTheme.bodySmall,
+          ),
+        ),
         const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: _shareDocx,

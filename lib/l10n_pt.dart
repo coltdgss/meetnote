@@ -106,6 +106,12 @@ const Map<String, String> ptStrings = {
   'memo_file_empty': 'Não foi possível ler texto deste arquivo.',
   'memo_copy': 'Copiar (Markdown)',
   'memo_copied': 'Ata copiada',
+  'memo_add': 'Adicionar',
+  'memo_edit': 'Editar',
+  'memo_title': 'Título',
+  'memo_tap_edit': 'Toque num item para editar ou apagar, + para adicionar. Toque num #número para ver essa linha da transcrição.',
+  'memo_signoff_note':
+      'a tabela de assinaturas está no arquivo Word para imprimir.',
   'brief_opening': 'Introdução',
   'brief_body': 'Pontos-chave',
   'brief_conclusion': 'Conclusão',

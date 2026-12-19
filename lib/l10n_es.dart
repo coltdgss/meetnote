@@ -104,6 +104,12 @@ const Map<String, String> esStrings = {
   'memo_file_empty': 'No se pudo leer texto de este archivo.',
   'memo_copy': 'Copiar (Markdown)',
   'memo_copied': 'Acta copiada',
+  'memo_add': 'Añadir',
+  'memo_edit': 'Editar',
+  'memo_title': 'Título',
+  'memo_tap_edit': 'Toca un elemento para editarlo o borrarlo, + para añadir. Toca un #número para ver esa línea de la transcripción.',
+  'memo_signoff_note':
+      'la tabla de firmas está en el archivo Word para imprimir.',
   'brief_opening': 'Introducción',
   'brief_body': 'Puntos clave',
   'brief_conclusion': 'Conclusión',

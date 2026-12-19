@@ -207,6 +207,17 @@ const Map<String, List<String>> _strings = {
   ],
   'memo_copy': ['Sao chép (Markdown)', 'コピー（Markdown）'],
   'memo_copied': ['Đã sao chép biên bản', '会議記録をコピーしました'],
+  'memo_add': ['Thêm', '追加'],
+  'memo_edit': ['Sửa', '編集'],
+  'memo_title': ['Tiêu đề', 'タイトル'],
+  'memo_tap_edit': [
+    'Chạm vào mục bất kỳ để sửa hoặc xoá, nút + để thêm. Chạm #số để xem dòng gốc trong bản ghi lời.',
+    '項目をタップで編集・削除、＋で追加。#番号をタップすると文字起こしの元の行を表示します。',
+  ],
+  'memo_signoff_note': [
+    'bảng ký xác nhận có sẵn trong file Word để in.',
+    '署名欄は印刷用の Word ファイルに入っています。',
+  ],
   'brief_opening': ['Mở đầu', '導入'],
   'brief_body': ['Các ý chính', '要点'],
   'brief_conclusion': ['Kết luận', '結論'],

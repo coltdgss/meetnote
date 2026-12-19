@@ -868,7 +868,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                       case 'memo':
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => MemoScreen(meeting: m),
+                            builder: (_) =>
+                                MemoScreen(meeting: m, openLine: _showLine),
                           ),
                         );
                       case 'share_docx':

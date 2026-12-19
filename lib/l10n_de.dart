@@ -107,6 +107,12 @@ const Map<String, String> deStrings = {
   'memo_file_empty': 'Aus dieser Datei konnte kein Text gelesen werden.',
   'memo_copy': 'Kopieren (Markdown)',
   'memo_copied': 'Protokoll kopiert',
+  'memo_add': 'Hinzufügen',
+  'memo_edit': 'Bearbeiten',
+  'memo_title': 'Titel',
+  'memo_tap_edit': 'Tippe auf einen Eintrag zum Bearbeiten oder Löschen, + zum Hinzufügen. Tippe auf #Nummer für die Zeile im Transkript.',
+  'memo_signoff_note':
+      'die Unterschriftentabelle steht in der Word-Datei zum Drucken.',
   'brief_opening': 'Einleitung',
   'brief_body': 'Kernpunkte',
   'brief_conclusion': 'Fazit',

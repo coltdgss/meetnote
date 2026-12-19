@@ -27,7 +27,18 @@ class _Fake extends Analyzer {
 
 const _memo = {
   'title': '新サイト制作計画（2026-12-18 会議）',
+  'info': {
+    'date': '2026-12-18 10:00 (45:00)',
+    'place': 'オンライン',
+    'purpose': '制作範囲を決める',
+    'attendees': '田中, 佐藤',
+    'absent': '',
+    'recorder': '',
+  },
   'conclusion': 'まずトップページから着手。',
+  'decisions': [
+    {'text': 'トップページを先に作る', 'by': '田中', 'seg': 12},
+  ],
   'changes': [
     {'item': '範囲', 'before': '全ページ', 'after': 'トップのみ | 残りは次期'},
   ],
@@ -40,10 +51,14 @@ const _memo = {
   'rules': [
     {'topic': '連絡', 'text': '週1回の定例'},
   ],
+  'risks': [
+    {'kind': 'question', 'text': '予算は足りるか', 'seg': 30},
+  ],
   'todo': [
     {'priority': 'high', 'task': '見積書を送る', 'owner': '営業', 'due': 'ASAP'},
     {'priority': 'low', 'task': '公開日の確認', 'owner': '全員', 'due': ''},
   ],
+  'next_meeting': '12/25 10:00 オンライン',
 };
 
 Meeting _meeting(String id, DateTime at) => Meeting(
@@ -60,22 +75,35 @@ String _documentXml(List<int> docx) => utf8.decode(
 );
 
 void main() {
-  test('memo Markdown has the five sections with tables', () {
+  test('memo Markdown has every section, numbered, with tables', () {
     final md = memoMarkdown({..._memo, 'lang': 'ja'});
     expect(md, startsWith('# 新サイト制作計画'));
+    expect(md, contains('| 会議情報 |  |'));
+    expect(md, contains('| 日時 | 2026-12-18 10:00 (45:00) |'));
+    expect(md, contains('| 出席者 | 田中, 佐藤 |'));
+    expect(md, isNot(contains('欠席者')));
     expect(md, contains('**結論: まずトップページから着手。**'));
-    expect(md, contains('## 0. 会議で変わったこと'));
+    expect(md, contains('## 1. 決定事項'));
+    // Points carry the transcript line they come from.
+    expect(md, contains('| トップページを先に作る (#12) | 田中 |'));
+    expect(md, contains('## 2. 会議で変わったこと'));
     expect(md, contains('| 項目 | 以前 | 会議後 |'));
     // A pipe inside a cell must not split it.
     expect(md, contains('| 範囲 | 全ページ | トップのみ ／ 残りは次期 |'));
-    expect(md, contains('## 1. 関係者と役割'));
-    expect(md, contains('## 2. 関係者別の担当と制約'));
+    expect(md, contains('## 3. 関係者と役割'));
+    expect(md, contains('## 4. 関係者別の担当と制約'));
     expect(md, contains('- **連絡**: 週1回の定例'));
+    expect(md, contains('## 6. リスク・未解決の質問'));
+    expect(md, contains('- **質問**: 予算は足りるか (#30)'));
     expect(md, contains('| ☐ | 高 | 見積書を送る | 営業 | ASAP |'));
     expect(md, contains('| ☐ | 低 | 公開日の確認 | 全員 | — |'));
+    expect(md, contains('## 8. 次回の会議'));
+    expect(md, contains('## 9. 確認'));
+    // One blank signature row per party.
+    expect(md, contains('| デザインチーム |  |  |  |'));
   });
 
-  test('empty sections are left out; Vietnamese headings', () {
+  test('empty sections are left out and numbering has no gaps', () {
     final md = memoMarkdown({
       'title': 'T',
       'conclusion': '',
@@ -94,16 +122,23 @@ void main() {
       ],
       'lang': 'vi',
     });
-    expect(md, isNot(contains('## 0.')));
-    expect(md, contains('## 4. Việc còn mở'));
+    expect(md, isNot(contains('Quyết định')));
+    expect(md, contains('## 1. Việc cần làm'));
     expect(md, contains('| ☑ | Trung bình | x | — | — |'));
+    expect(md, contains('## 2. Xác nhận'));
+    expect('|  |  |  |  |'.allMatches(md).length, 2);
+    // Blank signature rows stay in the Word file, tall enough to sign.
+    final xml = _documentXml(markdownToDocx(md, compact: true));
+    expect('<w:trHeight'.allMatches(xml).length, 2);
   });
 
   test('Word file has real tables with a header row', () {
     final xml = _documentXml(
       markdownToDocx(memoMarkdown({..._memo, 'lang': 'ja'}), title: 'T'),
     );
-    expect('<w:tbl>'.allMatches(xml).length, 4);
+    // Info, decisions, changes, parties, abilities, checklist, sign-off.
+    expect('<w:tbl>'.allMatches(xml).length, 7);
+    expect(xml, contains('<w:trHeight'));
     expect(xml, contains('<w:tblHeader/>'));
     expect(xml, contains('見積書を送る'));
     // Print: every page has a footer with "page / pages"; rows do not
@@ -145,6 +180,12 @@ void main() {
     expect(ai.calls.single['user'], contains('こんにちは'));
     expect(ai.calls.single['task'], contains('OLD VERSION'));
     expect(ai.calls.single['system'], contains('PREVIOUS VERSION'));
+    // The meeting has one line: line numbers past it are dropped, and the
+    // date comes from the recording, not the model.
+    expect((r['decisions'] as List).single['seg'], isNull);
+    expect((r['decisions'] as List).single['text'], 'トップページを先に作る');
+    expect((r['info'] as Map)['date'], startsWith('2026-12-18 00:00'));
+    expect((r['info'] as Map)['place'], 'オンライン');
   });
 
   test('previous memo comes from an earlier meeting of the same project', () {
