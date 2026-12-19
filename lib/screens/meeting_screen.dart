@@ -22,6 +22,7 @@ import '../services/brief.dart';
 import '../services/calendar.dart';
 import '../services/email.dart';
 import '../services/meeting_file.dart';
+import '../services/pack.dart' show safeFileName;
 import '../services/pdf_export.dart';
 import 'meeting_type_picker.dart';
 import 'memo_screen.dart';

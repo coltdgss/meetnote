@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../brand.dart';
 import '../edition.dart';
 import '../l10n.dart';
+import '../meeting_filter.dart';
+import '../meeting_order.dart';
 import '../models.dart';
 import '../projects.dart';
 import '../search.dart';
@@ -20,7 +22,9 @@ import '../settings.dart';
 import '../storage.dart';
 import 'ask_screen.dart';
 import 'dictionary_screen.dart';
+import 'meeting_filter_bar.dart';
 import 'meeting_screen.dart';
+import 'pack_dialog.dart';
 import 'projects_ui.dart';
 import 'record_screen.dart';
 import 'record_setup.dart';
@@ -41,8 +45,16 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _loading = true;
   bool _searching = false;
   final _search = TextEditingController();
+
+  /// Time, status, people and language filters, and the order.
+  final _filter = MeetingFilter();
   bool _wasSyncing = false;
   final _scaffold = GlobalKey<ScaffoldState>();
+
+  /// Meetings picked with a long press, to move, send or delete together.
+  /// Empty when not choosing.
+  final Set<String> _picked = {};
+  bool get _picking => _picked.isNotEmpty;
 
   @override
   void initState() {
@@ -51,6 +63,10 @@ class _HomeScreenState extends State<HomeScreen> {
     ProjectStore.instance.addListener(_applyFilter);
     SyncService.instance.addListener(_onSync);
     ProjectStore.instance.load();
+    MeetingOrder.instance.load().then((_) {
+      _filter.sort = MeetingOrder.instance.sort;
+      _applyFilter();
+    });
     _reload();
     // Picks up what another phone added, and backs up this one.
     SyncService.instance.autoSync();
@@ -83,14 +99,207 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<Meeting> _filtered(List<Meeting> all) {
     final store = ProjectStore.instance;
-    return [
-      for (final m in all)
-        if (store.shows(m.id) && meetingMatches(m, _search.text)) m,
+    return _filter.apply(
+      [
+        for (final m in all)
+          if (store.shows(m.id) && meetingMatches(m, _search.text)) m,
+      ],
+      defaultLang: Settings.instance.meetingLang,
+      projectOf: store.tree.projectOf,
+      projectOrder: store.tree.ordered(),
+      manualOrder: MeetingOrder.instance.ids,
+    );
+  }
+
+  /// The order is kept for next time.
+  void _onFilterChanged() {
+    if (_filter.sort != MeetingOrder.instance.sort) {
+      MeetingOrder.instance.setSort(_filter.sort);
+    }
+    _applyFilter();
+  }
+
+  /// Ordering by hand: drag handles show, and nothing is being chosen.
+  bool get _dragging => _filter.sort == MeetingSort.manual && !_picking;
+
+  /// A meeting was dragged from [from] to [to] in the shown list.
+  Future<void> _moved(int from, int to) async {
+    final shown = [for (final m in _meetings) m.id];
+    final moved = [...shown];
+    final id = moved.removeAt(from);
+    moved.insert(to, id);
+    final newest = [..._all]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final all = [
+      for (final m in manuallyOrdered(newest, MeetingOrder.instance.ids)) m.id,
     ];
+    await MeetingOrder.instance.setIds(mergeManualOrder(all, shown, moved));
+    _applyFilter();
   }
 
   void _applyFilter() {
-    if (mounted) setState(() => _meetings = _filtered(_all));
+    if (!mounted) return;
+    setState(() {
+      _meetings = _filtered(_all);
+      _keepPickedShown();
+    });
+  }
+
+  /// Picked meetings that left the list (filtered out, deleted, synced
+  /// away) are no longer picked, so an action never touches unseen ones.
+  void _keepPickedShown() {
+    final shown = {for (final m in _meetings) m.id};
+    _picked.retainWhere(shown.contains);
+  }
+
+  void _togglePick(Meeting m) => setState(() {
+    if (!_picked.remove(m.id)) _picked.add(m.id);
+  });
+
+  void _endPicking() => setState(_picked.clear);
+
+  List<Meeting> get _pickedMeetings => [
+    for (final m in _meetings)
+      if (_picked.contains(m.id)) m,
+  ];
+
+  Future<void> _movePicked() async {
+    final moved = await moveMeetingsToProject(context, _picked.toList());
+    if (moved) _endPicking();
+  }
+
+  Future<void> _sendPicked() async {
+    final list = _pickedMeetings;
+    _endPicking();
+    await sendMeetings(context, list);
+  }
+
+  /// Deletes the picked meetings and their recordings, after asking. The
+  /// one being recorded now is never deleted.
+  Future<void> _deletePicked() async {
+    final ids = [
+      for (final id in _picked)
+        if (id != RecordScreen.activeId) id,
+    ];
+    if (ids.isEmpty) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        content: Text(
+          ids.length == 1
+              ? t('delete_confirm')
+              : t('delete_many_confirm').replaceAll('{n}', '${ids.length}'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(c).colorScheme.error,
+              foregroundColor: Theme.of(c).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(t('delete')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    for (final id in ids) {
+      await MeetingStore.instance.delete(id);
+    }
+    _endPicking();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(t('deleted_many').replaceAll('{n}', '${ids.length}')),
+      ),
+    );
+    await _reload();
+  }
+
+  /// The list with a header over each month (ordered by date) or each
+  /// project (ordered by project).
+  List<Object> get _rows {
+    final String Function(Meeting) group;
+    switch (_filter.sort) {
+      case MeetingSort.newest || MeetingSort.oldest:
+        group = (m) => monthLabel(m.createdAt);
+      case MeetingSort.project:
+        final tree = ProjectStore.instance.tree;
+        group = (m) {
+          final p = tree.projectOf(m.id);
+          return p == null ? t('project_none') : tree.pathLabel(p);
+        };
+      default:
+        return _meetings;
+    }
+    final out = <Object>[];
+    String? last;
+    final counts = <String, int>{};
+    for (final m in _meetings) {
+      final k = group(m);
+      counts[k] = (counts[k] ?? 0) + 1;
+    }
+    for (final m in _meetings) {
+      final k = group(m);
+      if (k != last) {
+        out.add('$k · ${t('meetings_n').replaceAll('{n}', '${counts[k]}')}');
+        last = k;
+      }
+      out.add(m);
+    }
+    return out;
+  }
+
+  /// The app bar while choosing: how many are picked, and what can be done
+  /// with them.
+  AppBar _pickBar() {
+    final all = _picked.length == _meetings.length;
+    return AppBar(
+      leading: IconButton(
+        tooltip: t('cancel'),
+        icon: const Icon(Icons.close),
+        onPressed: _endPicking,
+      ),
+      title: Text(t('picked_n').replaceAll('{n}', '${_picked.length}')),
+      actions: [
+        IconButton(
+          key: const ValueKey('pick_all'),
+          tooltip: all ? t('pick_none') : t('pick_all'),
+          icon: Icon(all ? Icons.deselect : Icons.select_all),
+          onPressed: () => setState(() {
+            if (all) {
+              _picked.clear();
+            } else {
+              _picked.addAll([for (final m in _meetings) m.id]);
+            }
+          }),
+        ),
+        IconButton(
+          key: const ValueKey('pick_move'),
+          tooltip: t('move_to_project'),
+          icon: const Icon(Icons.drive_file_move_outlined),
+          onPressed: _movePicked,
+        ),
+        IconButton(
+          key: const ValueKey('pick_send'),
+          tooltip: t('pack_send'),
+          icon: const Icon(Icons.send_outlined),
+          onPressed: _sendPicked,
+        ),
+        IconButton(
+          key: const ValueKey('pick_delete'),
+          tooltip: t('delete'),
+          icon: const Icon(Icons.delete_outline),
+          onPressed: _deletePicked,
+        ),
+      ],
+      // Filters stay usable while choosing: narrow, then pick all.
+      bottom: _filterBar(),
+    );
   }
 
   /// Which project is shown, and the search box, under the app bar.
@@ -99,11 +308,20 @@ class _HomeScreenState extends State<HomeScreen> {
     final label = store.unfiledOnly
         ? t('project_none')
         : store.tree.pathLabel(store.current);
-    if (label.isEmpty && !_searching) return null;
+    // Filters show with the search box, and stay while one narrows the
+    // list so it never looks like meetings went missing.
+    final filters =
+        _searching || _filter.active > 0 || _filter.sort != MeetingSort.newest;
+    if (label.isEmpty && !filters) return null;
     final empty = !_loading && _meetings.isEmpty && _all.isNotEmpty;
+    final narrowed = _search.text.trim().isNotEmpty || _filter.active > 0;
+    final count = !empty && narrowed && _meetings.isNotEmpty;
     return PreferredSize(
       preferredSize: Size.fromHeight(
-        (label.isEmpty ? 0 : 40) + (_searching ? 56 : 0) + (empty ? 28 : 0),
+        (label.isEmpty ? 0 : 40) +
+            (_searching ? 56 : 0) +
+            (filters ? meetingFilterBarHeight : 0) +
+            (empty || count ? 28 : 0),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
@@ -133,6 +351,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   onChanged: (_) => _applyFilter(),
                 ),
               ),
+            if (filters)
+              MeetingFilterBar(
+                filter: _filter,
+                meetings: _all,
+                onChanged: _onFilterChanged,
+              ),
             if (label.isNotEmpty)
               SizedBox(
                 height: 40,
@@ -149,11 +373,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-            if (empty)
+            if (empty || count)
               SizedBox(
                 height: 28,
                 child: Text(
-                  t('no_results'),
+                  empty
+                      ? t('no_results')
+                      : t('found_n').replaceAll('{n}', '${_meetings.length}'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -207,6 +433,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _all = list;
       _meetings = _filtered(list);
+      _keepPickedShown();
       _loading = false;
     });
   }
@@ -326,60 +553,76 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Back leaves choosing before it leaves the app.
+    return PopScope(
+      canPop: !_picking,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _endPicking();
+      },
+      child: _scaffoldBody(context),
+    );
+  }
+
+  Widget _scaffoldBody(BuildContext context) {
+    final rows = _rows;
     return Scaffold(
       key: _scaffold,
-      drawer: ProjectDrawer(meetingIds: [for (final m in _all) m.id]),
-      appBar: AppBar(
-        title: const BrandTitle(),
-        actions: [
-          IconButton(
-            tooltip: t('search'),
-            icon: const Icon(Icons.search),
-            onPressed: () => setState(() => _searching = !_searching),
-          ),
-          IconButton(
-            tooltip: t('ask_title'),
-            icon: const Icon(Icons.question_answer_outlined),
-            onPressed: () {
-              final store = ProjectStore.instance;
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => AskScreen(
-                    meetings: _meetings,
-                    scope: store.unfiledOnly
-                        ? t('project_none')
-                        : store.tree.pathLabel(store.current),
-                  ),
+      drawer: ProjectDrawer(meetings: _all),
+      appBar: _picking
+          ? _pickBar()
+          : AppBar(
+              title: const BrandTitle(),
+              actions: [
+                IconButton(
+                  tooltip: t('search'),
+                  icon: const Icon(Icons.search),
+                  onPressed: () => setState(() => _searching = !_searching),
                 ),
-              );
-            },
-          ),
-          if (!isPlayEdition)
-            IconButton(
-              tooltip: t('dictionary'),
-              icon: const Icon(Icons.translate),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const DictionaryScreen()),
-              ),
+                IconButton(
+                  tooltip: t('ask_title'),
+                  icon: const Icon(Icons.question_answer_outlined),
+                  onPressed: () {
+                    final store = ProjectStore.instance;
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => AskScreen(
+                          meetings: _meetings,
+                          scope: store.unfiledOnly
+                              ? t('project_none')
+                              : store.tree.pathLabel(store.current),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                if (!isPlayEdition)
+                  IconButton(
+                    tooltip: t('dictionary'),
+                    icon: const Icon(Icons.translate),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const DictionaryScreen(),
+                      ),
+                    ),
+                  ),
+                IconButton(
+                  tooltip: t('import_audio'),
+                  icon: const Icon(Icons.upload_file),
+                  onPressed: _import,
+                ),
+                IconButton(
+                  tooltip: t('settings'),
+                  icon: const Icon(Icons.settings),
+                  onPressed: () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                    );
+                    setState(() {});
+                  },
+                ),
+              ],
+              bottom: _filterBar(),
             ),
-          IconButton(
-            tooltip: t('import_audio'),
-            icon: const Icon(Icons.upload_file),
-            onPressed: _import,
-          ),
-          IconButton(
-            tooltip: t('settings'),
-            icon: const Icon(Icons.settings),
-            onPressed: () async {
-              await Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
-              setState(() {});
-            },
-          ),
-        ],
-        bottom: _filterBar(),
-      ),
       body: Readable(
         child: SafeArea(
           top: false,
@@ -388,6 +631,47 @@ class _HomeScreenState extends State<HomeScreen> {
               ? const Center(child: CircularProgressIndicator())
               : _meetings.isEmpty
               ? _EmptyHome()
+              : _dragging
+              ? ReorderableListView.builder(
+                  key: const ValueKey('manual_list'),
+                  buildDefaultDragHandles: false,
+                  padding: EdgeInsets.fromLTRB(
+                    12,
+                    4,
+                    12,
+                    MediaQuery.paddingOf(context).bottom + 96,
+                  ),
+                  header: Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 4, 6, 8),
+                    child: Text(
+                      t('manual_hint'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  footer: const Padding(
+                    padding: EdgeInsets.only(top: 16),
+                    child: Center(child: Watermark()),
+                  ),
+                  itemCount: _meetings.length,
+                  onReorderItem: _moved,
+                  itemBuilder: (_, i) {
+                    final m = _meetings[i];
+                    return _MeetingCard(
+                      key: ValueKey('drag_${m.id}'),
+                      meeting: m,
+                      onTap: () => _open(m),
+                      onLongPress: () => _togglePick(m),
+                      onRetry: () => _retry(m),
+                      dragHandle: ReorderableDragStartListener(
+                        index: i,
+                        child: const Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Icon(Icons.drag_handle),
+                        ),
+                      ),
+                    );
+                  },
+                )
               : RefreshIndicator(
                   onRefresh: _reload,
                   child: ListView.builder(
@@ -397,42 +681,70 @@ class _HomeScreenState extends State<HomeScreen> {
                       12,
                       MediaQuery.paddingOf(context).bottom + 96,
                     ),
-                    itemCount: _meetings.length + 1,
+                    itemCount: rows.length + 1,
                     itemBuilder: (_, i) {
-                      if (i == _meetings.length) {
+                      if (i == rows.length) {
                         return const Padding(
                           padding: EdgeInsets.only(top: 16),
                           child: Center(child: Watermark()),
                         );
                       }
+                      final row = rows[i];
+                      if (row is String) return _MonthHeader(row);
+                      final m = row as Meeting;
                       return _MeetingCard(
-                        meeting: _meetings[i],
-                        onTap: () => _open(_meetings[i]),
-                        onRetry: () => _retry(_meetings[i]),
+                        meeting: m,
+                        picking: _picking,
+                        picked: _picked.contains(m.id),
+                        onTap: () => _picking ? _togglePick(m) : _open(m),
+                        onLongPress: () => _togglePick(m),
+                        onRetry: () => _retry(m),
                       );
                     },
                   ),
                 ),
         ),
       ),
-      floatingActionButton: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListenableBuilder(
-            listenable: Settings.instance,
-            builder: (_, _) => QuickLangSwitch(
-              current: Settings.instance.quickLang,
-              height: 56,
-              onChanged: (v) => Settings.instance.set('quickLang', v),
+      floatingActionButton: _picking
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListenableBuilder(
+                  listenable: Settings.instance,
+                  builder: (_, _) => QuickLangSwitch(
+                    current: Settings.instance.quickLang,
+                    height: 56,
+                    onChanged: (v) => Settings.instance.set('quickLang', v),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                FloatingActionButton.extended(
+                  onPressed: _record,
+                  icon: const Icon(Icons.mic),
+                  label: Text(t('record')),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(width: 12),
-          FloatingActionButton.extended(
-            onPressed: _record,
-            icon: const Icon(Icons.mic),
-            label: Text(t('record')),
-          ),
-        ],
+    );
+  }
+}
+
+/// "Tháng 12/2026 · 5 cuộc họp" over the meetings of a month.
+class _MonthHeader extends StatelessWidget {
+  const _MonthHeader(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 12, 6, 4),
+      child: Text(
+        text,
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: theme.colorScheme.primary,
+        ),
       ),
     );
   }
@@ -441,13 +753,26 @@ class _HomeScreenState extends State<HomeScreen> {
 /// One meeting in the list: title, date, length and who spoke.
 class _MeetingCard extends StatelessWidget {
   const _MeetingCard({
+    super.key,
     required this.meeting,
     required this.onTap,
+    required this.onLongPress,
     required this.onRetry,
+    this.picking = false,
+    this.picked = false,
+    this.dragHandle,
   });
+
+  /// Shown at the end while meetings are ordered by hand.
+  final Widget? dragHandle;
   final Meeting meeting;
   final VoidCallback onTap;
+  final VoidCallback onLongPress;
   final VoidCallback onRetry;
+
+  /// Choosing several meetings: a tap picks instead of opening.
+  final bool picking;
+  final bool picked;
 
   @override
   Widget build(BuildContext context) {
@@ -457,14 +782,32 @@ class _MeetingCard extends StatelessWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final speakers = meetingSpeakers(m);
+    final scheme = theme.colorScheme;
     return Card(
       clipBehavior: Clip.antiAlias,
+      color: picked ? scheme.primaryContainer : null,
+      shape: picked
+          ? switch (theme.cardTheme.shape) {
+              final RoundedRectangleBorder b => b.copyWith(
+                side: BorderSide(color: scheme.primary, width: 2),
+              ),
+              _ => null,
+            }
+          : null,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
           child: Row(
             children: [
+              if (picking) ...[
+                Icon(
+                  picked ? Icons.check_circle : Icons.radio_button_unchecked,
+                  color: picked ? scheme.primary : scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -523,7 +866,9 @@ class _MeetingCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              if (_canRetry(m))
+              if (picking)
+                const SizedBox.shrink()
+              else if (_canRetry(m))
                 IconButton(
                   key: ValueKey('retry_${m.id}'),
                   tooltip: m.status == MeetingStatus.error
@@ -541,6 +886,7 @@ class _MeetingCard extends StatelessWidget {
                 )
               else
                 StatusChip(meeting: m),
+              ?dragHandle,
             ],
           ),
         ),
