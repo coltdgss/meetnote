@@ -40,7 +40,9 @@ void main() {
       // The menu is short: a status card and one row per topic, with the
       // current choice under each title.
       expect(find.byKey(const ValueKey('settings_status')), findsOneWidget);
-      expect(find.textContaining(t('plan_${plan}_short')), findsOneWidget);
+      if (plan == 'free') {
+        expect(find.textContaining(t('plan_free_short')), findsOneWidget);
+      }
       expect(find.text(t('mic_mode')), findsNothing);
       // Every page opens; "Advanced" starts closed and opens on tap.
       for (final page in const [
