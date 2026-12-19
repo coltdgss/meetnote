@@ -701,4 +701,10 @@ const Map<String, String> enStrings = {
   'pack_making':
       'Preparing files for {n} meetings… You can keep using the app.',
   'pack_subject': '{n} meetings from MeetNote',
+  'project_rename': 'Rename project',
+  'project_add': 'Add meetings to this project',
+  'project_add_title': 'Add to {p}',
+  'project_add_n': 'Add {n} meetings',
+  'project_add_none': 'Every meeting is already in this project.',
+  'project_added': 'Added {n} meetings to {p}',
 };

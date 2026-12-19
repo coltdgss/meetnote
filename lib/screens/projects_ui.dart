@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../models.dart';
 import '../projects.dart';
+import 'add_meetings_screen.dart';
 import 'people_screen.dart';
 import 'sync_screen.dart';
 import 'widgets.dart';
@@ -166,10 +168,12 @@ Future<bool> moveMeetingsToProject(
 /// Side menu of the home screen: all meetings, unfiled meetings and the
 /// project tree, with its own add / rename / move / delete actions.
 class ProjectDrawer extends StatefulWidget {
-  const ProjectDrawer({super.key, required this.meetingIds});
+  const ProjectDrawer({super.key, required this.meetings});
 
-  /// Every meeting, for the counts.
-  final List<String> meetingIds;
+  /// Every meeting: for the counts, and to add some to a project.
+  final List<Meeting> meetings;
+
+  List<String> get meetingIds => [for (final m in meetings) m.id];
 
   @override
   State<ProjectDrawer> createState() => _ProjectDrawerState();
@@ -198,10 +202,12 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
     switch (action) {
       case 'sub':
         await _addChild(p.id);
+      case 'add':
+        await addMeetingsToProject(context, p, widget.meetings);
       case 'rename':
         final name = await askProjectName(
           context,
-          title: t('rename'),
+          title: t('project_rename'),
           initial: p.name,
         );
         if (name != null) await _store.rename(p.id, name);
@@ -286,12 +292,23 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
               PopupMenuButton<String>(
                 onSelected: (v) => _menu(p, v),
                 itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'add',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.playlist_add),
+                      title: Text(t('project_add')),
+                    ),
+                  ),
                   if (_store.tree.canAddChild(p.id, ProjectStore.maxDepth))
                     PopupMenuItem(
                       value: 'sub',
                       child: Text(t('project_new_sub')),
                     ),
-                  PopupMenuItem(value: 'rename', child: Text(t('rename'))),
+                  PopupMenuItem(
+                    value: 'rename',
+                    child: Text(t('project_rename')),
+                  ),
                   PopupMenuItem(value: 'move', child: Text(t('project_move'))),
                   PopupMenuItem(value: 'delete', child: Text(t('delete'))),
                 ],

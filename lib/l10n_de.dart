@@ -698,4 +698,10 @@ const Map<String, String> deStrings = {
   'pack_send': 'Senden',
   'pack_making': 'Dateien für {n} Besprechungen werden vorbereitet… Sie können die App weiter nutzen.',
   'pack_subject': '{n} Besprechungen aus MeetNote',
+  'project_rename': 'Projekt umbenennen',
+  'project_add': 'Besprechungen hinzufügen',
+  'project_add_title': 'Zu {p} hinzufügen',
+  'project_add_n': '{n} hinzufügen',
+  'project_add_none': 'Alle Besprechungen sind schon in diesem Projekt.',
+  'project_added': '{n} Besprechungen zu {p} hinzugefügt',
 };

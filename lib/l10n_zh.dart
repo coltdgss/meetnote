@@ -685,4 +685,10 @@ const Map<String, String> zhStrings = {
   'pack_send': '傳送',
   'pack_making': '正在準備 {n} 場會議的檔案…可繼續使用 App。',
   'pack_subject': '來自 MeetNote 的 {n} 場會議',
+  'project_rename': '重新命名專案',
+  'project_add': '將會議加入此專案',
+  'project_add_title': '加入 {p}',
+  'project_add_n': '加入 {n} 場會議',
+  'project_add_none': '所有會議都已在此專案中。',
+  'project_added': '已將 {n} 場會議加入 {p}',
 };

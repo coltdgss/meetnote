@@ -689,4 +689,10 @@ const Map<String, String> esStrings = {
   'pack_making':
       'Preparando archivos de {n} reuniones… Puedes seguir usando la app.',
   'pack_subject': '{n} reuniones de MeetNote',
+  'project_rename': 'Renombrar proyecto',
+  'project_add': 'Añadir reuniones a este proyecto',
+  'project_add_title': 'Añadir a {p}',
+  'project_add_n': 'Añadir {n}',
+  'project_add_none': 'Todas las reuniones ya están en este proyecto.',
+  'project_added': '{n} reuniones añadidas a {p}',
 };

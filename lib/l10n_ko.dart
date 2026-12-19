@@ -692,4 +692,10 @@ const Map<String, String> koStrings = {
   'pack_send': '보내기',
   'pack_making': '회의 {n}개의 파일을 준비하는 중… 앱을 계속 사용하세요.',
   'pack_subject': 'MeetNote 회의 {n}개',
+  'project_rename': '프로젝트 이름 변경',
+  'project_add': '이 프로젝트에 회의 추가',
+  'project_add_title': '{p}에 추가',
+  'project_add_n': '회의 {n}개 추가',
+  'project_add_none': '모든 회의가 이미 이 프로젝트에 있습니다.',
+  'project_added': '{p}에 회의 {n}개를 추가했습니다',
 };

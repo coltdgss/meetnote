@@ -701,4 +701,10 @@ const Map<String, String> ptStrings = {
   'pack_making':
       'Preparando arquivos de {n} reuniões… Você pode continuar usando o app.',
   'pack_subject': '{n} reuniões do MeetNote',
+  'project_rename': 'Renomear projeto',
+  'project_add': 'Adicionar reuniões a este projeto',
+  'project_add_title': 'Adicionar a {p}',
+  'project_add_n': 'Adicionar {n}',
+  'project_add_none': 'Todas as reuniões já estão neste projeto.',
+  'project_added': '{n} reuniões adicionadas a {p}',
 };

@@ -21,6 +21,11 @@ Future<void> _settleFiles(WidgetTester tester) async {
   }
 }
 
+/// Each test gets its own meeting ids: a deleted id is never saved again
+/// in the same run.
+var _run = 0;
+String _id(int i) => 'r${_run}m$i';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory dir;
@@ -48,10 +53,13 @@ void main() {
     }
     await Settings.instance.load();
     MeetingStore.instance.useRoot(Directory('${dir.path}/meetings'));
+    ProjectStore.instance.dirOverride = dir;
+    await ProjectStore.instance.load(force: true);
+    _run++;
     for (var i = 1; i <= 3; i++) {
       await MeetingStore.instance.save(
         Meeting(
-          id: 'm$i',
+          id: _id(i),
           title: 'Cuộc họp $i',
           createdAt: DateTime(2026, 12, 10 + i, 9),
           audioFile: 'audio.ogg',
@@ -147,10 +155,43 @@ void main() {
     await tester.tap(find.text(t('delete')).last);
     await _settleFiles(tester);
     final left = await tester.runAsync(MeetingStore.instance.list);
-    expect([for (final m in left!) m.id], ['m3']);
+    expect([for (final m in left!) m.id], [_id(3)]);
     await _settleFiles(tester);
     expect(find.text('Cuộc họp 3'), findsOneWidget);
     expect(find.text('Cuộc họp 1'), findsNothing);
     expect(ProjectStore.instance.current, isNull);
+  });
+
+  testWidgets('a project menu adds several meetings to it', (tester) async {
+    tester.view.physicalSize = const Size(1236, 2673);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final store = ProjectStore.instance;
+    final project = (await tester.runAsync(() => store.create('GBR')))!;
+    await tester.runAsync(() async {
+      await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await _settleFiles(tester);
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    // The project menu names the project, not a meeting.
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    expect(find.text(t('project_rename')), findsOneWidget);
+    await tester.tap(find.text(t('project_add')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(t('project_add_title').replaceAll('{p}', 'GBR')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Cuộc họp 1').last);
+    await tester.tap(find.text('Cuộc họp 3').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('add_done')));
+    await _settleFiles(tester);
+    expect(store.tree.projectOf(_id(1)), project.id);
+    expect(store.tree.projectOf(_id(2)), isNull);
+    expect(store.tree.projectOf(_id(3)), project.id);
   });
 }

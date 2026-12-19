@@ -467,7 +467,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _scaffoldBody(BuildContext context) {
     return Scaffold(
       key: _scaffold,
-      drawer: ProjectDrawer(meetingIds: [for (final m in _all) m.id]),
+      drawer: ProjectDrawer(meetings: _all),
       appBar: _picking
           ? _pickBar()
           : AppBar(
