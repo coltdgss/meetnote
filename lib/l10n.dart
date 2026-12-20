@@ -496,6 +496,26 @@ const Map<String, List<String>> _strings = {
     'Máy chưa có gói nhận diện {lang}: đoạn này sẽ được nhận diện sau buổi họp',
     '{lang}の認識パックが未導入です。この部分は会議後に認識します',
   ],
+  'live_off_off': [
+    'Chép lời trực tiếp đang tắt nên trong lúc họp không hiện chữ. Bản chép lời sẽ có sau khi bấm Dừng.',
+    'リアルタイム文字起こしがオフのため、会議中は文字が出ません。停止後に文字起こしします。',
+  ],
+  'live_off_key': [
+    'Trong lúc họp không hiện chữ: chép lời trực tiếp cần khoá Gemini, Soniox hoặc AssemblyAI. Bản chép lời sẽ có sau khi bấm Dừng.',
+    '会議中は文字が出ません。リアルタイム文字起こしには Gemini・Soniox・AssemblyAI のいずれかのキーが必要です。停止後に文字起こしします。',
+  ],
+  'live_off_pack': [
+    'Trong lúc họp không hiện chữ: máy chưa có gói {x} và chưa có khoá dịch vụ mạng. Bản chép lời sẽ có sau khi bấm Dừng.',
+    '会議中は文字が出ません。{x} の端末パックもオンラインのキーもありません。停止後に文字起こしします。',
+  ],
+  'live_off_fix': [
+    'Bật cho lần sau',
+    '次回からオンにする',
+  ],
+  'live_stand_in': [
+    'Máy chưa có gói {x}: dùng {p} (qua mạng) để chép trực tiếp thay.',
+    '{x} の端末パックがないため、{p}(オンライン)でリアルタイム文字起こしします。',
+  ],
   'meeting_lang_saved': ['Đã đổi ngôn ngữ cuộc họp', '会議の言語を変更しました'],
   'on_device': ['Trên máy', '端末上'],
   'live_local': ['Trên máy (offline, miễn phí)', '端末上（オフライン・無料）'],
@@ -520,10 +540,6 @@ const Map<String, List<String>> _strings = {
   'pack_ready': ['Đã tải · {mb} MB trên máy', 'ダウンロード済み · 端末上 {mb} MB'],
   'pack_failed': ['Tải không được: {e}', 'ダウンロードできませんでした: {e}'],
   'pack_langs': ['Ngôn ngữ: {x}', '言語: {x}'],
-  'pack_missing': [
-    'Chưa có gói ngôn ngữ trên máy cho {x}: cuộc họp sẽ được chép lời sau khi họp.',
-    '{x} の言語パックが端末にありません。会議後に文字起こしします。',
-  ],
   'pack_downloaded': ['Đã tải xong gói {x}', '{x} のダウンロードが完了しました'],
   'analysis_mode': ['Chế độ phân tích', '分析モード'],
   'mode_quick': ['Nhanh', 'クイック'],

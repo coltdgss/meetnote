@@ -10,6 +10,7 @@ import '../models.dart';
 import '../platform.dart';
 import '../projects.dart';
 import 'meeting_type_picker.dart';
+import 'record_setup.dart' show meetingLangOptions;
 import '../services/channel_split.dart';
 import '../services/live_stt.dart';
 import '../services/local_speech.dart';
@@ -26,6 +27,8 @@ import '../services/wav_writer.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'battery_guide.dart';
+import 'language_packs_screen.dart';
+import 'settings_screen.dart';
 import 'widgets.dart';
 
 /// Records a meeting. Pops with the new meeting id once stopped.
@@ -69,6 +72,13 @@ class _RecordScreenState extends State<RecordScreen> {
   Timer? _ticker;
   StreamSubscription? _ampSub;
   LiveTranscriber? _live;
+
+  /// Why this recording has no live transcript (null: it has one).
+  LiveOff? _liveOff;
+
+  /// On device was chosen, but an online service transcribes live because
+  /// the meeting language has no pack on the phone.
+  bool _liveStandIn = false;
   RollingNotes? _notes;
   WavWriter? _wav;
   SoundSource _source = SoundSource.mic;
@@ -125,12 +135,19 @@ class _RecordScreenState extends State<RecordScreen> {
     final store = MeetingStore.instance;
     final now = DateTime.now();
     final setup = _setup;
-    var liveProvider = s.effectiveLive;
-    // On device needs the pack of this meeting's language; without it the
-    // meeting is transcribed after recording, as with live off.
-    if (liveProvider == 'local' && !await LocalPacks.instance.readyFor(_lang)) {
-      liveProvider = null;
-    }
+    // On device needs the pack of this meeting's language; without it an
+    // online service with a key stands in, else the meeting is
+    // transcribed after recording and the screen says why.
+    final live = chooseLive(
+      chosen: s.liveStt,
+      packReady:
+          s.liveStt == 'local' && await LocalPacks.instance.readyFor(_lang),
+      cloud: s.cloudLive,
+    );
+    final liveProvider = live.provider;
+    _liveOff = live.off;
+    _liveStandIn =
+        s.liveStt == 'local' && liveProvider != null && liveProvider != 'local';
     var source = SoundSource.parse(setup?.source ?? s.audioSource);
     _systemOk = await SystemAudio.instance.supported();
     if (source.usesSystem && !_systemOk) {
@@ -1066,10 +1083,26 @@ class _RecordScreenState extends State<RecordScreen> {
                               ],
                             ),
                           )
+                        else if (_live == null && _liveOff != null)
+                          _LiveOffCard(reason: _liveOff!, lang: _lang)
                         else if (_live == null)
                           Text(
                             t('keep_screen'),
                             style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        if (_live != null && _liveStandIn)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              t('live_stand_in')
+                                  .replaceAll('{x}', _langName(_lang))
+                                  .replaceAll(
+                                    '{p}',
+                                    liveLabel(_live!.provider),
+                                  ),
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                           ),
                         if (_live != null)
                           Expanded(
@@ -1123,6 +1156,62 @@ class _RecordScreenState extends State<RecordScreen> {
                   ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+String _langName(String lang) => meetingLangOptions()[lang] ?? lang;
+
+/// Says, while recording, why no words show live and how to have them
+/// next time. The meeting is still transcribed after it ends.
+class _LiveOffCard extends StatelessWidget {
+  const _LiveOffCard({required this.reason, required this.lang});
+  final LiveOff reason;
+  final String lang;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = switch (reason) {
+      LiveOff.off => t('live_off_off'),
+      LiveOff.noKey => t('live_off_key'),
+      LiveOff.noPack => t('live_off_pack').replaceAll('{x}', _langName(lang)),
+    };
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 8),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: .5),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.subtitles_off_outlined, color: scheme.tertiary),
+              const SizedBox(width: 12),
+              Expanded(child: Text(text)),
+            ],
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => reason == LiveOff.noPack
+                      ? const LanguagePacksScreen()
+                      : const SettingsScreen(),
+                ),
+              ),
+              child: Text(
+                reason == LiveOff.noPack ? t('download') : t('live_off_fix'),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
