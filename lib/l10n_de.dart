@@ -998,8 +998,7 @@ const Map<String, String> deStrings = {
   'call_speaker_hint': 'Im Anruf: Lautsprecher einschalten, damit auch die Gegenseite aufgenommen und transkribiert wird.',
   'call_guide_open': 'Anleitung',
   'tip_pack_dl': 'Paket {x} wird geladen',
-  'tip_pack_dl_desc':
-      'Die App bleibt nutzbar; du wirst benachrichtigt, wenn es fertig ist.',
+  'tip_pack_dl_desc': 'Die App bleibt nutzbar; du wirst benachrichtigt, wenn es fertig ist.',
   'tip_view': 'Ansehen',
   'tip_pack_err': 'Paket {x} wurde nicht fertig geladen',
   'tip_pack_err_desc': 'Meist eine schwache Verbindung. Netz prüfen (am besten WLAN) und erneut versuchen.',
@@ -1034,8 +1033,7 @@ const Map<String, String> deStrings = {
   'tip_budget_out_desc': 'Aufnahmen bleiben, die KI pausiert. Budget in den KI-Einstellungen erhöhen oder auf den nächsten Monat warten.',
   'tip_credit_out': '{p}-Guthaben aufgebraucht',
   'tip_credit_out_desc': 'Auf der {p}-Seite aufladen und dann das Guthaben in den KI-Einstellungen anpassen. Solange nutzt die App eine andere KI mit Schlüssel.',
-  'tip_ai_fail':
-      '{p} ist gerade fehlgeschlagen (Schlüssel, Guthaben oder Kontingent)',
+  'tip_ai_fail': '{p} ist gerade fehlgeschlagen (Schlüssel, Guthaben oder Kontingent)',
   'tip_ai_fail_spare': 'Die App nutzt stattdessen {p}. Schlüssel in den KI-Einstellungen prüfen, um deine gewählte KI zurückzubekommen.',
   'tip_ai_fail_none': 'Keine andere KI hat einen Schlüssel. Schlüssel prüfen oder einen kostenlosen Gemini-Schlüssel hinzufügen.',
   'tip_check_key': 'Schlüssel prüfen',
@@ -1050,6 +1048,5 @@ const Map<String, String> deStrings = {
   'tip_later': 'Später',
   'ready_tips': 'Hinweise, wenn etwas fehlt',
   'ready_tips_desc': 'Meldet fehlende Sprachpakete, Speicher, Netz, KI-Schlüssel oder Limits, mit einer Schaltfläche zur Lösung. „Später“ blendet einen Hinweis einen Tag aus.',
-  'tip_pack_more':
-      '{n} weitere für deine üblichen Sprachen unter Andere Pakete.',
+  'tip_pack_more': '{n} weitere für deine üblichen Sprachen unter Andere Pakete.',
 };
