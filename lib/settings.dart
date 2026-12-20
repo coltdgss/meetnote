@@ -14,7 +14,10 @@ import 'languages.dart';
 enum ApiKey { assemblyai, gemini, anthropic, openai, soniox, openrouter }
 
 /// Microphone modes, in the order they are offered.
-const micModes = ['auto', 'room', 'far', 'near'];
+const micModes = ['far', 'auto', 'room', 'near'];
+
+/// Recommended microphone mode, and the default: hears voices 3-5 m away.
+const recommendedMicMode = 'far';
 
 class Settings extends ChangeNotifier {
   Settings._();
@@ -159,10 +162,11 @@ class Settings extends ChangeNotifier {
   /// Recognise saved people by their voice after transcription.
   bool voiceMatch = true;
 
-  /// Microphone mode: auto (chosen for each recording from what it hears),
+  /// Microphone mode: far (the default), auto (chosen for each recording
+  /// from what it hears),
   /// room (far-field, whole table), far (normal microphone with automatic
   /// gain, voices 3-5 m away) or near (one speaker close by).
-  String micMode = 'auto';
+  String micMode = recommendedMicMode;
 
   /// Where recordings take sound from: mic, system (what the device plays,
   /// for online meetings and classes) or both. On Windows most meetings are

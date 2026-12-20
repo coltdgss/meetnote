@@ -458,6 +458,7 @@ const Map<String, String> esStrings = {
   'battery_limited': 'Puede detenerse en segundo plano — toca para corregir',
   'recording_section': 'Grabación',
   'mic_mode': 'Modo de micrófono',
+  'recommended': 'recomendado',
   'mic_auto': 'Automático (para cada grabación)',
   'mic_auto_short': 'Auto',
   'mic_auto_desc': 'Se decide en cada grabación: voces bajas o lejanas la pasan al modo lejano (3–5 m).',

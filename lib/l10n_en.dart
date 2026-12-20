@@ -471,6 +471,7 @@ const Map<String, String> enStrings = {
   'battery_limited': 'May be stopped in the background — tap to fix',
   'recording_section': 'Recording',
   'mic_mode': 'Microphone mode',
+  'recommended': 'recommended',
   'mic_auto': 'Automatic (decided for each recording)',
   'mic_auto_short': 'Auto',
   'mic_auto_desc': 'Decided for each recording: quiet or distant voices switch it to far mode (3–5 m) for that recording.',

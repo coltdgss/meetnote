@@ -537,12 +537,12 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                             _Option(
                               icon: Icons.mic_none,
                               label: t('mic_mode'),
-                              value: t(
-                                'mic_${_setup.micMode ?? Settings.instance.micMode}',
+                              value: micModeLabel(
+                                _setup.micMode ?? Settings.instance.micMode,
                               ),
                               onTap: () async {
                                 final v = await _pick(t('mic_mode'), {
-                                  for (final m in micModes) m: t('mic_$m'),
+                                  for (final m in micModes) m: micModeLabel(m),
                                 }, _setup.micMode ?? Settings.instance.micMode);
                                 if (v == null || !mounted) return;
                                 setState(() => _setup.micMode = v);

@@ -763,6 +763,7 @@ const Map<String, List<String>> _strings = {
   ],
   'recording_section': ['Ghi âm', '録音'],
   'mic_mode': ['Chế độ micro', 'マイクモード'],
+  'recommended': ['đề xuất', '推奨'],
   'mic_auto': ['Tự động (chọn theo từng lần ghi)', '自動（録音ごとに判断）'],
   'mic_auto_short': ['Tự động', '自動'],
   'mic_auto_desc': [
