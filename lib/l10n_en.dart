@@ -367,6 +367,8 @@ const Map<String, String> enStrings = {
   'pack_langs': 'Languages: {x}',
   'pack_missing': 'No on-device pack for {x} yet: the meeting will be transcribed after it ends.',
   'pack_downloaded': '{x} pack downloaded',
+  'lang_more_meeting':
+      'More meeting languages (the app is not translated into these)',
   'pack_group_suggest': 'Suggested for you',
   'pack_group_suggest_desc': 'Based on the languages you usually meet in (Settings > Language). Each pack is downloaded once.',
   'pack_suggest_for': 'For meetings in: {x}',

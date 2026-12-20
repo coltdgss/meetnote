@@ -534,6 +534,10 @@ const Map<String, List<String>> _strings = {
     '{x} の言語パックが端末にありません。会議後に文字起こしします。',
   ],
   'pack_downloaded': ['Đã tải xong gói {x}', '{x} のダウンロードが完了しました'],
+  'lang_more_meeting': [
+    'Ngôn ngữ họp khác (giao diện app chưa có tiếng này)',
+    'その他の会議言語（アプリの表示言語にはありません）',
+  ],
   'pack_group_suggest': ['Gợi ý cho bạn', 'あなたへのおすすめ'],
   'pack_group_suggest_desc': [
     'Theo ngôn ngữ bạn hay họp (Cài đặt > Ngôn ngữ). Mỗi gói chỉ cần tải một lần.',

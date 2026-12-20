@@ -27,7 +27,7 @@ Map<String, String> meetingLangOptions({String? also}) {
     'auto': t('lang_auto'),
     if (isMixLang(mix)) mix: meetingLangName(mix),
     if (isMixLang(also)) also!: meetingLangName(also),
-    ...languageOptions,
+    ...meetingLanguageOptions,
   };
 }
 
@@ -38,36 +38,56 @@ Future<String?> pickMeetingLang(
   String title,
   String current,
 ) async {
-  final options = {
-    ...meetingLangOptions(also: current),
+  // Auto and mixes, then the option to mix others (near the top so it is
+  // found without scrolling), then the languages: the interface ones
+  // first, the meeting-only ones under their own heading.
+  final all = meetingLangOptions(also: current);
+  final top = {
+    for (final e in all.entries)
+      if (languageOf(e.key) == null) e.key: e.value,
     _pickMix: t('lang_mix_other'),
   };
+  final main = {for (final l in appLanguages) l.code: l.native};
+  final other = {for (final l in extraMeetingLanguages) l.code: l.native};
   final v = await showDialog<String>(
     context: context,
-    builder: (c) => SimpleDialog(
-      title: Text(title),
-      children: [
-        for (final e in options.entries)
-          SimpleDialogOption(
-            key: ValueKey('lang-${e.key}'),
-            onPressed: () => Navigator.pop(c, e.key),
-            child: Row(
-              children: [
-                Icon(
-                  e.key == _pickMix
-                      ? Icons.add
-                      : e.key == current
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                  size: 20,
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(e.value)),
-              ],
+    builder: (c) {
+      Widget option(String code, String label) => SimpleDialogOption(
+        key: ValueKey('lang-$code'),
+        onPressed: () => Navigator.pop(c, code),
+        child: Row(
+          children: [
+            Icon(
+              code == _pickMix
+                  ? Icons.add
+                  : code == current
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+              size: 20,
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(label)),
+          ],
+        ),
+      );
+      return SimpleDialog(
+        title: Text(title),
+        children: [
+          for (final e in top.entries) option(e.key, e.value),
+          const Divider(),
+          for (final e in main.entries) option(e.key, e.value),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
+            child: Text(
+              t('lang_more_meeting'),
+              style: Theme.of(c).textTheme.labelMedium
+                  ?.copyWith(color: Theme.of(c).colorScheme.primary),
             ),
           ),
-      ],
-    ),
+          for (final e in other.entries) option(e.key, e.value),
+        ],
+      );
+    },
   );
   if (v != _pickMix || !context.mounted) return v;
   return pickMixLangs(
@@ -92,8 +112,22 @@ Future<String?> pickMixLangs(BuildContext context, String initial) async {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(t('lang_mix_hint'), style: Theme.of(c).textTheme.bodySmall),
+            if (picked.length < 2)
+              Text(
+                t('lang_mix_need'),
+                style: TextStyle(color: Theme.of(c).colorScheme.error),
+              ),
             const SizedBox(height: 8),
-            for (final l in appLanguages)
+            for (final l in meetingLanguages) ...[
+              if (l == extraMeetingLanguages.first)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    t('lang_more_meeting'),
+                    style: Theme.of(c).textTheme.labelMedium
+                        ?.copyWith(color: Theme.of(c).colorScheme.primary),
+                  ),
+                ),
               CheckboxListTile(
                 key: ValueKey('mix-${l.code}'),
                 contentPadding: EdgeInsets.zero,
@@ -105,11 +139,7 @@ Future<String?> pickMixLangs(BuildContext context, String initial) async {
                   () => on == true ? picked.add(l.code) : picked.remove(l.code),
                 ),
               ),
-            if (picked.length < 2)
-              Text(
-                t('lang_mix_need'),
-                style: TextStyle(color: Theme.of(c).colorScheme.error),
-              ),
+            ],
           ],
         ),
         actions: [

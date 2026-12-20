@@ -363,6 +363,7 @@ const Map<String, String> koStrings = {
   'pack_langs': '언어: {x}',
   'pack_missing': '{x} 기기 언어 팩이 아직 없습니다. 회의가 끝난 뒤 받아씁니다.',
   'pack_downloaded': '{x} 팩을 내려받았습니다',
+  'lang_more_meeting': '기타 회의 언어 (앱 화면은 이 언어를 지원하지 않음)',
   'pack_group_suggest': '추천',
   'pack_group_suggest_desc': '자주 회의하는 언어 기준입니다 (설정 > 언어). 팩은 한 번만 내려받으면 됩니다.',
   'pack_suggest_for': '이 회의에 적합: {x}',

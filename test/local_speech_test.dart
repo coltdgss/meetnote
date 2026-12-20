@@ -7,7 +7,7 @@ import 'package:meetnote/services/local_speech.dart';
 
 void main() {
   test('every meeting language, auto included, has an on-device pack', () {
-    for (final code in [...languageCodes, 'auto']) {
+    for (final code in [...meetingCodes, 'auto']) {
       expect(localPackFor(code), isNotNull, reason: code);
     }
     expect(localPackFor('vi')!.kind, LocalModelKind.transducer);
@@ -23,6 +23,16 @@ void main() {
       localPackFor('vi', {'sherpa-onnx-whisper-turbo'})!.id,
       'sherpa-onnx-whisper-turbo',
     );
+  });
+
+  test('meeting-only languages get a fitting light pack', () {
+    expect(localPackFor('th')!.kind, LocalModelKind.dolphin);
+    expect(localPackFor('fr')!.id, 'sherpa-onnx-whisper-base');
+    expect(
+      localPackFor('fr', {'sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8'})!.kind,
+      LocalModelKind.nemoTransducer,
+    );
+    expect(localPackFor('th+en')!.id, 'sherpa-onnx-whisper-base');
   });
 
   test('a mix goes to a pack that knows all its languages', () {

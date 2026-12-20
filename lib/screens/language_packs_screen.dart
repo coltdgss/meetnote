@@ -8,14 +8,19 @@ import '../settings.dart';
 import 'meeting_lang_picker.dart' show meetingLangName;
 import 'widgets.dart';
 
-/// Names of the meeting languages a pack covers, in the picker's words,
-/// then how many more it knows.
-String packLanguages(LocalPack p) => [
-  for (final c in p.languages)
-    if (c != 'auto') languageOf(c)?.native ?? c,
-  if (p.moreLanguages > 0)
-    t('pack_more').replaceAll('{n}', '${p.moreLanguages}'),
-].join(', ');
+/// Names of the meeting languages a pack covers, in the picker's words
+/// (the first [shown]), then how many more it knows.
+String packLanguages(LocalPack p, {int shown = 8}) {
+  final names = [
+    for (final c in p.languages)
+      if (c != 'auto') languageOf(c)?.native ?? c,
+  ];
+  final more = p.moreLanguages + (names.length - shown).clamp(0, 9999);
+  return [
+    ...names.take(shown),
+    if (more > 0) t('pack_more').replaceAll('{n}', '$more'),
+  ].join(', ');
+}
 
 /// Who a pack is for, in one line (speed and size trade-offs included).
 String packFor(LocalPack p) => t(switch (p.kind) {

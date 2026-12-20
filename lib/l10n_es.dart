@@ -359,6 +359,8 @@ const Map<String, String> esStrings = {
   'pack_langs': 'Idiomas: {x}',
   'pack_missing': 'Aún no hay paquete para {x} en el dispositivo: la reunión se transcribirá al terminar.',
   'pack_downloaded': 'Paquete {x} descargado',
+  'lang_more_meeting':
+      'Más idiomas de reunión (la app no está traducida a ellos)',
   'pack_group_suggest': 'Recomendados para ti',
   'pack_group_suggest_desc': 'Según los idiomas en los que sueles reunirte (Ajustes > Idioma). Cada paquete se descarga una sola vez.',
   'pack_suggest_for': 'Para reuniones en: {x}',

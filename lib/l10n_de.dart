@@ -365,6 +365,8 @@ const Map<String, String> deStrings = {
   'pack_langs': 'Sprachen: {x}',
   'pack_missing': 'Noch kein Paket für {x} auf dem Gerät: Die Besprechung wird nach dem Ende transkribiert.',
   'pack_downloaded': 'Paket {x} heruntergeladen',
+  'lang_more_meeting':
+      'Weitere Besprechungssprachen (App nicht in diese übersetzt)',
   'pack_group_suggest': 'Für dich empfohlen',
   'pack_group_suggest_desc': 'Passend zu den Sprachen deiner Besprechungen (Einstellungen > Sprache). Jedes Paket wird nur einmal geladen.',
   'pack_suggest_for': 'Für Besprechungen auf: {x}',

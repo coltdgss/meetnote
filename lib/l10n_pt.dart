@@ -366,6 +366,8 @@ const Map<String, String> ptStrings = {
   'pack_langs': 'Idiomas: {x}',
   'pack_missing': 'Ainda não há pacote para {x} no dispositivo: a reunião será transcrita quando terminar.',
   'pack_downloaded': 'Pacote {x} baixado',
+  'lang_more_meeting':
+      'Mais idiomas de reunião (o app não está traduzido para eles)',
   'pack_group_suggest': 'Sugeridos para você',
   'pack_group_suggest_desc': 'Conforme os idiomas das suas reuniões (Configurações > Idioma). Cada pacote é baixado uma única vez.',
   'pack_suggest_for': 'Para reuniões em: {x}',

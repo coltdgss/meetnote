@@ -365,6 +365,7 @@ const Map<String, String> zhStrings = {
   'pack_langs': '語言：{x}',
   'pack_missing': '裝置上還沒有 {x} 的語言包：會議結束後才會轉錄。',
   'pack_downloaded': '{x} 語言包下載完成',
+  'lang_more_meeting': '其他會議語言（App 介面尚無這些語言）',
   'pack_group_suggest': '為你推薦',
   'pack_group_suggest_desc': '依你常用的會議語言（設定 > 語言）推薦。每個語言包只需下載一次。',
   'pack_suggest_for': '適合的會議: {x}',

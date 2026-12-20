@@ -105,7 +105,11 @@ const _release =
 const _vadUrl = '$_release/silero_vad.onnx';
 const _vadBytes = 643854;
 
-const _all = ['vi', 'ja', 'en', 'ko', 'zh', 'de', 'es', 'pt'];
+const _all = [
+  'vi', 'ja', 'en', 'ko', 'zh', 'de', 'es', 'pt', //
+  'fr', 'it', 'ru', 'nl', 'pl', 'tr', 'uk', 'sv', //
+  'th', 'id', 'ms', 'tl', 'hi', 'bn', 'ar', 'fa', 'he',
+];
 
 /// Packs offered, best first: when several installed packs know a
 /// language, the first one is used. Sizes checked 20/12/2026 (download =
@@ -143,8 +147,20 @@ const localPacks = [
     name: 'Parakeet',
     kind: LocalModelKind.nemoTransducer,
     group: PackGroup.europe,
-    languages: ['en', 'de', 'es', 'pt'],
-    moreLanguages: 21,
+    languages: [
+      'en',
+      'de',
+      'es',
+      'pt',
+      'fr',
+      'it',
+      'ru',
+      'nl',
+      'pl',
+      'uk',
+      'sv',
+    ],
+    moreLanguages: 14,
     heavy: true,
     downloadBytes: 488251891,
     diskMb: 672,
@@ -160,8 +176,11 @@ const localPacks = [
     name: 'Dolphin',
     kind: LocalModelKind.dolphin,
     group: PackGroup.asia,
-    languages: ['vi', 'ja', 'ko', 'zh'],
-    moreLanguages: 36,
+    languages: [
+      'vi', 'ja', 'ko', 'zh', 'th', 'id', 'ms', 'tl', 'hi', 'bn', 'ar', //
+      'fa', 'ru',
+    ],
+    moreLanguages: 27,
     downloadBytes: 80671385,
     diskMb: 105,
     files: {'model': 'model.int8.onnx', 'tokens': 'tokens.txt'},
@@ -172,7 +191,7 @@ const localPacks = [
     kind: LocalModelKind.whisper,
     group: PackGroup.world,
     languages: [..._all, 'auto'],
-    moreLanguages: 91,
+    moreLanguages: 74,
     heavy: true,
     downloadBytes: 563790207,
     diskMb: 1037,
@@ -188,7 +207,7 @@ const localPacks = [
     kind: LocalModelKind.whisper,
     group: PackGroup.world,
     languages: [..._all, 'auto'],
-    moreLanguages: 91,
+    moreLanguages: 74,
     downloadBytes: 207557382,
     diskMb: 161,
     files: {
@@ -203,7 +222,7 @@ const localPacks = [
     kind: LocalModelKind.omnilingual,
     group: PackGroup.world,
     languages: [..._all, 'auto'],
-    moreLanguages: 1592,
+    moreLanguages: 1575,
     heavy: true,
     downloadBytes: 292571207,
     diskMb: 366,

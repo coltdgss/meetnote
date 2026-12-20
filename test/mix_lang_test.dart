@@ -142,4 +142,16 @@ void main() {
       expect(m.wholeLang, 'auto');
     },
   );
+
+  test('meetings can be in languages the interface is not in', () {
+    expect(meetingCodes, containsAll(['th', 'fr', 'id', 'ar']));
+    expect(languageCodes, isNot(contains('th')));
+    expect(meetingCodes.toSet().length, meetingCodes.length);
+    expect(mixParts('vi+th'), ['vi', 'th']);
+    expect(mixCode(['fr', 'en']), 'en+fr');
+    expect(spokenList(['th', 'en']), 'Thai and English');
+    for (final l in extraMeetingLanguages) {
+      expect(l.geminiLive, contains('-'), reason: l.code);
+    }
+  });
 }
