@@ -261,6 +261,28 @@ void main() {
     expect(near.noiseSuppress, true);
     expect(near.androidConfig.audioSource, AndroidAudioSource.mic);
     expect(near.androidConfig.manageBluetooth, true);
+    // Far: the phone's normal microphone with automatic gain, no filters,
+    // so voices 3-5 m away are loud enough to be recognised.
+    final far = MeetingRecorder.configFor(
+      extension: 'ogg',
+      micMode: 'far',
+      quality: 'standard',
+      bluetooth: false,
+    );
+    expect(far.autoGain, true);
+    expect(far.noiseSuppress, false);
+    expect(far.echoCancel, false);
+    expect(far.androidConfig.audioSource, AndroidAudioSource.mic);
+    expect(room.autoGain, false);
+    // Auto starts as room; the recording screen switches it when needed.
+    final auto = MeetingRecorder.configFor(
+      extension: 'ogg',
+      micMode: 'auto',
+      quality: 'standard',
+      bluetooth: false,
+    );
+    expect(auto.androidConfig.audioSource, AndroidAudioSource.voiceRecognition);
+    expect(auto.autoGain, false);
     expect(mimeForPath('/x/audio.ogg'), 'audio/ogg');
   });
 

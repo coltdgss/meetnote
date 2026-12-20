@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_helper_label">MeetNote – 通話中も録音</string>
+    <string name="call_helper_summary">電話・LINE・Zoom・Meet・Lark などの通話中も録音を続けます。</string>
+    <string name="call_helper_description">通話が始まるとAndroidはマイクを通話アプリに渡し、他の録音アプリを無音にします。これをオンにすると、MeetNoteは通話中も会議の録音を続けられます（相手の声も録るにはスピーカーにしてください）。\n\nMeetNoteは画面を読み取らず、入力内容も見ず、他のアプリを操作しません。MeetNoteで会議を録音している間だけ録音します。録音することを必ず相手に伝えてください。</string>
+</resources>

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../edition.dart';
 import '../l10n.dart';
 import '../languages.dart';
 import '../models.dart';
@@ -26,6 +27,7 @@ import '../services/wav_writer.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'battery_guide.dart';
+import 'call_guide.dart';
 import 'language_packs_screen.dart';
 import 'settings_screen.dart';
 import 'meeting_lang_picker.dart';
@@ -66,7 +68,7 @@ class _RecordScreenState extends State<RecordScreen> {
   var _speech = SpeechMap();
   int _levelReadings = 0;
   Timer? _micPoll;
-  ({bool inCall, bool silenced}) _micHint = (inCall: false, silenced: false);
+  MicStatus _micHint = noMicStatus;
   bool _alerting = false;
   final _watch = Stopwatch();
   Timer? _ticker;
@@ -131,6 +133,9 @@ class _RecordScreenState extends State<RecordScreen> {
       return;
     }
     if (mounted) await maybeShowBatteryGuide(context);
+    // With the "record during calls" helper on, record through the input
+    // Android keeps open during a phone or Zalo/Zoom/Meet... call.
+    MeetingRecorder.callHelper = await MicPlatform.callHelperEnabled();
     final s = Settings.instance;
     final store = MeetingStore.instance;
     final now = DateTime.now();
@@ -209,7 +214,10 @@ class _RecordScreenState extends State<RecordScreen> {
               await store.audioPath(m),
               config: MeetingRecorder.configFor(
                 extension: ext,
-                micMode: s.micMode,
+                // Without live sound the microphone cannot be switched
+                // mid-way, so auto takes the mode that also hears voices
+                // far from the phone.
+                micMode: s.micMode == 'auto' ? 'far' : s.micMode,
                 quality: s.audioQuality,
                 bluetooth: s.useBluetoothMic,
               ),
@@ -267,7 +275,9 @@ class _RecordScreenState extends State<RecordScreen> {
     // being silenced because another app took the microphone.
     _micPoll = Timer.periodic(const Duration(seconds: 1), (_) async {
       if (!_paused) _micHint = await MicPlatform.status();
+      if (_micHint.callHelper) MeetingRecorder.callHelper = true;
       _watchMicStream();
+      _watchQuietVoices();
     });
     if (!raw) {
       _ampSub = _rec.amplitude().listen((a) => _onLevel(a.current));
@@ -367,9 +377,12 @@ class _RecordScreenState extends State<RecordScreen> {
       });
     }
     if (_source.usesMic) {
+      // Auto: every recording starts unprocessed (best for recognition)
+      // and moves to far mode only if voices turn out too quiet.
+      final mode = _micModeNow = s.micMode == 'auto' ? 'room' : s.micMode;
       final stream = await _rec
           .startStream(
-            micMode: s.micMode,
+            micMode: mode,
             bluetooth: s.useBluetoothMic,
             title: title,
             text: text,
@@ -483,6 +496,90 @@ class _RecordScreenState extends State<RecordScreen> {
         !_restarting &&
         DateTime.now().difference(_lastRestart).inSeconds > 15) {
       _restartMic();
+    }
+  }
+
+  /// Microphone mode the open stream uses; null before it opens.
+  String? _micModeNow;
+
+  /// Seconds in a row the live transcript has heard only quiet voices.
+  int _quietSec = 0;
+
+  /// Set when the user undid an automatic switch: not switched again in
+  /// this meeting.
+  bool _farUndone = false;
+
+  /// Whether the microphone can be switched to "far" mode now: it is
+  /// open as a stream and not already in that mode.
+  bool get _canSwitchToFar =>
+      _wav != null &&
+      _source.usesMic &&
+      !_paused &&
+      !_stopping &&
+      !_restarting &&
+      (_micModeNow ?? Settings.instance.micMode) != 'far';
+
+  /// Once a second: in auto mode, voices that stay too quiet for
+  /// [_autoFarAfterSec] seconds move the microphone to far mode for this
+  /// recording, with an Undo. Nothing is saved: the next recording starts
+  /// again from what it hears.
+  static const _autoFarAfterSec = 8;
+  void _watchQuietVoices() {
+    final live = _live;
+    if (live == null ||
+        _farUndone ||
+        Settings.instance.micMode != 'auto' ||
+        !_canSwitchToFar ||
+        !live.quietInput) {
+      _quietSec = 0;
+      return;
+    }
+    if (++_quietSec < _autoFarAfterSec) return;
+    _quietSec = 0;
+    _switchMic('far', auto: true);
+  }
+
+  /// Reopens the microphone in [mode] for this recording, without
+  /// stopping it. The mode chosen in Settings is left as it is.
+  Future<void> _switchMic(String mode, {bool auto = false}) async {
+    final before = _micModeNow ?? Settings.instance.micMode;
+    if (mode == before || _restarting) return;
+    _micModeNow = mode;
+    if (mounted) setState(() {});
+    _restarting = true;
+    _lastRestart = DateTime.now();
+    try {
+      await _pcmSub?.cancel();
+      final stream = await _rec
+          .restartStream(micMode: mode)
+          .timeout(const Duration(seconds: 15));
+      if (_stopping) return;
+      _listenMic(stream);
+      debugPrint('microphone switched to $mode mode');
+    } catch (e) {
+      debugPrint('microphone switch to $mode failed: $e');
+      // Open it again as it was, so the recording goes on.
+      _restarting = false;
+      if (!_stopping) await _restartMic();
+    } finally {
+      _restarting = false;
+    }
+    if (auto && mounted && !_stopping) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(t('mic_far_auto_done')),
+            duration: const Duration(seconds: 8),
+            action: SnackBarAction(
+              label: t('undo'),
+              onPressed: () {
+                _farUndone = true;
+                _switchMic(before);
+              },
+            ),
+          ),
+        );
     }
   }
 
@@ -602,9 +699,26 @@ class _RecordScreenState extends State<RecordScreen> {
     _alerting = on;
     _rec.notify(
       title: on ? t('mic_lost_title') : t('recording'),
-      text: on ? t('mic_lost_${_silence.reason}') : t('notif_text'),
+      text: on ? _micLostText() : t('notif_text'),
     );
   }
+
+  /// Why the microphone hears nothing. For a call, what to do about it:
+  /// turn on the "record during calls" helper, or other ways when the
+  /// phone blocks the microphone even so.
+  String _micLostText() {
+    final reason = _silence.reason;
+    if (reason != 'call' || !isAndroid || isPlayEdition) {
+      return t('mic_lost_$reason');
+    }
+    return t(
+      _micHint.callHelper ? 'mic_lost_call_blocked' : 'mic_lost_call_fix',
+    );
+  }
+
+  void _openCallGuide() =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const CallGuideScreen()));
 
   Future<void> _togglePause() async {
     if (!_paused) {
@@ -1047,10 +1161,63 @@ class _RecordScreenState extends State<RecordScreen> {
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _micLostText(),
+                                        style: TextStyle(
+                                          color: scheme.onErrorContainer,
+                                        ),
+                                      ),
+                                      if (isAndroid &&
+                                          !isPlayEdition &&
+                                          _silence.reason == 'call')
+                                        Align(
+                                          alignment: Alignment.centerRight,
+                                          child: TextButton(
+                                            key: const ValueKey('call_fix'),
+                                            onPressed: _openCallGuide,
+                                            child: Text(
+                                              t(
+                                                _micHint.callHelper
+                                                    ? 'call_guide_open'
+                                                    : 'call_helper_enable',
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (isAndroid &&
+                            !_paused &&
+                            _source.usesMic &&
+                            _micHint.inCall &&
+                            _micHint.callHelper &&
+                            !_micHint.speaker)
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: scheme.tertiaryContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.volume_up,
+                                  color: scheme.onTertiaryContainer,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
                                   child: Text(
-                                    t('mic_lost_${_silence.reason}'),
+                                    t('call_speaker_hint'),
                                     style: TextStyle(
-                                      color: scheme.onErrorContainer,
+                                      color: scheme.onTertiaryContainer,
                                     ),
                                   ),
                                 ),
@@ -1111,6 +1278,11 @@ class _RecordScreenState extends State<RecordScreen> {
                               live: _live!,
                               scroll: _scroll,
                               notes: _notes,
+                              onFarMic:
+                                  _canSwitchToFar &&
+                                      Settings.instance.micMode != 'auto'
+                                  ? () => _switchMic('far')
+                                  : null,
                             ),
                           )
                         else
@@ -1269,9 +1441,14 @@ class LiveTranscriptView extends StatelessWidget {
     required this.live,
     required this.scroll,
     this.notes,
+    this.onFarMic,
   });
   final LiveTranscriber live;
   final ScrollController scroll;
+
+  /// Switches the microphone to "far" mode; offered while voices arrive
+  /// too quiet. Null when it cannot be switched.
+  final VoidCallback? onFarMic;
 
   /// Notes made while recording, shown as a draft summary on demand.
   final RollingNotes? notes;
@@ -1343,6 +1520,21 @@ class LiveTranscriptView extends StatelessWidget {
               ],
             ),
           ),
+          if (onFarMic != null && live.quietInput)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: onFarMic,
+                  icon: const Icon(Icons.hearing, size: 18),
+                  label: Text(t('mic_far_switch')),
+                ),
+              ),
+            ),
           Expanded(
             child: lines.isEmpty && live.interim.isEmpty
                 ? Center(

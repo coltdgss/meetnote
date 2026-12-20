@@ -562,10 +562,7 @@ const Map<String, List<String>> _strings = {
     'Trong lúc họp không hiện chữ: máy chưa có gói {x} và chưa có khoá dịch vụ mạng. Bản chép lời sẽ có sau khi bấm Dừng.',
     '会議中は文字が出ません。{x} の端末パックもオンラインのキーもありません。停止後に文字起こしします。',
   ],
-  'live_off_fix': [
-    'Bật cho lần sau',
-    '次回からオンにする',
-  ],
+  'live_off_fix': ['Bật cho lần sau', '次回からオンにする'],
   'live_stand_in': [
     'Máy chưa có gói {x}: dùng {p} (qua mạng) để chép trực tiếp thay.',
     '{x} の端末パックがないため、{p}(オンライン)でリアルタイム文字起こしします。',
@@ -764,12 +761,25 @@ const Map<String, List<String>> _strings = {
   ],
   'recording_section': ['Ghi âm', '録音'],
   'mic_mode': ['Chế độ micro', 'マイクモード'],
+  'mic_auto': ['Tự động (chọn theo từng lần ghi)', '自動（録音ごとに判断）'],
+  'mic_auto_short': ['Tự động', '自動'],
+  'mic_auto_desc': [
+    'Tự chọn theo từng lần ghi: giọng nhỏ hoặc ở xa thì tự chuyển sang thu xa 3–5 m cho lần ghi đó.',
+    '録音ごとに判断：声が小さい・遠いと、その録音だけ遠距離（3〜5m）に切替。',
+  ],
   'mic_room': ['Phòng họp (thu cả bàn)', '会議室（テーブル全体）'],
   'mic_near': ['Nói gần (1 người, lọc ồn)', '近距離（1人・ノイズ除去）'],
   'mic_room_desc': [
     'Dùng micro thu xa, giữ giọng người ngồi xa. Đặt điện thoại giữa bàn.',
     '遠くの声も拾う設定。スマホをテーブル中央に置いてください。',
   ],
+  'mic_far': ['Người nói ở xa 3–5 m (tự tăng âm)', '話者が3〜5m離れている（自動増幅）'],
+  'mic_far_desc': [
+    'Dùng micro thường của máy (như app Ghi âm của điện thoại) và tự tăng âm, để giọng nhỏ hoặc ngồi xa 3–5 m vẫn chép lời được. Chọn khi chế độ Phòng họp thu quá nhỏ.',
+    '端末の通常マイク（本体の録音アプリと同じ）と自動ゲインを使い、小さい声や3〜5m離れた声も文字起こしできるようにします。会議室モードで声が小さすぎる場合に。',
+  ],
+  'mic_far_switch': ['Giọng quá nhỏ? Chuyển sang thu xa 3–5 m', '声が小さい？遠距離（3〜5m）モードに切替'],
+  'mic_far_auto_done': ['Giọng quá nhỏ: đã tự chuyển sang thu xa 3–5 m cho lần ghi này', '声が小さいため遠距離（3〜5m）モードに自動で切り替えました'],
   'mic_near_desc': [
     'Lọc ồn và tiếng vang, hợp khi nói gần điện thoại.',
     'ノイズとエコーを除去。スマホの近くで話す場合に。',
@@ -1003,6 +1013,7 @@ const Map<String, List<String>> _strings = {
   'sum_backup_off': ['Chưa kết nối Google Drive', 'Googleドライブ未接続'],
   'mic_room_short': ['Phòng họp', '会議室'],
   'mic_near_short': ['Gần miệng', '口元'],
+  'mic_far_short': ['Xa 3–5 m', '遠距離'],
   'grp_language': ['Ngôn ngữ', '言語'],
   'keys_none': ['Chưa nhập key nào', 'キー未入力'],
   'keys_count': ['Đã nhập {n} key', '{n}件のキーを入力済み'],
@@ -1823,4 +1834,61 @@ const Map<String, List<String>> _strings = {
   'menu_redo': ['Xử lý lại', 'やり直す'],
   'menu_manage': ['Sắp xếp', '整理'],
   'send_files': ['Gửi hoặc lưu file (Word, PDF…)', 'ファイルで送る・保存（Word・PDF…）'],
+  'call_rec': ['Ghi khi đang gọi điện / họp online', '通話中・オンライン会議中の録音'],
+  'call_rec_short': [
+    'Zalo, Zoom, Meet, Lark, Teams, Messenger, gọi SIM…',
+    'LINE・Zoom・Meet・Lark・Teams・電話など',
+  ],
+  'call_helper_on': [
+    'Đã bật: khi có cuộc gọi, MeetNote vẫn ghi và chép trực tiếp.',
+    'オン：通話中もMeetNoteは録音と文字起こしを続けます。',
+  ],
+  'call_helper_off': [
+    'Chưa bật: khi có cuộc gọi, Android tắt micro của MeetNote nên đoạn đó bị mất.',
+    'オフ：通話が始まるとAndroidがMeetNoteのマイクを止め、その間は録音されません。',
+  ],
+  'call_helper_enable': ['Bật ghi khi gọi', '通話中の録音をオンにする'],
+  'call_helper_open': ['Mở lại cài đặt Hỗ trợ', 'ユーザー補助の設定を開く'],
+  'call_helper_failed': [
+    'Không mở được Cài đặt. Hãy tự mở Cài đặt → Hỗ trợ → Ứng dụng đã cài đặt.',
+    '設定を開けませんでした。設定 → ユーザー補助 → インストール済みアプリ を開いてください。',
+  ],
+  'call_guide_how_t': ['Cách hoạt động', '仕組み'],
+  'call_guide_how_b': [
+    'Khi có cuộc gọi, Android giao micro cho app gọi và tắt tiếng mọi app ghi âm khác. Ngoại lệ duy nhất Android cho app thường là app có bật một dịch vụ Hỗ trợ (Accessibility). MeetNote có một dịch vụ như vậy, chỉ để giữ micro, không làm gì khác.\n\nBật một lần → bấm ghi trong MeetNote → gọi hoặc vào họp → bật loa ngoài. Micro thu giọng bạn và giọng người bên kia phát ra từ loa; chép trực tiếp vẫn chạy.',
+    '通話が始まると、Androidはマイクを通話アプリに渡し、他の録音アプリを無音にします。通常のアプリで唯一の例外は「ユーザー補助」サービスを持つアプリです。MeetNoteにはマイクを保つためだけのサービスがあり、それ以外は何もしません。\n\n一度オンにする → MeetNoteで録音開始 → 通話・会議に参加 → スピーカーにする。マイクがあなたの声とスピーカーから流れる相手の声を録り、リアルタイム文字起こしも続きます。',
+  ],
+  'call_guide_setup_t': ['Bật một lần', '最初に一度だけ設定'],
+  'call_guide_setup_b': [
+    '1. Bấm "Bật ghi khi gọi". Trong Cài đặt → Hỗ trợ → Ứng dụng đã cài đặt, chọn "MeetNote – ghi âm khi đang gọi" → Bật → Cho phép.\n2. Nếu công tắc bị mờ hoặc báo "Cài đặt bị hạn chế" (Android 13+ với app cài từ file APK): mở Cài đặt → Ứng dụng → MeetNote → ⋮ (góc trên phải) → "Cho phép cài đặt bị hạn chế", rồi làm lại bước 1.\n3. Nếu sau vài ngày tự tắt: đặt Pin của MeetNote là "Không hạn chế".\n\nMeetNote không đọc màn hình, không thấy bạn gõ gì, không điều khiển app khác, và chỉ ghi khi bạn đang bấm ghi.',
+    '1. 「通話中の録音をオンにする」を押し、設定 → ユーザー補助 → インストール済みアプリ で「MeetNote – 通話中も録音」をオン → 許可。\n2. スイッチがグレーで「制限付き設定」と出る場合（APKから入れたアプリ、Android 13以降）：設定 → アプリ → MeetNote → ⋮（右上）→「制限付き設定を許可」してから手順1をやり直します。\n3. 数日後に勝手にオフになる場合：MeetNoteのバッテリーを「制限なし」にします。\n\nMeetNoteは画面を読み取らず、入力内容も見ず、他のアプリを操作しません。録音ボタンを押している間だけ録音します。',
+  ],
+  'call_guide_during_t': ['Trong cuộc gọi', '通話中は'],
+  'call_guide_during_b': [
+    '• Bật loa ngoài. Nghe bằng tai nghe (có dây hay Bluetooth) hoặc áp máy vào tai thì chỉ ghi được giọng bạn.\n• Đặt điện thoại trên bàn, giữa mọi người; để âm lượng cuộc gọi vừa đủ to.\n• Nguồn ghi: "Chỉ micro". "Âm thanh máy" không thu được tiếng cuộc gọi (xem bên dưới).\n• Nếu dải đỏ "Micro không thu được tiếng" vẫn hiện: dừng và ghi lại một lần, hoặc chọn chế độ micro "Phòng họp".\n• Luôn báo cho người khác biết là đang ghi âm.',
+    '• スピーカーにしてください。イヤホン（有線・Bluetooth）や受話口では、あなたの声しか録れません。\n• スマホを机の上、皆の間に置き、通話音量は十分に上げてください。\n• 録音元は「マイクのみ」。「端末の音」では通話の音は録れません（下記参照）。\n• 赤い「マイクの音声が届いていません」が消えない場合：一度停止して録り直すか、マイクモードを「会議室」にしてください。\n• 録音することを必ず相手に伝えてください。',
+  ],
+  'call_guide_apps_t': ['Từng app', 'アプリ別'],
+  'call_guide_apps_b': [
+    '• Zalo, Messenger, WhatsApp, Telegram, Viber, LINE, KakaoTalk, WeChat, Signal, Skype, Discord, Slack, Webex: dùng "Ghi khi gọi" + loa ngoài như trên. Các app này không có nút ghi âm sẵn.\n• Zoom: như trên. Hoặc chủ phòng bật "Ghi lên đám mây" (gói trả phí) → tải file âm thanh (M4A) → bấm Nhập file ở màn hình chính MeetNote.\n• Google Meet: như trên. Tài khoản có quyền ghi cuộc họp (một số gói Google Workspace / Google One) lưu video vào Drive → tải về → Nhập file.\n• Microsoft Teams: như trên. Bản công việc có "Bắt đầu ghi" → file trong OneDrive → tải về → Nhập file.\n• Lark: như trên. Lark có "Ghi cuộc họp" và Lark Minutes → tải file ghi âm → Nhập file để MeetNote tổng hợp, đánh giá logic, timeline.\n• Gọi điện thường (SIM): thử như trên; một số máy chặn micro ở phần cứng. Cách chắc nhất: app Điện thoại Samsung → ⋮ → Cài đặt → Ghi âm cuộc gọi (nếu máy có) ghi rõ cả hai bên → mở file trong thư mục Recordings/Call → Nhập file.\n• Họp trên máy tính: dùng MeetNote cho Windows, nguồn ghi "Cả hai" (micro + âm thanh máy) ghi được cả người bên kia, không cần loa ngoài.',
+    '• LINE、Zalo、Messenger、WhatsApp、Telegram、Viber、KakaoTalk、WeChat、Signal、Skype、Discord、Slack、Webex：上記の「通話中の録音」＋スピーカーで録音します。これらのアプリには録音ボタンがありません。\n• Zoom：上記と同じ。またはホストが「クラウドに記録」（有料プラン）→ 音声ファイル（M4A）をダウンロード → MeetNoteのホーム画面で「音声ファイルを読み込む」。\n• Google Meet：上記と同じ。録画できるアカウント（一部のGoogle Workspace / Google Oneプラン）はDriveに保存 → ダウンロード → 取り込み。\n• Microsoft Teams：上記と同じ。法人版の「レコーディングを開始」→ OneDriveのファイル → ダウンロード → 取り込み。\n• Lark：上記と同じ。Larkの会議録画やLark Minutesの音声をダウンロード → 取り込めば、MeetNoteで要約・論理評価・タイムラインを作れます。\n• 普通の電話（SIM）：上記を試してください。機種によってはハードウェアでマイクが止まります。確実なのはSamsung「電話」アプリ → ⋮ → 設定 → 通話を録音（対応機種のみ）で、両側がきれいに録れます → Recordings/Call のファイルを取り込み。\n• パソコンでの会議：Windows版MeetNoteで録音元「両方」（マイク＋PCの音）を選べば、スピーカーなしで相手の声も録れます。',
+  ],
+  'call_guide_limits_t': ['Android chặn những gì', 'Androidで制限されること'],
+  'call_guide_limits_b': [
+    '• Không app thường nào (kể cả MeetNote) lấy được tiếng cuộc gọi trực tiếp từ bên trong máy. Android chỉ cho app hệ thống của hãng (như app Điện thoại Samsung). Vì vậy tiếng người bên kia phải đi qua loa ngoài rồi vào micro, nghe kém hơn một chút so với ghi trên máy tính.\n• "Âm thanh máy" (ghi tiếng các app khác đang phát) không thu được Zoom, Meet, Zalo… khi đang gọi, vì app gọi phát tiếng trên kênh "cuộc gọi" được Android bảo vệ.\n• Dùng tai nghe thì chỉ ghi được giọng bạn.\n• Một số máy chặn micro trong cuộc gọi SIM ở mức phần cứng dù đã bật. Khi đó dùng ghi âm cuộc gọi có sẵn của Samsung rồi nhập file.\n• Bản tải trên Google Play có thể không có mục này, vì Google hạn chế app dùng dịch vụ Hỗ trợ.',
+    '• 通常のアプリ（MeetNoteを含む）は、通話の音を端末内部から直接取得できません。Androidが許可するのはメーカーのシステムアプリ（Samsungの「電話」アプリなど）だけです。そのため相手の声はスピーカー経由でマイクに入れる必要があり、PCで録るより少し音質が落ちます。\n• 「端末の音」（他アプリの再生音の録音）では、通話中のZoom・Meet・LINEなどの音は録れません。通話アプリはAndroidが保護する「通話」チャンネルで音を出すためです。\n• イヤホンを使うと、あなたの声しか録れません。\n• 機種によっては、オンにしてもSIM通話中はハードウェアでマイクが止まります。その場合はSamsungの通話録音を使い、ファイルを取り込んでください。\n• Google Play版では、ユーザー補助サービスの利用制限によりこの機能がない場合があります。',
+  ],
+  'mic_lost_call_fix': [
+    'Đang có cuộc gọi nên Android tắt micro của MeetNote. Bật "Ghi khi gọi" (một lần) để ghi tiếp ngay trong cuộc gọi.',
+    '通話中のためAndroidがMeetNoteのマイクを止めています。「通話中の録音」を一度オンにすると、通話中も録音を続けられます。',
+  ],
+  'mic_lost_call_blocked': [
+    'Đã bật "Ghi khi gọi" nhưng máy vẫn chặn micro trong cuộc gọi này. Thử dừng và ghi lại, hoặc xem cách khác.',
+    '「通話中の録音」はオンですが、この通話ではマイクがまだ止められています。録り直すか、他の方法をご覧ください。',
+  ],
+  'call_speaker_hint': [
+    'Đang trong cuộc gọi: bật loa ngoài để ghi và chép cả tiếng người bên kia.',
+    '通話中です：相手の声も録音・文字起こしするにはスピーカーにしてください。',
+  ],
+  'call_guide_open': ['Xem cách làm', '方法を見る'],
 };

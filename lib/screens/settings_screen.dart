@@ -27,6 +27,7 @@ import '../services/usage.dart';
 import '../settings.dart';
 import '../version.dart';
 import 'battery_guide.dart';
+import 'call_guide.dart';
 import 'consent_check.dart';
 import 'dictionary_screen.dart';
 import 'language_packs_screen.dart';

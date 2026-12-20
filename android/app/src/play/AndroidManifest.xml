@@ -1,9 +1,17 @@
 <!-- Google Play build: Play only allows REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
      for a few kinds of apps, so this edition drops it and sends the user to
-     the system battery settings page instead (BatteryHelper in recorder.dart). -->
+     the system battery settings page instead (BatteryHelper in recorder.dart).
+     Play also forbids using an accessibility service to record calls, so the
+     "record during calls" helper is left out (CallGuideScreen then only
+     explains the loudspeaker and importing each app's own recording). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission
         android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
         tools:node="remove" />
+    <application>
+        <service
+            android:name="com.meetnote.meetnote.CallHelperService"
+            tools:node="remove" />
+    </application>
 </manifest>

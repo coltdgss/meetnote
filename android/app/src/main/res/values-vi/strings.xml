@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_helper_label">MeetNote – ghi âm khi đang gọi</string>
+    <string name="call_helper_summary">Vẫn ghi âm khi bạn đang gọi điện, gọi Zalo, Zoom, Meet, Lark…</string>
+    <string name="call_helper_description">Khi có cuộc gọi, Android giao micro cho app gọi và tắt tiếng mọi app ghi âm khác. Bật mục này để MeetNote vẫn ghi được cuộc họp (bật loa ngoài để thu cả tiếng người bên kia).\n\nMeetNote không đọc màn hình, không thấy bạn gõ gì và không điều khiển app khác. App chỉ ghi khi bạn đang bấm ghi một cuộc họp trong MeetNote. Luôn báo cho người khác biết cuộc gọi đang được ghi âm.</string>
+</resources>

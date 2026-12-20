@@ -143,6 +143,7 @@ List<_SearchEntry> _searchIndex() {
     e(t('mic_mode'), _PageId.recording),
     e(t('live_stt'), _PageId.recording),
     e(t('ask_before_record'), _PageId.recording),
+    if (isAndroid) e(t('call_rec'), _PageId.recording),
     e(t('consent_check'), _PageId.recording, true),
     e(t('legal_guide'), _PageId.about),
     e(t('auto_process'), _PageId.recording),
@@ -477,13 +478,30 @@ Widget _langPacksTile(BuildContext context) => ListTile(
           .push(MaterialPageRoute(builder: (_) => const LanguagePacksScreen())),
 );
 
+Widget _callGuideTile(BuildContext context) => ListTile(
+  key: const ValueKey('call_guide'),
+  contentPadding: EdgeInsets.zero,
+  leading: const Icon(Icons.phone_in_talk_outlined),
+  title: Text(t('call_rec')),
+  subtitle: Text(t('call_rec_short')),
+  trailing: const Icon(Icons.chevron_right),
+  onTap: () =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const CallGuideScreen())),
+);
+
 List<Widget> _recordingBasic(BuildContext context) {
   final s = Settings.instance;
   return [
-    _Segments(
+    _Choice(
       label: t('mic_mode'),
       value: s.micMode,
-      options: {'room': t('mic_room_short'), 'near': t('mic_near_short')},
+      options: {
+        'auto': t('mic_auto'),
+        'room': t('mic_room'),
+        'far': t('mic_far'),
+        'near': t('mic_near'),
+      },
       onChanged: (v) => s.set('micMode', v),
       help: t('mic_${s.micMode}_desc'),
     ),
@@ -513,6 +531,7 @@ List<Widget> _recordingBasic(BuildContext context) {
             ].join('\n'),
     ),
     if (s.liveStt == 'local') _langPacksTile(context),
+    if (isAndroid) _callGuideTile(context),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(t('ask_before_record')),

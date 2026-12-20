@@ -156,8 +156,10 @@ class Settings extends ChangeNotifier {
   /// Recognise saved people by their voice after transcription.
   bool voiceMatch = true;
 
-  /// Microphone mode: room (far-field, whole table) or near (one speaker close by).
-  String micMode = 'room';
+  /// Microphone mode: auto (chosen for each recording from what it hears),
+  /// room (far-field, whole table), far (normal microphone with automatic
+  /// gain, voices 3-5 m away) or near (one speaker close by).
+  String micMode = 'auto';
 
   /// Where recordings take sound from: mic, system (what the device plays,
   /// for online meetings and classes) or both. On Windows most meetings are
