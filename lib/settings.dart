@@ -13,6 +13,9 @@ import 'languages.dart';
 /// services/openrouter_auth.dart).
 enum ApiKey { assemblyai, gemini, anthropic, openai, soniox, openrouter }
 
+/// Microphone modes, in the order they are offered.
+const micModes = ['auto', 'room', 'far', 'near'];
+
 class Settings extends ChangeNotifier {
   Settings._();
   static final Settings instance = Settings._();
