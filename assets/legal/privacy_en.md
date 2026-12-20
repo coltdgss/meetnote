@@ -49,6 +49,7 @@ On-device speech recognition sends no audio. Reports are still written by the on
 - **Google Drive backup (optional):** after you sign in with Google, the app copies your meetings to your own Drive, limited to files the app created and its hidden app folder (scopes drive.file and drive.appdata). We cannot see your Drive.
 - **Calendar (optional):** to name a meeting and list its attendees, the app can read events from the calendar on your device or, if you sign in, from Google Calendar (read-only). Calendar data stays on the device.
 - **Downloads:** language packs, the speaker model and app updates (outside Google Play) are downloaded from GitHub. GitHub receives your IP address and standard request data, as with any download.
+- **Google user data:** MeetNote's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements (https://developers.google.com/terms/api-services-user-data-policy). Drive and Calendar data is used only to provide backup and meeting details to you, is not used for advertising, is not sold, and is not used to train AI models.
 - **Sharing:** files, emails and text you share (Word, PDF, ZIP, "Analyse in the Claude / Gemini / ChatGPT app") go to the app or person you pick, under their terms.
 - **Bug reports:** only when you choose to send one. It contains the app version, device model, settings without keys, and recent processing steps and errors. It contains no audio or transcript unless you add them. You choose where it goes.
 

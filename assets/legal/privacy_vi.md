@@ -49,6 +49,7 @@ Nhận dạng giọng nói trên máy không gửi âm thanh đi đâu. Báo cá
 - **Sao lưu Google Drive (tùy chọn):** sau khi bạn đăng nhập Google, ứng dụng chép cuộc họp vào Drive của chính bạn, chỉ trong các tệp do ứng dụng tạo và thư mục ẩn của ứng dụng (quyền drive.file và drive.appdata). Chúng tôi không xem được Drive của bạn.
 - **Lịch (tùy chọn):** để đặt tên cuộc họp và lấy danh sách người dự, ứng dụng có thể đọc sự kiện trong lịch trên điện thoại, hoặc trên Windows là Google Calendar sau khi bạn đăng nhập (chỉ đọc). Dữ liệu lịch ở lại trên thiết bị.
 - **Tải xuống:** gói ngôn ngữ, mô hình nhận diện người nói và bản cập nhật ứng dụng (ngoài Google Play) được tải từ GitHub. GitHub nhận địa chỉ IP và thông tin yêu cầu thông thường như mọi lần tải tệp.
+- **Dữ liệu người dùng Google:** Việc MeetNote sử dụng và chuyển giao thông tin nhận từ Google API tuân thủ Chính sách dữ liệu người dùng của Google API Services, gồm cả các yêu cầu Sử dụng hạn chế (Limited Use) (https://developers.google.com/terms/api-services-user-data-policy). Dữ liệu Drive và Lịch chỉ dùng để sao lưu và điền thông tin cuộc họp cho bạn, không dùng cho quảng cáo, không bán, và không dùng để huấn luyện mô hình AI.
 - **Chia sẻ:** tệp, email và văn bản bạn chia sẻ (Word, PDF, ZIP, "Phân tích trong ứng dụng Claude / Gemini / ChatGPT") đi tới ứng dụng hoặc người bạn chọn, theo điều khoản của họ.
 - **Báo lỗi:** chỉ khi bạn chọn gửi. Gồm phiên bản ứng dụng, đời máy, cài đặt (không có key), các bước xử lý và lỗi gần đây. Không có âm thanh hay bản chép lời trừ khi bạn tự thêm. Bạn chọn gửi đi đâu.
 
