@@ -118,7 +118,7 @@ void main() {
   test('on-device recognition picks a pack that knows the whole mix', () {
     expect(localPackFor('ja+en')!.languages, contains('ja'));
     // No pack has both: the one that detects the language itself.
-    expect(localPackFor('vi+ja')!.languages, contains('auto'));
+    expect(localPackFor('vi+ja')!.covers('vi+ja'), isTrue);
   });
 
   test(

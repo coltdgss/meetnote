@@ -534,6 +534,56 @@ const Map<String, List<String>> _strings = {
     '{x} の言語パックが端末にありません。会議後に文字起こしします。',
   ],
   'pack_downloaded': ['Đã tải xong gói {x}', '{x} のダウンロードが完了しました'],
+  'pack_group_suggest': ['Gợi ý cho bạn', 'あなたへのおすすめ'],
+  'pack_group_suggest_desc': [
+    'Theo ngôn ngữ bạn hay họp (Cài đặt > Ngôn ngữ). Mỗi gói chỉ cần tải một lần.',
+    'よく使う会議の言語（設定 > 言語）に合わせています。各パックのダウンロードは一度だけです。',
+  ],
+  'pack_suggest_for': ['Dành cho họp bằng: {x}', 'この会議向け: {x}'],
+  'pack_group_vietnam': ['Việt Nam', 'ベトナム'],
+  'pack_group_asia': [
+    'Châu Á (Nhật, Hàn, Trung, Đông Nam Á, Ấn Độ…)',
+    'アジア（日・韓・中・東南アジア・インドなど）',
+  ],
+  'pack_group_europe': ['Châu Âu & châu Mỹ', 'ヨーロッパ・南北アメリカ'],
+  'pack_group_world': ['Toàn cầu · họp nhiều thứ tiếng', '世界中・多言語の会議'],
+  'pack_more': ['+ {n} ngôn ngữ khác', 'ほか {n} 言語'],
+  'pack_for_vi': [
+    'Họp tiếng Việt. Nhẹ, nhanh, chính xác nhất cho tiếng Việt.',
+    'ベトナム語の会議に。軽くて速く、ベトナム語で最も正確です。',
+  ],
+  'pack_for_sensevoice': [
+    'Họp tiếng Nhật, Hàn, Trung, Anh (cả trộn các tiếng này). Nhanh, có dấu câu.',
+    '日本語・韓国語・中国語・英語の会議（混在も可）に。速く、句読点付き。',
+  ],
+  'pack_for_dolphin': [
+    'Họp ở châu Á, kể cả họp trộn Việt + Nhật. Rất nhẹ, 40 ngôn ngữ châu Á (Thái, Indonesia, Hindi, Ả Rập…), không có tiếng Anh.',
+    'アジアの会議に。ベトナム語＋日本語の混在会議にも。とても軽く、アジア40言語（タイ語、インドネシア語、ヒンディー語、アラビア語など）。英語は対象外です。',
+  ],
+  'pack_for_parakeet': [
+    'Họp ở châu Âu, châu Mỹ: Anh, Pháp, Đức, Tây Ban Nha, Bồ Đào Nha, Ý, Nga… Rất chính xác, có dấu câu; gói nặng.',
+    'ヨーロッパ・南北アメリカの会議に（英・仏・独・西・葡・伊・露など）。とても正確で句読点付き。大きなパックです。',
+  ],
+  'pack_for_whisper_base': [
+    'Họp nhiều thứ tiếng hoặc ngôn ngữ chưa có gói riêng, máy cấu hình vừa. Tự nhận diện ngôn ngữ; độ chính xác trung bình.',
+    '多言語の会議や、専用パックのない言語に。自動で言語を判別します。精度は中程度です。',
+  ],
+  'pack_for_whisper_turbo': [
+    'Cần chính xác cao cho bất kỳ ngôn ngữ nào (99 ngôn ngữ), máy mạnh. Gói khoảng 1 GB, chép lời chậm hơn.',
+    'どの言語でも高い精度が必要なときに（99言語）。高性能な端末向け、約1 GB、処理はやや遅めです。',
+  ],
+  'pack_for_omni': [
+    'Ngôn ngữ hiếm, ít người dùng (1.600 ngôn ngữ). Không có dấu câu, kém chính xác hơn các gói trên.',
+    '少数言語に（1,600言語）。句読点はなく、他のパックより精度は低めです。',
+  ],
+  'pack_why_title': [
+    'Vì sao không dùng gói ngôn ngữ có sẵn của điện thoại?',
+    '端末に入っている言語パックを使わないのはなぜ？',
+  ],
+  'pack_why_body': [
+    'Gói ngôn ngữ của Google/Samsung trên điện thoại chỉ nghe trực tiếp từ micro, từng câu ngắn, và dừng khi im lặng. Chúng không chép lời được file ghi âm đã lưu, không chạy song song với việc ghi âm, nên không hợp để chép lời cả cuộc họp dài hàng giờ. Vì vậy MeetNote dùng mô hình riêng chạy trên máy (sherpa-onnx): chép lời được cả khi đang họp lẫn sau khi họp, không cần mạng, miễn phí. Các gói ở đây do nhà làm mô hình công bố; ngôn ngữ chưa có trong danh sách chọn của cuộc họp thì chọn "Tự động nhận diện" và dùng gói Toàn cầu.',
+    '端末の Google/Samsung 言語パックは、マイクから短い文を直接聞き取るだけで、無音になると止まります。保存した録音の文字起こしや、録音と同時の利用ができず、何時間もの会議全体の文字起こしには向きません。そのため MeetNote は端末上で動く独自のモデル（sherpa-onnx）を使い、会議中も会議後も、通信なし・無料で文字起こしします。ここにあるパックはモデル開発元が公開しているものです。会議の言語一覧にない言語は「自動判別」を選び、「世界中」のパックを使ってください。',
+  ],
   'analysis_mode': ['Chế độ phân tích', '分析モード'],
   'mode_quick': ['Nhanh', 'クイック'],
   'mode_deep': ['Sâu', '詳細'],
