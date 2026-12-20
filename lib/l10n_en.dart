@@ -471,6 +471,9 @@ const Map<String, String> enStrings = {
   'mic_room': 'Meeting room (whole table)',
   'mic_near': 'Close talk (1 person, noise filter)',
   'mic_room_desc': 'Uses the far-field mic to keep distant voices. Put the phone in the middle of the table.',
+  'mic_far': 'Speakers 3–5 m away (auto gain)',
+  'mic_far_desc': "Uses the phone's normal microphone (like its own voice recorder) with automatic gain, so quiet voices or people 3–5 m away can still be transcribed. Pick it when Room mode records too quietly.",
+  'mic_far_switch': 'Voices too quiet? Switch to far mode (3–5 m)',
   'mic_near_desc':
       'Filters noise and echo; best when speaking close to the phone.',
   'audio_quality': 'Audio quality',
@@ -594,6 +597,7 @@ const Map<String, String> enStrings = {
   'sum_backup_off': 'Google Drive not connected',
   'mic_room_short': 'Room',
   'mic_near_short': 'Close',
+  'mic_far_short': 'Far 3–5 m',
   'grp_language': 'Language',
   'keys_none': 'No key entered yet',
   'keys_count': '{n} key(s) entered',

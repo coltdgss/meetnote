@@ -468,6 +468,9 @@ const Map<String, String> ptStrings = {
   'mic_room': 'Sala de reunião (mesa inteira)',
   'mic_near': 'Perto (1 pessoa, filtro de ruído)',
   'mic_room_desc': 'Usa o microfone de campo distante para captar vozes mais longe. Coloque o celular no meio da mesa.',
+  'mic_far': 'Falantes a 3–5 m (ganho automático)',
+  'mic_far_desc': 'Usa o microfone normal do telefone (como o gravador de voz dele) com ganho automático, para transcrever vozes baixas ou a 3–5 m. Escolha se o modo Sala grava baixo demais.',
+  'mic_far_switch': 'Vozes baixas demais? Mudar para modo distante (3–5 m)',
   'mic_near_desc':
       'Filtra ruído e eco; melhor quando se fala perto do celular.',
   'audio_quality': 'Qualidade do áudio',
@@ -590,6 +593,7 @@ const Map<String, String> ptStrings = {
   'sum_backup_off': 'Google Drive não conectado',
   'mic_room_short': 'Sala',
   'mic_near_short': 'Perto',
+  'mic_far_short': 'Longe 3–5 m',
   'grp_language': 'Idioma',
   'keys_none': 'Nenhuma chave ainda',
   'keys_count': '{n} chave(s) inserida(s)',

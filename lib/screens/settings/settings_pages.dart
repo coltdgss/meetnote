@@ -483,7 +483,11 @@ List<Widget> _recordingBasic(BuildContext context) {
     _Segments(
       label: t('mic_mode'),
       value: s.micMode,
-      options: {'room': t('mic_room_short'), 'near': t('mic_near_short')},
+      options: {
+        'room': t('mic_room_short'),
+        'far': t('mic_far_short'),
+        'near': t('mic_near_short'),
+      },
       onChanged: (v) => s.set('micMode', v),
       help: t('mic_${s.micMode}_desc'),
     ),

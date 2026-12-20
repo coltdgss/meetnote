@@ -486,6 +486,41 @@ class _RecordScreenState extends State<RecordScreen> {
     }
   }
 
+  /// Whether the microphone can be switched to "far" mode now: it is
+  /// open as a stream and not already in that mode.
+  bool get _canSwitchToFar =>
+      _wav != null &&
+      _source.usesMic &&
+      !_paused &&
+      !_stopping &&
+      !_restarting &&
+      Settings.instance.micMode != 'far';
+
+  /// Voices are too quiet: reopens the microphone in "far" mode (the
+  /// phone's normal microphone with automatic gain) without stopping the
+  /// recording, and keeps that mode for the next meetings.
+  Future<void> _switchToFar() async {
+    await Settings.instance.set('micMode', 'far');
+    if (mounted) setState(() {});
+    _restarting = true;
+    _lastRestart = DateTime.now();
+    try {
+      await _pcmSub?.cancel();
+      final stream = await _rec
+          .restartStream(micMode: 'far')
+          .timeout(const Duration(seconds: 15));
+      if (_stopping) return;
+      _listenMic(stream);
+      debugPrint('microphone switched to far mode');
+    } catch (e) {
+      debugPrint('far mode switch failed: $e');
+      // Open it again as it was, so the recording goes on.
+      if (!_stopping) await _restartMic();
+    } finally {
+      _restarting = false;
+    }
+  }
+
   Future<void> _restartMic() async {
     _restarting = true;
     _lastRestart = DateTime.now();
@@ -1111,6 +1146,7 @@ class _RecordScreenState extends State<RecordScreen> {
                               live: _live!,
                               scroll: _scroll,
                               notes: _notes,
+                              onFarMic: _canSwitchToFar ? _switchToFar : null,
                             ),
                           )
                         else
@@ -1269,9 +1305,14 @@ class LiveTranscriptView extends StatelessWidget {
     required this.live,
     required this.scroll,
     this.notes,
+    this.onFarMic,
   });
   final LiveTranscriber live;
   final ScrollController scroll;
+
+  /// Switches the microphone to "far" mode; offered while voices arrive
+  /// too quiet. Null when it cannot be switched.
+  final VoidCallback? onFarMic;
 
   /// Notes made while recording, shown as a draft summary on demand.
   final RollingNotes? notes;
@@ -1343,6 +1384,21 @@ class LiveTranscriptView extends StatelessWidget {
               ],
             ),
           ),
+          if (onFarMic != null && live.quietInput)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: onFarMic,
+                  icon: const Icon(Icons.hearing, size: 18),
+                  label: Text(t('mic_far_switch')),
+                ),
+              ),
+            ),
           Expanded(
             child: lines.isEmpty && live.interim.isEmpty
                 ? Center(

@@ -770,6 +770,12 @@ const Map<String, List<String>> _strings = {
     'Dùng micro thu xa, giữ giọng người ngồi xa. Đặt điện thoại giữa bàn.',
     '遠くの声も拾う設定。スマホをテーブル中央に置いてください。',
   ],
+  'mic_far': ['Người nói ở xa 3–5 m (tự tăng âm)', '話者が3〜5m離れている（自動増幅）'],
+  'mic_far_desc': [
+    'Dùng micro thường của máy (như app Ghi âm của điện thoại) và tự tăng âm, để giọng nhỏ hoặc ngồi xa 3–5 m vẫn chép lời được. Chọn khi chế độ Phòng họp thu quá nhỏ.',
+    '端末の通常マイク（本体の録音アプリと同じ）と自動ゲインを使い、小さい声や3〜5m離れた声も文字起こしできるようにします。会議室モードで声が小さすぎる場合に。',
+  ],
+  'mic_far_switch': ['Giọng quá nhỏ? Chuyển sang thu xa 3–5 m', '声が小さい？遠距離（3〜5m）モードに切替'],
   'mic_near_desc': [
     'Lọc ồn và tiếng vang, hợp khi nói gần điện thoại.',
     'ノイズとエコーを除去。スマホの近くで話す場合に。',
@@ -1003,6 +1009,7 @@ const Map<String, List<String>> _strings = {
   'sum_backup_off': ['Chưa kết nối Google Drive', 'Googleドライブ未接続'],
   'mic_room_short': ['Phòng họp', '会議室'],
   'mic_near_short': ['Gần miệng', '口元'],
+  'mic_far_short': ['Xa 3–5 m', '遠距離'],
   'grp_language': ['Ngôn ngữ', '言語'],
   'keys_none': ['Chưa nhập key nào', 'キー未入力'],
   'keys_count': ['Đã nhập {n} key', '{n}件のキーを入力済み'],

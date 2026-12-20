@@ -115,6 +115,7 @@ class MeetingRecorder {
     required int bitRate,
   }) {
     final room = micMode == 'room';
+    final far = micMode == 'far';
     return RecordConfig(
       encoder: encoder,
       sampleRate: sampleRate,
@@ -123,10 +124,17 @@ class MeetingRecorder {
       // Room: Android's voice-recognition input, left unprocessed. Speech
       // recognition is more accurate on raw audio than on filtered audio,
       // and automatic gain would pump up background noise in every pause.
+      // That input is quiet by design, though: on some phones (Samsung
+      // Galaxy) a voice 3-5 m away arrives too faint to be recognised.
+      // Far: the phone's normal microphone path, the one its own voice
+      // recorder uses (several microphones, tuned by the maker), with
+      // automatic gain so distant or quiet voices are lifted to a level a
+      // recogniser can hear. No noise or echo filter, which would eat
+      // quiet speech along with the noise.
       // Near: phone-call style cleanup for one person close to the phone.
       autoGain: !room,
-      echoCancel: !room,
-      noiseSuppress: !room,
+      echoCancel: !room && !far,
+      noiseSuppress: !room && !far,
       androidConfig: AndroidRecordConfig(
         audioSource: room
             ? AndroidAudioSource.voiceRecognition
@@ -158,6 +166,7 @@ class MeetingRecorder {
     required String text,
   }) async {
     await KeepAlive.instance.startRecording(title: title, text: text);
+    _streamBluetooth = bluetooth;
     _streamConfig = _withMic(
       micMode: micMode,
       bluetooth: bluetooth,
@@ -169,13 +178,25 @@ class MeetingRecorder {
   }
 
   RecordConfig? _streamConfig;
+  bool _streamBluetooth = false;
 
   /// Opens the microphone again after it stopped sending sound (taken by
   /// another app, or the stream ended by itself). The notification service
   /// keeps running, so the meeting is never left unprotected.
-  Future<Stream<Uint8List>> restartStream() async {
-    final config = _streamConfig;
+  /// [micMode], when given, opens it with that microphone setting instead,
+  /// e.g. "far" when voices turn out to be too quiet.
+  Future<Stream<Uint8List>> restartStream({String? micMode}) async {
+    var config = _streamConfig;
     if (config == null) throw StateError('not streaming');
+    if (micMode != null) {
+      config = _streamConfig = _withMic(
+        micMode: micMode,
+        bluetooth: _streamBluetooth,
+        encoder: AudioEncoder.pcm16bits,
+        sampleRate: 16000,
+        bitRate: 256000,
+      );
+    }
     try {
       await _rec.stop().timeout(const Duration(seconds: 5));
     } catch (e) {
