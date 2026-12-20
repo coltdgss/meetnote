@@ -464,6 +464,7 @@ const Map<String, String> deStrings = {
   'battery_limited': 'Kann im Hintergrund gestoppt werden — zum Beheben tippen',
   'recording_section': 'Aufnahme',
   'mic_mode': 'Mikrofonmodus',
+  'recommended': 'empfohlen',
   'mic_auto': 'Automatisch (für jede Aufnahme neu)',
   'mic_auto_short': 'Auto',
   'mic_auto_desc': 'Für jede Aufnahme neu: leise oder entfernte Stimmen schalten diese Aufnahme in den Fern-Modus (3–5 m).',

@@ -459,6 +459,7 @@ const Map<String, String> zhStrings = {
   'battery_limited': '可能在背景被停止 — 點此修正',
   'recording_section': '錄音',
   'mic_mode': '麥克風模式',
+  'recommended': '推薦',
   'mic_auto': '自動（每次錄音判斷）',
   'mic_auto_short': '自動',
   'mic_auto_desc': '每次錄音判斷：聲音小或遠時，這次錄音切換到遠距模式（3–5 米）。',

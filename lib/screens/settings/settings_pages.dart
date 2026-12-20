@@ -490,18 +490,18 @@ Widget _callGuideTile(BuildContext context) => ListTile(
           .push(MaterialPageRoute(builder: (_) => const CallGuideScreen())),
 );
 
+/// Name of microphone mode [m], marked when it is the recommended one.
+String micModeLabel(String m) => m == recommendedMicMode
+    ? '${t('mic_$m')} · ${t('recommended')}'
+    : t('mic_$m');
+
 List<Widget> _recordingBasic(BuildContext context) {
   final s = Settings.instance;
   return [
     _Choice(
       label: t('mic_mode'),
       value: s.micMode,
-      options: {
-        'auto': t('mic_auto'),
-        'room': t('mic_room'),
-        'far': t('mic_far'),
-        'near': t('mic_near'),
-      },
+      options: {for (final m in micModes) m: micModeLabel(m)},
       onChanged: (v) => s.set('micMode', v),
       help: t('mic_${s.micMode}_desc'),
     ),

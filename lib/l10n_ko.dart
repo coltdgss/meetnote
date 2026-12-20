@@ -461,6 +461,7 @@ const Map<String, String> koStrings = {
   'battery_limited': '백그라운드에서 중지될 수 있음 — 탭하여 해결',
   'recording_section': '녹음',
   'mic_mode': '마이크 모드',
+  'recommended': '추천',
   'mic_auto': '자동 (녹음마다 판단)',
   'mic_auto_short': '자동',
   'mic_auto_desc': '녹음마다 판단: 목소리가 작거나 멀면 그 녹음만 원거리 모드(3–5m)로 전환합니다.',

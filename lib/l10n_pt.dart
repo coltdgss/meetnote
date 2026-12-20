@@ -468,6 +468,7 @@ const Map<String, String> ptStrings = {
   'battery_limited': 'Pode ser parado em segundo plano — toque para corrigir',
   'recording_section': 'Gravação',
   'mic_mode': 'Modo do microfone',
+  'recommended': 'recomendado',
   'mic_auto': 'Automático (para cada gravação)',
   'mic_auto_short': 'Auto',
   'mic_auto_desc': 'Decidido a cada gravação: vozes baixas ou distantes a passam para o modo distante (3–5 m).',
