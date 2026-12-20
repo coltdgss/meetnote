@@ -209,7 +209,10 @@ class _RecordScreenState extends State<RecordScreen> {
               await store.audioPath(m),
               config: MeetingRecorder.configFor(
                 extension: ext,
-                micMode: s.micMode,
+                // Without live sound the microphone cannot be switched
+                // mid-way, so auto takes the mode that also hears voices
+                // far from the phone.
+                micMode: s.micMode == 'auto' ? 'far' : s.micMode,
                 quality: s.audioQuality,
                 bluetooth: s.useBluetoothMic,
               ),
@@ -368,10 +371,12 @@ class _RecordScreenState extends State<RecordScreen> {
       });
     }
     if (_source.usesMic) {
-      _micModeNow = s.micMode;
+      // Auto: every recording starts unprocessed (best for recognition)
+      // and moves to far mode only if voices turn out too quiet.
+      final mode = _micModeNow = s.micMode == 'auto' ? 'room' : s.micMode;
       final stream = await _rec
           .startStream(
-            micMode: s.micMode,
+            micMode: mode,
             bluetooth: s.useBluetoothMic,
             title: title,
             text: text,
@@ -508,14 +513,16 @@ class _RecordScreenState extends State<RecordScreen> {
       !_restarting &&
       (_micModeNow ?? Settings.instance.micMode) != 'far';
 
-  /// Once a second: with "switch by itself" chosen in Settings, voices
-  /// that stay too quiet for [_autoFarAfterSec] seconds move the
-  /// microphone to "far" mode, with an Undo.
+  /// Once a second: in auto mode, voices that stay too quiet for
+  /// [_autoFarAfterSec] seconds move the microphone to far mode for this
+  /// recording, with an Undo. Nothing is saved: the next recording starts
+  /// again from what it hears.
   static const _autoFarAfterSec = 8;
   void _watchQuietVoices() {
     final live = _live;
     if (live == null ||
         _farUndone ||
+        Settings.instance.micMode != 'auto' ||
         !_canSwitchToFar ||
         !live.quietInput) {
       _quietSec = 0;
@@ -523,20 +530,15 @@ class _RecordScreenState extends State<RecordScreen> {
     }
     if (++_quietSec < _autoFarAfterSec) return;
     _quietSec = 0;
-    if (Settings.instance.farVoice == 'auto') _switchMic('far', auto: true);
+    _switchMic('far', auto: true);
   }
 
-  /// Reopens the microphone in [mode] without stopping the recording.
-  /// Switching to "far" (the phone's normal microphone with automatic
-  /// gain) is kept for the next meetings when the user chose so.
+  /// Reopens the microphone in [mode] for this recording, without
+  /// stopping it. The mode chosen in Settings is left as it is.
   Future<void> _switchMic(String mode, {bool auto = false}) async {
-    final s = Settings.instance;
-    final before = _micModeNow ?? s.micMode;
+    final before = _micModeNow ?? Settings.instance.micMode;
     if (mode == before || _restarting) return;
     _micModeNow = mode;
-    if (mode == 'far' ? s.farKeep : s.micMode == 'far') {
-      await s.set('micMode', mode);
-    }
     if (mounted) setState(() {});
     _restarting = true;
     _lastRestart = DateTime.now();
@@ -1202,7 +1204,7 @@ class _RecordScreenState extends State<RecordScreen> {
                               notes: _notes,
                               onFarMic:
                                   _canSwitchToFar &&
-                                      Settings.instance.farVoice == 'ask'
+                                      Settings.instance.micMode != 'auto'
                                   ? () => _switchMic('far')
                                   : null,
                             ),

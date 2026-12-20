@@ -156,17 +156,10 @@ class Settings extends ChangeNotifier {
   /// Recognise saved people by their voice after transcription.
   bool voiceMatch = true;
 
-  /// Microphone mode: room (far-field, whole table) or near (one speaker close by).
-  String micMode = 'room';
-
-  /// When voices are too quiet while recording: off (do nothing), ask
-  /// (show a button to switch to far mode) or auto (switch by itself, with
-  /// an Undo).
-  String farVoice = 'ask';
-
-  /// Whether a switch to far mode while recording is kept for the next
-  /// meetings; otherwise it lasts for that meeting only.
-  bool farKeep = true;
+  /// Microphone mode: auto (chosen for each recording from what it hears),
+  /// room (far-field, whole table), far (normal microphone with automatic
+  /// gain, voices 3-5 m away) or near (one speaker close by).
+  String micMode = 'auto';
 
   /// Where recordings take sound from: mic, system (what the device plays,
   /// for online meetings and classes) or both. On Windows most meetings are
@@ -284,8 +277,6 @@ class Settings extends ChangeNotifier {
     calendarLink = _prefs.getBool('calendarLink') ?? calendarLink;
     voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
     micMode = _prefs.getString('micMode') ?? micMode;
-    farVoice = _prefs.getString('farVoice') ?? farVoice;
-    farKeep = _prefs.getBool('farKeep') ?? farKeep;
     audioSource = _prefs.getString('audioSource') ?? defaultAudioSource;
     // Windows used to record the microphone only unless told otherwise,
     // which missed everyone else in an online meeting. Once, after the
@@ -392,8 +383,6 @@ class Settings extends ChangeNotifier {
         emailTo = value;
       case 'micMode':
         micMode = value;
-      case 'farVoice':
-        farVoice = value;
       case 'audioSource':
         audioSource = value;
       case 'audioQuality':
@@ -512,8 +501,6 @@ class Settings extends ChangeNotifier {
         autoGlossary = v;
       case 'voiceMatch':
         voiceMatch = v;
-      case 'farKeep':
-        farKeep = v;
       case 'fastReport':
         fastReport = v;
       case 'liveNotes':

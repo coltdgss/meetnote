@@ -274,6 +274,15 @@ void main() {
     expect(far.echoCancel, false);
     expect(far.androidConfig.audioSource, AndroidAudioSource.mic);
     expect(room.autoGain, false);
+    // Auto starts as room; the recording screen switches it when needed.
+    final auto = MeetingRecorder.configFor(
+      extension: 'ogg',
+      micMode: 'auto',
+      quality: 'standard',
+      bluetooth: false,
+    );
+    expect(auto.androidConfig.audioSource, AndroidAudioSource.voiceRecognition);
+    expect(auto.autoGain, false);
     expect(mimeForPath('/x/audio.ogg'), 'audio/ogg');
   });
 

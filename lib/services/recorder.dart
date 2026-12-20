@@ -114,7 +114,9 @@ class MeetingRecorder {
     required int sampleRate,
     required int bitRate,
   }) {
-    final room = micMode == 'room';
+    // Auto starts as room; the recording screen moves it to far when
+    // voices turn out too quiet.
+    final room = micMode == 'room' || micMode == 'auto';
     final far = micMode == 'far';
     return RecordConfig(
       encoder: encoder,

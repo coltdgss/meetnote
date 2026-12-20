@@ -480,36 +480,18 @@ Widget _langPacksTile(BuildContext context) => ListTile(
 List<Widget> _recordingBasic(BuildContext context) {
   final s = Settings.instance;
   return [
-    _Segments(
+    _Choice(
       label: t('mic_mode'),
       value: s.micMode,
       options: {
-        'room': t('mic_room_short'),
-        'far': t('mic_far_short'),
-        'near': t('mic_near_short'),
+        'auto': t('mic_auto'),
+        'room': t('mic_room'),
+        'far': t('mic_far'),
+        'near': t('mic_near'),
       },
       onChanged: (v) => s.set('micMode', v),
       help: t('mic_${s.micMode}_desc'),
     ),
-    _Choice(
-      label: t('far_voice'),
-      value: s.farVoice,
-      options: {
-        'ask': t('far_voice_ask'),
-        'auto': t('far_voice_auto'),
-        'off': t('far_voice_off'),
-      },
-      onChanged: (v) => s.set('farVoice', v),
-      help: t('far_voice_${s.farVoice}_desc'),
-    ),
-    if (s.farVoice != 'off')
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(t('far_keep')),
-        subtitle: Text(t('far_keep_desc')),
-        value: s.farKeep,
-        onChanged: (v) => s.setBool('farKeep', v),
-      ),
     _Choice(
       label: t('live_stt'),
       value: s.isFree && s.liveStt != 'off' && s.liveStt != 'local'
