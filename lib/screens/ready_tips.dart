@@ -1,0 +1,444 @@
+/// Tips that say what is missing (language pack, space, network, AI key,
+/// limits) and take the user straight to the fix, plus the guided pack
+/// download that checks space and mobile data first.
+library;
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../l10n.dart';
+import '../main.dart' show messengerKey;
+import '../services/llm.dart';
+import '../services/local_speech.dart';
+import '../services/mic_watch.dart';
+import '../services/readiness.dart';
+import '../services/usage.dart';
+import '../settings.dart';
+import 'language_packs_screen.dart';
+import 'settings_screen.dart';
+
+/// Where the app can tell whether the phone is online (and tests are not).
+bool get _netKnown => Platform.isAndroid || Platform.isWindows;
+
+/// Packs bigger than this ask before using mobile data.
+const _askOnDataBytes = 30 * 1000 * 1000;
+
+/// What the app knows now, for [readyTips]. [langs] defaults to the
+/// languages the user usually records in.
+Future<ReadyState> gatherReadyState({List<String>? langs}) async {
+  final s = Settings.instance;
+  final u = Usage.instance;
+  final packs = LocalPacks.instance;
+  var online = true;
+  if (_netKnown) {
+    try {
+      final c = await Connectivity().checkConnectivity();
+      online = !c.every((x) => x == ConnectivityResult.none);
+    } catch (_) {}
+  }
+  final chosen = s.isFree ? 'gemini' : s.llmProvider;
+  final now = DateTime.now();
+  return ReadyState(
+    liveStt: s.liveStt,
+    isFree: s.isFree,
+    langs: langs ?? usualMeetingLangs(s),
+    installed: packs.installed,
+    downloading: Map.of(packs.downloading),
+    packErrors: Map.of(packs.errors),
+    freeBytes: await MicPlatform.freeBytes(),
+    online: online,
+    llmChain: s.llmChain,
+    sttKey: s.hasKey(Settings.keyFor(s.effectiveStt)),
+    cloudLive: s.cloudLive,
+    freeLeft: u.freeRequestsLeft,
+    budget: u.monthlyBudget,
+    spent: u.spentThisMonth,
+    creditOut: [
+      for (final p in {...s.llmChain, s.effectiveStt})
+        if ((u.creditLeft(p) ?? 1) <= 0) p,
+    ],
+    chosenLlm: chosen,
+    failing: {
+      for (final e in FallbackAnalyzer.failedAt.entries)
+        if (now.difference(e.value) < FallbackAnalyzer.penalty) e.key,
+    },
+  );
+}
+
+/// Does what a tip's button says.
+Future<void> runTipAction(
+  BuildContext context,
+  TipAction action, {
+  LocalPack? pack,
+}) async {
+  switch (action) {
+    case TipAction.downloadPack:
+      if (pack != null) await guidedPackDownload(context, pack);
+    case TipAction.openPacks:
+      await Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const LanguagePacksScreen()));
+    case TipAction.openStorage:
+      await MicPlatform.openStorage();
+    case TipAction.openAi:
+      openSettingsPage(context, 'ai');
+    case TipAction.useOffline:
+      await Settings.instance.set('liveStt', 'local');
+      messengerKey.currentState?.showSnackBar(
+        SnackBar(content: Text(t('tip_offline_on'))),
+      );
+  }
+}
+
+/// Downloads [p] after checking there is room and, on mobile data, asking
+/// whether to use it now or wait for Wi-Fi. Says when it is ready.
+Future<void> guidedPackDownload(BuildContext context, LocalPack p) async {
+  final need = packNeedsBytes(p);
+  final free = await MicPlatform.freeBytes();
+  if (free != null && free < need) {
+    if (!context.mounted) return;
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t('tip_pack_space').replaceAll('{x}', p.name)),
+        content: Text(
+          t('tip_pack_space_desc')
+              .replaceAll('{need}', '${(need / 1e6).round()}')
+              .replaceAll('{free}', '${(free / 1e6).round()}'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(t('tip_open_storage')),
+          ),
+        ],
+      ),
+    );
+    if (open == true) await MicPlatform.openStorage();
+    return;
+  }
+  var net = <ConnectivityResult>[];
+  if (_netKnown) {
+    try {
+      net = await Connectivity().checkConnectivity();
+    } catch (_) {}
+  }
+  if (net.isNotEmpty && net.every((x) => x == ConnectivityResult.none)) {
+    messengerKey.currentState?.showSnackBar(
+      SnackBar(content: Text(t('tip_pack_no_net'))),
+    );
+    return;
+  }
+  final wifi =
+      net.contains(ConnectivityResult.wifi) ||
+      net.contains(ConnectivityResult.ethernet);
+  if (net.isNotEmpty && !wifi && p.downloadBytes > _askOnDataBytes) {
+    if (!context.mounted) return;
+    final mb = '${(p.downloadBytes / 1e6).round()}';
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t('tip_data_title')),
+        content: Text(
+          t('tip_data_desc').replaceAll('{x}', p.name).replaceAll('{mb}', mb),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: Text(t('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, 'wifi'),
+            child: Text(t('tip_wait_wifi')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, 'now'),
+            child: Text(t('tip_download_now')),
+          ),
+        ],
+      ),
+    );
+    if (choice == 'wifi') {
+      await WifiPackQueue.add(p.id);
+      messengerKey.currentState?.showSnackBar(
+        SnackBar(content: Text(t('tip_wifi_queued').replaceAll('{x}', p.name))),
+      );
+      return;
+    }
+    if (choice != 'now') return;
+  }
+  await _downloadAndSay(p);
+}
+
+Future<void> _downloadAndSay(LocalPack p) async {
+  final packs = LocalPacks.instance;
+  await packs.download(p);
+  final text = packs.installed.contains(p.id)
+      ? t('pack_downloaded').replaceAll('{x}', p.name)
+      : packs.errors.containsKey(p.id)
+      ? t('tip_pack_err').replaceAll('{x}', p.name)
+      : null;
+  if (text != null) {
+    messengerKey.currentState?.showSnackBar(SnackBar(content: Text(text)));
+  }
+}
+
+/// Packs the user chose to download once on Wi-Fi. Kept across restarts;
+/// [start] downloads them when the phone joins Wi-Fi.
+class WifiPackQueue {
+  static const _key = 'packsWaitWifi';
+  static StreamSubscription<List<ConnectivityResult>>? _sub;
+
+  static Future<List<String>> ids() async =>
+      (await SharedPreferences.getInstance()).getStringList(_key) ?? [];
+
+  static Future<void> add(String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      _key,
+      {...?prefs.getStringList(_key), id}.toList(),
+    );
+    await start();
+  }
+
+  /// Listens for Wi-Fi while packs wait; called at app start too.
+  static Future<void> start() async {
+    if (!_netKnown || _sub != null || (await ids()).isEmpty) return;
+    try {
+      _sub = Connectivity().onConnectivityChanged.listen(_check);
+      _check(await Connectivity().checkConnectivity());
+    } catch (_) {}
+  }
+
+  static Future<void> _check(List<ConnectivityResult> r) async {
+    if (!r.contains(ConnectivityResult.wifi) &&
+        !r.contains(ConnectivityResult.ethernet)) {
+      return;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final waiting = prefs.getStringList(_key) ?? [];
+    if (waiting.isEmpty) return;
+    await prefs.remove(_key);
+    await _sub?.cancel();
+    _sub = null;
+    for (final id in waiting) {
+      final p = localPacks.where((p) => p.id == id).firstOrNull;
+      if (p != null) unawaited(_downloadAndSay(p));
+    }
+  }
+}
+
+/// The tips for now, each with its fix button and "Later" (hidden for a
+/// day). [langs] narrows pack tips to these meeting languages; [skipPacks]
+/// leaves pack tips to a screen that has its own.
+class ReadyTipsCard extends StatefulWidget {
+  const ReadyTipsCard({
+    super.key,
+    this.langs,
+    this.skipPacks = false,
+    this.max = 2,
+  });
+  final List<String>? langs;
+  final bool skipPacks;
+
+  /// Shown at once; the rest behind "N more".
+  final int max;
+
+  @override
+  State<ReadyTipsCard> createState() => _ReadyTipsCardState();
+}
+
+class _ReadyTipsCardState extends State<ReadyTipsCard> {
+  List<ReadyTip> _tips = [];
+  Map<String, int> _hidden = {};
+  bool _all = false;
+  StreamSubscription<List<ConnectivityResult>>? _net;
+  late final Listenable _watch = Listenable.merge([
+    Settings.instance,
+    LocalPacks.instance,
+    Usage.instance,
+  ]);
+
+  static const _hideFor = Duration(days: 1);
+
+  @override
+  void initState() {
+    super.initState();
+    _watch.addListener(_update);
+    if (_netKnown) {
+      _net = Connectivity().onConnectivityChanged.listen((_) => _update());
+    }
+    unawaited(_start());
+  }
+
+  Future<void> _start() async {
+    if (Settings.instance.liveStt == 'local') {
+      try {
+        await LocalPacks.instance.refresh();
+      } catch (_) {}
+    }
+    final prefs = await SharedPreferences.getInstance();
+    _hidden = {
+      for (final k in prefs.getKeys())
+        if (k.startsWith('tipHide_')) k.substring(8): prefs.getInt(k) ?? 0,
+    };
+    await _update();
+  }
+
+  @override
+  void didUpdateWidget(ReadyTipsCard old) {
+    super.didUpdateWidget(old);
+    if (old.langs?.join() != widget.langs?.join()) unawaited(_update());
+  }
+
+  Future<void> _update() async {
+    if (!Settings.instance.readyTips) {
+      if (mounted && _tips.isNotEmpty) setState(() => _tips = []);
+      return;
+    }
+    final state = await gatherReadyState(langs: widget.langs);
+    var tips = readyTips(state);
+    if (widget.skipPacks) tips = tips.where((e) => e.pack == null).toList();
+    if (mounted) setState(() => _tips = tips);
+  }
+
+  Future<void> _later(ReadyTip tip) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    setState(() => _hidden[tip.id] = now);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('tipHide_${tip.id}', now);
+  }
+
+  @override
+  void dispose() {
+    _watch.removeListener(_update);
+    _net?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final shown = [
+      for (final tip in _tips)
+        if (now - (_hidden[tip.id] ?? 0) > _hideFor.inMilliseconds) tip,
+    ];
+    if (shown.isEmpty) return const SizedBox.shrink();
+    final first = _all ? shown : shown.take(widget.max).toList();
+    final more = shown.length - first.length;
+    return Column(
+      key: const ValueKey('ready_tips'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final tip in first) ReadyTipTile(tip, onLater: () => _later(tip)),
+        if (more > 0)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () => setState(() => _all = true),
+              child: Text(t('tip_more').replaceAll('{n}', '$more')),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// One tip: what is missing, why, and the buttons to fix it or put it off.
+class ReadyTipTile extends StatelessWidget {
+  const ReadyTipTile(this.tip, {super.key, required this.onLater});
+  final ReadyTip tip;
+  final VoidCallback onLater;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final bg = tip.warn
+        ? scheme.tertiaryContainer
+        : scheme.surfaceContainerHigh;
+    final fg = tip.warn ? scheme.onTertiaryContainer : scheme.onSurface;
+    return Card(
+      key: ValueKey('tip_${tip.id}'),
+      color: bg,
+      margin: const EdgeInsets.fromLTRB(0, 4, 0, 4),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 8, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  _icon(tip),
+                  size: 22,
+                  color: tip.warn ? scheme.tertiary : scheme.primary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tip.title,
+                        style: theme.textTheme.titleSmall?.copyWith(color: fg),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        tip.body,
+                        style: theme.textTheme.bodySmall?.copyWith(color: fg),
+                      ),
+                      if (tip.progress != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8, right: 8),
+                          child: LinearProgressIndicator(value: tip.progress),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 4,
+              children: [
+                TextButton(onPressed: onLater, child: Text(t('tip_later'))),
+                if (tip.second != null)
+                  TextButton(
+                    onPressed: () =>
+                        runTipAction(context, tip.second!, pack: tip.pack),
+                    child: Text(tip.secondLabel!),
+                  ),
+                if (tip.action != null)
+                  FilledButton.tonal(
+                    onPressed: () =>
+                        runTipAction(context, tip.action!, pack: tip.pack),
+                    child: Text(tip.actionLabel!),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static IconData _icon(ReadyTip tip) {
+    if (tip.pack != null) {
+      return tip.progress != null
+          ? Icons.downloading
+          : Icons.download_for_offline_outlined;
+    }
+    if (tip.id.startsWith('net')) return Icons.wifi_off;
+    if (tip.id.endsWith('key')) return Icons.key_off_outlined;
+    return Icons.error_outline;
+  }
+}

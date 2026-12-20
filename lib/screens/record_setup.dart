@@ -19,6 +19,7 @@ import 'language_packs_screen.dart';
 import 'meeting_lang_picker.dart';
 import 'meeting_type_picker.dart';
 import 'prep_screen.dart';
+import 'ready_tips.dart';
 import 'projects_ui.dart';
 import 'settings_screen.dart';
 
@@ -200,7 +201,9 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
           Expanded(
             child: Text(text, style: Theme.of(context).textTheme.bodySmall),
           ),
-          if (!wantsPack || pack != null)
+          if (wantsPack && pack != null && !packReady)
+            _packButton(pack)
+          else if (!wantsPack || pack != null)
             TextButton(
               onPressed: () async {
                 await Navigator.of(context).push(
@@ -219,6 +222,28 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
       ),
     );
   }
+
+  /// Downloads the meeting language's pack from here (after the space
+  /// and mobile data checks), showing how far it got.
+  Widget _packButton(LocalPack pack) => ListenableBuilder(
+    listenable: LocalPacks.instance,
+    builder: (context, _) {
+      final f = LocalPacks.instance.downloading[pack.id];
+      if (f != null) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text('${(f * 100).round()}%'),
+        );
+      }
+      return TextButton(
+        onPressed: () async {
+          await guidedPackDownload(context, pack);
+          if (mounted) setState(() {});
+        },
+        child: Text(t('download')),
+      );
+    },
+  );
 
   @override
   void dispose() {
@@ -497,6 +522,13 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                             },
                           ),
                           _packHint(),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: ReadyTipsCard(
+                              langs: [_setup.meetingLang],
+                              skipPacks: true,
+                            ),
+                          ),
                           _Option(
                             icon: Icons.translate,
                             label: t('output_lang'),

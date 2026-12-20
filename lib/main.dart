@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +10,7 @@ import 'l10n.dart';
 import 'platform.dart';
 import 'screens/home_screen.dart';
 import 'screens/meeting_screen.dart';
+import 'screens/ready_tips.dart';
 import 'screens/recording_host.dart';
 import 'services/app_log.dart';
 import 'services/notify.dart';
@@ -85,6 +88,8 @@ Future<void> bootstrap() async {
     databaseFactory = databaseFactoryFfi;
   }
   await Settings.instance.load();
+  // Packs the user chose to download once on Wi-Fi.
+  unawaited(WifiPackQueue.start());
   // Before the app's pages, so back on the recording screen hides it.
   RecordingHost.instance.attach();
   Pipeline.instance.finished.listen(_onProcessed);

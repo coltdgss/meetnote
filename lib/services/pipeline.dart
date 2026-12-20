@@ -566,13 +566,15 @@ class Pipeline extends ChangeNotifier {
   }
 
   /// Speech recognition for [m] (or the part of it spoken in [lang]): on
-  /// the device when it was transcribed live there, or when no cloud key is
-  /// set, and the language's pack is installed; otherwise the cloud
+  /// the device when it was transcribed live there, when on device is the
+  /// live choice in Settings, or when no cloud key is set, and the
+  /// language's pack is installed; otherwise the cloud
   /// provider from Settings. With several languages spoken, the device
   /// uses the pack of the language the meeting started in.
   Future<SpeechToText> _sttFor(Meeting m, Settings s, {String? lang}) async {
     final want = lang ?? m.wholeLang ?? s.meetingLang;
-    final wantLocal = m.liveStt == 'local' || !s.hasKey(s.sttKey);
+    final wantLocal =
+        m.liveStt == 'local' || s.liveStt == 'local' || !s.hasKey(s.sttKey);
     if (wantLocal) {
       final model =
           await LocalPacks.instance.modelFor(want) ??
