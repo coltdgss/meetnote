@@ -36,6 +36,7 @@ class RecordSetup {
     this.calendarEvent,
     this.prep,
     this.consentAt,
+    this.micMode,
   });
 
   /// Typed or suggested title; empty lets the app name the meeting.
@@ -58,6 +59,10 @@ class RecordSetup {
 
   /// When the user confirmed that everyone agreed to be recorded.
   DateTime? consentAt;
+
+  /// Microphone mode for this recording only (auto, room, far, near);
+  /// null uses the one chosen in Settings.
+  String? micMode;
 }
 
 /// A past meeting as far as habits go.

@@ -533,6 +533,21 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                                 });
                               },
                             ),
+                          if (_setup.source != SoundSource.system.name)
+                            _Option(
+                              icon: Icons.mic_none,
+                              label: t('mic_mode'),
+                              value: t(
+                                'mic_${_setup.micMode ?? Settings.instance.micMode}',
+                              ),
+                              onTap: () async {
+                                final v = await _pick(t('mic_mode'), {
+                                  for (final m in micModes) m: t('mic_$m'),
+                                }, _setup.micMode ?? Settings.instance.micMode);
+                                if (v == null || !mounted) return;
+                                setState(() => _setup.micMode = v);
+                              },
+                            ),
                           if (tree.projects.values.any((p) => !p.deleted))
                             _Option(
                               icon: Icons.folder_outlined,
