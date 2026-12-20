@@ -8,6 +8,8 @@ const Map<String, String> koStrings = {
   'settings': '설정',
   'recording': '녹음 중',
   'paused': '일시 정지됨',
+  'rec_bar_back': '탭하여 돌아가기',
+  'rec_minimize': '숨기기(녹음 계속)',
   'pause': '일시 정지',
   'resume': '계속',
   'stop_and_process': '중지 및 요약',

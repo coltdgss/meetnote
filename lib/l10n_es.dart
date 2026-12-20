@@ -8,6 +8,8 @@ const Map<String, String> esStrings = {
   'settings': 'Ajustes',
   'recording': 'Grabando',
   'paused': 'En pausa',
+  'rec_bar_back': 'Toca para volver',
+  'rec_minimize': 'Ocultar (sigue grabando)',
   'pause': 'Pausar',
   'resume': 'Reanudar',
   'stop_and_process': 'Detener y resumir',

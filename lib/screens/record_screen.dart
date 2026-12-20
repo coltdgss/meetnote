@@ -31,6 +31,7 @@ import 'call_guide.dart';
 import 'language_packs_screen.dart';
 import 'settings_screen.dart';
 import 'meeting_lang_picker.dart';
+import 'recording_host.dart';
 import 'widgets.dart';
 
 /// Records a meeting. Pops with the new meeting id once stopped.
@@ -115,6 +116,10 @@ class _RecordScreenState extends State<RecordScreen> {
 
   /// Spoken language now; can be switched while recording.
   late String _lang = _setup?.meetingLang ?? Settings.instance.meetingLang;
+
+  /// Microphone mode chosen for this recording: on the setup sheet, else
+  /// in Settings.
+  String get _micSetting => _setup?.micMode ?? Settings.instance.micMode;
 
   @override
   void initState() {
@@ -217,7 +222,7 @@ class _RecordScreenState extends State<RecordScreen> {
                 // Without live sound the microphone cannot be switched
                 // mid-way, so auto takes the mode that also hears voices
                 // far from the phone.
-                micMode: s.micMode == 'auto' ? 'far' : s.micMode,
+                micMode: _micSetting == 'auto' ? 'far' : _micSetting,
                 quality: s.audioQuality,
                 bluetooth: s.useBluetoothMic,
               ),
@@ -253,6 +258,7 @@ class _RecordScreenState extends State<RecordScreen> {
     var ticks = 0;
     _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) {
       setState(() {});
+      RecordingHost.instance.seconds.value = _watch.elapsed.inSeconds;
       // Keep the saved duration current every 30 s for recovery.
       if (++ticks % 60 == 0) {
         m.durationSec = _watch.elapsed.inSeconds;
@@ -379,7 +385,9 @@ class _RecordScreenState extends State<RecordScreen> {
     if (_source.usesMic) {
       // Auto: every recording starts unprocessed (best for recognition)
       // and moves to far mode only if voices turn out too quiet.
-      final mode = _micModeNow = s.micMode == 'auto' ? 'room' : s.micMode;
+      final mode = _micModeNow = _micSetting == 'auto'
+          ? 'room'
+          : _micSetting;
       final stream = await _rec
           .startStream(
             micMode: mode,
@@ -517,7 +525,7 @@ class _RecordScreenState extends State<RecordScreen> {
       !_paused &&
       !_stopping &&
       !_restarting &&
-      (_micModeNow ?? Settings.instance.micMode) != 'far';
+      (_micModeNow ?? _micSetting) != 'far';
 
   /// Once a second: in auto mode, voices that stay too quiet for
   /// [_autoFarAfterSec] seconds move the microphone to far mode for this
@@ -528,7 +536,7 @@ class _RecordScreenState extends State<RecordScreen> {
     final live = _live;
     if (live == null ||
         _farUndone ||
-        Settings.instance.micMode != 'auto' ||
+        _micSetting != 'auto' ||
         !_canSwitchToFar ||
         !live.quietInput) {
       _quietSec = 0;
@@ -542,7 +550,7 @@ class _RecordScreenState extends State<RecordScreen> {
   /// Reopens the microphone in [mode] for this recording, without
   /// stopping it. The mode chosen in Settings is left as it is.
   Future<void> _switchMic(String mode, {bool auto = false}) async {
-    final before = _micModeNow ?? Settings.instance.micMode;
+    final before = _micModeNow ?? _micSetting;
     if (mode == before || _restarting) return;
     _micModeNow = mode;
     if (mounted) setState(() {});
@@ -736,6 +744,7 @@ class _RecordScreenState extends State<RecordScreen> {
       _watch.stop();
     }
     setState(() => _paused = !_paused);
+    RecordingHost.instance.paused.value = _paused;
   }
 
   /// Switches the spoken language from now on: kept on the meeting with
@@ -817,7 +826,7 @@ class _RecordScreenState extends State<RecordScreen> {
     _live?.removeListener(_onLive);
     Pipeline.instance.beginSaving(m.id);
     _finishing = _finish(m);
-    if (mounted) Navigator.of(context).pop(m.id);
+    if (mounted) RecordingHost.instance.end(m.id);
   }
 
   Future<void> _finish(Meeting m) async {
@@ -860,6 +869,17 @@ class _RecordScreenState extends State<RecordScreen> {
     }
   }
 
+  /// Back: the recording goes on behind the app's other pages. Before it
+  /// started (e.g. the microphone was refused) there is nothing to keep.
+  void _leave() {
+    final host = RecordingHost.instance;
+    if (_meeting == null && !_stopping) {
+      host.end(null);
+    } else {
+      host.hide();
+    }
+  }
+
   Future<void> _discard() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -879,7 +899,7 @@ class _RecordScreenState extends State<RecordScreen> {
     );
     if (ok != true) return;
     await _teardown();
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) RecordingHost.instance.end(null);
   }
 
   /// Ends the recording and deletes it.
@@ -1002,13 +1022,21 @@ class _RecordScreenState extends State<RecordScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return PopScope(
-      // Leaving must go through Stop or Discard so nothing is lost by accident.
-      canPop: _meeting == null,
+      // Back keeps recording and shows the rest of the app; only Stop or
+      // Discard end the recording, so nothing is lost by accident.
+      canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _discard();
+        if (!didPop) _leave();
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(_paused ? t('paused') : t('recording'))),
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: t('rec_minimize'),
+            icon: const Icon(Icons.keyboard_arrow_down),
+            onPressed: _leave,
+          ),
+          title: Text(_paused ? t('paused') : t('recording')),
+        ),
         body: Readable(
           child: SafeArea(
             child: _error != null
@@ -1280,7 +1308,7 @@ class _RecordScreenState extends State<RecordScreen> {
                               notes: _notes,
                               onFarMic:
                                   _canSwitchToFar &&
-                                      Settings.instance.micMode != 'auto'
+                                      _micSetting != 'auto'
                                   ? () => _switchMic('far')
                                   : null,
                             ),

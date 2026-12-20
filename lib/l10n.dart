@@ -72,6 +72,8 @@ const Map<String, List<String>> _strings = {
   'settings': ['Cài đặt', '設定'],
   'recording': ['Đang ghi âm', '録音中'],
   'paused': ['Tạm dừng', '一時停止中'],
+  'rec_bar_back': ['Chạm để quay lại', 'タップで戻る'],
+  'rec_minimize': ['Ẩn (vẫn ghi tiếp)', '隠す（録音は続く）'],
   'pause': ['Tạm dừng', '一時停止'],
   'resume': ['Tiếp tục', '再開'],
   'stop_and_process': ['Dừng & tổng hợp', '停止して要約'],

@@ -9,6 +9,8 @@ const Map<String, String> zhStrings = {
   'settings': '設定',
   'recording': '錄音中',
   'paused': '已暫停',
+  'rec_bar_back': '點按返回',
+  'rec_minimize': '隱藏（繼續錄音）',
   'pause': '暫停',
   'resume': '繼續',
   'stop_and_process': '停止並摘要',
