@@ -92,13 +92,154 @@ const List<AppLanguage> appLanguages = [
   ),
 ];
 
-/// Every supported language code.
+/// Languages meetings can be held in besides the interface languages: no
+/// translated interface, but speech recognition (cloud and on-device
+/// packs) and reports in them. Each is known to Whisper, AssemblyAI,
+/// Soniox and Gemini Live (checked 20/12/2026).
+const List<AppLanguage> extraMeetingLanguages = [
+  AppLanguage(
+    code: 'fr',
+    native: 'Français',
+    spoken: 'French',
+    written: 'French',
+    geminiLive: 'fr-FR',
+  ),
+  AppLanguage(
+    code: 'it',
+    native: 'Italiano',
+    spoken: 'Italian',
+    written: 'Italian',
+    geminiLive: 'it-IT',
+  ),
+  AppLanguage(
+    code: 'ru',
+    native: 'Русский',
+    spoken: 'Russian',
+    written: 'Russian',
+    geminiLive: 'ru-RU',
+  ),
+  AppLanguage(
+    code: 'nl',
+    native: 'Nederlands',
+    spoken: 'Dutch',
+    written: 'Dutch',
+    geminiLive: 'nl-NL',
+  ),
+  AppLanguage(
+    code: 'pl',
+    native: 'Polski',
+    spoken: 'Polish',
+    written: 'Polish',
+    geminiLive: 'pl-PL',
+  ),
+  AppLanguage(
+    code: 'tr',
+    native: 'Türkçe',
+    spoken: 'Turkish',
+    written: 'Turkish',
+    geminiLive: 'tr-TR',
+  ),
+  AppLanguage(
+    code: 'uk',
+    native: 'Українська',
+    spoken: 'Ukrainian',
+    written: 'Ukrainian',
+    geminiLive: 'uk-UA',
+  ),
+  AppLanguage(
+    code: 'sv',
+    native: 'Svenska',
+    spoken: 'Swedish',
+    written: 'Swedish',
+    geminiLive: 'sv-SE',
+  ),
+  AppLanguage(
+    code: 'th',
+    native: 'ไทย',
+    spoken: 'Thai',
+    written: 'Thai',
+    geminiLive: 'th-TH',
+  ),
+  AppLanguage(
+    code: 'id',
+    native: 'Bahasa Indonesia',
+    spoken: 'Indonesian',
+    written: 'Indonesian',
+    geminiLive: 'id-ID',
+  ),
+  AppLanguage(
+    code: 'ms',
+    native: 'Bahasa Melayu',
+    spoken: 'Malay',
+    written: 'Malay',
+    geminiLive: 'ms-MY',
+  ),
+  AppLanguage(
+    code: 'tl',
+    native: 'Filipino',
+    spoken: 'Filipino (Tagalog)',
+    written: 'Filipino',
+    geminiLive: 'fil-PH',
+  ),
+  AppLanguage(
+    code: 'hi',
+    native: 'हिन्दी',
+    spoken: 'Hindi',
+    written: 'Hindi',
+    geminiLive: 'hi-IN',
+  ),
+  AppLanguage(
+    code: 'bn',
+    native: 'বাংলা',
+    spoken: 'Bengali',
+    written: 'Bengali',
+    geminiLive: 'bn-BD',
+  ),
+  AppLanguage(
+    code: 'ar',
+    native: 'العربية',
+    spoken: 'Arabic',
+    written: 'Arabic',
+    geminiLive: 'ar-EG',
+  ),
+  AppLanguage(
+    code: 'fa',
+    native: 'فارسی',
+    spoken: 'Persian',
+    written: 'Persian',
+    geminiLive: 'fa-IR',
+  ),
+  AppLanguage(
+    code: 'he',
+    native: 'עברית',
+    spoken: 'Hebrew',
+    written: 'Hebrew',
+    geminiLive: 'he-IL',
+  ),
+];
+
+/// Every language a meeting can be held in: the interface languages, then
+/// [extraMeetingLanguages].
+const List<AppLanguage> meetingLanguages = [
+  ...appLanguages,
+  ...extraMeetingLanguages,
+];
+
+/// Every meeting language code, in picker order.
+final List<String> meetingCodes = [for (final l in meetingLanguages) l.code];
+
+/// Meeting-language picker options code -> native name.
+Map<String, String> get meetingLanguageOptions => {
+  for (final l in meetingLanguages) l.code: l.native,
+};
+
+/// Every interface language code.
 final List<String> languageCodes = [for (final l in appLanguages) l.code];
 
 /// The language with [code], or null for auto, a mix, both or an unknown
 /// code.
 AppLanguage? languageOf(String code) {
-  for (final l in appLanguages) {
+  for (final l in meetingLanguages) {
     if (l.code == code) return l;
   }
   return null;
@@ -114,7 +255,7 @@ List<String> mixParts(String? code) {
   if (code == null || !code.contains(mixSeparator)) return const [];
   final parts = code.split(mixSeparator).toSet();
   final known = [
-    for (final c in languageCodes)
+    for (final c in meetingCodes)
       if (parts.contains(c)) c,
   ];
   return known.length >= 2 ? known : const [];
@@ -128,7 +269,7 @@ bool isMixLang(String? code) => mixParts(code).isNotEmpty;
 String mixCode(Iterable<String> codes) {
   final set = codes.toSet();
   final known = [
-    for (final c in languageCodes)
+    for (final c in meetingCodes)
       if (set.contains(c)) c,
   ];
   if (known.isEmpty) return 'auto';

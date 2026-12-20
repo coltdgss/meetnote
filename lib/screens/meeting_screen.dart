@@ -655,6 +655,10 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       'both': t('lang_both'),
     };
     var lang = m.outputLang ?? s.outputLang;
+    // A report already written in a meeting-only language (Thai…) keeps it.
+    if (languageOf(lang) case final l? when !langs.containsKey(lang)) {
+      langs[lang] = l.native;
+    }
     if (!langs.containsKey(lang)) lang = 'vi';
     // A new transcript is made in the language spoken in this meeting.
     var spoken = m.meetingLang ?? s.meetingLang;

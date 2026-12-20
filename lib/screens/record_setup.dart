@@ -164,7 +164,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
   Widget _packHint() {
     final s = Settings.instance;
     final packs = LocalPacks.instance;
-    final pack = localPackFor(_setup.meetingLang);
+    final pack = localPackFor(_setup.meetingLang, packs.installed);
     final packReady = pack != null && packs.installed.contains(pack.id);
     final live = chooseLive(
       chosen: s.liveStt,

@@ -118,7 +118,7 @@ void main() {
   test('on-device recognition picks a pack that knows the whole mix', () {
     expect(localPackFor('ja+en')!.languages, contains('ja'));
     // No pack has both: the one that detects the language itself.
-    expect(localPackFor('vi+ja')!.languages, contains('auto'));
+    expect(localPackFor('vi+ja')!.covers('vi+ja'), isTrue);
   });
 
   test(
@@ -142,4 +142,16 @@ void main() {
       expect(m.wholeLang, 'auto');
     },
   );
+
+  test('meetings can be in languages the interface is not in', () {
+    expect(meetingCodes, containsAll(['th', 'fr', 'id', 'ar']));
+    expect(languageCodes, isNot(contains('th')));
+    expect(meetingCodes.toSet().length, meetingCodes.length);
+    expect(mixParts('vi+th'), ['vi', 'th']);
+    expect(mixCode(['fr', 'en']), 'en+fr');
+    expect(spokenList(['th', 'en']), 'Thai and English');
+    for (final l in extraMeetingLanguages) {
+      expect(l.geminiLive, contains('-'), reason: l.code);
+    }
+  });
 }

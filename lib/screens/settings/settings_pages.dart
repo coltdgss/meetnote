@@ -425,7 +425,7 @@ List<Widget> _languageBasic() {
 /// Languages the quick switch can go to: each language, and a mix (the
 /// one last chosen, or [current] when that is another).
 Map<String, String> _quickLangOptions(String current) => {
-  ...languageOptions,
+  ...meetingLanguageOptions,
   for (final c in {Settings.instance.mixLang, current})
     if (isMixLang(c)) c: meetingLangName(c),
 };
