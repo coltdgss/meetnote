@@ -8,6 +8,7 @@ import 'l10n.dart';
 import 'platform.dart';
 import 'screens/home_screen.dart';
 import 'screens/meeting_screen.dart';
+import 'screens/recording_host.dart';
 import 'services/app_log.dart';
 import 'services/notify.dart';
 import 'services/pipeline.dart';
@@ -84,6 +85,8 @@ Future<void> bootstrap() async {
     databaseFactory = databaseFactoryFfi;
   }
   await Settings.instance.load();
+  // Before the app's pages, so back on the recording screen hides it.
+  RecordingHost.instance.attach();
   Pipeline.instance.finished.listen(_onProcessed);
 }
 
@@ -105,6 +108,9 @@ class MeetNoteApp extends StatelessWidget {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: Brand.theme(Brightness.light),
         darkTheme: Brand.theme(Brightness.dark),
+        // A recording goes on while the user looks at other pages.
+        builder: (context, child) =>
+            RecordingFrame(child: child ?? const SizedBox()),
         // Keeps the app alive with the recording notification when minimised.
         home: isAndroid
             ? const WithForegroundTask(child: HomeScreen())

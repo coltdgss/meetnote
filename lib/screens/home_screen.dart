@@ -28,6 +28,7 @@ import 'meeting_screen.dart';
 import 'pack_dialog.dart';
 import 'projects_ui.dart';
 import 'record_screen.dart';
+import 'recording_host.dart';
 import 'record_setup.dart';
 import 'settings_screen.dart';
 import 'widgets.dart';
@@ -480,6 +481,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _open(Meeting m) async {
+    // The meeting being recorded: back to the recording screen.
+    if (m.id == RecordScreen.activeId && RecordingHost.instance.active) {
+      RecordingHost.instance.show();
+      return;
+    }
     await Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => MeetingScreen(meetingId: m.id)));
@@ -487,6 +493,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _record() async {
+    // One recording at a time: while one goes on, bring it back.
+    final host = RecordingHost.instance;
+    if (host.active) {
+      host.show();
+      return;
+    }
     // Choices are filled in from past meetings; the sheet only asks when
     // the user wants it (Settings > ask before recording).
     // The spoken language is the one shown on the quick switch next to
@@ -506,9 +518,13 @@ class _HomeScreenState extends State<HomeScreen> {
     // Recording people without their agreement can be against the law:
     // ask before every recording (unless the preparation already says so).
     if (!await confirmRecordingConsent(context, setup) || !mounted) return;
-    final id = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => RecordScreen(setup: setup)),
-    );
+    final started = host.start(setup);
+    // The new meeting shows in the list while it is recorded.
+    Future.delayed(const Duration(seconds: 2), () {
+      if (mounted) _reload();
+    });
+    final id = await started;
+    if (!mounted) return;
     await _reload();
     if (id == null || !mounted) return;
     final nav = Navigator.of(context);

@@ -9,6 +9,8 @@ const Map<String, String> ptStrings = {
   'settings': 'Configurações',
   'recording': 'Gravando',
   'paused': 'Pausado',
+  'rec_bar_back': 'Toque para voltar',
+  'rec_minimize': 'Ocultar (continua gravando)',
   'pause': 'Pausar',
   'resume': 'Continuar',
   'stop_and_process': 'Parar e resumir',

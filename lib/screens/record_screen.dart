@@ -31,6 +31,7 @@ import 'call_guide.dart';
 import 'language_packs_screen.dart';
 import 'settings_screen.dart';
 import 'meeting_lang_picker.dart';
+import 'recording_host.dart';
 import 'widgets.dart';
 
 /// Records a meeting. Pops with the new meeting id once stopped.
@@ -253,6 +254,7 @@ class _RecordScreenState extends State<RecordScreen> {
     var ticks = 0;
     _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) {
       setState(() {});
+      RecordingHost.instance.seconds.value = _watch.elapsed.inSeconds;
       // Keep the saved duration current every 30 s for recovery.
       if (++ticks % 60 == 0) {
         m.durationSec = _watch.elapsed.inSeconds;
@@ -736,6 +738,7 @@ class _RecordScreenState extends State<RecordScreen> {
       _watch.stop();
     }
     setState(() => _paused = !_paused);
+    RecordingHost.instance.paused.value = _paused;
   }
 
   /// Switches the spoken language from now on: kept on the meeting with
@@ -817,7 +820,7 @@ class _RecordScreenState extends State<RecordScreen> {
     _live?.removeListener(_onLive);
     Pipeline.instance.beginSaving(m.id);
     _finishing = _finish(m);
-    if (mounted) Navigator.of(context).pop(m.id);
+    if (mounted) RecordingHost.instance.end(m.id);
   }
 
   Future<void> _finish(Meeting m) async {
@@ -860,6 +863,17 @@ class _RecordScreenState extends State<RecordScreen> {
     }
   }
 
+  /// Back: the recording goes on behind the app's other pages. Before it
+  /// started (e.g. the microphone was refused) there is nothing to keep.
+  void _leave() {
+    final host = RecordingHost.instance;
+    if (_meeting == null && !_stopping) {
+      host.end(null);
+    } else {
+      host.hide();
+    }
+  }
+
   Future<void> _discard() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -879,7 +893,7 @@ class _RecordScreenState extends State<RecordScreen> {
     );
     if (ok != true) return;
     await _teardown();
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) RecordingHost.instance.end(null);
   }
 
   /// Ends the recording and deletes it.
@@ -1002,13 +1016,21 @@ class _RecordScreenState extends State<RecordScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return PopScope(
-      // Leaving must go through Stop or Discard so nothing is lost by accident.
-      canPop: _meeting == null,
+      // Back keeps recording and shows the rest of the app; only Stop or
+      // Discard end the recording, so nothing is lost by accident.
+      canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _discard();
+        if (!didPop) _leave();
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(_paused ? t('paused') : t('recording'))),
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: t('rec_minimize'),
+            icon: const Icon(Icons.keyboard_arrow_down),
+            onPressed: _leave,
+          ),
+          title: Text(_paused ? t('paused') : t('recording')),
+        ),
         body: Readable(
           child: SafeArea(
             child: _error != null

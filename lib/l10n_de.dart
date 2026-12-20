@@ -9,6 +9,8 @@ const Map<String, String> deStrings = {
   'settings': 'Einstellungen',
   'recording': 'Aufnahme läuft',
   'paused': 'Pausiert',
+  'rec_bar_back': 'Tippen zum Zurückkehren',
+  'rec_minimize': 'Ausblenden (Aufnahme läuft weiter)',
   'pause': 'Pause',
   'resume': 'Fortsetzen',
   'stop_and_process': 'Stoppen & zusammenfassen',

@@ -8,6 +8,8 @@ const Map<String, String> enStrings = {
   'settings': 'Settings',
   'recording': 'Recording',
   'paused': 'Paused',
+  'rec_bar_back': 'Tap to return',
+  'rec_minimize': 'Hide (keeps recording)',
   'pause': 'Pause',
   'resume': 'Resume',
   'stop_and_process': 'Stop & summarise',
