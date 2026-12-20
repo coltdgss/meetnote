@@ -145,6 +145,7 @@ List<_SearchEntry> _searchIndex() {
     e(t('ask_before_record'), _PageId.recording),
     if (isAndroid) e(t('call_rec'), _PageId.recording),
     e(t('consent_check'), _PageId.recording, true),
+    e(t('ready_tips'), _PageId.recording, true),
     e(t('legal_guide'), _PageId.about),
     e(t('auto_process'), _PageId.recording),
     e(t('lang_packs'), _PageId.recording, s.liveStt != 'local'),
@@ -589,6 +590,14 @@ List<Widget> _recordingAdvanced(BuildContext context) {
       subtitle: Text(t('consent_check_desc')),
       value: s.consentCheck,
       onChanged: (v) => s.setBool('consentCheck', v),
+    ),
+    SwitchListTile(
+      key: const ValueKey('ready_tips_switch'),
+      contentPadding: EdgeInsets.zero,
+      title: Text(t('ready_tips')),
+      subtitle: Text(t('ready_tips_desc')),
+      value: s.readyTips,
+      onChanged: (v) => s.setBool('readyTips', v),
     ),
   ];
 }

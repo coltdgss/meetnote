@@ -100,6 +100,11 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
+/// Opens one settings page by name: ai, language, recording, minutes,
+/// people, backup or about.
+void openSettingsPage(BuildContext context, String page) =>
+    _PageId.values.byName(page).open(context);
+
 /// The menu rows, in cards of related topics.
 const _menu = [
   [_PageId.ai, _PageId.language],

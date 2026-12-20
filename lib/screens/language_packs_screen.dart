@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../languages.dart';
 import '../l10n.dart';
-import '../main.dart' show messengerKey;
 import '../services/local_speech.dart';
 import '../settings.dart';
 import 'meeting_lang_picker.dart' show meetingLangName;
+import 'ready_tips.dart';
 import 'widgets.dart';
 
 /// Names of the meeting languages a pack covers, in the picker's words
@@ -79,15 +79,9 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
     _packs.refresh();
   }
 
-  Future<void> _download(LocalPack p) async {
-    await _packs.download(p);
-    if (_packs.installed.contains(p.id)) {
-      // App-wide: the user may have left this screen meanwhile.
-      messengerKey.currentState?.showSnackBar(
-        SnackBar(content: Text(t('pack_downloaded').replaceAll('{x}', p.name))),
-      );
-    }
-  }
+  /// Checks space and mobile data first; a toast says when it is ready
+  /// (app-wide: the user may have left this screen meanwhile).
+  Future<void> _download(LocalPack p) => guidedPackDownload(context, p);
 
   Future<void> _delete(LocalPack p) async {
     final ok = await confirmAction(

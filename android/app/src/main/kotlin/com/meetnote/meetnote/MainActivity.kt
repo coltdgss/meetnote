@@ -265,6 +265,18 @@ class MainActivity : FlutterActivity() {
                     "freeBytes" -> result.success(
                         try { android.os.StatFs(filesDir.path).availableBytes } catch (e: Exception) { null },
                     )
+                    "openStorage" -> {
+                        val ok = try {
+                            startActivity(
+                                Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                            true
+                        } catch (e: Exception) {
+                            false
+                        }
+                        result.success(ok)
+                    }
                     "openSettings" -> {
                         startActivity(
                             Intent(

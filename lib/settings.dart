@@ -130,6 +130,10 @@ class Settings extends ChangeNotifier {
   /// try the other AIs that have a key instead of stopping.
   bool llmAutoSwitch = true;
 
+  /// Show tips for what is missing (language pack, space, network, AI key,
+  /// limits) with a button to the fix.
+  bool readyTips = true;
+
   /// Analysis depth: quick, deep or expert.
   String analysisMode = 'deep';
 
@@ -264,6 +268,7 @@ class Settings extends ChangeNotifier {
     fastReport = _prefs.getBool('fastReport') ?? fastReport;
     liveNotes = _prefs.getBool('liveNotes') ?? liveNotes;
     llmAutoSwitch = _prefs.getBool('llmAutoSwitch') ?? llmAutoSwitch;
+    readyTips = _prefs.getBool('readyTips') ?? readyTips;
     glossary = _prefs.getString('glossary') ?? glossary;
     autoGlossary = _prefs.getBool('autoGlossary') ?? autoGlossary;
     learnedTerms = _prefs.getStringList('learnedTerms') ?? learnedTerms;
@@ -524,6 +529,8 @@ class Settings extends ChangeNotifier {
         liveNotes = v;
       case 'llmAutoSwitch':
         llmAutoSwitch = v;
+      case 'readyTips':
+        readyTips = v;
       default:
         throw ArgumentError('Unknown setting $name');
     }

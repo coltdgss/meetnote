@@ -30,6 +30,7 @@ import 'projects_ui.dart';
 import 'record_screen.dart';
 import 'recording_host.dart';
 import 'record_setup.dart';
+import 'ready_tips.dart';
 import 'settings_screen.dart';
 import 'widgets.dart';
 
@@ -668,82 +669,93 @@ class _HomeScreenState extends State<HomeScreen> {
         child: SafeArea(
           top: false,
           bottom: false,
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _meetings.isEmpty
-              ? _EmptyHome()
-              : _dragging
-              ? ReorderableListView.builder(
-                  key: const ValueKey('manual_list'),
-                  buildDefaultDragHandles: false,
-                  padding: EdgeInsets.fromLTRB(
-                    12,
-                    4,
-                    12,
-                    MediaQuery.paddingOf(context).bottom + 96,
-                  ),
-                  header: Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 4, 6, 8),
-                    child: Text(
-                      t('manual_hint'),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                  footer: const Padding(
-                    padding: EdgeInsets.only(top: 16),
-                    child: Center(child: Watermark()),
-                  ),
-                  itemCount: _meetings.length,
-                  onReorderItem: _moved,
-                  itemBuilder: (_, i) {
-                    final m = _meetings[i];
-                    return _MeetingCard(
-                      key: ValueKey('drag_${m.id}'),
-                      meeting: m,
-                      onTap: () => _open(m),
-                      onLongPress: () => _togglePick(m),
-                      onRetry: () => _retry(m),
-                      dragHandle: ReorderableDragStartListener(
-                        index: i,
-                        child: const Padding(
-                          padding: EdgeInsets.all(8),
-                          child: Icon(Icons.drag_handle),
+          child: Column(
+            children: [
+              if (!_picking)
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
+                  child: ReadyTipsCard(max: 1),
+                ),
+              Expanded(
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _meetings.isEmpty
+                    ? _EmptyHome()
+                    : _dragging
+                    ? ReorderableListView.builder(
+                        key: const ValueKey('manual_list'),
+                        buildDefaultDragHandles: false,
+                        padding: EdgeInsets.fromLTRB(
+                          12,
+                          4,
+                          12,
+                          MediaQuery.paddingOf(context).bottom + 96,
                         ),
-                      ),
-                    );
-                  },
-                )
-              : RefreshIndicator(
-                  onRefresh: _reload,
-                  child: ListView.builder(
-                    padding: EdgeInsets.fromLTRB(
-                      12,
-                      4,
-                      12,
-                      MediaQuery.paddingOf(context).bottom + 96,
-                    ),
-                    itemCount: rows.length + 1,
-                    itemBuilder: (_, i) {
-                      if (i == rows.length) {
-                        return const Padding(
+                        header: Padding(
+                          padding: const EdgeInsets.fromLTRB(6, 4, 6, 8),
+                          child: Text(
+                            t('manual_hint'),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                        footer: const Padding(
                           padding: EdgeInsets.only(top: 16),
                           child: Center(child: Watermark()),
-                        );
-                      }
-                      final row = rows[i];
-                      if (row is String) return _MonthHeader(row);
-                      final m = row as Meeting;
-                      return _MeetingCard(
-                        meeting: m,
-                        picking: _picking,
-                        picked: _picked.contains(m.id),
-                        onTap: () => _picking ? _togglePick(m) : _open(m),
-                        onLongPress: () => _togglePick(m),
-                        onRetry: () => _retry(m),
-                      );
-                    },
-                  ),
-                ),
+                        ),
+                        itemCount: _meetings.length,
+                        onReorderItem: _moved,
+                        itemBuilder: (_, i) {
+                          final m = _meetings[i];
+                          return _MeetingCard(
+                            key: ValueKey('drag_${m.id}'),
+                            meeting: m,
+                            onTap: () => _open(m),
+                            onLongPress: () => _togglePick(m),
+                            onRetry: () => _retry(m),
+                            dragHandle: ReorderableDragStartListener(
+                              index: i,
+                              child: const Padding(
+                                padding: EdgeInsets.all(8),
+                                child: Icon(Icons.drag_handle),
+                              ),
+                            ),
+                          );
+                        },
+                      )
+                    : RefreshIndicator(
+                        onRefresh: _reload,
+                        child: ListView.builder(
+                          padding: EdgeInsets.fromLTRB(
+                            12,
+                            4,
+                            12,
+                            MediaQuery.paddingOf(context).bottom + 96,
+                          ),
+                          itemCount: rows.length + 1,
+                          itemBuilder: (_, i) {
+                            if (i == rows.length) {
+                              return const Padding(
+                                padding: EdgeInsets.only(top: 16),
+                                child: Center(child: Watermark()),
+                              );
+                            }
+                            final row = rows[i];
+                            if (row is String) return _MonthHeader(row);
+                            final m = row as Meeting;
+                            return _MeetingCard(
+                              meeting: m,
+                              picking: _picking,
+                              picked: _picked.contains(m.id),
+                              onTap: () => _picking ? _togglePick(m) : _open(m),
+                              onLongPress: () => _togglePick(m),
+                              onRetry: () => _retry(m),
+                            );
+                          },
+                        ),
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
       floatingActionButton: _picking

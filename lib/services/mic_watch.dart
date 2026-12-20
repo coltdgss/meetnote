@@ -184,6 +184,16 @@ class MicPlatform {
     }
   }
 
+  /// Opens the phone's storage settings, where space can be freed.
+  static Future<void> openStorage() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _channel.invokeMethod('openStorage');
+    } catch (_) {
+      await openAppSettings();
+    }
+  }
+
   /// Opens this app's page in Android Settings, where a microphone permission
   /// that was refused for good can be turned back on.
   /// On Windows it opens the microphone privacy page instead.
