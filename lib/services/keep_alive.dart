@@ -28,9 +28,13 @@ class ForegroundBackend implements ServiceBackend {
   }) async {
     final r = await FlutterForegroundTask.startService(
       serviceId: 701,
+      // One type only. Android 15 limits dataSync services to 6 hours a
+      // day and then stops the whole service: a recording must not carry
+      // that type, or a long day of meetings could end one half-way.
       serviceTypes: [
-        if (microphone) ForegroundServiceTypes.microphone,
-        ForegroundServiceTypes.dataSync,
+        microphone
+            ? ForegroundServiceTypes.microphone
+            : ForegroundServiceTypes.dataSync,
       ],
       notificationTitle: title,
       notificationText: text,

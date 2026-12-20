@@ -108,6 +108,49 @@ void main() {
       await dir.delete(recursive: true);
     });
 
+    test(
+      'repairWavHeader fixes a header left behind by a cut-off app',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('wav');
+        final path = '${dir.path}/cut.wav';
+        // Header still says 0 bytes, as if the app died in the first seconds.
+        final pcm = Uint8List(32000 * 3);
+        await File(path).writeAsBytes([...wavHeader(0), ...pcm]);
+        int dataSize() =>
+            ByteData.sublistView(File(path).readAsBytesSync())
+                .getUint32(40, Endian.little);
+        expect(dataSize(), 0);
+        await repairWavHeader(path);
+        expect(dataSize(), 32000 * 3);
+        // Not a WAV of the app's own: left alone.
+        final other = File('${dir.path}/x.wav')
+          ..writeAsBytesSync(List.filled(80, 7));
+        await repairWavHeader(other.path);
+        expect(other.readAsBytesSync(), List.filled(80, 7));
+        await dir.delete(recursive: true);
+      },
+    );
+
+    test('sliceWav copies a long window in pieces', () async {
+      final dir = await Directory.systemTemp.createTemp('wav');
+      final path = '${dir.path}/long.wav';
+      // 70 s: more than one 1 MB piece.
+      final pcm = Uint8List(32000 * 70);
+      for (var i = 0; i < pcm.length; i++) {
+        pcm[i] = i % 251;
+      }
+      await File(path).writeAsBytes([...wavHeader(pcm.length), ...pcm]);
+      final cut = await sliceWav(path, 1, 66, '${dir.path}/cut.wav');
+      final bytes = await cut.readAsBytes();
+      expect(bytes.length, 44 + 32000 * 65);
+      expect(bytes.sublist(44), pcm.sublist(32000, 32000 * 66));
+      expect(
+        ByteData.sublistView(bytes).getUint32(40, Endian.little),
+        32000 * 65,
+      );
+      await dir.delete(recursive: true);
+    });
+
     test('pcmDb reads loudness', () {
       expect(pcmDb(Uint8List(100)), -160);
       final b = ByteData(4)..setInt16(0, 32767, Endian.little);

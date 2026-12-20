@@ -38,11 +38,13 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <!-- Keeps recording and processing alive with a notification when the screen is off. -->
+        <!-- Keeps recording and processing alive with a notification when the screen is off.
+             stopWithTask false: swiping the app away from Recents must not end
+             the meeting being recorded (Android stops such a service itself). -->
         <service
             android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
             android:foregroundServiceType="microphone|dataSync"
-            android:stopWithTask="true"
+            android:stopWithTask="false"
             android:exported="false" />
         <!-- Records what other apps play (online classes), Android 10+. -->
         <service

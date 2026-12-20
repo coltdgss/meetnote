@@ -131,12 +131,53 @@ Future<File> sliceWav(
     final a = at(start);
     final b = at(end);
     await src.setPosition(44 + a);
-    final pcm = await src.read(b - a);
+    // Copied in pieces: a 30-minute window is about 58 MB, and building it
+    // as one list of numbers took several hundred MB and could crash the
+    // app on long meetings.
     final out = File(outPath);
-    await out.writeAsBytes([...wavHeader(pcm.length), ...pcm], flush: true);
+    final dst = await out.open(mode: FileMode.write);
+    try {
+      await dst.writeFrom(wavHeader(b - a));
+      var left = b - a;
+      while (left > 0) {
+        final piece = await src.read(math.min(left, 1 << 20));
+        if (piece.isEmpty) break;
+        await dst.writeFrom(piece);
+        left -= piece.length;
+      }
+      await dst.flush();
+    } finally {
+      await dst.close();
+    }
     return out;
   } finally {
     await src.close();
+  }
+}
+
+/// Makes the header of a WAV file written by [WavWriter] match what the
+/// file really holds. The header is rewritten only every few seconds, so a
+/// recording cut off by the phone (app killed, battery) says it holds less
+/// sound than it does, or none at all if it was cut in the first seconds;
+/// a recogniser reading that header would miss the end of the meeting.
+Future<void> repairWavHeader(String path) async {
+  final f = await File(path).open(mode: FileMode.append);
+  try {
+    final len = await f.length();
+    if (len < 44) return;
+    await f.setPosition(0);
+    final head = await f.read(44);
+    // Only the app's own layout: "RIFF" .... "WAVE" at the start.
+    if (String.fromCharCodes(head.sublist(0, 4)) != 'RIFF' ||
+        String.fromCharCodes(head.sublist(8, 12)) != 'WAVE') {
+      return;
+    }
+    final data = (len - 44) & ~1;
+    if (ByteData.sublistView(head).getUint32(40, Endian.little) == data) return;
+    await f.setPosition(0);
+    await f.writeFrom(wavHeader(data));
+  } finally {
+    await f.close();
   }
 }
 

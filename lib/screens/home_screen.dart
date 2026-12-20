@@ -19,6 +19,7 @@ import '../services/sync.dart';
 import '../services/system_audio.dart';
 import '../services/update_check.dart';
 import '../settings.dart';
+import '../services/wav_writer.dart';
 import '../storage.dart';
 import 'ask_screen.dart';
 import 'consent_check.dart';
@@ -423,6 +424,11 @@ class _HomeScreenState extends State<HomeScreen> {
           m.id != RecordScreen.activeId) {
         m.status = MeetingStatus.recorded;
         m.error = 'interrupted';
+        if (m.audioFile.endsWith('.wav')) {
+          try {
+            await repairWavHeader(await MeetingStore.instance.audioPath(m));
+          } catch (_) {}
+        }
         if (m.livePending) {
           // Live lines were saved every 30 s; the sound after the last save
           // is in the file but not transcribed yet.

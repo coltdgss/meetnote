@@ -995,7 +995,8 @@ const Map<String, String> ptStrings = {
   'call_speaker_hint': 'Em chamada: ative o viva-voz para gravar e transcrever também o outro lado.',
   'call_guide_open': 'Como fazer',
   'tip_pack_dl': 'Baixando o pacote {x}',
-  'tip_pack_dl_desc': 'Continue usando o app; avisaremos quando estiver pronto.',
+  'tip_pack_dl_desc':
+      'Continue usando o app; avisaremos quando estiver pronto.',
   'tip_view': 'Ver',
   'tip_pack_err': 'O pacote {x} não terminou de baixar',
   'tip_pack_err_desc': 'Geralmente é conexão fraca. Verifique a rede (Wi-Fi é melhor) e tente de novo.',

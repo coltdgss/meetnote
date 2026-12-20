@@ -984,7 +984,8 @@ const Map<String, String> esStrings = {
   'call_speaker_hint': 'En llamada: pon el altavoz para grabar y transcribir también al otro lado.',
   'call_guide_open': 'Cómo hacerlo',
   'tip_pack_dl': 'Descargando el paquete {x}',
-  'tip_pack_dl_desc': 'Puedes seguir usando la app; te avisaremos cuando esté listo.',
+  'tip_pack_dl_desc':
+      'Puedes seguir usando la app; te avisaremos cuando esté listo.',
   'tip_view': 'Ver',
   'tip_pack_err': 'El paquete {x} no terminó de descargarse',
   'tip_pack_err_desc': 'Suele ser una conexión débil. Revisa la red (mejor Wi-Fi) y vuelve a intentarlo.',
