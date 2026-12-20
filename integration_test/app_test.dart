@@ -16,6 +16,7 @@ import 'package:http/testing.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meetnote/services/prompts.dart';
+import 'package:meetnote/legal.dart';
 import 'package:meetnote/main.dart';
 import 'package:meetnote/services/http_util.dart';
 import 'package:meetnote/services/speech_gate.dart';
@@ -244,6 +245,8 @@ void main() {
     // The battery dialog is a system screen the test cannot tap.
     _step('The battery dialog is a system screen the test cannot tap.');
     await s.setBool('batteryGuideShown', true);
+    // The first-run terms screen is covered by test/legal_test.dart.
+    await s.acceptLegal(legalVersion);
     await s.set('micMode', 'room');
     await s.setKey(ApiKey.assemblyai, 'test-aai-key');
     await s.setKey(ApiKey.anthropic, 'test-claude-key');

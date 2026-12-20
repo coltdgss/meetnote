@@ -4,6 +4,12 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Điều khoản sử dụng, Chính sách quyền riêng tư, đồng ý lần đầu
+- Lần đầu mở app: màn hình chào với Điều khoản sử dụng và Chính sách quyền riêng tư (tiếng Việt, Nhật, Anh; ngôn ngữ khác hiện bản tiếng Anh), đổi ngôn ngữ ngay tại chỗ, và 4 cam kết phải tick từng cái: đủ 16 tuổi + đồng ý điều khoản; xin phép trước khi ghi, không ghi lén; AI có thể sai; dữ liệu gửi tới AI bằng key của mình, tự trả phí. Chỉ khi tick đủ mới bấm được "Đồng ý và tiếp tục". "Không đồng ý" thì thoát app.
+- Điều khoản có số phiên bản. Phiên bản, thời điểm đồng ý và lịch sử các lần đồng ý được lưu trên máy. Khi điều khoản đổi (tăng `legalVersion` trong lib/legal.dart), app hỏi lại mọi người.
+- Cài đặt → Giới thiệu → "Điều khoản & quyền riêng tư": đọc lại 2 văn bản, hướng dẫn ghi âm hợp pháp, và xem đã đồng ý phiên bản nào, lúc nào.
+- Văn bản nằm ở assets/legal/ và cũng là trang công khai cho Google Play (privacy_en.md). Thay cho bản nháp chính sách cũ (có mục quảng cáo AdMob, app không có).
+
 ### Cài đặt dạng menu, gọn hơn
 - Màn hình Cài đặt giờ là một menu ngắn: thẻ "Sẵn sàng ghi họp" (hoặc "Cần thêm API key", chạm để nhập) và 7 dòng: AI & tài khoản, Ngôn ngữ, Ghi âm, Biên bản, Người & từ ngữ, Sao lưu & khôi phục, Giới thiệu. Mỗi dòng ghi lựa chọn hiện tại.
 - Mỗi dòng mở trang riêng: lựa chọn chính ở trên, phần ít dùng gập vào "Nâng cao".
