@@ -1,5 +1,6 @@
 import '../l10n.dart';
 import '../models.dart';
+import 'export.dart' show docLangOf;
 
 String _s(Object? v) => v == null ? '' : '$v'.trim();
 List _list(Object? v) => v is List ? v : const [];
@@ -46,7 +47,10 @@ List<String> _unique(Iterable<String> lines) {
 /// analysis already made, so it costs no extra AI call.
 ///
 /// Returns '' when the meeting has no analysis yet.
-String meetingBrief(Meeting m) {
+String meetingBrief(Meeting m) =>
+    inDocLang(docLangOf(m), () => _meetingBrief(m));
+
+String _meetingBrief(Meeting m) {
   final a = m.analysis;
   if (a == null || a.isEmpty) return '';
   final o = a['overview'] is Map ? a['overview'] as Map : const {};

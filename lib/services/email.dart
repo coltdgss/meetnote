@@ -7,10 +7,14 @@ import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
 import 'brief.dart';
+import 'export.dart' show docLangOf;
 
 /// The body of an email: the short summary (opening, key points,
 /// conclusion; see [meetingBrief]). The full report goes in the attachment.
-String emailBody(Meeting m, {bool attached = false}) {
+String emailBody(Meeting m, {bool attached = false}) =>
+    inDocLang(docLangOf(m), () => _emailBody(m, attached: attached));
+
+String _emailBody(Meeting m, {required bool attached}) {
   final b = StringBuffer();
   final brief = meetingBrief(m);
   if (brief.isNotEmpty) {
