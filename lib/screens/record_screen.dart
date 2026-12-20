@@ -10,7 +10,6 @@ import '../models.dart';
 import '../platform.dart';
 import '../projects.dart';
 import 'meeting_type_picker.dart';
-import 'record_setup.dart' show meetingLangOptions;
 import '../services/channel_split.dart';
 import '../services/live_stt.dart';
 import '../services/local_speech.dart';
