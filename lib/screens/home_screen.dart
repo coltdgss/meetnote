@@ -541,10 +541,9 @@ class _HomeScreenState extends State<HomeScreen> {
     var lang = suggestFor(_all).meetingLang.value;
     if (Settings.instance.askBeforeRecord && mounted) {
       lang =
-          await pickChoice(
+          await pickMeetingLang(
             context,
             '${t('meeting_lang')} · ${files.first.name}',
-            meetingLangOptions(),
             lang,
           ) ??
           lang;

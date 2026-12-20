@@ -453,6 +453,18 @@ String transcriptForPrompt(
     'Meeting recorded ${m.createdAt.toIso8601String()}, '
     'duration ${fmtTime(m.durationSec)}.',
   );
+  // Languages chosen for the meeting, so the analysis reads a mix right
+  // (a term heard in one language explained in another is not a mistake).
+  final spoken = {
+    ...spokenParts(m.meetingLang),
+    for (final x in m.langSwitches) ...spokenParts(x.lang),
+  };
+  if (spoken.length > 1) {
+    b.writeln(
+      'Spoken languages: ${spokenList(mixParts(mixCode(spoken)))}, '
+      'mixed, sometimes inside one sentence.',
+    );
+  }
   final names = m.speakerNames.entries
       .where((e) => e.value.trim().isNotEmpty)
       .map((e) => '${e.key} = ${e.value}')

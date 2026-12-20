@@ -53,9 +53,12 @@ class Settings extends ChangeNotifier {
     return uiLangs.contains(code) ? code : 'en';
   }
 
-  /// Spoken language of meetings: auto (also mixed Vietnamese/Japanese) or a
-  /// code in [languageCodes].
+  /// Spoken language of meetings: auto (detected), a code in
+  /// [languageCodes], or a mix of several (`vi+ja`, see [mixParts]).
   String meetingLang = 'auto';
+
+  /// The mix of languages last chosen, offered first in the pickers.
+  String mixLang = 'vi+ja';
 
   /// The two spoken languages the quick switch next to the record button
   /// goes between.
@@ -206,6 +209,19 @@ class Settings extends ChangeNotifier {
     _prefs = await SharedPreferences.getInstance();
     uiLang = _prefs.getString('uiLang') ?? uiLang;
     meetingLang = _prefs.getString('meetingLang') ?? meetingLang;
+    // Before mixes could be chosen, auto meant Vietnamese mixed with
+    // Japanese: an install from then keeps that.
+    final mix = _prefs.getString('mixLang');
+    if (mix != null && isMixLang(mix)) {
+      mixLang = mix;
+    } else {
+      if (_prefs.getKeys().isNotEmpty && meetingLang == 'auto') {
+        meetingLang = mixLang;
+        await _prefs.setString('meetingLang', meetingLang);
+      }
+      // Written on a new install too, so auto stays auto there.
+      await _prefs.setString('mixLang', mixLang);
+    }
     quickLangA = _prefs.getString('quickLangA') ?? quickLangA;
     quickLangB = _prefs.getString('quickLangB') ?? quickLangB;
     quickLang = _prefs.getString('quickLang') ?? quickLang;
@@ -313,6 +329,8 @@ class Settings extends ChangeNotifier {
         uiLang = value;
       case 'meetingLang':
         meetingLang = value;
+      case 'mixLang':
+        mixLang = value;
       case 'quickLangA':
         quickLangA = value;
       case 'quickLangB':

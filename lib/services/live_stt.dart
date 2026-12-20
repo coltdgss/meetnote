@@ -709,8 +709,9 @@ class GeminiLive extends _SocketConnection {
             'responseModalities': ['TEXT'],
           },
           'inputAudioTranscription': {
+            // One language, every language of a mix, or none for auto.
             'languageCodes': [
-              if (languageOf(language) case final l?) l.geminiLive,
+              for (final c in spokenParts(language)) languageOf(c)!.geminiLive,
             ],
           },
         },
@@ -832,8 +833,8 @@ class AssemblyAiLive extends _SocketConnection {
   void sayEnd() => sendText(jsonEncode({'type': 'Terminate'}));
 }
 
-/// Soniox real-time (stt-rt-v6): words with speakers, Vietnamese and
-/// Japanese mixed in one sentence.
+/// Soniox real-time (stt-rt-v6): words with speakers, several languages
+/// mixed in one sentence.
 class SonioxLive extends _SocketConnection {
   SonioxLive(this.apiKey, {this.language = 'auto', this.terms = const []});
   final String apiKey;
@@ -871,9 +872,9 @@ class SonioxLive extends _SocketConnection {
         'audio_format': 'pcm_s16le',
         'sample_rate': liveSampleRate,
         'num_channels': 1,
-        'language_hints': languageCodes.contains(language)
-            ? [language]
-            : ['vi', 'ja'],
+        // The chosen language or mix; auto lets Soniox detect any.
+        if (spokenParts(language).isNotEmpty)
+          'language_hints': spokenParts(language),
         'enable_speaker_diarization': true,
         'enable_language_identification': true,
         'enable_endpoint_detection': true,

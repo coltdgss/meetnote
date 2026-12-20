@@ -39,7 +39,8 @@ import '../storage.dart';
 import 'dictionary_screen.dart';
 import 'pack_dialog.dart';
 import 'projects_ui.dart';
-import 'record_setup.dart' show meetingLangOptions, pickChoice;
+import 'record_setup.dart'
+    show meetingLangName, meetingLangOptions, pickMeetingLang;
 import 'speakers_screen.dart';
 import 'transcript_feedback.dart';
 import 'record_screen.dart' show DraftSummary;
@@ -656,8 +657,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     var lang = m.outputLang ?? s.outputLang;
     if (!langs.containsKey(lang)) lang = 'vi';
     // A new transcript is made in the language spoken in this meeting.
-    final spokenLangs = meetingLangOptions();
     var spoken = m.meetingLang ?? s.meetingLang;
+    final spokenLangs = meetingLangOptions(also: spoken);
     if (!spokenLangs.containsKey(spoken)) spoken = 'auto';
     final replaces =
         m.analysis != null || (transcribe && m.segments.isNotEmpty);
@@ -784,12 +785,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
   Future<void> _changeMeetingLang() async {
     final m = _m!;
     final current = m.meetingLang ?? Settings.instance.meetingLang;
-    final v = await pickChoice(
-      context,
-      t('meeting_lang'),
-      meetingLangOptions(),
-      current,
-    );
+    final v = await pickMeetingLang(context, t('meeting_lang'), current);
     if (v == null || v == current || !mounted) return;
     _remember(t('meeting_lang'));
     setState(() => m.setMeetingLang(v));
@@ -958,7 +954,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                       'meeting_lang',
                       Icons.translate,
                       '${t('meeting_lang')}: '
-                          '${meetingLangOptions()[m.meetingLang ?? Settings.instance.meetingLang] ?? m.meetingLang}',
+                          '${meetingLangName(m.meetingLang ?? Settings.instance.meetingLang)}',
                     ),
                     _menuItem(
                       'prep',

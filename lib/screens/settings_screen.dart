@@ -29,6 +29,7 @@ import '../version.dart';
 import 'battery_guide.dart';
 import 'dictionary_screen.dart';
 import 'language_packs_screen.dart';
+import 'meeting_lang_picker.dart';
 import 'people_screen.dart';
 import 'sync_screen.dart';
 import 'widgets.dart';

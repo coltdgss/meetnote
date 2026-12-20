@@ -95,12 +95,57 @@ const List<AppLanguage> appLanguages = [
 /// Every supported language code.
 final List<String> languageCodes = [for (final l in appLanguages) l.code];
 
-/// The language with [code], or null for auto, both or an unknown code.
+/// The language with [code], or null for auto, a mix, both or an unknown
+/// code.
 AppLanguage? languageOf(String code) {
   for (final l in appLanguages) {
     if (l.code == code) return l;
   }
   return null;
+}
+
+/// Separator of a mixed meeting language: `vi+ja` means Vietnamese and
+/// Japanese, both spoken in the meeting, even inside one sentence.
+const mixSeparator = '+';
+
+/// The languages of mixed meeting language [code], in picker order, or
+/// empty when [code] is not a mix of at least two known languages.
+List<String> mixParts(String? code) {
+  if (code == null || !code.contains(mixSeparator)) return const [];
+  final parts = code.split(mixSeparator).toSet();
+  final known = [
+    for (final c in languageCodes)
+      if (parts.contains(c)) c,
+  ];
+  return known.length >= 2 ? known : const [];
+}
+
+/// Whether [code] mixes two or more languages.
+bool isMixLang(String? code) => mixParts(code).isNotEmpty;
+
+/// Meeting language for [codes] spoken together: one language alone, a mix
+/// of two or more (in picker order), or auto when none is known.
+String mixCode(Iterable<String> codes) {
+  final set = codes.toSet();
+  final known = [
+    for (final c in languageCodes)
+      if (set.contains(c)) c,
+  ];
+  if (known.isEmpty) return 'auto';
+  return known.join(mixSeparator);
+}
+
+/// Languages of meeting language [code]: one for a single language, the
+/// parts of a mix, none for auto.
+List<String> spokenParts(String? code) =>
+    languageOf(code ?? '') != null ? [code!] : mixParts(code);
+
+/// English names of the languages of a mix, for speech and analysis
+/// prompts: "Vietnamese, Japanese and English".
+String spokenList(List<String> codes) {
+  final names = [for (final c in codes) languageOf(c)!.spoken];
+  if (names.length < 2) return names.join();
+  return '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
 }
 
 /// Picker options code -> native name.
