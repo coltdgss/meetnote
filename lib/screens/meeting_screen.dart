@@ -33,6 +33,8 @@ import '../services/learning.dart';
 import '../services/pipeline.dart';
 import '../services/prompts.dart';
 import '../services/transcript_edit.dart';
+import '../services/translate.dart';
+import '../services/llm.dart';
 import '../services/usage.dart';
 import '../services/verify.dart';
 import '../settings.dart';
