@@ -268,6 +268,7 @@ class _RecordScreenState extends State<RecordScreen> {
     _micPoll = Timer.periodic(const Duration(seconds: 1), (_) async {
       if (!_paused) _micHint = await MicPlatform.status();
       _watchMicStream();
+      _watchQuietVoices();
     });
     if (!raw) {
       _ampSub = _rec.amplitude().listen((a) => _onLevel(a.current));
@@ -367,6 +368,7 @@ class _RecordScreenState extends State<RecordScreen> {
       });
     }
     if (_source.usesMic) {
+      _micModeNow = s.micMode;
       final stream = await _rec
           .startStream(
             micMode: s.micMode,
@@ -486,6 +488,16 @@ class _RecordScreenState extends State<RecordScreen> {
     }
   }
 
+  /// Microphone mode the open stream uses; null before it opens.
+  String? _micModeNow;
+
+  /// Seconds in a row the live transcript has heard only quiet voices.
+  int _quietSec = 0;
+
+  /// Set when the user undid an automatic switch: not switched again in
+  /// this meeting.
+  bool _farUndone = false;
+
   /// Whether the microphone can be switched to "far" mode now: it is
   /// open as a stream and not already in that mode.
   bool get _canSwitchToFar =>
@@ -494,30 +506,72 @@ class _RecordScreenState extends State<RecordScreen> {
       !_paused &&
       !_stopping &&
       !_restarting &&
-      Settings.instance.micMode != 'far';
+      (_micModeNow ?? Settings.instance.micMode) != 'far';
 
-  /// Voices are too quiet: reopens the microphone in "far" mode (the
-  /// phone's normal microphone with automatic gain) without stopping the
-  /// recording, and keeps that mode for the next meetings.
-  Future<void> _switchToFar() async {
-    await Settings.instance.set('micMode', 'far');
+  /// Once a second: with "switch by itself" chosen in Settings, voices
+  /// that stay too quiet for [_autoFarAfterSec] seconds move the
+  /// microphone to "far" mode, with an Undo.
+  static const _autoFarAfterSec = 8;
+  void _watchQuietVoices() {
+    final live = _live;
+    if (live == null ||
+        _farUndone ||
+        !_canSwitchToFar ||
+        !live.quietInput) {
+      _quietSec = 0;
+      return;
+    }
+    if (++_quietSec < _autoFarAfterSec) return;
+    _quietSec = 0;
+    if (Settings.instance.farVoice == 'auto') _switchMic('far', auto: true);
+  }
+
+  /// Reopens the microphone in [mode] without stopping the recording.
+  /// Switching to "far" (the phone's normal microphone with automatic
+  /// gain) is kept for the next meetings when the user chose so.
+  Future<void> _switchMic(String mode, {bool auto = false}) async {
+    final s = Settings.instance;
+    final before = _micModeNow ?? s.micMode;
+    if (mode == before || _restarting) return;
+    _micModeNow = mode;
+    if (mode == 'far' ? s.farKeep : s.micMode == 'far') {
+      await s.set('micMode', mode);
+    }
     if (mounted) setState(() {});
     _restarting = true;
     _lastRestart = DateTime.now();
     try {
       await _pcmSub?.cancel();
       final stream = await _rec
-          .restartStream(micMode: 'far')
+          .restartStream(micMode: mode)
           .timeout(const Duration(seconds: 15));
       if (_stopping) return;
       _listenMic(stream);
-      debugPrint('microphone switched to far mode');
+      debugPrint('microphone switched to $mode mode');
     } catch (e) {
-      debugPrint('far mode switch failed: $e');
+      debugPrint('microphone switch to $mode failed: $e');
       // Open it again as it was, so the recording goes on.
+      _restarting = false;
       if (!_stopping) await _restartMic();
     } finally {
       _restarting = false;
+    }
+    if (auto && mounted && !_stopping) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(t('mic_far_auto_done')),
+            duration: const Duration(seconds: 8),
+            action: SnackBarAction(
+              label: t('undo'),
+              onPressed: () {
+                _farUndone = true;
+                _switchMic(before);
+              },
+            ),
+          ),
+        );
     }
   }
 
@@ -1146,7 +1200,11 @@ class _RecordScreenState extends State<RecordScreen> {
                               live: _live!,
                               scroll: _scroll,
                               notes: _notes,
-                              onFarMic: _canSwitchToFar ? _switchToFar : null,
+                              onFarMic:
+                                  _canSwitchToFar &&
+                                      Settings.instance.farVoice == 'ask'
+                                  ? () => _switchMic('far')
+                                  : null,
                             ),
                           )
                         else

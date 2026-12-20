@@ -492,6 +492,25 @@ List<Widget> _recordingBasic(BuildContext context) {
       help: t('mic_${s.micMode}_desc'),
     ),
     _Choice(
+      label: t('far_voice'),
+      value: s.farVoice,
+      options: {
+        'ask': t('far_voice_ask'),
+        'auto': t('far_voice_auto'),
+        'off': t('far_voice_off'),
+      },
+      onChanged: (v) => s.set('farVoice', v),
+      help: t('far_voice_${s.farVoice}_desc'),
+    ),
+    if (s.farVoice != 'off')
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(t('far_keep')),
+        subtitle: Text(t('far_keep_desc')),
+        value: s.farKeep,
+        onChanged: (v) => s.setBool('farKeep', v),
+      ),
+    _Choice(
       label: t('live_stt'),
       value: s.isFree && s.liveStt != 'off' && s.liveStt != 'local'
           ? 'gemini'
