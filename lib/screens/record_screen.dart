@@ -189,6 +189,7 @@ class _RecordScreenState extends State<RecordScreen> {
       outputLang: setup?.outputLang,
       soundSource: source.name,
       prep: setup?.prep,
+      consentAt: setup?.consentAt,
       attendees: setup?.prep?.attendees,
     );
     // Saved before recording starts, so an interrupted meeting can be recovered.

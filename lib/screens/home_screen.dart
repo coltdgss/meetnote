@@ -21,6 +21,7 @@ import '../services/update_check.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'ask_screen.dart';
+import 'consent_check.dart';
 import 'dictionary_screen.dart';
 import 'meeting_filter_bar.dart';
 import 'meeting_screen.dart';
@@ -502,6 +503,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ..meetingLang = lang;
       if (!mounted) return;
     }
+    // Recording people without their agreement can be against the law:
+    // ask before every recording (unless the preparation already says so).
+    if (!await confirmRecordingConsent(context, setup) || !mounted) return;
     final id = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => RecordScreen(setup: setup)),
     );
