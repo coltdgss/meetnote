@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_helper_label">MeetNote – record during calls</string>
+    <string name="call_helper_summary">Keeps recording while you are on a phone, Zalo, Zoom, Meet or Lark call.</string>
+    <string name="call_helper_description">During a call Android gives the microphone to the call app and silences other recorders. Turning this on lets MeetNote keep recording the meeting (put the call on loudspeaker so the other side is heard too).\n\nMeetNote does not read your screen, does not see what you type and does not control other apps. It only records while you are recording a meeting in MeetNote. Always tell the other people that the call is recorded.</string>
+</resources>

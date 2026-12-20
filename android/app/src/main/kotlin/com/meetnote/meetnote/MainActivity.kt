@@ -237,6 +237,30 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "status" -> result.success(micStatus())
+                    // "Record during calls" helper (accessibility service).
+                    "callHelper" -> result.success(CallHelperService.isEnabled(this))
+                    "openCallHelper" -> {
+                        val me = android.content.ComponentName(this, CallHelperService::class.java)
+                            .flattenToString()
+                        val i = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            // Highlights MeetNote in the list where supported.
+                            .putExtra(":settings:fragment_args_key", me)
+                            .putExtra(
+                                ":settings:show_fragment_args",
+                                android.os.Bundle().apply {
+                                    putString(":settings:fragment_args_key", me)
+                                },
+                            )
+                        result.success(
+                            try {
+                                startActivity(i)
+                                true
+                            } catch (e: Exception) {
+                                false
+                            },
+                        )
+                    }
                     // Space left where meetings are stored, in bytes.
                     "freeBytes" -> result.success(
                         try { android.os.StatFs(filesDir.path).availableBytes } catch (e: Exception) { null },
@@ -407,7 +431,20 @@ class MainActivity : FlutterActivity() {
             am.mode == AudioManager.MODE_RINGTONE
         val silenced = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
             am.activeRecordingConfigurations.any { it.isClientSilenced }
-        return mapOf("inCall" to inCall, "silenced" to silenced)
+        // Whether the call plays on the loudspeaker, so the microphone also
+        // hears the other side.
+        val speaker = if (Build.VERSION.SDK_INT >= 31) {
+            am.communicationDevice?.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+        } else {
+            @Suppress("DEPRECATION")
+            am.isSpeakerphoneOn
+        }
+        return mapOf(
+            "inCall" to inCall,
+            "silenced" to silenced,
+            "speaker" to speaker,
+            "callHelper" to CallHelperService.isEnabled(this),
+        )
     }
 
     /**

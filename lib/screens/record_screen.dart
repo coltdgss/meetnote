@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../edition.dart';
 import '../l10n.dart';
 import '../languages.dart';
 import '../models.dart';
@@ -26,6 +27,7 @@ import '../services/wav_writer.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'battery_guide.dart';
+import 'call_guide.dart';
 import 'language_packs_screen.dart';
 import 'settings_screen.dart';
 import 'meeting_lang_picker.dart';
@@ -66,7 +68,7 @@ class _RecordScreenState extends State<RecordScreen> {
   var _speech = SpeechMap();
   int _levelReadings = 0;
   Timer? _micPoll;
-  ({bool inCall, bool silenced}) _micHint = (inCall: false, silenced: false);
+  MicStatus _micHint = noMicStatus;
   bool _alerting = false;
   final _watch = Stopwatch();
   Timer? _ticker;
@@ -131,6 +133,9 @@ class _RecordScreenState extends State<RecordScreen> {
       return;
     }
     if (mounted) await maybeShowBatteryGuide(context);
+    // With the "record during calls" helper on, record through the input
+    // Android keeps open during a phone or Zalo/Zoom/Meet... call.
+    MeetingRecorder.callHelper = await MicPlatform.callHelperEnabled();
     final s = Settings.instance;
     final store = MeetingStore.instance;
     final now = DateTime.now();
@@ -267,6 +272,7 @@ class _RecordScreenState extends State<RecordScreen> {
     // being silenced because another app took the microphone.
     _micPoll = Timer.periodic(const Duration(seconds: 1), (_) async {
       if (!_paused) _micHint = await MicPlatform.status();
+      if (_micHint.callHelper) MeetingRecorder.callHelper = true;
       _watchMicStream();
     });
     if (!raw) {
@@ -602,9 +608,26 @@ class _RecordScreenState extends State<RecordScreen> {
     _alerting = on;
     _rec.notify(
       title: on ? t('mic_lost_title') : t('recording'),
-      text: on ? t('mic_lost_${_silence.reason}') : t('notif_text'),
+      text: on ? _micLostText() : t('notif_text'),
     );
   }
+
+  /// Why the microphone hears nothing. For a call, what to do about it:
+  /// turn on the "record during calls" helper, or other ways when the
+  /// phone blocks the microphone even so.
+  String _micLostText() {
+    final reason = _silence.reason;
+    if (reason != 'call' || !isAndroid || isPlayEdition) {
+      return t('mic_lost_$reason');
+    }
+    return t(
+      _micHint.callHelper ? 'mic_lost_call_blocked' : 'mic_lost_call_fix',
+    );
+  }
+
+  void _openCallGuide() =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const CallGuideScreen()));
 
   Future<void> _togglePause() async {
     if (!_paused) {
@@ -1047,10 +1070,63 @@ class _RecordScreenState extends State<RecordScreen> {
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _micLostText(),
+                                        style: TextStyle(
+                                          color: scheme.onErrorContainer,
+                                        ),
+                                      ),
+                                      if (isAndroid &&
+                                          !isPlayEdition &&
+                                          _silence.reason == 'call')
+                                        Align(
+                                          alignment: Alignment.centerRight,
+                                          child: TextButton(
+                                            key: const ValueKey('call_fix'),
+                                            onPressed: _openCallGuide,
+                                            child: Text(
+                                              t(
+                                                _micHint.callHelper
+                                                    ? 'call_guide_open'
+                                                    : 'call_helper_enable',
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (isAndroid &&
+                            !_paused &&
+                            _source.usesMic &&
+                            _micHint.inCall &&
+                            _micHint.callHelper &&
+                            !_micHint.speaker)
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: scheme.tertiaryContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.volume_up,
+                                  color: scheme.onTertiaryContainer,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
                                   child: Text(
-                                    t('mic_lost_${_silence.reason}'),
+                                    t('call_speaker_hint'),
                                     style: TextStyle(
-                                      color: scheme.onErrorContainer,
+                                      color: scheme.onTertiaryContainer,
                                     ),
                                   ),
                                 ),

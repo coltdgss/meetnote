@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import '../edition.dart';
 import '../models.dart';
 
 /// Finds stretches of dead microphone input from the level readings.
@@ -116,17 +117,60 @@ class QuietWatch {
   }
 }
 
+/// Android's view of the microphone, polled while recording.
+typedef MicStatus = ({
+  bool inCall,
+  bool silenced,
+  bool speaker,
+  bool callHelper,
+});
+
+const MicStatus noMicStatus = (
+  inCall: false,
+  silenced: false,
+  speaker: false,
+  callHelper: false,
+);
+
 /// Android microphone helpers that the recording plugin does not offer.
 class MicPlatform {
   static const _channel = MethodChannel('meetnote/mic');
 
-  /// Whether a call is active and whether Android is silencing a recording.
-  static Future<({bool inCall, bool silenced})> status() async {
+  /// Whether a call is active, whether Android is silencing a recording,
+  /// whether the call plays on the loudspeaker, and whether the "record
+  /// during calls" helper is on.
+  static Future<MicStatus> status() async {
     try {
       final r = await _channel.invokeMapMethod<String, dynamic>('status');
-      return (inCall: r?['inCall'] == true, silenced: r?['silenced'] == true);
+      return (
+        inCall: r?['inCall'] == true,
+        silenced: r?['silenced'] == true,
+        speaker: r?['speaker'] == true,
+        callHelper: r?['callHelper'] == true,
+      );
     } catch (_) {
-      return (inCall: false, silenced: false);
+      return noMicStatus;
+    }
+  }
+
+  /// Whether the "record during calls" helper (an accessibility service
+  /// that does nothing itself) is turned on. Android only lets an app with
+  /// one keep the microphone while a phone or Zalo/Zoom/Meet... call runs.
+  static Future<bool> callHelperEnabled() async {
+    if (!Platform.isAndroid || isPlayEdition) return false;
+    try {
+      return await _channel.invokeMethod<bool>('callHelper') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Opens Android's Accessibility settings, where the helper is turned on.
+  static Future<bool> openCallHelper() async {
+    try {
+      return await _channel.invokeMethod<bool>('openCallHelper') ?? false;
+    } catch (_) {
+      return false;
     }
   }
 

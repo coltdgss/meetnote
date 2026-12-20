@@ -68,6 +68,12 @@ class MeetingRecorder {
   Future<String> fileExtension() async =>
       await _rec.isEncoderSupported(AudioEncoder.opus) ? 'ogg' : 'm4a';
 
+  /// Set before recording when the "record during calls" helper is on.
+  /// Android then lets this app keep the microphone during a call, but only
+  /// through the voice-recognition input, and echo cancelling would wipe
+  /// out the other side of the call coming from the loudspeaker.
+  static bool callHelper = false;
+
   /// Builds the recorder settings from the user's microphone choices.
   static RecordConfig configFor({
     required String extension,
@@ -81,6 +87,7 @@ class MeetingRecorder {
     return _withMic(
       micMode: micMode,
       bluetooth: bluetooth,
+      calls: callHelper,
       encoder: opus ? AudioEncoder.opus : AudioEncoder.aacLc,
       // Windows records AAC with its own encoder, which only takes 44.1 or
       // 48 kHz at 96 kbit/s or more.
@@ -113,6 +120,7 @@ class MeetingRecorder {
     required AudioEncoder encoder,
     required int sampleRate,
     required int bitRate,
+    bool calls = false,
   }) {
     final room = micMode == 'room';
     return RecordConfig(
@@ -125,10 +133,10 @@ class MeetingRecorder {
       // and automatic gain would pump up background noise in every pause.
       // Near: phone-call style cleanup for one person close to the phone.
       autoGain: !room,
-      echoCancel: !room,
+      echoCancel: !room && !calls,
       noiseSuppress: !room,
       androidConfig: AndroidRecordConfig(
-        audioSource: room
+        audioSource: room || calls
             ? AndroidAudioSource.voiceRecognition
             : AndroidAudioSource.mic,
         manageBluetooth: bluetooth,
@@ -158,9 +166,13 @@ class MeetingRecorder {
     required String text,
   }) async {
     await KeepAlive.instance.startRecording(title: title, text: text);
+    _streamMicMode = micMode;
+    _streamBluetooth = bluetooth;
+    _streamCalls = callHelper;
     _streamConfig = _withMic(
       micMode: micMode,
       bluetooth: bluetooth,
+      calls: callHelper,
       encoder: AudioEncoder.pcm16bits,
       sampleRate: 16000,
       bitRate: 256000,
@@ -169,13 +181,30 @@ class MeetingRecorder {
   }
 
   RecordConfig? _streamConfig;
+  String _streamMicMode = 'room';
+  bool _streamBluetooth = false;
+  bool _streamCalls = false;
 
   /// Opens the microphone again after it stopped sending sound (taken by
   /// another app, or the stream ended by itself). The notification service
   /// keeps running, so the meeting is never left unprotected.
   Future<Stream<Uint8List>> restartStream() async {
-    final config = _streamConfig;
+    var config = _streamConfig;
     if (config == null) throw StateError('not streaming');
+    // The "record during calls" helper may have been turned on since the
+    // start (e.g. from the warning shown when a call took the microphone):
+    // reopen with the input Android lets through during calls.
+    if (callHelper && _streamCalls != callHelper) {
+      config = _streamConfig = _withMic(
+        micMode: _streamMicMode,
+        bluetooth: _streamBluetooth,
+        calls: true,
+        encoder: AudioEncoder.pcm16bits,
+        sampleRate: 16000,
+        bitRate: 256000,
+      );
+      _streamCalls = true;
+    }
     try {
       await _rec.stop().timeout(const Duration(seconds: 5));
     } catch (e) {
