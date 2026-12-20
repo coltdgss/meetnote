@@ -98,6 +98,8 @@ const Map<String, String> esStrings = {
   'memo_use_earlier': 'Usar el acta de la reunión anterior del proyecto',
   'memo_pick_file': 'Elegir el archivo anterior (.docx, .txt, .md)',
   'memo_paste': '…o pega aquí la versión anterior',
+  'memo_lang': 'Idioma del acta',
+  'memo_lang_hint': 'El contenido y los títulos de las secciones (también en el archivo Word) se escriben en este idioma.',
   'memo_make': 'Crear el acta',
   'memo_making': 'Creando… (alrededor de un minuto)',
   'memo_redo': 'Volver a crear',

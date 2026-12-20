@@ -99,6 +99,8 @@ const Map<String, String> enStrings = {
   'memo_use_earlier': 'Use the record of the previous meeting in this project',
   'memo_pick_file': 'Pick the previous file (.docx, .txt, .md)',
   'memo_paste': '…or paste the previous version here',
+  'memo_lang': 'Record language',
+  'memo_lang_hint': 'The content and the section headings (Word file too) are written in this language.',
   'memo_make': 'Make the record',
   'memo_making': 'Making… (about a minute)',
   'memo_redo': 'Make again',

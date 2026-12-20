@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import '../brand.dart';
 import '../l10n.dart';
+import '../languages.dart';
 import '../models.dart';
+import '../settings.dart';
 import 'verify.dart';
 
 List _list(Object? v) => v is List ? v : const [];
@@ -60,8 +62,22 @@ String markdownToText(String markdown) {
   return b.toString();
 }
 
-/// Builds a Markdown report of the analysis and transcript.
-String meetingMarkdown(Meeting m) {
+/// Language the meeting's report was written in: the one saved with the
+/// analysis, else the meeting's report language (then the app default).
+/// Headings of everything sent out use it (see [inDocLang]).
+String docLangOf(Meeting m) {
+  final saved = m.analysis?['report_lang'];
+  if (saved is String && saved.isNotEmpty) return saved;
+  final s = Settings.instance;
+  return reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang);
+}
+
+/// Builds a Markdown report of the analysis and transcript, with headings
+/// in the report's language.
+String meetingMarkdown(Meeting m) =>
+    inDocLang(docLangOf(m), () => _meetingMarkdown(m));
+
+String _meetingMarkdown(Meeting m) {
   final a = m.analysis ?? const {};
   final logic = (a['logic'] as Map?) ?? const {};
   final b = StringBuffer()

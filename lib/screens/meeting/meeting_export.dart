@@ -174,7 +174,7 @@ mixin _MeetingExport on State<MeetingScreen> {
     final m = _m!;
     final s = Settings.instance;
     final prompt = chatAppAnalysisPrompt(
-      m.outputLang ?? s.outputLang,
+      reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
       meetingType: m.meetingType ?? s.meetingType,
       customTemplate: s.customTemplate,
     );
@@ -277,7 +277,7 @@ mixin _MeetingExport on State<MeetingScreen> {
         format,
         title: displayTitle(m),
         fileName: _fileName(m),
-        preferJapanese: s.outputLang == 'ja' || s.uiLang == 'ja',
+        preferJapanese: docLangOf(m) == 'ja' || s.uiLang == 'ja',
         dir: folder,
       );
       messenger
@@ -333,7 +333,7 @@ mixin _MeetingExport on State<MeetingScreen> {
       final bytes = await reportPdf(
         meetingMarkdown(m),
         title: displayTitle(m),
-        preferJapanese: s.outputLang == 'ja' || s.uiLang == 'ja',
+        preferJapanese: docLangOf(m) == 'ja' || s.uiLang == 'ja',
       );
       messenger.hideCurrentSnackBar();
       await _shareFile('${_fileName(m)}.pdf', bytes);
@@ -377,7 +377,7 @@ mixin _MeetingExport on State<MeetingScreen> {
         final bytes = await reportPdf(
           md,
           title: displayTitle(m),
-          preferJapanese: s.outputLang == 'ja' || s.uiLang == 'ja',
+          preferJapanese: docLangOf(m) == 'ja' || s.uiLang == 'ja',
         );
         file = await _tempFile('${_fileName(m)}.pdf', bytes);
       } else if (input.attach == 'docx') {

@@ -97,6 +97,8 @@ const Map<String, String> koStrings = {
   'memo_use_earlier': '이 프로젝트의 이전 회의 기록 사용',
   'memo_pick_file': '이전 파일 선택(.docx, .txt, .md)',
   'memo_paste': '…또는 이전 버전을 여기에 붙여넣기',
+  'memo_lang': '기록 언어',
+  'memo_lang_hint': '내용과 항목 제목(Word 파일 포함)이 이 언어로 작성됩니다.',
   'memo_make': '기록 만들기',
   'memo_making': '만드는 중…(약 1분)',
   'memo_redo': '다시 만들기',

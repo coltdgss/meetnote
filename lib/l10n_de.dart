@@ -101,6 +101,8 @@ const Map<String, String> deStrings = {
   'memo_use_earlier': 'Protokoll des vorigen Meetings im Projekt verwenden',
   'memo_pick_file': 'Vorherige Datei wählen (.docx, .txt, .md)',
   'memo_paste': '…oder die Vorversion hier einfügen',
+  'memo_lang': 'Sprache des Protokolls',
+  'memo_lang_hint': 'Inhalt und Abschnittsüberschriften (auch in der Word-Datei) werden in dieser Sprache geschrieben.',
   'memo_make': 'Protokoll erstellen',
   'memo_making': 'Wird erstellt… (etwa eine Minute)',
   'memo_redo': 'Neu erstellen',

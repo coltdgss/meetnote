@@ -69,10 +69,25 @@ class _MemoScreenState extends State<MemoScreen> {
     } catch (_) {}
   }
 
-  String get _lang {
+  /// Language the memo is written in, chosen on the form before making
+  /// it. Starts from the memo already saved, else the meeting's report
+  /// language.
+  late String _lang = _startLang();
+
+  String _startLang() {
+    final saved = _s(_memo?['lang']);
+    if (_langOptions.containsKey(saved)) return saved;
     final s = Settings.instance;
-    return reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang);
+    final l = reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang);
+    return _langOptions.containsKey(l) ? l : 'meeting';
   }
+
+  /// Every written language, both (vi + ja), and "same as the meeting".
+  Map<String, String> get _langOptions => {
+    ...languageOptions,
+    'meeting': t('lang_meeting'),
+    'both': t('lang_both'),
+  };
 
   Future<void> _pickFile() async {
     final picked = await FilePicker.pickFiles(
@@ -116,7 +131,7 @@ class _MemoScreenState extends State<MemoScreen> {
       final memo = await makeMemo(
         Analyzer.fromSettings(s),
         m,
-        outputLang: _lang,
+        outputLang: reportLangFor(_lang, m.meetingLang),
         chain: s.llmChain,
         previous: previous,
         glossary: s.glossary,
@@ -255,6 +270,22 @@ class _MemoScreenState extends State<MemoScreen> {
             border: const OutlineInputBorder(),
             hintText: t('memo_paste'),
           ),
+        ),
+        const SizedBox(height: 16),
+        DropdownButtonFormField<String>(
+          isExpanded: true,
+          initialValue: _lang,
+          decoration: InputDecoration(
+            labelText: t('memo_lang'),
+            helperText: t('memo_lang_hint'),
+            helperMaxLines: 3,
+            border: const OutlineInputBorder(),
+          ),
+          items: [
+            for (final e in _langOptions.entries)
+              DropdownMenuItem(value: e.key, child: Text(e.value)),
+          ],
+          onChanged: _busy ? null : (v) => setState(() => _lang = v ?? _lang),
         ),
         const SizedBox(height: 16),
         FilledButton.icon(

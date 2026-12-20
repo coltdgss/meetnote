@@ -368,6 +368,10 @@ class Pipeline extends ChangeNotifier {
         }
         // Check every quote and time against the transcript in code.
         m.analysis = verifyAnalysis(result, m.segments);
+        m.analysis!['report_lang'] = reportLangFor(
+          m.outputLang ?? s.outputLang,
+          m.meetingLang,
+        );
         _reportRuns[m.id] = reportRun(m.id) + 1;
         useTitle(result);
       }
@@ -502,6 +506,10 @@ class Pipeline extends ChangeNotifier {
         if (shortened.isNotEmpty) raw['shortened'] = shortened.toList();
         m.timings[part.id] = clock.elapsedMilliseconds;
         m.analysis = verifyAnalysis(raw, m.segments);
+        m.analysis!['report_lang'] = reportLangFor(
+          m.outputLang ?? s.outputLang,
+          m.meetingLang,
+        );
         _reportRuns[m.id] = reportRun(m.id) + 1;
         useTitle(r);
         await _save(m);

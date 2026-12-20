@@ -10,11 +10,41 @@ import 'settings.dart';
 /// language has its own file (l10n_en.dart, l10n_ko.dart, ...). A key
 /// missing in another language falls back to English, then Vietnamese.
 String t(String key) {
-  final lang = Settings.instance.effectiveUiLang;
+  final lang = _docLang ?? Settings.instance.effectiveUiLang;
+  if (lang == 'both') {
+    final vi = _strings[key]?[0], ja = _strings[key]?[1];
+    if (vi == null || ja == null) return vi ?? key;
+    return vi == ja ? vi : '$vi / $ja';
+  }
   if (lang == 'vi' || lang == 'ja') {
     return (_strings[key]?[lang == 'ja' ? 1 : 0]) ?? key;
   }
   return otherStrings[lang]?[key] ?? enStrings[key] ?? _strings[key]?[0] ?? key;
+}
+
+/// Language that [t] uses while a document for others (report, memo,
+/// email, Word, PDF) is being written; null means the interface language.
+String? _docLang;
+
+/// Runs [build] with [t] answering in [lang], so the headings of a
+/// document sent out match the language its content was written in,
+/// whatever language the app itself is shown in. 'both' gives "vi / ja".
+/// Unknown codes ('meeting' left unresolved, 'auto') keep the interface
+/// language.
+R inDocLang<R>(String lang, R Function() build) {
+  final known =
+      lang == 'both' ||
+      lang == 'vi' ||
+      lang == 'ja' ||
+      otherStrings.containsKey(lang);
+  if (!known) return build();
+  final before = _docLang;
+  _docLang = lang;
+  try {
+    return build();
+  } finally {
+    _docLang = before;
+  }
 }
 
 /// Interface strings for languages other than Vietnamese and Japanese.
@@ -198,6 +228,11 @@ const Map<String, List<String>> _strings = {
     '前の版のファイルを選ぶ（.docx, .txt, .md）',
   ],
   'memo_paste': ['…hoặc dán nội dung bản trước vào đây', '…または前の版の内容をここに貼り付け'],
+  'memo_lang': ['Ngôn ngữ biên bản', '記録の言語'],
+  'memo_lang_hint': [
+    'Nội dung và tiêu đề các mục (cả file Word) đều viết bằng ngôn ngữ này.',
+    '内容も見出し（Wordファイルも）この言語で作成します。',
+  ],
   'memo_make': ['Tạo biên bản', '記録を作成'],
   'memo_making': ['Đang tạo… (khoảng 1 phút)', '作成中…（約1分）'],
   'memo_redo': ['Tạo lại', '作り直す'],

@@ -100,6 +100,8 @@ const Map<String, String> ptStrings = {
   'memo_use_earlier': 'Usar a ata da reunião anterior do projeto',
   'memo_pick_file': 'Escolher o arquivo anterior (.docx, .txt, .md)',
   'memo_paste': '…ou cole aqui a versão anterior',
+  'memo_lang': 'Idioma da ata',
+  'memo_lang_hint': 'O conteúdo e os títulos das seções (também no arquivo Word) são escritos neste idioma.',
   'memo_make': 'Criar a ata',
   'memo_making': 'Criando… (cerca de um minuto)',
   'memo_redo': 'Criar de novo',

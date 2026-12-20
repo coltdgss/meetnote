@@ -100,6 +100,8 @@ const Map<String, String> zhStrings = {
   'memo_use_earlier': '使用此專案上一次會議的紀錄',
   'memo_pick_file': '選擇前一版檔案（.docx、.txt、.md）',
   'memo_paste': '…或在此貼上前一版內容',
+  'memo_lang': '紀錄語言',
+  'memo_lang_hint': '內容與各節標題（含 Word 檔）都以此語言撰寫。',
   'memo_make': '產生紀錄',
   'memo_making': '產生中…（約一分鐘）',
   'memo_redo': '重新產生',
