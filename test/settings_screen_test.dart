@@ -96,6 +96,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ListTile, t('audio_quality')));
       await tester.pumpAndSettle();
+      // The page may open with the setting below the fold (the mic mode
+      // help above it is long), so scroll to it.
+      await tester.scrollUntilVisible(
+        find.text(t('audio_quality')),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text(t('audio_quality')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
