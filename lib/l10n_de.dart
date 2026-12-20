@@ -463,7 +463,7 @@ const Map<String, String> deStrings = {
   'mic_mode': 'Mikrofonmodus',
   'mic_auto': 'Automatisch (für jede Aufnahme neu)',
   'mic_auto_short': 'Auto',
-  'mic_auto_desc': 'Jede Aufnahme beginnt mit unbearbeitetem Ton (genaueste Erkennung). Bleiben Stimmen etwa 8 Sekunden zu leise oder entfernt, wechselt die App für diese Aufnahme in den Fern-Modus (3–5 m), mit Rückgängig. Die nächste Aufnahme entscheidet neu. Ohne Live-Transkription wird sicherheitshalber der Fern-Modus genutzt.',
+  'mic_auto_desc': 'Für jede Aufnahme neu: leise oder entfernte Stimmen schalten diese Aufnahme in den Fern-Modus (3–5 m).',
   'mic_room': 'Besprechungsraum (ganzer Tisch)',
   'mic_near': 'Nahbesprechung (1 Person, Rauschfilter)',
   'mic_room_desc': 'Nutzt das Fernfeldmikrofon, um auch entfernte Stimmen aufzunehmen. Lege das Telefon in die Tischmitte.',

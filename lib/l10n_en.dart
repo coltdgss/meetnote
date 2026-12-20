@@ -470,7 +470,7 @@ const Map<String, String> enStrings = {
   'mic_mode': 'Microphone mode',
   'mic_auto': 'Automatic (decided for each recording)',
   'mic_auto_short': 'Auto',
-  'mic_auto_desc': 'Each recording starts with unprocessed sound (most accurate transcription). If voices stay too quiet or far for about 8 seconds, the app switches to far mode (3–5 m) for that recording, with an Undo. The next recording decides again from scratch. Without live transcription, far mode is used to be safe.',
+  'mic_auto_desc': 'Decided for each recording: quiet or distant voices switch it to far mode (3–5 m) for that recording.',
   'mic_room': 'Meeting room (whole table)',
   'mic_near': 'Close talk (1 person, noise filter)',
   'mic_room_desc': 'Uses the far-field mic to keep distant voices. Put the phone in the middle of the table.',

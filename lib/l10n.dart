@@ -767,8 +767,8 @@ const Map<String, List<String>> _strings = {
   'mic_auto': ['Tự động (chọn theo từng lần ghi)', '自動（録音ごとに判断）'],
   'mic_auto_short': ['Tự động', '自動'],
   'mic_auto_desc': [
-    'Mỗi lần ghi, app bắt đầu thu âm thô (chép lời chính xác nhất). Nếu giọng quá nhỏ hoặc ở xa khoảng 8 giây, app tự chuyển sang thu xa 3–5 m cho lần ghi đó, kèm nút Hoàn tác. Lần ghi sau lại tự chọn từ đầu. Khi không bật chép lời trực tiếp, app dùng chế độ thu xa cho chắc.',
-    '録音ごとに、まず無加工の音（文字起こしが最も正確）で始めます。声が小さい・遠い状態が約8秒続くと、その録音だけ遠距離（3〜5m）モードに自動で切り替えます（元に戻すボタン付き）。次の録音ではまた最初から判断します。リアルタイム文字起こしがオフのときは、確実な遠距離モードを使います。',
+    'Tự chọn theo từng lần ghi: giọng nhỏ hoặc ở xa thì tự chuyển sang thu xa 3–5 m cho lần ghi đó.',
+    '録音ごとに判断：声が小さい・遠いと、その録音だけ遠距離（3〜5m）に切替。',
   ],
   'mic_room': ['Phòng họp (thu cả bàn)', '会議室（テーブル全体）'],
   'mic_near': ['Nói gần (1 người, lọc ồn)', '近距離（1人・ノイズ除去）'],

@@ -467,7 +467,7 @@ const Map<String, String> ptStrings = {
   'mic_mode': 'Modo do microfone',
   'mic_auto': 'Automático (para cada gravação)',
   'mic_auto_short': 'Auto',
-  'mic_auto_desc': 'Cada gravação começa com som sem processamento (transcrição mais precisa). Se as vozes ficam baixas ou distantes por cerca de 8 segundos, o app muda para o modo distante (3–5 m) nessa gravação, com Desfazer. A próxima gravação decide de novo. Sem transcrição ao vivo, usa o modo distante por segurança.',
+  'mic_auto_desc': 'Decidido a cada gravação: vozes baixas ou distantes a passam para o modo distante (3–5 m).',
   'mic_room': 'Sala de reunião (mesa inteira)',
   'mic_near': 'Perto (1 pessoa, filtro de ruído)',
   'mic_room_desc': 'Usa o microfone de campo distante para captar vozes mais longe. Coloque o celular no meio da mesa.',

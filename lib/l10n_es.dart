@@ -458,7 +458,7 @@ const Map<String, String> esStrings = {
   'mic_mode': 'Modo de micrófono',
   'mic_auto': 'Automático (para cada grabación)',
   'mic_auto_short': 'Auto',
-  'mic_auto_desc': 'Cada grabación empieza con sonido sin procesar (transcripción más precisa). Si las voces siguen bajas o lejanas unos 8 segundos, la app cambia al modo lejano (3–5 m) en esa grabación, con Deshacer. La siguiente grabación vuelve a decidir. Sin transcripción en vivo, se usa el modo lejano por seguridad.',
+  'mic_auto_desc': 'Se decide en cada grabación: voces bajas o lejanas la pasan al modo lejano (3–5 m).',
   'mic_room': 'Sala de reuniones (toda la mesa)',
   'mic_near': 'Cerca (1 persona, filtro de ruido)',
   'mic_room_desc': 'Usa el micrófono de campo lejano para captar voces distantes. Pon el teléfono en el centro de la mesa.',
