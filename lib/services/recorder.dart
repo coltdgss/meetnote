@@ -122,7 +122,10 @@ class MeetingRecorder {
     required int bitRate,
     bool calls = false,
   }) {
-    final room = micMode == 'room';
+    // Auto starts as room; the recording screen moves it to far when
+    // voices turn out too quiet.
+    final room = micMode == 'room' || micMode == 'auto';
+    final far = micMode == 'far';
     return RecordConfig(
       encoder: encoder,
       sampleRate: sampleRate,
@@ -131,10 +134,17 @@ class MeetingRecorder {
       // Room: Android's voice-recognition input, left unprocessed. Speech
       // recognition is more accurate on raw audio than on filtered audio,
       // and automatic gain would pump up background noise in every pause.
+      // That input is quiet by design, though: on some phones (Samsung
+      // Galaxy) a voice 3-5 m away arrives too faint to be recognised.
+      // Far: the phone's normal microphone path, the one its own voice
+      // recorder uses (several microphones, tuned by the maker), with
+      // automatic gain so distant or quiet voices are lifted to a level a
+      // recogniser can hear. No noise or echo filter, which would eat
+      // quiet speech along with the noise.
       // Near: phone-call style cleanup for one person close to the phone.
       autoGain: !room,
-      echoCancel: !room && !calls,
-      noiseSuppress: !room,
+      echoCancel: !room && !far && !calls,
+      noiseSuppress: !room && !far,
       androidConfig: AndroidRecordConfig(
         audioSource: room || calls
             ? AndroidAudioSource.voiceRecognition
@@ -188,22 +198,26 @@ class MeetingRecorder {
   /// Opens the microphone again after it stopped sending sound (taken by
   /// another app, or the stream ended by itself). The notification service
   /// keeps running, so the meeting is never left unprotected.
-  Future<Stream<Uint8List>> restartStream() async {
+  /// [micMode], when given, opens it with that microphone setting instead,
+  /// e.g. "far" when voices turn out to be too quiet.
+  Future<Stream<Uint8List>> restartStream({String? micMode}) async {
     var config = _streamConfig;
     if (config == null) throw StateError('not streaming');
+    if (micMode != null) _streamMicMode = micMode;
     // The "record during calls" helper may have been turned on since the
     // start (e.g. from the warning shown when a call took the microphone):
     // reopen with the input Android lets through during calls.
-    if (callHelper && _streamCalls != callHelper) {
+    final calls = _streamCalls || callHelper;
+    if (micMode != null || calls != _streamCalls) {
       config = _streamConfig = _withMic(
         micMode: _streamMicMode,
         bluetooth: _streamBluetooth,
-        calls: true,
+        calls: calls,
         encoder: AudioEncoder.pcm16bits,
         sampleRate: 16000,
         bitRate: 256000,
       );
-      _streamCalls = true;
+      _streamCalls = calls;
     }
     try {
       await _rec.stop().timeout(const Duration(seconds: 5));

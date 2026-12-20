@@ -493,10 +493,15 @@ Widget _callGuideTile(BuildContext context) => ListTile(
 List<Widget> _recordingBasic(BuildContext context) {
   final s = Settings.instance;
   return [
-    _Segments(
+    _Choice(
       label: t('mic_mode'),
       value: s.micMode,
-      options: {'room': t('mic_room_short'), 'near': t('mic_near_short')},
+      options: {
+        'auto': t('mic_auto'),
+        'room': t('mic_room'),
+        'far': t('mic_far'),
+        'near': t('mic_near'),
+      },
       onChanged: (v) => s.set('micMode', v),
       help: t('mic_${s.micMode}_desc'),
     ),
