@@ -100,8 +100,9 @@ class Settings extends ChangeNotifier {
   /// Speech to text: assemblyai or gemini.
   String sttProvider = 'assemblyai';
 
-  /// Live transcription while recording: off, gemini, assemblyai or soniox.
-  String liveStt = 'gemini';
+  /// Live transcription while recording: local (on device, the default:
+  /// offline and free), gemini, assemblyai, soniox or off.
+  String liveStt = 'local';
 
   /// Summary and logic analysis: claude, gemini, openai or openrouter.
   String llmProvider = 'claude';
@@ -242,6 +243,15 @@ class Settings extends ChangeNotifier {
     sttProvider = _prefs.getString('sttProvider') ?? sttProvider;
     llmProvider = _prefs.getString('llmProvider') ?? llmProvider;
     liveStt = _prefs.getString('liveStt') ?? liveStt;
+    // On device became the default (20/12): phones still on the old
+    // default, Gemini, move to it once. A later choice is kept.
+    if (_prefs.getBool('liveLocalDefault') != true) {
+      if (liveStt == 'gemini') {
+        liveStt = 'local';
+        await _prefs.setString('liveStt', liveStt);
+      }
+      await _prefs.setBool('liveLocalDefault', true);
+    }
     claudeModel = _prefs.getString('claudeModel') ?? claudeModel;
     geminiModel = _prefs.getString('geminiModel') ?? geminiModel;
     openaiModel = _prefs.getString('openaiModel') ?? openaiModel;

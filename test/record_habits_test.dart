@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meetnote/l10n.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/screens/record_setup.dart';
+import 'package:meetnote/services/local_speech.dart';
 import 'package:meetnote/services/record_habits.dart';
 import 'package:meetnote/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -177,6 +180,9 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({'uiLang': 'vi'});
+    // On device is the default live choice: the sheet looks for packs.
+    final packs = Directory.systemTemp.createTempSync('packs');
+    LocalPacks.rootDir = () async => packs;
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     // Encrypted key storage is not available in unit tests.

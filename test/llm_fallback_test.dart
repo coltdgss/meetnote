@@ -159,7 +159,7 @@ void main() {
     'live transcription: the cheapest service with a key stands in',
     () async {
       await loadWith(
-        {'plan': 'paid', 'liveStt': 'gemini'},
+        {'plan': 'paid', 'liveStt': 'gemini', 'liveLocalDefault': true},
         {'key_soniox': 's', 'key_assemblyai': 'a'},
       );
       final s = Settings.instance;
@@ -177,6 +177,23 @@ void main() {
       expect(s.effectiveLive, isNull);
     },
   );
+
+  test('on device is the live default; old Gemini default moves once', () async {
+    await loadWith({'plan': 'paid'}, {});
+    expect(Settings.instance.liveStt, 'local');
+    expect(Settings.instance.effectiveLive, 'local');
+    await loadWith({'plan': 'paid', 'liveStt': 'gemini'}, {});
+    expect(Settings.instance.liveStt, 'local');
+    // Chosen again after the move: kept.
+    await loadWith({
+      'plan': 'paid',
+      'liveStt': 'gemini',
+      'liveLocalDefault': true,
+    }, {});
+    expect(Settings.instance.liveStt, 'gemini');
+    await loadWith({'plan': 'paid', 'liveStt': 'soniox'}, {});
+    expect(Settings.instance.liveStt, 'soniox');
+  });
 
   test('a cheaper Gemini model Google does not know falls back', () async {
     final models = <String>[];
