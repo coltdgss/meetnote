@@ -75,8 +75,100 @@ mixin _MeetingExport on State<MeetingScreen> {
     await MeetingStore.instance.save(m);
   }
 
-  void _share() {
+  /// Asks which language the document goes out in, before it is made.
+  /// The report's own language costs nothing; another language is
+  /// translated from the report once (one AI request, no new analysis)
+  /// and kept for next time. Returns the meeting as it should be written
+  /// out, or null when the user closed the question or translation failed.
+  Future<Meeting?> _inLang() async {
     final m = _m!;
+    if (m.analysis == null) return m;
+    final from = docLangOf(m);
+    final saved = {
+      for (final l in [...languageOptions.keys, 'both'])
+        if (savedTranslation(m, l) != null) l,
+    };
+    String name(String l) => l == 'both'
+        ? t('lang_both')
+        : (languageOptions[l] ?? t('lang_meeting'));
+    final pick = await showDialog<String>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: Text(t('out_lang_title')),
+        children: [
+          for (final l in [
+            from,
+            for (final x in [...languageOptions.keys, 'both'])
+              if (x != from) x,
+          ])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, l),
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  l == from
+                      ? Icons.check_circle_outline
+                      : saved.contains(l)
+                      ? Icons.translate
+                      : Icons.auto_awesome_outlined,
+                ),
+                title: Text(name(l)),
+                subtitle: Text(
+                  t(
+                    l == from
+                        ? 'out_lang_original'
+                        : saved.contains(l)
+                        ? 'out_lang_saved'
+                        : 'out_lang_translate',
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (pick == null || !mounted) return null;
+    if (pick == from) return m;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      Map<String, dynamic> a;
+      final ready = savedTranslation(m, pick);
+      if (ready != null) {
+        a = ready;
+      } else {
+        final s = Settings.instance;
+        Usage.instance.check(
+          free: s.isFree,
+          newMeeting: false,
+          requests: 1,
+          providers: {s.effectiveLlm},
+        );
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(t('out_lang_working')),
+            duration: const Duration(minutes: 2),
+          ),
+        );
+        a = await reportIn(Analyzer.fromSettings(s), m, pick, from: from);
+        await MeetingStore.instance.save(m);
+        messenger.hideCurrentSnackBar();
+      }
+      return Meeting.fromJson(m.toJson())..analysis = a;
+    } catch (e) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('${t('out_lang_failed')} ${friendlyError('$e')}'),
+          ),
+        );
+      return null;
+    }
+  }
+
+  Future<void> _share() async {
+    final m = await _inLang();
+    if (m == null) return;
     SharePlus.instance.share(
       ShareParams(text: meetingMarkdown(m), subject: displayTitle(m)),
     );
@@ -87,7 +179,8 @@ mixin _MeetingExport on State<MeetingScreen> {
   /// fixed explanation next to what was said, with the short summary as
   /// the message text. Built from the analysis already made: no AI call.
   Future<void> _shareStory() async {
-    final m = _m!;
+    final m = await _inLang();
+    if (m == null || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     if (m.analysisStale) {
       messenger.showSnackBar(SnackBar(content: Text(t('stale_report'))));
@@ -111,7 +204,8 @@ mixin _MeetingExport on State<MeetingScreen> {
   /// Shows the short summary (opening, key points, conclusion) with Copy
   /// and Share, so it can be pasted into a chat or sent as a message.
   Future<void> _shareBrief() async {
-    final m = _m!;
+    final m = await _inLang();
+    if (m == null || !mounted) return;
     final text = meetingBrief(m);
     if (text.isEmpty) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -174,7 +268,7 @@ mixin _MeetingExport on State<MeetingScreen> {
     final m = _m!;
     final s = Settings.instance;
     final prompt = chatAppAnalysisPrompt(
-      m.outputLang ?? s.outputLang,
+      reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
       meetingType: m.meetingType ?? s.meetingType,
       customTemplate: s.customTemplate,
     );
@@ -229,127 +323,20 @@ mixin _MeetingExport on State<MeetingScreen> {
     );
   }
 
-  /// Saves the whole meeting (details, full report, full transcript) as
-  /// one file in Download/MeetNote. The file is made in the background;
-  /// a note with Share / Open folder comes when it is saved.
-  Future<void> _saveWhole() async {
-    final m = _m!;
-    final folder = await exportFolder();
-    if (!mounted) return;
-    final format = await showDialog<String>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: Text(t('save_meeting')),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Text(
-              t('save_meeting_hint').replaceAll('{p}', folder.path),
-              style: Theme.of(c).textTheme.bodySmall,
-            ),
-          ),
-          for (final (f, label, icon) in [
-            ('pdf', 'PDF (.pdf)', Icons.picture_as_pdf_outlined),
-            ('docx', 'Word (.docx)', Icons.description_outlined),
-            ('md', 'Markdown (.md)', Icons.notes),
-            ('txt', t('format_txt'), Icons.text_snippet_outlined),
-          ])
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(c, f),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(icon),
-                title: Text(label),
-              ),
-            ),
-        ],
-      ),
-    );
-    if (format == null || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    if (format == 'pdf') {
-      messenger.showSnackBar(SnackBar(content: Text(t('pdf_making'))));
-    }
-    final s = Settings.instance;
-    try {
-      final f = await saveMeetingFile(
-        m,
-        format,
-        title: displayTitle(m),
-        fileName: _fileName(m),
-        preferJapanese: s.outputLang == 'ja' || s.uiLang == 'ja',
-        dir: folder,
-      );
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(t('meeting_saved').replaceAll('{p}', f.path)),
-            duration: const Duration(seconds: 10),
-            action: Platform.isWindows
-                ? SnackBarAction(
-                    label: t('open_folder'),
-                    onPressed: () =>
-                        Process.run('explorer.exe', ['/select,', f.path]),
-                  )
-                : SnackBarAction(
-                    label: t('share_file'),
-                    onPressed: () => SharePlus.instance.share(
-                      ShareParams(
-                        files: [XFile(f.path)],
-                        subject: displayTitle(m),
-                      ),
-                    ),
-                  ),
-          ),
-        );
-    } catch (e) {
-      debugPrint('save meeting failed: $e');
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(t(format == 'pdf' ? 'pdf_failed' : 'save_failed')),
-          ),
-        );
-    }
-  }
-
-  /// Shares the report as a Word file.
-  Future<void> _shareDocx() async {
-    final m = _m!;
-    final bytes = markdownToDocx(meetingMarkdown(m), title: displayTitle(m));
-    await _shareFile('${_fileName(m)}.docx', bytes);
-  }
-
-  /// Shares the report as a PDF. Fonts may need downloading the first
-  /// time, so this runs in the background with a note instead of a spinner.
-  Future<void> _sharePdf() async {
-    final m = _m!;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(SnackBar(content: Text(t('pdf_making'))));
-    final s = Settings.instance;
-    try {
-      final bytes = await reportPdf(
-        meetingMarkdown(m),
-        title: displayTitle(m),
-        preferJapanese: s.outputLang == 'ja' || s.uiLang == 'ja',
-      );
-      messenger.hideCurrentSnackBar();
-      await _shareFile('${_fileName(m)}.pdf', bytes);
-    } catch (e) {
-      debugPrint('pdf failed: $e');
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(t('pdf_failed'))));
-    }
+  /// Opens the send / save-as-file dialog for this meeting, in the
+  /// language the user picks for the files.
+  Future<void> _sendFiles() async {
+    final m = await _inLang();
+    if (m == null || !mounted) return;
+    await sendMeetings(context, [m]);
   }
 
   /// Emails the minutes: a short text in the body and the full report
   /// attached. The attachment is made in the background, then the mail app
   /// opens; nothing waits behind a spinner.
   Future<void> _email() async {
-    final m = _m!;
+    final m = await _inLang();
+    if (m == null || !mounted) return;
     final s = Settings.instance;
     final input = await showDialog<({String to, String attach})>(
       context: context,
@@ -377,7 +364,7 @@ mixin _MeetingExport on State<MeetingScreen> {
         final bytes = await reportPdf(
           md,
           title: displayTitle(m),
-          preferJapanese: s.outputLang == 'ja' || s.uiLang == 'ja',
+          preferJapanese: docLangOf(m) == 'ja' || s.uiLang == 'ja',
         );
         file = await _tempFile('${_fileName(m)}.pdf', bytes);
       } else if (input.attach == 'docx') {

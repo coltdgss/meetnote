@@ -13,6 +13,7 @@ import '../projects.dart';
 import '../services/docx.dart';
 import '../services/llm.dart';
 import '../services/memo.dart';
+import '../services/translate.dart';
 import '../services/usage.dart';
 import '../settings.dart';
 import '../storage.dart';
@@ -69,10 +70,25 @@ class _MemoScreenState extends State<MemoScreen> {
     } catch (_) {}
   }
 
-  String get _lang {
+  /// Language the memo is written in, chosen on the form before making
+  /// it. Starts from the memo already saved, else the meeting's report
+  /// language.
+  late String _lang = _startLang();
+
+  String _startLang() {
+    final saved = _s(_memo?['lang']);
+    if (_langOptions.containsKey(saved)) return saved;
     final s = Settings.instance;
-    return reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang);
+    final l = reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang);
+    return _langOptions.containsKey(l) ? l : 'meeting';
   }
+
+  /// Every written language, both (vi + ja), and "same as the meeting".
+  Map<String, String> get _langOptions => {
+    ...languageOptions,
+    'meeting': t('lang_meeting'),
+    'both': t('lang_both'),
+  };
 
   Future<void> _pickFile() async {
     final picked = await FilePicker.pickFiles(
@@ -116,12 +132,13 @@ class _MemoScreenState extends State<MemoScreen> {
       final memo = await makeMemo(
         Analyzer.fromSettings(s),
         m,
-        outputLang: _lang,
+        outputLang: reportLangFor(_lang, m.meetingLang),
         chain: s.llmChain,
         previous: previous,
         glossary: s.glossary,
       );
-      m.analysis = {...?m.analysis, 'memo': memo};
+      // Versions in other languages were of the old memo.
+      m.analysis = {...?m.analysis, 'memo': memo}..remove('memo_by_lang');
       await MeetingStore.instance.save(m);
       if (mounted) {
         setState(() {
@@ -192,6 +209,17 @@ class _MemoScreenState extends State<MemoScreen> {
               onPressed: _shareDocx,
             ),
             IconButton(
+              tooltip: t('memo_translate'),
+              icon: _busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.translate),
+              onPressed: _busy ? null : _translate,
+            ),
+            IconButton(
               tooltip: t('memo_copy'),
               icon: const Icon(Icons.copy),
               onPressed: _copy,
@@ -257,6 +285,22 @@ class _MemoScreenState extends State<MemoScreen> {
           ),
         ),
         const SizedBox(height: 16),
+        DropdownButtonFormField<String>(
+          isExpanded: true,
+          initialValue: _lang,
+          decoration: InputDecoration(
+            labelText: t('memo_lang'),
+            helperText: t('memo_lang_hint'),
+            helperMaxLines: 3,
+            border: const OutlineInputBorder(),
+          ),
+          items: [
+            for (final e in _langOptions.entries)
+              DropdownMenuItem(value: e.key, child: Text(e.value)),
+          ],
+          onChanged: _busy ? null : (v) => setState(() => _lang = v ?? _lang),
+        ),
+        const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: _busy || m.segments.isEmpty ? null : _make,
           icon: _busy
@@ -283,6 +327,91 @@ class _MemoScreenState extends State<MemoScreen> {
           ),
       ],
     );
+  }
+
+  /// Versions of the memo in other languages, by language code. Each is
+  /// its own document: edits to one do not change the others.
+  Map<String, dynamic> get _byLang {
+    final v = m.analysis?['memo_by_lang'];
+    return v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
+  }
+
+  /// Puts the memo into another language: a version made before is
+  /// reopened, otherwise the memo is translated (one AI request, the
+  /// meeting is not read again). The current version is kept.
+  Future<void> _translate() async {
+    final memo = _memo!;
+    final from = memoLang(memo, _lang);
+    final have = _byLang;
+    final pick = await showDialog<String>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: Text(t('memo_translate')),
+        children: [
+          for (final e in _langOptions.entries)
+            if (e.key != from && e.key != 'meeting')
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(c, e.key),
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    have.containsKey(e.key)
+                        ? Icons.translate
+                        : Icons.auto_awesome_outlined,
+                  ),
+                  title: Text(e.value),
+                  subtitle: Text(
+                    t(
+                      have.containsKey(e.key)
+                          ? 'out_lang_saved'
+                          : 'out_lang_translate',
+                    ),
+                  ),
+                ),
+              ),
+        ],
+      ),
+    );
+    if (pick == null || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      Map<String, dynamic> next;
+      if (have[pick] is Map) {
+        next = Map<String, dynamic>.from(have[pick] as Map);
+      } else {
+        final s = Settings.instance;
+        Usage.instance.check(
+          free: s.isFree,
+          newMeeting: false,
+          requests: 1,
+          providers: {s.effectiveLlm},
+        );
+        next = await translateMemo(Analyzer.fromSettings(s), memo, pick);
+      }
+      final all = {...have, from: memo};
+      all.remove(pick);
+      m.analysis = {...?m.analysis, 'memo': next, 'memo_by_lang': all};
+      await MeetingStore.instance.save(m);
+      if (mounted) {
+        setState(() {
+          _memo = next;
+          _lang = pick;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${t('out_lang_failed')} ${friendlyError('$e')}'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _save() async {

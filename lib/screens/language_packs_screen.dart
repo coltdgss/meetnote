@@ -5,13 +5,60 @@ import '../l10n.dart';
 import '../main.dart' show messengerKey;
 import '../services/local_speech.dart';
 import '../settings.dart';
+import 'meeting_lang_picker.dart' show meetingLangName;
 import 'widgets.dart';
 
-/// Names of the meeting languages a pack covers, in the picker's words.
-String packLanguages(LocalPack p) => [
-  for (final c in p.languages)
-    c == 'auto' ? t('lang_auto') : (languageOf(c)?.native ?? c),
-].join(', ');
+/// Names of the meeting languages a pack covers, in the picker's words
+/// (the first [shown]), then how many more it knows.
+String packLanguages(LocalPack p, {int shown = 8}) {
+  final names = [
+    for (final c in p.languages)
+      if (c != 'auto') languageOf(c)?.native ?? c,
+  ];
+  final more = p.moreLanguages + (names.length - shown).clamp(0, 9999);
+  return [
+    ...names.take(shown),
+    if (more > 0) t('pack_more').replaceAll('{n}', '$more'),
+  ].join(', ');
+}
+
+/// Who a pack is for, in one line (speed and size trade-offs included).
+String packFor(LocalPack p) => t(switch (p.kind) {
+  LocalModelKind.transducer => 'pack_for_vi',
+  LocalModelKind.senseVoice => 'pack_for_sensevoice',
+  LocalModelKind.nemoTransducer => 'pack_for_parakeet',
+  LocalModelKind.dolphin => 'pack_for_dolphin',
+  LocalModelKind.omnilingual => 'pack_for_omni',
+  LocalModelKind.whisper =>
+    p.heavy ? 'pack_for_whisper_turbo' : 'pack_for_whisper_base',
+});
+
+/// Section title of [g].
+String packGroupName(PackGroup g) => t('pack_group_${g.name}');
+
+/// The languages the user meets in most: the default meeting language and
+/// the two of the quick switch, each one a language or a mix.
+List<String> usualMeetingLangs(Settings s) => [
+  for (final l in {s.meetingLang, s.quickLangA, s.quickLangB}) l,
+];
+
+/// Packs suggested for [langs]: for each, the installed pack that serves
+/// it, or the light one to download. Each pack once, in [localPacks]
+/// order, with the languages it is suggested for.
+Map<LocalPack, List<String>> suggestedPacks(
+  List<String> langs,
+  Set<String> installed,
+) {
+  final out = <LocalPack, List<String>>{};
+  for (final l in langs) {
+    final p = localPackFor(l, installed);
+    if (p != null) (out[p] ??= []).add(l);
+  }
+  return {
+    for (final p in localPacks)
+      if (out.containsKey(p)) p: out[p]!,
+  };
+}
 
 /// Downloads and removes the on-device language packs. Downloads go on in
 /// the background: leaving the screen does not stop them, and a toast
@@ -73,8 +120,9 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
                 value: s.liveStt == 'local',
                 onChanged: (v) => s.set('liveStt', v ? 'local' : 'off'),
               ),
+              ..._sections(s, theme),
               const SizedBox(height: 8),
-              for (final p in localPacks) _card(p, theme),
+              _whyOwnPacks(theme),
             ],
           ),
         ),
@@ -82,7 +130,59 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
     );
   }
 
-  Widget _card(LocalPack p, ThemeData theme) {
+  /// "For you" first (packs for the usual meeting languages), then every
+  /// other pack under its region.
+  List<Widget> _sections(Settings s, ThemeData theme) {
+    final suggested = suggestedPacks(usualMeetingLangs(s), _packs.installed);
+    Widget header(String title, [String? sub]) => Padding(
+      padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (sub != null) Text(sub, style: theme.textTheme.bodySmall),
+        ],
+      ),
+    );
+    return [
+      if (suggested.isNotEmpty) ...[
+        header(t('pack_group_suggest'), t('pack_group_suggest_desc')),
+        for (final e in suggested.entries)
+          _card(e.key, theme, forLangs: e.value),
+      ],
+      for (final g in PackGroup.values)
+        if (localPacks.any(
+          (p) => p.group == g && !suggested.containsKey(p),
+        )) ...[
+          header(packGroupName(g)),
+          for (final p in localPacks)
+            if (p.group == g && !suggested.containsKey(p)) _card(p, theme),
+        ],
+    ];
+  }
+
+  /// Why the app brings its own packs instead of the phone's.
+  Widget _whyOwnPacks(ThemeData theme) => Card(
+    child: ExpansionTile(
+      shape: const Border(),
+      leading: const Icon(Icons.help_outline),
+      title: Text(t('pack_why_title'), style: theme.textTheme.bodyMedium),
+      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      children: [Text(t('pack_why_body'), style: theme.textTheme.bodySmall)],
+    ),
+  );
+
+  Widget _card(
+    LocalPack p,
+    ThemeData theme, {
+    List<String> forLangs = const [],
+  }) {
     final ready = _packs.installed.contains(p.id);
     final progress = _packs.downloading[p.id];
     final error = _packs.errors[p.id];
@@ -121,7 +221,23 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
                   ),
               ],
             ),
+            if (forLangs.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  t('pack_suggest_for').replaceAll(
+                    '{x}',
+                    forLangs.map(meetingLangName).join(' · '),
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             const SizedBox(height: 4),
+            Text(packFor(p), style: theme.textTheme.bodyMedium),
+            const SizedBox(height: 2),
             Text(
               t('pack_langs').replaceAll('{x}', packLanguages(p)),
               style: theme.textTheme.bodySmall,

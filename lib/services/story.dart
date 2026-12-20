@@ -1,7 +1,7 @@
 import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
-import 'export.dart' show participantsLine;
+import 'export.dart' show docLangOf, participantsLine;
 
 String _s(Object? v) => v == null ? '' : '$v'.trim();
 List _list(Object? v) => v is List ? v : const [];
@@ -211,7 +211,10 @@ List<StoryPart> storyParts(Meeting m) {
 /// explanation followed by what was said in it, then the conclusion. Built
 /// from the analysis already made, as Markdown for the Word, PDF and text
 /// makers.
-String storyMarkdown(Meeting m) {
+String storyMarkdown(Meeting m) =>
+    inDocLang(docLangOf(m), () => _storyMarkdown(m));
+
+String _storyMarkdown(Meeting m) {
   final a = m.analysis ?? const {};
   final o = a['overview'] is Map ? a['overview'] as Map : const {};
   final title = m.title.startsWith('#') ? m.title.substring(1).trim() : m.title;

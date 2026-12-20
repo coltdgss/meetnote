@@ -8,6 +8,7 @@ import '../models.dart';
 import '../platform.dart';
 import '../projects.dart';
 import '../services/calendar.dart';
+import '../services/live_stt.dart';
 import '../services/local_speech.dart';
 import '../services/prep_store.dart';
 import '../services/prompts.dart';
@@ -15,9 +16,14 @@ import '../services/record_habits.dart';
 import '../services/system_audio.dart';
 import '../settings.dart';
 import 'language_packs_screen.dart';
+import 'meeting_lang_picker.dart';
 import 'meeting_type_picker.dart';
 import 'prep_screen.dart';
 import 'projects_ui.dart';
+import 'settings_screen.dart';
+
+export 'meeting_lang_picker.dart'
+    show meetingLangName, meetingLangOptions, pickMeetingLang;
 
 /// Suggestions for a recording starting now, from [meetings] already
 /// recorded. [calendarEvent] is the event going on now, if known.
@@ -50,7 +56,12 @@ RecordSuggestion suggestFor(
     ),
     calendarEvent: calendarEvent,
     meetingTypes: meetingTypes.toSet(),
-    meetingLangs: meetingLangOptions().keys.toSet(),
+    meetingLangs: {
+      ...meetingLangOptions().keys,
+      // Mixes used before stay valid suggestions.
+      for (final m in meetings)
+        if (isMixLang(m.meetingLang)) m.meetingLang!,
+    },
     outputLangs: outputLangOptions().keys.toSet(),
     sources: sources,
     projects: {
@@ -59,12 +70,6 @@ RecordSuggestion suggestFor(
     },
   );
 }
-
-/// Spoken-language choices for a meeting: auto or one language.
-Map<String, String> meetingLangOptions() => {
-  'auto': t('lang_auto'),
-  ...languageOptions,
-};
 
 /// Report-language choices for a meeting.
 Map<String, String> outputLangOptions() => {
@@ -153,45 +158,62 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     }
   }
 
-  /// Says when on-device live transcription is on but this language's pack
-  /// is not installed, with a way to get it.
+  /// Says before recording when no words will show live, and why: live
+  /// is off, no key, or on device without this language's pack. Also says
+  /// when an online service stands in for a missing pack.
   Widget _packHint() {
     final s = Settings.instance;
     final packs = LocalPacks.instance;
-    final pack = localPackFor(_setup.meetingLang);
-    if (s.liveStt != 'local' ||
-        (pack != null && packs.installed.contains(pack.id))) {
-      return const SizedBox.shrink();
-    }
-    final lang = meetingLangOptions()[_setup.meetingLang] ?? _setup.meetingLang;
+    final pack = localPackFor(_setup.meetingLang, packs.installed);
+    final packReady = pack != null && packs.installed.contains(pack.id);
+    final live = chooseLive(
+      chosen: s.liveStt,
+      packReady: s.liveStt == 'local' && packReady,
+      cloud: s.cloudLive,
+    );
+    final standIn =
+        s.liveStt == 'local' &&
+        live.provider != null &&
+        live.provider != 'local';
+    if (live.off == null && !standIn) return const SizedBox.shrink();
+    final lang = meetingLangName(_setup.meetingLang);
+    final text = standIn
+        ? t('live_stand_in')
+              .replaceAll('{x}', lang)
+              .replaceAll('{p}', liveLabel(live.provider!))
+        : switch (live.off!) {
+            LiveOff.off => t('live_off_off'),
+            LiveOff.noKey => t('live_off_key'),
+            LiveOff.noPack => t('live_off_pack').replaceAll('{x}', lang),
+          };
+    final wantsPack = s.liveStt == 'local';
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
       child: Row(
         children: [
           Icon(
-            Icons.info_outline,
+            standIn ? Icons.info_outline : Icons.subtitles_off_outlined,
             size: 18,
             color: Theme.of(context).colorScheme.tertiary,
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              t('pack_missing').replaceAll('{x}', lang),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            child: Text(text, style: Theme.of(context).textTheme.bodySmall),
           ),
-          if (pack != null)
+          if (!wantsPack || pack != null)
             TextButton(
               onPressed: () async {
                 await Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => const LanguagePacksScreen(),
+                    builder: (_) => wantsPack
+                        ? const LanguagePacksScreen()
+                        : const SettingsScreen(),
                   ),
                 );
                 await packs.refresh();
                 if (mounted) setState(() {});
               },
-              child: Text(t('download')),
+              child: Text(wantsPack ? t('download') : t('live_off_fix')),
             ),
         ],
       ),
@@ -367,7 +389,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final tree = ProjectStore.instance.tree;
-    final langs = meetingLangOptions(), outs = outputLangOptions();
+    final outs = outputLangOptions();
     final sug = _suggestion;
     return Padding(
       padding: EdgeInsets.only(
@@ -454,13 +476,12 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                           _Option(
                             icon: Icons.record_voice_over_outlined,
                             label: t('meeting_lang'),
-                            value:
-                                langs[_setup.meetingLang] ?? _setup.meetingLang,
+                            value: meetingLangName(_setup.meetingLang),
                             why: _why('lang', sug.meetingLang.reason),
                             onTap: () async {
-                              final v = await _pick(
+                              final v = await pickMeetingLang(
+                                context,
                                 t('meeting_lang'),
-                                langs,
                                 _setup.meetingLang,
                               );
                               if (v == null || !mounted) return;

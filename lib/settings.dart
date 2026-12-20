@@ -53,9 +53,12 @@ class Settings extends ChangeNotifier {
     return uiLangs.contains(code) ? code : 'en';
   }
 
-  /// Spoken language of meetings: auto (also mixed Vietnamese/Japanese) or a
-  /// code in [languageCodes].
+  /// Spoken language of meetings: auto (detected), a code in
+  /// [languageCodes], or a mix of several (`vi+ja`, see [mixParts]).
   String meetingLang = 'auto';
+
+  /// The mix of languages last chosen, offered first in the pickers.
+  String mixLang = 'vi+ja';
 
   /// The two spoken languages the quick switch next to the record button
   /// goes between.
@@ -147,6 +150,9 @@ class Settings extends ChangeNotifier {
   /// suggested from past meetings before each recording starts.
   bool askBeforeRecord = true;
 
+  /// Ask, before each recording, whether everyone agreed to be recorded.
+  bool consentCheck = true;
+
   /// Recognise saved people by their voice after transcription.
   bool voiceMatch = true;
 
@@ -206,6 +212,19 @@ class Settings extends ChangeNotifier {
     _prefs = await SharedPreferences.getInstance();
     uiLang = _prefs.getString('uiLang') ?? uiLang;
     meetingLang = _prefs.getString('meetingLang') ?? meetingLang;
+    // Before mixes could be chosen, auto meant Vietnamese mixed with
+    // Japanese: an install from then keeps that.
+    final mix = _prefs.getString('mixLang');
+    if (mix != null && isMixLang(mix)) {
+      mixLang = mix;
+    } else {
+      if (_prefs.getKeys().isNotEmpty && meetingLang == 'auto') {
+        meetingLang = mixLang;
+        await _prefs.setString('meetingLang', meetingLang);
+      }
+      // Written on a new install too, so auto stays auto there.
+      await _prefs.setString('mixLang', mixLang);
+    }
     quickLangA = _prefs.getString('quickLangA') ?? quickLangA;
     quickLangB = _prefs.getString('quickLangB') ?? quickLangB;
     quickLang = _prefs.getString('quickLang') ?? quickLang;
@@ -252,6 +271,7 @@ class Settings extends ChangeNotifier {
     audioKeepDays = _prefs.getInt('audioKeepDays') ?? audioKeepDays;
     autoProcess = _prefs.getBool('autoProcess') ?? autoProcess;
     askBeforeRecord = _prefs.getBool('askBeforeRecord') ?? askBeforeRecord;
+    consentCheck = _prefs.getBool('consentCheck') ?? consentCheck;
     calendarLink = _prefs.getBool('calendarLink') ?? calendarLink;
     voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
     micMode = _prefs.getString('micMode') ?? micMode;
@@ -313,6 +333,8 @@ class Settings extends ChangeNotifier {
         uiLang = value;
       case 'meetingLang':
         meetingLang = value;
+      case 'mixLang':
+        mixLang = value;
       case 'quickLangA':
         quickLangA = value;
       case 'quickLangB':
@@ -467,6 +489,8 @@ class Settings extends ChangeNotifier {
         autoProcess = v;
       case 'askBeforeRecord':
         askBeforeRecord = v;
+      case 'consentCheck':
+        consentCheck = v;
       case 'useBluetoothMic':
         useBluetoothMic = v;
       case 'batteryGuideShown':
@@ -509,8 +533,16 @@ class Settings extends ChangeNotifier {
   String? get effectiveLive {
     if (liveStt == 'off') return null;
     if (liveStt == 'local') return 'local';
+    return cloudLive;
+  }
+
+  /// Online live service that has a key: the chosen one, else the cheapest.
+  /// Also the stand-in when on-device is chosen but the meeting language
+  /// has no pack on the phone, so the transcript still shows live.
+  String? get cloudLive {
     if (isFree) return hasKey(ApiKey.gemini) ? 'gemini' : null;
-    if (hasKey(keyFor(liveStt))) return liveStt;
+    const cloud = {'soniox', 'assemblyai', 'gemini'};
+    if (cloud.contains(liveStt) && hasKey(keyFor(liveStt))) return liveStt;
     // The chosen service has no key: the cheapest one that has a key
     // (Soniox ~\$0.12/h, AssemblyAI ~\$0.30/h, Gemini ~\$0.70/h).
     for (final p in const ['soniox', 'assemblyai', 'gemini']) {

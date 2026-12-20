@@ -17,6 +17,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
+import '../languages.dart';
 import '../models.dart';
 import 'live_stt.dart';
 import 'stt.dart';
@@ -24,7 +25,24 @@ import 'voice_engine.dart';
 import 'wav_writer.dart';
 
 /// Kind of model in a pack: decides how the recogniser is set up.
-enum LocalModelKind { transducer, senseVoice, whisper }
+enum LocalModelKind {
+  transducer,
+  senseVoice,
+  whisper,
+
+  /// NVIDIA Parakeet TDT: a transducer exported from NeMo.
+  nemoTransducer,
+
+  /// Dolphin CTC (40 Asian languages, detects the language itself).
+  dolphin,
+
+  /// Meta Omnilingual ASR CTC (1,600 languages, detects it itself).
+  omnilingual,
+}
+
+/// Where a pack's speakers are, so people see at a glance which pack is
+/// theirs. Shown as sections, in this order.
+enum PackGroup { vietnam, asia, europe, world }
 
 /// One downloadable language pack.
 class LocalPack {
@@ -32,10 +50,13 @@ class LocalPack {
     required this.id,
     required this.name,
     required this.kind,
+    required this.group,
     required this.languages,
     required this.downloadBytes,
     required this.diskMb,
     required this.files,
+    this.moreLanguages = 0,
+    this.heavy = false,
   });
 
   /// Folder name, and the archive name in sherpa-onnx's asr-models release.
@@ -44,9 +65,19 @@ class LocalPack {
   /// Name shown in the pack list.
   final String name;
   final LocalModelKind kind;
+  final PackGroup group;
 
-  /// Meeting languages (codes, `auto` for mixed) this pack transcribes.
+  /// Meeting languages (codes, `auto` for any language) this pack
+  /// transcribes. A pack with several languages also takes a mix of them.
   final List<String> languages;
+
+  /// Languages it knows besides the app's meeting languages, shown as
+  /// "+ N more" (people choose those with auto-detect).
+  final int moreLanguages;
+
+  /// Large or slow: never the first suggestion when a light pack covers
+  /// the same languages.
+  final bool heavy;
   final int downloadBytes;
 
   /// Space it takes once installed.
@@ -57,6 +88,14 @@ class LocalPack {
   final Map<String, String> files;
 
   String get url => '$_release/$id.tar.bz2';
+
+  /// Whether it transcribes meeting language [lang] (a mix: all its parts).
+  bool covers(String lang) {
+    final mix = mixParts(lang);
+    return mix.isEmpty
+        ? languages.contains(lang)
+        : languages.length > 1 && mix.every(languages.contains);
+  }
 }
 
 const _release =
@@ -66,14 +105,22 @@ const _release =
 const _vadUrl = '$_release/silero_vad.onnx';
 const _vadBytes = 643854;
 
-/// Packs offered, in the order shown. Sizes checked 16/12/2026. SenseVoice
-/// stays on the 2024-07-17 build: the 2025-09-09 one wrote Japanese test
-/// speech as kanji only.
+const _all = [
+  'vi', 'ja', 'en', 'ko', 'zh', 'de', 'es', 'pt', //
+  'fr', 'it', 'ru', 'nl', 'pl', 'tr', 'uk', 'sv', //
+  'th', 'id', 'ms', 'tl', 'hi', 'bn', 'ar', 'fa', 'he',
+];
+
+/// Packs offered, best first: when several installed packs know a
+/// language, the first one is used. Sizes checked 20/12/2026 (download =
+/// archive, disk = the files kept). SenseVoice stays on the 2024-07-17
+/// build: the 2025-09-09 one wrote Japanese test speech as kanji only.
 const localPacks = [
   LocalPack(
     id: 'sherpa-onnx-zipformer-vi-int8-2025-04-20',
     name: 'Zipformer · Tiếng Việt',
     kind: LocalModelKind.transducer,
+    group: PackGroup.vietnam,
     languages: ['vi'],
     downloadBytes: 60181038,
     diskMb: 78,
@@ -88,16 +135,79 @@ const localPacks = [
     id: 'sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17',
     name: 'SenseVoice · 日本語, English, 한국어, 中文',
     kind: LocalModelKind.senseVoice,
+    group: PackGroup.asia,
     languages: ['ja', 'en', 'ko', 'zh'],
+    moreLanguages: 1,
     downloadBytes: 163002883,
     diskMb: 229,
     files: {'model': 'model.int8.onnx', 'tokens': 'tokens.txt'},
   ),
   LocalPack(
-    id: 'sherpa-onnx-whisper-base',
-    name: 'Whisper base · Deutsch, Español, Português, auto',
+    id: 'sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8',
+    name: 'Parakeet',
+    kind: LocalModelKind.nemoTransducer,
+    group: PackGroup.europe,
+    languages: [
+      'en',
+      'de',
+      'es',
+      'pt',
+      'fr',
+      'it',
+      'ru',
+      'nl',
+      'pl',
+      'uk',
+      'sv',
+    ],
+    moreLanguages: 14,
+    heavy: true,
+    downloadBytes: 488251891,
+    diskMb: 672,
+    files: {
+      'encoder': 'encoder.int8.onnx',
+      'decoder': 'decoder.int8.onnx',
+      'joiner': 'joiner.int8.onnx',
+      'tokens': 'tokens.txt',
+    },
+  ),
+  LocalPack(
+    id: 'sherpa-onnx-dolphin-base-ctc-multi-lang-int8-2025-04-02',
+    name: 'Dolphin',
+    kind: LocalModelKind.dolphin,
+    group: PackGroup.asia,
+    languages: [
+      'vi', 'ja', 'ko', 'zh', 'th', 'id', 'ms', 'tl', 'hi', 'bn', 'ar', //
+      'fa', 'ru',
+    ],
+    moreLanguages: 27,
+    downloadBytes: 80671385,
+    diskMb: 105,
+    files: {'model': 'model.int8.onnx', 'tokens': 'tokens.txt'},
+  ),
+  LocalPack(
+    id: 'sherpa-onnx-whisper-turbo',
+    name: 'Whisper turbo',
     kind: LocalModelKind.whisper,
-    languages: ['de', 'es', 'pt', 'auto'],
+    group: PackGroup.world,
+    languages: [..._all, 'auto'],
+    moreLanguages: 74,
+    heavy: true,
+    downloadBytes: 563790207,
+    diskMb: 1037,
+    files: {
+      'encoder': 'turbo-encoder.int8.onnx',
+      'decoder': 'turbo-decoder.int8.onnx',
+      'tokens': 'turbo-tokens.txt',
+    },
+  ),
+  LocalPack(
+    id: 'sherpa-onnx-whisper-base',
+    name: 'Whisper base',
+    kind: LocalModelKind.whisper,
+    group: PackGroup.world,
+    languages: [..._all, 'auto'],
+    moreLanguages: 74,
     downloadBytes: 207557382,
     diskMb: 161,
     files: {
@@ -106,14 +216,47 @@ const localPacks = [
       'tokens': 'base-tokens.txt',
     },
   ),
+  LocalPack(
+    id: 'sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12',
+    name: 'Omnilingual',
+    kind: LocalModelKind.omnilingual,
+    group: PackGroup.world,
+    languages: [..._all, 'auto'],
+    moreLanguages: 1575,
+    heavy: true,
+    downloadBytes: 292571207,
+    diskMb: 366,
+    files: {'model': 'model.int8.onnx', 'tokens': 'tokens.txt'},
+  ),
 ];
 
-/// The pack that transcribes meeting language [lang], if any.
-LocalPack? localPackFor(String lang) {
-  for (final p in localPacks) {
-    if (p.languages.contains(lang)) return p;
+/// Packs that transcribe meeting language [lang], best first. A mix takes
+/// the packs that know all its languages, then those that detect any
+/// language.
+List<LocalPack> localPacksFor(String lang) {
+  final exact = [
+    for (final p in localPacks)
+      if (p.covers(lang)) p,
+  ];
+  if (mixParts(lang).isEmpty) return exact;
+  return [
+    ...exact,
+    for (final p in localPacks)
+      if (!exact.contains(p) && p.covers('auto')) p,
+  ];
+}
+
+/// The pack for meeting language [lang]: the best one of [installed], or
+/// else the one to suggest downloading (light before heavy).
+LocalPack? localPackFor(String lang, [Set<String> installed = const {}]) {
+  final all = localPacksFor(lang);
+  for (final p in all) {
+    if (installed.contains(p.id)) return p;
   }
-  return null;
+  for (final p in all) {
+    if (!p.heavy) return p;
+  }
+  return all.isEmpty ? null : all.first;
 }
 
 /// Files and settings a recogniser needs; plain data, so it can be sent to
@@ -182,17 +325,22 @@ class LocalPacks extends ChangeNotifier {
     return _installed;
   }
 
-  /// Whether meeting language [lang] can be transcribed on this device.
-  Future<bool> readyFor(String lang) async {
-    final p = localPackFor(lang);
-    return p != null && await _ready(p);
+  /// The best installed pack for meeting language [lang], if any.
+  Future<LocalPack?> _packFor(String lang) async {
+    for (final p in localPacksFor(lang)) {
+      if (await _ready(p)) return p;
+    }
+    return null;
   }
 
-  /// Recogniser files for meeting language [lang], or null when its pack
-  /// is not installed.
+  /// Whether meeting language [lang] can be transcribed on this device.
+  Future<bool> readyFor(String lang) async => await _packFor(lang) != null;
+
+  /// Recogniser files for meeting language [lang], or null when no pack
+  /// for it is installed.
   Future<LocalModel?> modelFor(String lang) async {
-    final p = localPackFor(lang);
-    if (p == null || !await _ready(p)) return null;
+    final p = await _packFor(lang);
+    if (p == null) return null;
     final dir = '${(await _root()).path}/${p.id}';
     return LocalModel(
       kind: p.kind,
@@ -303,7 +451,8 @@ class LocalPacks extends ChangeNotifier {
 /// Recogniser for [m]. Call [sherpa.initBindings] first.
 sherpa.OfflineRecognizer _recognizer(LocalModel m) {
   final f = m.files;
-  final lang = m.language == 'auto' ? '' : m.language;
+  // Auto and mixes: the model detects the language of each piece.
+  final lang = languageOf(m.language) == null ? '' : m.language;
   final model = switch (m.kind) {
     LocalModelKind.transducer => sherpa.OfflineModelConfig(
       transducer: sherpa.OfflineTransducerModelConfig(
@@ -320,6 +469,31 @@ sherpa.OfflineRecognizer _recognizer(LocalModel m) {
         model: f['model']!,
         language: lang,
         useInverseTextNormalization: true,
+      ),
+      tokens: f['tokens']!,
+      numThreads: 2,
+      debug: false,
+    ),
+    LocalModelKind.nemoTransducer => sherpa.OfflineModelConfig(
+      transducer: sherpa.OfflineTransducerModelConfig(
+        encoder: f['encoder']!,
+        decoder: f['decoder']!,
+        joiner: f['joiner']!,
+      ),
+      tokens: f['tokens']!,
+      modelType: 'nemo_transducer',
+      numThreads: 2,
+      debug: false,
+    ),
+    LocalModelKind.dolphin => sherpa.OfflineModelConfig(
+      dolphin: sherpa.OfflineDolphinModelConfig(model: f['model']!),
+      tokens: f['tokens']!,
+      numThreads: 2,
+      debug: false,
+    ),
+    LocalModelKind.omnilingual => sherpa.OfflineModelConfig(
+      omnilingual: sherpa.OfflineOmnilingualAsrCtcModelConfig(
+        model: f['model']!,
       ),
       tokens: f['tokens']!,
       numThreads: 2,

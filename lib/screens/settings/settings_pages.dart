@@ -52,9 +52,7 @@ enum _PageId {
         ].join(' · ');
       case language:
         return [
-          t(
-            'sum_meeting',
-          ).replaceAll('{l}', languageOptions[s.meetingLang] ?? t('lang_auto')),
+          t('sum_meeting').replaceAll('{l}', meetingLangName(s.meetingLang)),
           t('sum_output').replaceAll(
             '{l}',
             languageOptions[s.outputLang] ?? t('lang_${s.outputLang}'),
@@ -99,7 +97,7 @@ enum _PageId {
     minutes => _minutesBasic(),
     people => _peopleBasic(context),
     backup => const [],
-    about => const [_About()],
+    about => [const _About(), _legalTile(context)],
   };
 
   List<Widget> advanced(BuildContext context) => switch (this) {
@@ -145,6 +143,8 @@ List<_SearchEntry> _searchIndex() {
     e(t('mic_mode'), _PageId.recording),
     e(t('live_stt'), _PageId.recording),
     e(t('ask_before_record'), _PageId.recording),
+    e(t('consent_check'), _PageId.recording, true),
+    e(t('legal_guide'), _PageId.about),
     e(t('auto_process'), _PageId.recording),
     e(t('lang_packs'), _PageId.recording, s.liveStt != 'local'),
     e(t('sound_source'), _PageId.recording, true),
@@ -387,24 +387,27 @@ List<Widget> _languageBasic() {
       onChanged: (v) => s.set('uiLang', v),
     ),
     _Choice(
+      // Shown again when the mix changes, so its name is current.
+      key: ValueKey('meetingLang-${s.mixLang}-${s.meetingLang}'),
       label: t('meeting_lang'),
       value: s.meetingLang,
-      options: {'auto': t('lang_auto'), ...languageOptions},
+      options: meetingLangOptions(also: s.meetingLang),
       onChanged: (v) => s.set('meetingLang', v),
     ),
+    const _MixLangTile(),
     _Choice(
       // A swap changes both: shown again with the new value.
-      key: ValueKey('quickLangA-${s.quickLangA}'),
+      key: ValueKey('quickLangA-${s.mixLang}-${s.quickLangA}'),
       label: t('quick_lang_a'),
       value: s.quickLangA,
-      options: languageOptions,
+      options: _quickLangOptions(s.quickLangA),
       onChanged: (v) => _setQuickLangs(v, s.quickLangB),
     ),
     _Choice(
-      key: ValueKey('quickLangB-${s.quickLangB}'),
+      key: ValueKey('quickLangB-${s.mixLang}-${s.quickLangB}'),
       label: t('quick_lang_b'),
       value: s.quickLangB,
-      options: languageOptions,
+      options: _quickLangOptions(s.quickLangB),
       onChanged: (v) => _setQuickLangs(s.quickLangA, v),
       help: t('quick_lang_help'),
     ),
@@ -419,6 +422,48 @@ List<Widget> _languageBasic() {
       onChanged: (v) => s.set('outputLang', v),
     ),
   ];
+}
+
+/// Languages the quick switch can go to: each language, and a mix (the
+/// one last chosen, or [current] when that is another).
+Map<String, String> _quickLangOptions(String current) => {
+  ...meetingLanguageOptions,
+  for (final c in {Settings.instance.mixLang, current})
+    if (isMixLang(c)) c: meetingLangName(c),
+};
+
+/// Which languages "mixed" means: picked once, then offered as one choice
+/// for the meeting language and the quick switch.
+class _MixLangTile extends StatelessWidget {
+  const _MixLangTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Settings.instance;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: ListTile(
+        key: const ValueKey('mix-lang-tile'),
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.join_inner),
+        title: Text(t('lang_mix_setting')),
+        subtitle: Text(
+          mixParts(s.mixLang).map((c) => languageOf(c)!.native).join(' + '),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () async {
+          final old = s.mixLang;
+          final v = await pickMixLangs(context, old);
+          if (v == null || v == old) return;
+          // Where the old mix was chosen, the new one takes its place.
+          if (s.meetingLang == old) await s.set('meetingLang', v);
+          if (s.quickLangA == old) await s.set('quickLangA', v);
+          if (s.quickLangB == old) await s.set('quickLangB', v);
+          if (s.quickLang == old) await s.set('quickLang', v);
+        },
+      ),
+    );
+  }
 }
 
 Widget _langPacksTile(BuildContext context) => ListTile(
@@ -517,6 +562,14 @@ List<Widget> _recordingAdvanced(BuildContext context) {
       ),
       value: s.calendarLink,
       onChanged: (v) => _setCalendarLink(context, v),
+    ),
+    SwitchListTile(
+      key: const ValueKey('consent_check'),
+      contentPadding: EdgeInsets.zero,
+      title: Text(t('consent_check')),
+      subtitle: Text(t('consent_check_desc')),
+      value: s.consentCheck,
+      onChanged: (v) => s.setBool('consentCheck', v),
     ),
   ];
 }
@@ -654,3 +707,14 @@ List<Widget> _peopleAdvanced() {
     ),
   ];
 }
+
+/// Opens the guide to recording lawfully.
+Widget _legalTile(BuildContext context) => ListTile(
+  key: const ValueKey('legal_guide'),
+  contentPadding: EdgeInsets.zero,
+  leading: const Icon(Icons.gavel_outlined),
+  title: Text(t('legal_guide')),
+  subtitle: Text(t('legal_guide_desc')),
+  trailing: const Icon(Icons.chevron_right),
+  onTap: () => openLegalGuide(context),
+);

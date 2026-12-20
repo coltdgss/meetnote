@@ -1023,7 +1023,7 @@ class _PrepScreenState extends State<PrepScreen> with WidgetsBindingObserver {
           // Other roles show as a badge on the right.
           if (person.role == 'member') t('role_member'),
           if (person.lang.isNotEmpty)
-            languageOptions[person.lang] ?? person.lang,
+            meetingLanguageOptions[person.lang] ?? person.lang,
         ].join(' · '),
       ),
       trailing: Row(
@@ -1140,7 +1140,7 @@ class _PrepScreenState extends State<PrepScreen> with WidgetsBindingObserver {
     var target = party;
     final title = TextEditingController(text: p.title);
     final titleFocus = FocusNode();
-    final langs = {'': t('prep_lang_any'), ...languageOptions};
+    final langs = {'': t('prep_lang_any'), ...meetingLanguageOptions};
     final named = _p.parties.length > 1;
     final result = await showDialog<String>(
       context: context,

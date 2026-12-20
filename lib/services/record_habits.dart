@@ -35,6 +35,7 @@ class RecordSetup {
     this.projectId,
     this.calendarEvent,
     this.prep,
+    this.consentAt,
   });
 
   /// Typed or suggested title; empty lets the app name the meeting.
@@ -54,6 +55,9 @@ class RecordSetup {
 
   /// What the user prepared for the meeting (parties, agenda...), if any.
   MeetingPrep? prep;
+
+  /// When the user confirmed that everyone agreed to be recorded.
+  DateTime? consentAt;
 }
 
 /// A past meeting as far as habits go.

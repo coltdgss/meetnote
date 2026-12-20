@@ -21,6 +21,7 @@ import '../services/update_check.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'ask_screen.dart';
+import 'consent_check.dart';
 import 'dictionary_screen.dart';
 import 'meeting_filter_bar.dart';
 import 'meeting_screen.dart';
@@ -168,6 +169,19 @@ class _HomeScreenState extends State<HomeScreen> {
     if (moved) _endPicking();
   }
 
+  /// Renames the one picked meeting. Not the one being recorded, whose
+  /// screen saves it again and would bring the old name back.
+  Future<void> _renamePicked() async {
+    final m = await MeetingStore.instance.load(_picked.single);
+    if (m == null || !mounted) return;
+    final name = await askMeetingName(context, m);
+    if (name == null) return;
+    m.title = name;
+    await MeetingStore.instance.save(m);
+    _endPicking();
+    await _reload();
+  }
+
   Future<void> _sendPicked() async {
     final list = _pickedMeetings;
     _endPicking();
@@ -278,6 +292,15 @@ class _HomeScreenState extends State<HomeScreen> {
             }
           }),
         ),
+        if (_picked.length == 1)
+          IconButton(
+            key: const ValueKey('pick_rename'),
+            tooltip: t('rename'),
+            icon: const Icon(Icons.drive_file_rename_outline),
+            onPressed: _picked.single == RecordScreen.activeId
+                ? null
+                : _renamePicked,
+          ),
         IconButton(
           key: const ValueKey('pick_move'),
           tooltip: t('move_to_project'),
@@ -480,6 +503,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ..meetingLang = lang;
       if (!mounted) return;
     }
+    // Recording people without their agreement can be against the law:
+    // ask before every recording (unless the preparation already says so).
+    if (!await confirmRecordingConsent(context, setup) || !mounted) return;
     final id = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => RecordScreen(setup: setup)),
     );
@@ -519,10 +545,9 @@ class _HomeScreenState extends State<HomeScreen> {
     var lang = suggestFor(_all).meetingLang.value;
     if (Settings.instance.askBeforeRecord && mounted) {
       lang =
-          await pickChoice(
+          await pickMeetingLang(
             context,
             '${t('meeting_lang')} · ${files.first.name}',
-            meetingLangOptions(),
             lang,
           ) ??
           lang;

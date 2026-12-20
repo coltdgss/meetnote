@@ -10,11 +10,41 @@ import 'settings.dart';
 /// language has its own file (l10n_en.dart, l10n_ko.dart, ...). A key
 /// missing in another language falls back to English, then Vietnamese.
 String t(String key) {
-  final lang = Settings.instance.effectiveUiLang;
+  final lang = _docLang ?? Settings.instance.effectiveUiLang;
+  if (lang == 'both') {
+    final vi = _strings[key]?[0], ja = _strings[key]?[1];
+    if (vi == null || ja == null) return vi ?? key;
+    return vi == ja ? vi : '$vi / $ja';
+  }
   if (lang == 'vi' || lang == 'ja') {
     return (_strings[key]?[lang == 'ja' ? 1 : 0]) ?? key;
   }
   return otherStrings[lang]?[key] ?? enStrings[key] ?? _strings[key]?[0] ?? key;
+}
+
+/// Language that [t] uses while a document for others (report, memo,
+/// email, Word, PDF) is being written; null means the interface language.
+String? _docLang;
+
+/// Runs [build] with [t] answering in [lang], so the headings of a
+/// document sent out match the language its content was written in,
+/// whatever language the app itself is shown in. 'both' gives "vi / ja".
+/// Unknown codes ('meeting' left unresolved, 'auto') keep the interface
+/// language.
+R inDocLang<R>(String lang, R Function() build) {
+  final known =
+      lang == 'both' ||
+      lang == 'vi' ||
+      lang == 'ja' ||
+      otherStrings.containsKey(lang);
+  if (!known) return build();
+  final before = _docLang;
+  _docLang = lang;
+  try {
+    return build();
+  } finally {
+    _docLang = before;
+  }
 }
 
 /// Interface strings for languages other than Vietnamese and Japanese.
@@ -198,6 +228,21 @@ const Map<String, List<String>> _strings = {
     '前の版のファイルを選ぶ（.docx, .txt, .md）',
   ],
   'memo_paste': ['…hoặc dán nội dung bản trước vào đây', '…または前の版の内容をここに貼り付け'],
+  'memo_lang': ['Ngôn ngữ biên bản', '記録の言語'],
+  'memo_lang_hint': [
+    'Nội dung và tiêu đề các mục (cả file Word) đều viết bằng ngôn ngữ này.',
+    '内容も見出し（Wordファイルも）この言語で作成します。',
+  ],
+  'out_lang_title': ['Gửi bằng ngôn ngữ nào?', 'どの言語で送りますか？'],
+  'out_lang_original': ['Bản gốc, không tốn lượt AI', '原文（AIを使いません）'],
+  'out_lang_saved': ['Đã dịch trước đó, không tốn lượt AI', '翻訳済み（AIを使いません）'],
+  'out_lang_translate': [
+    'Dịch: 1 lượt AI, không phân tích lại cuộc họp',
+    '翻訳：AI 1回、会議の再分析なし',
+  ],
+  'out_lang_working': ['Đang dịch báo cáo…', 'レポートを翻訳中…'],
+  'out_lang_failed': ['Không dịch được.', '翻訳できませんでした。'],
+  'memo_translate': ['Dịch sang ngôn ngữ khác', '別の言語に翻訳'],
   'memo_make': ['Tạo biên bản', '記録を作成'],
   'memo_making': ['Đang tạo… (khoảng 1 phút)', '作成中…（約1分）'],
   'memo_redo': ['Tạo lại', '作り直す'],
@@ -248,7 +293,7 @@ const Map<String, List<String>> _strings = {
     'Không đọc được lịch. Thử kết nối lại trong Cài đặt.',
     'カレンダーを読めませんでした。設定で再接続してください。',
   ],
-  'link_event': ['Liên kết sự kiện lịch', 'カレンダーの予定と関連付け'],
+  'link_event': ['Lấy tên & người dự từ lịch', 'カレンダーの予定から名前と参加者を取り込む'],
   'storage_section': ['Dung lượng trên máy', '端末の容量'],
   'storage_used': [
     'Các cuộc họp chiếm {total}, trong đó âm thanh {audio}.',
@@ -342,7 +387,16 @@ const Map<String, List<String>> _strings = {
   // Settings screen
   'ui_lang': ['Ngôn ngữ giao diện', '表示言語'],
   'meeting_lang': ['Ngôn ngữ cuộc họp', '会議の言語'],
-  'lang_auto': ['Tự động / trộn Việt-Nhật', '自動 / 日越混在'],
+  'lang_auto': ['Tự động nhận diện', '自動判定'],
+  'lang_mix': ['Trộn: {x}', '混在: {x}'],
+  'lang_mix_other': ['Trộn các ngôn ngữ khác…', 'ほかの言語を混在で選ぶ…'],
+  'lang_mix_title': ['Ngôn ngữ nói trong cuộc họp', '会議で話される言語'],
+  'lang_mix_hint': [
+    'Chọn từ 2 ngôn ngữ trở lên. Nhận diện giọng nói chỉ nghe các ngôn ngữ này, kể cả khi đổi giữa câu.',
+    '2つ以上選んでください。音声認識はこれらの言語だけを聞き取り、文の途中で切り替わっても対応します。',
+  ],
+  'lang_mix_setting': ['Ngôn ngữ trộn', '混在する言語'],
+  'lang_mix_need': ['Chọn ít nhất 2 ngôn ngữ', '2つ以上選んでください'],
   'lang_system': ['Theo ngôn ngữ của máy', '端末の言語に合わせる'],
   'output_lang': ['Ngôn ngữ báo cáo', 'レポートの言語'],
   'lang_both': ['Song ngữ Việt + Nhật', 'ベトナム語＋日本語'],
@@ -476,8 +530,8 @@ const Map<String, List<String>> _strings = {
   'key_get': ['Lấy API key {x}', '{x}のAPIキーを取得'],
   'key_ok': ['Key hợp lệ, kết nối được', 'キーは有効です（接続OK）'],
   'stt_assemblyai_note': [
-    'AssemblyAI: tách người nói tốt, hỗ trợ trộn Việt-Nhật.',
-    'AssemblyAI：話者分離に強く、日越混在に対応。',
+    'AssemblyAI: tách người nói tốt, hỗ trợ trộn nhiều ngôn ngữ.',
+    'AssemblyAI：話者分離に強く、多言語の混在に対応。',
   ],
   'stt_gemini_note': [
     'Gemini: một key dùng cho cả nhận diện và tổng hợp.',
@@ -495,6 +549,26 @@ const Map<String, List<String>> _strings = {
   'quick_lang_no_pack': [
     'Máy chưa có gói nhận diện {lang}: đoạn này sẽ được nhận diện sau buổi họp',
     '{lang}の認識パックが未導入です。この部分は会議後に認識します',
+  ],
+  'live_off_off': [
+    'Chép lời trực tiếp đang tắt nên trong lúc họp không hiện chữ. Bản chép lời sẽ có sau khi bấm Dừng.',
+    'リアルタイム文字起こしがオフのため、会議中は文字が出ません。停止後に文字起こしします。',
+  ],
+  'live_off_key': [
+    'Trong lúc họp không hiện chữ: chép lời trực tiếp cần khoá Gemini, Soniox hoặc AssemblyAI. Bản chép lời sẽ có sau khi bấm Dừng.',
+    '会議中は文字が出ません。リアルタイム文字起こしには Gemini・Soniox・AssemblyAI のいずれかのキーが必要です。停止後に文字起こしします。',
+  ],
+  'live_off_pack': [
+    'Trong lúc họp không hiện chữ: máy chưa có gói {x} và chưa có khoá dịch vụ mạng. Bản chép lời sẽ có sau khi bấm Dừng.',
+    '会議中は文字が出ません。{x} の端末パックもオンラインのキーもありません。停止後に文字起こしします。',
+  ],
+  'live_off_fix': [
+    'Bật cho lần sau',
+    '次回からオンにする',
+  ],
+  'live_stand_in': [
+    'Máy chưa có gói {x}: dùng {p} (qua mạng) để chép trực tiếp thay.',
+    '{x} の端末パックがないため、{p}(オンライン)でリアルタイム文字起こしします。',
   ],
   'meeting_lang_saved': ['Đã đổi ngôn ngữ cuộc họp', '会議の言語を変更しました'],
   'on_device': ['Trên máy', '端末上'],
@@ -520,11 +594,61 @@ const Map<String, List<String>> _strings = {
   'pack_ready': ['Đã tải · {mb} MB trên máy', 'ダウンロード済み · 端末上 {mb} MB'],
   'pack_failed': ['Tải không được: {e}', 'ダウンロードできませんでした: {e}'],
   'pack_langs': ['Ngôn ngữ: {x}', '言語: {x}'],
-  'pack_missing': [
-    'Chưa có gói ngôn ngữ trên máy cho {x}: cuộc họp sẽ được chép lời sau khi họp.',
-    '{x} の言語パックが端末にありません。会議後に文字起こしします。',
-  ],
   'pack_downloaded': ['Đã tải xong gói {x}', '{x} のダウンロードが完了しました'],
+  'lang_more_meeting': [
+    'Ngôn ngữ họp khác (giao diện app chưa có tiếng này)',
+    'その他の会議言語（アプリの表示言語にはありません）',
+  ],
+  'pack_group_suggest': ['Gợi ý cho bạn', 'あなたへのおすすめ'],
+  'pack_group_suggest_desc': [
+    'Theo ngôn ngữ bạn hay họp (Cài đặt > Ngôn ngữ). Mỗi gói chỉ cần tải một lần.',
+    'よく使う会議の言語（設定 > 言語）に合わせています。各パックのダウンロードは一度だけです。',
+  ],
+  'pack_suggest_for': ['Dành cho họp bằng: {x}', 'この会議向け: {x}'],
+  'pack_group_vietnam': ['Việt Nam', 'ベトナム'],
+  'pack_group_asia': [
+    'Châu Á (Nhật, Hàn, Trung, Đông Nam Á, Ấn Độ…)',
+    'アジア（日・韓・中・東南アジア・インドなど）',
+  ],
+  'pack_group_europe': ['Châu Âu & châu Mỹ', 'ヨーロッパ・南北アメリカ'],
+  'pack_group_world': ['Toàn cầu · họp nhiều thứ tiếng', '世界中・多言語の会議'],
+  'pack_more': ['+ {n} ngôn ngữ khác', 'ほか {n} 言語'],
+  'pack_for_vi': [
+    'Họp tiếng Việt. Nhẹ, nhanh, chính xác nhất cho tiếng Việt.',
+    'ベトナム語の会議に。軽くて速く、ベトナム語で最も正確です。',
+  ],
+  'pack_for_sensevoice': [
+    'Họp tiếng Nhật, Hàn, Trung, Anh (cả trộn các tiếng này). Nhanh, có dấu câu.',
+    '日本語・韓国語・中国語・英語の会議（混在も可）に。速く、句読点付き。',
+  ],
+  'pack_for_dolphin': [
+    'Họp ở châu Á, kể cả họp trộn Việt + Nhật. Rất nhẹ, 40 ngôn ngữ châu Á (Thái, Indonesia, Hindi, Ả Rập…), không có tiếng Anh.',
+    'アジアの会議に。ベトナム語＋日本語の混在会議にも。とても軽く、アジア40言語（タイ語、インドネシア語、ヒンディー語、アラビア語など）。英語は対象外です。',
+  ],
+  'pack_for_parakeet': [
+    'Họp ở châu Âu, châu Mỹ: Anh, Pháp, Đức, Tây Ban Nha, Bồ Đào Nha, Ý, Nga… Rất chính xác, có dấu câu; gói nặng.',
+    'ヨーロッパ・南北アメリカの会議に（英・仏・独・西・葡・伊・露など）。とても正確で句読点付き。大きなパックです。',
+  ],
+  'pack_for_whisper_base': [
+    'Họp nhiều thứ tiếng hoặc ngôn ngữ chưa có gói riêng, máy cấu hình vừa. Tự nhận diện ngôn ngữ; độ chính xác trung bình.',
+    '多言語の会議や、専用パックのない言語に。自動で言語を判別します。精度は中程度です。',
+  ],
+  'pack_for_whisper_turbo': [
+    'Cần chính xác cao cho bất kỳ ngôn ngữ nào (99 ngôn ngữ), máy mạnh. Gói khoảng 1 GB, chép lời chậm hơn.',
+    'どの言語でも高い精度が必要なときに（99言語）。高性能な端末向け、約1 GB、処理はやや遅めです。',
+  ],
+  'pack_for_omni': [
+    'Ngôn ngữ hiếm, ít người dùng (1.600 ngôn ngữ). Không có dấu câu, kém chính xác hơn các gói trên.',
+    '少数言語に（1,600言語）。句読点はなく、他のパックより精度は低めです。',
+  ],
+  'pack_why_title': [
+    'Vì sao không dùng gói ngôn ngữ có sẵn của điện thoại?',
+    '端末に入っている言語パックを使わないのはなぜ？',
+  ],
+  'pack_why_body': [
+    'Gói ngôn ngữ của Google/Samsung trên điện thoại chỉ nghe trực tiếp từ micro, từng câu ngắn, và dừng khi im lặng. Chúng không chép lời được file ghi âm đã lưu, không chạy song song với việc ghi âm, nên không hợp để chép lời cả cuộc họp dài hàng giờ. Vì vậy MeetNote dùng mô hình riêng chạy trên máy (sherpa-onnx): chép lời được cả khi đang họp lẫn sau khi họp, không cần mạng, miễn phí. Các gói ở đây do nhà làm mô hình công bố; ngôn ngữ chưa có trong danh sách chọn của cuộc họp thì chọn "Tự động nhận diện" và dùng gói Toàn cầu.',
+    '端末の Google/Samsung 言語パックは、マイクから短い文を直接聞き取るだけで、無音になると止まります。保存した録音の文字起こしや、録音と同時の利用ができず、何時間もの会議全体の文字起こしには向きません。そのため MeetNote は端末上で動く独自のモデル（sherpa-onnx）を使い、会議中も会議後も、通信なし・無料で文字起こしします。ここにあるパックはモデル開発元が公開しているものです。会議の言語一覧にない言語は「自動判別」を選び、「世界中」のパックを使ってください。',
+  ],
   'analysis_mode': ['Chế độ phân tích', '分析モード'],
   'mode_quick': ['Nhanh', 'クイック'],
   'mode_deep': ['Sâu', '詳細'],
@@ -1248,8 +1372,8 @@ const Map<String, List<String>> _strings = {
     'AssemblyAI キーを使用。会議中に話者も分けます。約 \$0.30/時。',
   ],
   'live_soniox_desc': [
-    'Cần key Soniox (soniox.com). Có tách người nói, giỏi câu trộn Việt Nhật. Khoảng \$0.12/giờ.',
-    'Soniox キーが必要（soniox.com）。話者分離あり、日越混在の文に強い。約 \$0.12/時。',
+    'Cần key Soniox (soniox.com). Có tách người nói, giỏi câu trộn nhiều ngôn ngữ. Khoảng \$0.12/giờ.',
+    'Soniox キーが必要（soniox.com）。話者分離あり、多言語が混ざる文に強い。約 \$0.12/時。',
   ],
   'live_no_key': [
     'Chưa có key {p}: cuộc họp sẽ được chép sau khi ghi xong như trước.',
@@ -1502,10 +1626,101 @@ const Map<String, List<String>> _strings = {
   'secrecy_none': ['Thường', '通常'],
   'secrecy_internal': ['Nội bộ', '社内限り'],
   'secrecy_confidential': ['Mật', '社外秘'],
-  'prep_consent': ['Đã xin phép ghi âm', '録音の同意を得た'],
+  'prep_consent': ['Đã xin phép mọi người ghi âm', '参加者全員から録音の同意を得た'],
   'prep_consent_hint': [
-    'Ở Nhật, báo trước khi ghi âm là phép lịch sự cơ bản.',
-    '録音の前に一言断るのが基本のマナーです。',
+    'Bắt buộc: phải xin phép tất cả người tham gia trước khi ghi âm.',
+    '必須：録音を始める前に、参加者全員の同意を得てください。',
+  ],
+  'consent_title': ['Đã xin phép ghi âm chưa?', '録音の同意を得ましたか？'],
+  'consent_conf_title': ['Cuộc họp Mật', '社外秘の会議'],
+  'consent_body': [
+    'Bạn phải báo trước và được tất cả người tham gia đồng ý rồi mới ghi âm. Ghi âm khi chưa được phép có thể vi phạm pháp luật và quyền riêng tư; người ghi âm chịu trách nhiệm.',
+    '録音する前に、参加者全員に伝えて同意を得る必要があります。無断の録音は法律やプライバシーの侵害になることがあり、責任は録音する人にあります。',
+  ],
+  'consent_script': ['Câu thông báo mẫu (đọc khi bắt đầu)', 'アナウンス例（冒頭で読み上げ）'],
+  'consent_copy': ['Chép câu', 'コピー'],
+  'consent_copied': ['Đã chép câu thông báo', 'アナウンス文をコピーしました'],
+  'consent_confidential': [
+    'Âm thanh và nội dung cuộc họp sẽ được gửi tới {p} để chép lời và phân tích. Chỉ tiếp tục nếu quy định bảo mật hoặc NDA cho phép.',
+    '会議の音声と内容は、文字起こしと分析のため {p} に送られます。社内規程や秘密保持契約（NDA）で認められている場合のみ続けてください。',
+  ],
+  'consent_dont_ask': [
+    'Không hỏi lại, tôi luôn xin phép trước',
+    '今後は表示しない（毎回事前に同意を得ています）',
+  ],
+  'consent_ok': ['Mọi người đã đồng ý, ghi âm', '全員同意済み・録音開始'],
+  'consent_conf_ok': ['Đã kiểm tra, ghi âm', '確認済み・録音開始'],
+  'consent_check': ['Hỏi xin phép trước khi ghi âm', '録音前に同意を確認'],
+  'consent_check_desc': [
+    'Trước mỗi lần ghi, hỏi xác nhận mọi người đã đồng ý, kèm câu thông báo mẫu.',
+    '録音のたびに、全員の同意を得たか確認し、アナウンス例を表示します。',
+  ],
+  'legal_guide': ['Ghi âm hợp pháp & quyền riêng tư', '適法な録音とプライバシー'],
+  'legal_guide_desc': [
+    'Những việc cần làm để tránh rủi ro pháp lý',
+    '法的リスクを避けるためにすべきこと',
+  ],
+  'legal_intro': [
+    'Ghi âm và chép lời cuộc họp chạm đến quyền riêng tư và dữ liệu cá nhân của mọi người trong cuộc họp. Làm theo các điểm dưới đây để giảm rủi ro pháp lý.',
+    '会議の録音と文字起こしは、参加者全員のプライバシーと個人情報に関わります。法的リスクを減らすため、次の点を守ってください。',
+  ],
+  'legal_1_t': ['Xin phép trước khi ghi âm', '録音の前に同意を得る'],
+  'legal_1_b': [
+    'Báo cho tất cả người tham gia rằng cuộc họp được ghi âm và chép lời bằng AI, nói rõ mục đích, và chỉ ghi khi mọi người đồng ý. Đọc câu thông báo ở đầu bản ghi để lưu lại bằng chứng. Có người phản đối thì không ghi, hoặc dừng ghi.',
+    '参加者全員に、会議を録音しAIで文字起こしすることと目的を伝え、全員が同意した場合のみ録音します。冒頭でアナウンスを読み上げれば、同意の記録が残ります。反対する人がいれば録音しない、または止めます。',
+  ],
+  'legal_2_t': ['Chỉ ghi cuộc họp bạn tham gia', '自分が参加する会議だけを録音'],
+  'legal_2_b': [
+    'Không để máy ghi âm trong phòng khi bạn vắng mặt và không ghi cuộc trò chuyện của người khác. Ở nhiều nước đó là nghe lén và có thể bị xử lý hình sự.',
+    '自分がいない部屋に端末を置いて録音したり、他人同士の会話を録音したりしないでください。多くの国で盗聴として刑事罰の対象になります。',
+  ],
+  'legal_3_t': ['Lời nói là dữ liệu cá nhân', '発言は個人情報'],
+  'legal_3_b': [
+    'Giọng nói, tên, chức vụ và nội dung phát biểu là dữ liệu cá nhân theo Luật Bảo vệ dữ liệu cá nhân của Việt Nam (hiệu lực từ 01/01/2026), Luật APPI của Nhật và GDPR của EU. Chỉ dùng cho mục đích đã báo, không dùng để chấm điểm hay theo dõi người khác.',
+    '声、氏名、役職、発言内容は、ベトナムの個人データ保護法（2026年1月1日施行）、日本の個人情報保護法（APPI）、EUのGDPRでいう個人情報です。伝えた目的にだけ使い、人の評価や監視には使わないでください。',
+  ],
+  'legal_4_t': ['Âm thanh được gửi tới dịch vụ AI', '音声はAIサービスに送られる'],
+  'legal_4_b': [
+    'Để chép lời và tóm tắt, app gửi âm thanh và văn bản tới dịch vụ AI bạn chọn (thường ở nước ngoài), bằng key của bạn. Gói miễn phí của một số dịch vụ có thể dùng dữ liệu để cải thiện mô hình: với cuộc họp quan trọng, dùng gói trả phí hoặc chép lời trên máy, và nói rõ việc dùng AI khi xin phép.',
+    '文字起こしと要約のため、アプリは音声とテキストを、あなたのキーで選んだAIサービス（多くは海外）に送ります。無料枠ではデータがモデル改善に使われることがあります。重要な会議では有料プランか端末内の文字起こしを使い、同意を得るときにAI利用も伝えてください。',
+  ],
+  'legal_5_t': ['Họp mật và thông tin bí mật', '機密の会議と情報'],
+  'legal_5_b': [
+    'Cuộc họp có NDA, bí mật kinh doanh, nhân sự, sức khỏe hay tài chính cá nhân: kiểm tra quy định công ty và hợp đồng trước khi ghi âm hoặc gửi cho AI. Chọn Mức bảo mật là Mật trong Chuẩn bị cuộc họp để app nhắc trước khi ghi.',
+    'NDA、営業秘密、人事、健康、個人の財務を扱う会議では、録音やAIへの送信の前に社内規程と契約を確認してください。会議の準備で機密区分を「社外秘」にすると、録音前にアプリが確認します。',
+  ],
+  'legal_6_t': ['Mẫu giọng là dữ liệu sinh trắc', '声紋は生体情報'],
+  'legal_6_b': [
+    'Mẫu giọng dùng để nhận ra người nói là dữ liệu nhạy cảm. Chỉ lưu mẫu giọng của người đã đồng ý, và xóa ngay khi người đó yêu cầu (trong mục Người nói).',
+    '話者を識別する声紋は要配慮の情報です。同意した人の声だけを保存し、本人から求められたらすぐ削除してください（話者の一覧から）。',
+  ],
+  'legal_7_t': ['Lưu trữ và chia sẻ cẩn thận', '保存と共有は慎重に'],
+  'legal_7_b': [
+    'Khóa điện thoại, xóa âm thanh cũ khi đã có biên bản, chỉ gửi biên bản cho người liên quan và không đăng bản ghi lên mạng. Xóa bản ghi khi không còn cần, hoặc khi người trong cuộc họp yêu cầu.',
+    '端末にロックをかけ、議事録ができたら古い音声は削除し、議事録は関係者だけに送り、録音をネットに公開しないでください。不要になったとき、または参加者に求められたときは録音を削除します。',
+  ],
+  'legal_8_t': [
+    'Biên bản AI có thể sai; luật mỗi nước khác',
+    'AI議事録は誤りもある。国ごとに法律が違う',
+  ],
+  'legal_8_b': [
+    'Kiểm tra biên bản trước khi gửi hoặc dùng làm căn cứ. Họp với người ở nước khác hoặc họp online thì theo luật chặt nhất: ví dụ châu Âu và nhiều bang ở Mỹ (như California) yêu cầu mọi người đồng ý.',
+    '送付や根拠に使う前に議事録を確認してください。海外の人やオンラインの会議では最も厳しい法律に合わせます。例えばEUや米国の多くの州（カリフォルニアなど）は全員の同意を求めます。',
+  ],
+  'legal_footer': [
+    'Đây là hướng dẫn chung, không phải tư vấn pháp lý. Luật mỗi nước khác nhau và có thể thay đổi; khi ghi âm để làm chứng cứ, cho tranh chấp hoặc việc nhân sự, hãy hỏi luật sư.',
+    'これは一般的な案内であり、法的助言ではありません。法律は国ごとに異なり、変わることもあります。証拠、紛争、人事のために録音する場合は弁護士に相談してください。',
+  ],
+  'voice_consent_title': ['Lưu mẫu giọng?', '声紋を保存しますか？'],
+  'voice_consent_body': [
+    'Mẫu giọng của {n} là dữ liệu sinh trắc học. Chỉ lưu khi người đó đã đồng ý. Có thể xóa bất cứ lúc nào trong mục Người nói.',
+    '{n} の声紋は生体情報です。本人が同意している場合のみ保存してください。話者の一覧からいつでも削除できます。',
+  ],
+  'voice_consent_skip': ['Không lưu giọng', '保存しない'],
+  'voice_consent_ok': ['Người đó đã đồng ý, lưu', '本人の同意あり・保存'],
+  'ai_notice': [
+    'Biên bản do AI tạo từ bản ghi âm, có thể có sai sót. Hãy kiểm tra trước khi gửi hoặc dùng làm căn cứ.',
+    'この議事録は録音からAIが作成したもので、誤りを含む場合があります。送付や根拠として使う前に確認してください。',
   ],
   'prep_count': ['{p} đơn vị · {n} người', '{p}社・{n}名'],
   'prep_agenda_count': ['{n} mục · {m} phút', '議題{n}件・{m}分'],
@@ -1602,4 +1817,10 @@ const Map<String, List<String>> _strings = {
   'prep_restore': ['Khôi phục', '復元'],
   'prep_ignore': ['Bỏ qua', '無視'],
   'prep_drag': ['Kéo để đổi thứ tự', 'ドラッグで並べ替え'],
+  'menu_info': ['Thông tin cuộc họp', '会議の情報'],
+  'menu_view': ['Xem', '表示'],
+  'menu_send': ['Gửi & lưu', '送信・保存'],
+  'menu_redo': ['Xử lý lại', 'やり直す'],
+  'menu_manage': ['Sắp xếp', '整理'],
+  'send_files': ['Gửi hoặc lưu file (Word, PDF…)', 'ファイルで送る・保存（Word・PDF…）'],
 };

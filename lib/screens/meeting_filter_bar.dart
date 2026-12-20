@@ -6,7 +6,7 @@ import '../models.dart';
 import '../projects.dart';
 import '../search.dart';
 import '../settings.dart';
-import 'record_setup.dart' show meetingLangOptions;
+import 'record_setup.dart' show meetingLangName;
 
 /// Height of [MeetingFilterBar].
 const meetingFilterBarHeight = 48.0;
@@ -105,12 +105,11 @@ class MeetingFilterBar extends StatelessWidget {
   }
 
   Future<void> _lang(BuildContext context) async {
-    final names = meetingLangOptions();
     final def = Settings.instance.meetingLang;
     final used = {for (final m in meetings) m.meetingLang ?? def};
     final v = await _choose<String>(context, t('filter_lang'), {
       '*': t('lang_all'),
-      for (final c in used) c: names[c] ?? c,
+      for (final c in used) c: meetingLangName(c),
     }, filter.lang ?? '*');
     if (v == null) return;
     filter.lang = v == '*' ? null : v;
@@ -177,7 +176,6 @@ class MeetingFilterBar extends StatelessWidget {
         onSelected: (_) => open(context),
       ),
     );
-    final langs = meetingLangOptions();
     final tree = ProjectStore.instance.tree;
     return SizedBox(
       height: meetingFilterBarHeight,
@@ -214,7 +212,7 @@ class MeetingFilterBar extends StatelessWidget {
           ),
           chip(
             'lang',
-            f.lang == null ? t('filter_lang') : (langs[f.lang] ?? f.lang!),
+            f.lang == null ? t('filter_lang') : meetingLangName(f.lang),
             f.lang != null,
             _lang,
           ),

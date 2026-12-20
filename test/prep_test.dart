@@ -323,8 +323,13 @@ Công ty A:
     await openPopup(tester, MeetingPrep())();
     await tester.enterText(find.byType(TextField).first, 'Chốt giá');
     await tester.pump(const Duration(seconds: 4));
-    await settleIo(tester);
-    final draft = await tester.runAsync(PrepStore.instance.loadDraft);
+    // The draft is written with real file I/O, which can take a while on
+    // a busy CI machine: wait for it (up to 5 s) instead of a fixed time.
+    MeetingPrep? draft;
+    for (var i = 0; i < 50 && draft?.goal != 'Chốt giá'; i++) {
+      await settleIo(tester);
+      draft = await tester.runAsync<MeetingPrep?>(PrepStore.instance.loadDraft);
+    }
     expect(draft?.goal, 'Chốt giá');
     // The app was killed: the popup opens again later.
     await tester.pumpWidget(const SizedBox());

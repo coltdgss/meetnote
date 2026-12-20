@@ -38,6 +38,38 @@ String liveLabel(String provider) => switch (provider) {
   _ => 'Gemini',
 };
 
+/// Why a recording has no live transcript.
+enum LiveOff {
+  /// Turned off in Settings.
+  off,
+
+  /// No key for any online live service.
+  noKey,
+
+  /// On device chosen, but the meeting language has no pack on the phone
+  /// and no online service has a key either.
+  noPack,
+}
+
+/// The live service a recording uses, or why there is none. [chosen] is the
+/// Settings choice, [packReady] whether the meeting language's on-device
+/// pack is installed, [cloud] the online service that has a key, if any.
+/// On device without the pack falls back to [cloud], so the words still
+/// show while the meeting goes on.
+({String? provider, LiveOff? off}) chooseLive({
+  required String chosen,
+  required bool packReady,
+  required String? cloud,
+}) {
+  if (chosen == 'off') return (provider: null, off: LiveOff.off);
+  if (chosen == 'local' && packReady) return (provider: 'local', off: null);
+  if (cloud != null) return (provider: cloud, off: null);
+  return (
+    provider: null,
+    off: chosen == 'local' ? LiveOff.noPack : LiveOff.noKey,
+  );
+}
+
 /// A new connection to [provider] with the user's key.
 LiveConnection liveConnectionFor(
   String provider,
@@ -677,8 +709,9 @@ class GeminiLive extends _SocketConnection {
             'responseModalities': ['TEXT'],
           },
           'inputAudioTranscription': {
+            // One language, every language of a mix, or none for auto.
             'languageCodes': [
-              if (languageOf(language) case final l?) l.geminiLive,
+              for (final c in spokenParts(language)) languageOf(c)!.geminiLive,
             ],
           },
         },
@@ -800,8 +833,8 @@ class AssemblyAiLive extends _SocketConnection {
   void sayEnd() => sendText(jsonEncode({'type': 'Terminate'}));
 }
 
-/// Soniox real-time (stt-rt-v6): words with speakers, Vietnamese and
-/// Japanese mixed in one sentence.
+/// Soniox real-time (stt-rt-v6): words with speakers, several languages
+/// mixed in one sentence.
 class SonioxLive extends _SocketConnection {
   SonioxLive(this.apiKey, {this.language = 'auto', this.terms = const []});
   final String apiKey;
@@ -839,9 +872,9 @@ class SonioxLive extends _SocketConnection {
         'audio_format': 'pcm_s16le',
         'sample_rate': liveSampleRate,
         'num_channels': 1,
-        'language_hints': languageCodes.contains(language)
-            ? [language]
-            : ['vi', 'ja'],
+        // The chosen language or mix; auto lets Soniox detect any.
+        if (spokenParts(language).isNotEmpty)
+          'language_hints': spokenParts(language),
         'enable_speaker_diarization': true,
         'enable_language_identification': true,
         'enable_endpoint_detection': true,

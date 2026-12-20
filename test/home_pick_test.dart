@@ -136,6 +136,49 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('one picked meeting can be renamed from the list', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1236, 2673);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('Cuộc họp 2'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('pick_rename')), findsOneWidget);
+
+    // Renaming only works on one meeting at a time.
+    await tester.tap(find.text('Cuộc họp 3'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('pick_rename')), findsNothing);
+    await tester.tap(find.text('Cuộc họp 3'));
+    await tester.pumpAndSettle();
+
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('pick_rename')));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pumpAndSettle();
+    expect(find.text(t('rename')), findsWidgets);
+    await tester.enterText(
+      find.byKey(const ValueKey('meeting_name')),
+      'Họp với đối tác',
+    );
+    await tester.tap(find.text(t('save')));
+    await _settleFiles(tester);
+    final saved = await tester.runAsync(
+      () => MeetingStore.instance.load(_id(2)),
+    );
+    expect(saved!.title, 'Họp với đối tác');
+    expect(find.text('Họp với đối tác'), findsOneWidget);
+    expect(find.text('Cuộc họp 2'), findsNothing);
+    expect(find.text(t('record')), findsOneWidget);
+  });
+
   testWidgets('deleting picked meetings asks first', (tester) async {
     tester.view.physicalSize = const Size(1236, 2673);
     tester.view.devicePixelRatio = 3;

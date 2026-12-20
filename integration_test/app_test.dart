@@ -291,6 +291,10 @@ void main() {
     await waitFor(tester, findText('Chuẩn bị ghi âm'));
     expect(findText('Bán hàng / khách hàng'), findsOneWidget);
     await tester.tap(findText('Bắt đầu ghi'));
+    // Then the question whether everyone agreed to be recorded.
+    _step('Confirm that everyone agreed to be recorded.');
+    await waitFor(tester, find.byKey(const ValueKey('consent_ok')));
+    await tester.tap(find.byKey(const ValueKey('consent_ok')));
     await waitFor(tester, findText('Đang ghi âm'));
     // The timer starts once the microphone really records.
     await waitFor(

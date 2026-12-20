@@ -52,8 +52,8 @@ void main() {
     expect(m.langAt(60), 'ja');
     expect(m.langAt(119), 'ja');
     expect(m.langAt(500), 'vi');
-    // Both languages spoken: the whole file is transcribed with detection.
-    expect(m.wholeLang, 'auto');
+    // Both languages spoken: the whole file is transcribed as their mix.
+    expect(m.wholeLang, 'vi+ja');
     final back = Meeting.fromJson(m.toJson());
     expect(back.langAt(90), 'ja');
     expect(back.langSwitches.length, 2);

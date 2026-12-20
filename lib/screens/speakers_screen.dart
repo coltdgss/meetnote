@@ -7,6 +7,7 @@ import '../services/people.dart';
 import '../services/speaker_suggest.dart';
 import '../settings.dart';
 import '../storage.dart';
+import 'consent_check.dart';
 import 'people_screen.dart';
 import 'widgets.dart';
 
@@ -209,7 +210,20 @@ class _SpeakersScreenState extends State<SpeakersScreen> {
     }
     m.speakerNames = names;
     var updated = false;
-    for (final label in _saveVoice) {
+    // A voice print is biometric data: kept only with the person's
+    // agreement, which the user confirms here.
+    final toSave = [
+      for (final label in _saveVoice)
+        if (names[label] != null && m.speakerPrints[label] != null) label,
+    ];
+    if (toSave.isNotEmpty &&
+        mounted &&
+        !await confirmVoiceConsent(context, [
+          for (final l in toSave) names[l]!,
+        ])) {
+      toSave.clear();
+    }
+    for (final label in toSave) {
       final name = names[label];
       final print = m.speakerPrints[label];
       if (name == null || print == null) continue;
