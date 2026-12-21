@@ -128,7 +128,9 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       _m = m;
       _other = other;
     });
-    if (widget.shareOnOpen && !_sharedOnOpen && m.analysis != null) {
+    if (widget.shareOnOpen &&
+        !_sharedOnOpen &&
+        (m.analysis != null || m.segments.isNotEmpty)) {
       _sharedOnOpen = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _share();
