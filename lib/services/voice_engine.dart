@@ -142,14 +142,14 @@ class VoiceEngine extends ChangeNotifier {
   /// Embedding of 16 kHz mono samples, computed off the UI thread.
   Future<List<double>> embed(Float32List samples) async {
     final path = (await modelFile()).path;
-    return Isolate.run(() => computeEmbedding(path, samples));
+    return _runEmbed(path, samples);
   }
 
   /// Embeddings of many pieces at once, in one background task that loads
   /// the model once (a long meeting has well over a thousand lines).
   Future<List<List<double>?>> embedMany(List<Float32List> pieces) async {
     final path = (await modelFile()).path;
-    return Isolate.run(() => computeEmbeddings(path, pieces));
+    return _runEmbedMany(path, pieces);
   }
 
   /// Embedding of a 16-bit WAV file (voice samples recorded in the app).
@@ -201,3 +201,13 @@ Float32List resampleLinear(Float32List x, int from, int to) {
   }
   return out;
 }
+
+// Started from top-level functions so the closure cannot carry `this` (a
+// ChangeNotifier with widget listeners) into Isolate.run.
+Future<List<double>> _runEmbed(String path, Float32List samples) =>
+    Isolate.run(() => computeEmbedding(path, samples));
+
+Future<List<List<double>?>> _runEmbedMany(
+  String path,
+  List<Float32List> pieces,
+) => Isolate.run(() => computeEmbeddings(path, pieces));

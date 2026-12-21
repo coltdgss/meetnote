@@ -376,7 +376,7 @@ class LocalPacks extends ChangeNotifier {
       if (await dir.exists()) await dir.delete(recursive: true);
       final from = archive.path, to = root.path;
       // Unpacked as a stream in the background: never all in memory.
-      await Isolate.run(() => extractFileToDisk(from, to));
+      await _runExtract(from, to);
       await _keepOnly(dir, p.files.values.toSet());
       for (final f in p.files.values) {
         if (!await File('${dir.path}/$f').exists()) {
@@ -639,9 +639,7 @@ class LocalStt implements SpeechToText {
           ? await readWavRange(audio.path, a, b)
           : await VoiceEngine.instance.decodeRanges(audio.path, [(a, b)]);
       if (samples.isEmpty) break;
-      final lines = await Isolate.run(
-        () => transcribeSamples(m, samples, offset: a),
-      );
+      final lines = await _runTranscribe(m, samples, a);
       out.addAll([
         for (final (s, e, t) in lines)
           Segment(speaker: 'A', text: t, start: s, end: e),
@@ -774,3 +772,15 @@ void _liveWorker((SendPort, LocalModel) start) {
     }
   });
 }
+
+// Background work is started from top-level functions on purpose: a closure
+// made inside an instance method can carry `this` along, and Isolate.run then
+// fails trying to copy the whole object graph (listeners, widgets, streams).
+Future<void> _runExtract(String from, String to) =>
+    Isolate.run(() => extractFileToDisk(from, to));
+
+Future<List<(double, double, String)>> _runTranscribe(
+  LocalModel model,
+  Float32List samples,
+  double offset,
+) => Isolate.run(() => transcribeSamples(model, samples, offset: offset));
