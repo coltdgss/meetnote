@@ -46,11 +46,20 @@ void main() {
         );
         // Never the old AdMob text: the app shows no ads.
         expect(md.contains('AdMob'), isFalse, reason: f.path);
+        // Published by the company, with its address.
+        expect(md.contains('G-SS CO.,LTD'), isTrue, reason: f.path);
+        expect(md.contains('CEO Tower'), isTrue, reason: f.path);
       }
       expect(counts.length, 1, reason: '${doc.name} sections differ');
     }
     expect(LegalDoc.terms.asset('ko'), 'assets/legal/terms_en.md');
     expect(LegalDoc.privacy.asset('both'), 'assets/legal/privacy_vi.md');
+    // Same page names as tool/legal_pages.py publishes.
+    expect(LegalDoc.privacy.url('vi'), '$legalSite/privacy.html');
+    expect(LegalDoc.terms.url('ja'), '$legalSite/terms-ja.html');
+    expect(LegalDoc.privacy.url('ko'), '$legalSite/privacy-en.html');
+    final pages = File('tool/legal_pages.py').readAsStringSync();
+    expect(pages.contains("f'{doc}.html' if lang == 'vi'"), isTrue);
   });
 
   test('parseLegal reads headings, bullets and paragraphs', () {

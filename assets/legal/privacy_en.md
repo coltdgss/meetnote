@@ -1,8 +1,8 @@
 # MeetNote Privacy Policy
 
-Version 1 · Effective 20 December 2026
+Version 1 · Effective 21 December 2026
 
-MeetNote ("the app") records meetings, turns speech into text and writes reports with AI. It is published by Nguyễn Văn Trung (coltdgss), "we" below. This policy explains what data the app handles, where it goes and what choices you have. It applies to the Android app (including the Google Play edition) and the Windows app.
+MeetNote ("the app") records meetings, turns speech into text and writes reports with AI. It is published by Global Solution Service Company Limited (G-SS CO.,LTD), "we" below. This policy explains what data the app handles, where it goes and what choices you have. It applies to the Android app (including the Google Play edition) and the Windows app.
 
 ## 1. Summary
 
@@ -75,7 +75,7 @@ API keys are kept in encrypted storage and never put in backups or bug reports. 
 
 ## 10. Your rights
 
-Depending on where you live (for example the EU/EEA and UK under the GDPR, Vietnam under the Personal Data Protection Law and Decree 13/2023, Japan under the APPI, California under the CCPA/CPRA) you may have the right to access, correct, delete or export your data, to object or restrict processing, to withdraw consent and to complain to a data protection authority. Because the data is on your device and in accounts you control, you can do most of this yourself in the app. For data held by an AI provider or Google, contact that company. For anything else, contact us.
+Depending on where you live (for example the EU/EEA and UK under the GDPR, Vietnam under the Personal Data Protection Law No. 91/2025/QH15 and Decree 356/2025/ND-CP, Japan under the APPI, California under the CCPA/CPRA) you may have the right to access, correct, delete or export your data, to object or restrict processing, to withdraw consent and to complain to a data protection authority. Because the data is on your device and in accounts you control, you can do most of this yourself in the app. For data held by an AI provider or Google, contact that company. For anything else, contact us.
 
 People who were recorded should contact the person who recorded them, who controls that recording.
 
@@ -89,4 +89,8 @@ When this policy changes in a way that matters, we change its version number and
 
 ## 13. Contact
 
-Nguyễn Văn Trung (coltdgss) · decode9.0525@gmail.com
+**GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD)**
+
+Address: 18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam
+
+Email: decode9.0525@gmail.com

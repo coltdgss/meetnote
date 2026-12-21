@@ -1,8 +1,8 @@
 # MeetNote Terms of Use
 
-Version 1 · Effective 20 December 2026
+Version 1 · Effective 21 December 2026
 
-These terms are an agreement between you and Nguyễn Văn Trung (coltdgss), the publisher of MeetNote ("we"). By pressing "Agree" when the app first opens, or by using the app, you accept these terms and the Privacy Policy. If you do not agree, do not use the app. If you use the app for an organisation, you confirm you may accept these terms for it.
+These terms are an agreement between you and Global Solution Service Company Limited (G-SS CO.,LTD), the publisher of MeetNote ("we"). By pressing "Agree" when the app first opens, or by using the app, you accept these terms and the Privacy Policy. If you do not agree, do not use the app. If you use the app for an organisation, you confirm you may accept these terms for it.
 
 ## 1. The app
 
@@ -64,7 +64,7 @@ To the extent permitted by law, you will compensate us for claims, losses and co
 
 ## 12. The app and open-source parts
 
-The app, its name, logo and design belong to the publisher (©coltdgss). Open-source components and models included or downloaded by the app are provided under their own licences.
+The app, its name, logo and design belong to the publisher (© G-SS CO.,LTD). Open-source components and models included or downloaded by the app are provided under their own licences.
 
 ## 13. Changes and ending
 
@@ -72,7 +72,7 @@ We may update the app and these terms. When the terms change in a way that matte
 
 ## 14. Law and disputes
 
-These terms are governed by the laws of Vietnam. Disputes will first be discussed in good faith; if not settled within 30 days, they go to a competent court in Vietnam. If you are a consumer, you keep the protection of the mandatory laws of the country where you live and may also bring a claim there.
+These terms are governed by the laws of Vietnam. Disputes will first be discussed in good faith; if not settled within 30 days, they go to a competent court in Hanoi, Vietnam. If you are a consumer, you keep the protection of the mandatory laws of the country where you live and may also bring a claim there.
 
 ## 15. Other
 
@@ -80,4 +80,8 @@ If part of these terms is invalid, the rest stays in force. These terms and the 
 
 ## 16. Contact
 
-Nguyễn Văn Trung (coltdgss) · decode9.0525@gmail.com
+**GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD)**
+
+Address: 18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam
+
+Email: decode9.0525@gmail.com

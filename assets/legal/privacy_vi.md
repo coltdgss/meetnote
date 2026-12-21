@@ -1,8 +1,8 @@
 # Chính sách quyền riêng tư MeetNote
 
-Phiên bản 1 · Hiệu lực từ ngày 20/12/2026
+Phiên bản 1 · Hiệu lực từ ngày 21/12/2026
 
-MeetNote ("ứng dụng") ghi âm cuộc họp, chuyển lời nói thành văn bản và dùng AI viết báo cáo. Ứng dụng do Nguyễn Văn Trung (coltdgss) phát hành, sau đây gọi là "chúng tôi". Chính sách này nói rõ ứng dụng xử lý dữ liệu gì, dữ liệu đi đâu và bạn có những lựa chọn nào. Chính sách áp dụng cho ứng dụng Android (cả bản trên Google Play) và ứng dụng Windows.
+MeetNote ("ứng dụng") ghi âm cuộc họp, chuyển lời nói thành văn bản và dùng AI viết báo cáo. Ứng dụng do Công ty TNHH Global Solution Service (G-SS CO.,LTD) phát hành, sau đây gọi là "chúng tôi". Chính sách này nói rõ ứng dụng xử lý dữ liệu gì, dữ liệu đi đâu và bạn có những lựa chọn nào. Chính sách áp dụng cho ứng dụng Android (cả bản trên Google Play) và ứng dụng Windows.
 
 ## 1. Tóm tắt
 
@@ -75,7 +75,7 @@ API key được giữ trong kho mã hóa và không bao giờ có trong bản s
 
 ## 10. Quyền của bạn
 
-Tùy nơi bạn sống (ví dụ Việt Nam theo Luật Bảo vệ dữ liệu cá nhân và Nghị định 13/2023, Nhật Bản theo APPI, EU/EEA và Anh theo GDPR, California theo CCPA/CPRA), bạn có thể có quyền xem, sửa, xóa, xuất dữ liệu, phản đối hoặc hạn chế xử lý, rút lại đồng ý và khiếu nại tới cơ quan bảo vệ dữ liệu. Vì dữ liệu nằm trên thiết bị và trong tài khoản do bạn quản lý, phần lớn việc này bạn tự làm được trong ứng dụng. Với dữ liệu do nhà cung cấp AI hoặc Google giữ, hãy liên hệ công ty đó. Các việc khác, hãy liên hệ chúng tôi.
+Tùy nơi bạn sống (ví dụ Việt Nam theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP, Nhật Bản theo APPI, EU/EEA và Anh theo GDPR, California theo CCPA/CPRA), bạn có thể có quyền xem, sửa, xóa, xuất dữ liệu, phản đối hoặc hạn chế xử lý, rút lại đồng ý và khiếu nại tới cơ quan bảo vệ dữ liệu. Vì dữ liệu nằm trên thiết bị và trong tài khoản do bạn quản lý, phần lớn việc này bạn tự làm được trong ứng dụng. Với dữ liệu do nhà cung cấp AI hoặc Google giữ, hãy liên hệ công ty đó. Các việc khác, hãy liên hệ chúng tôi.
 
 Người được ghi âm cần liên hệ người đã ghi âm họ, vì người đó quản lý bản ghi.
 
@@ -89,4 +89,8 @@ Khi chính sách thay đổi ở điểm quan trọng, chúng tôi đổi số p
 
 ## 13. Liên hệ
 
-Nguyễn Văn Trung (coltdgss) · decode9.0525@gmail.com
+**CÔNG TY TNHH GLOBAL SOLUTION SERVICE (G-SS CO.,LTD)**
+
+Địa chỉ: Tầng 18, tòa nhà CEO Tower, Lô HH2-1, Khu đô thị Mễ Trì Hạ, đường Phạm Hùng, Phường Từ Liêm, Thành phố Hà Nội, Việt Nam
+
+Email: decode9.0525@gmail.com

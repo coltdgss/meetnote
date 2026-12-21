@@ -2,8 +2,9 @@
 ///
 /// The texts are in assets/legal/ (terms_xx.md, privacy_xx.md) in
 /// Vietnamese, Japanese and English; other interface languages show the
-/// English text. They are also the public pages linked from Google Play:
-/// https://github.com/coltdgss/meetnote/blob/main/assets/legal/privacy_en.md
+/// English text. tool/legal_pages.py turns them into the public pages
+/// linked from Google Play and the Google sign-in consent screen
+/// (.github/workflows/pages.yml publishes them at [legalSite]).
 ///
 /// When either text changes in a way users must know about, raise
 /// [legalVersion], update the version line at the top of every file and
@@ -15,6 +16,9 @@ import 'settings.dart';
 
 /// Version of the terms of use and privacy policy in assets/legal/.
 const legalVersion = 1;
+
+/// Where the legal pages are published (GitHub Pages).
+const legalSite = 'https://coltdgss.github.io/meetnote';
 
 /// The legal documents the app shows.
 enum LegalDoc {
@@ -32,9 +36,12 @@ enum LegalDoc {
     return 'assets/legal/${name}_$code.md';
   }
 
-  /// Public web address of the English text.
-  String get url =>
-      'https://github.com/coltdgss/meetnote/blob/main/assets/legal/${name}_en.md';
+  /// Public web page of the text in [lang] (Vietnamese when [lang] is
+  /// 'vi' or 'both', Japanese for 'ja', else English).
+  String url([String lang = 'en']) {
+    final code = asset(lang).split('_').last.split('.').first;
+    return '$legalSite/${code == 'vi' ? name : '$name-$code'}.html';
+  }
 }
 
 /// Whether the user accepted the current terms (else the first-run

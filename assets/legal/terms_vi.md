@@ -1,8 +1,8 @@
 # Điều khoản sử dụng MeetNote
 
-Phiên bản 1 · Hiệu lực từ ngày 20/12/2026
+Phiên bản 1 · Hiệu lực từ ngày 21/12/2026
 
-Điều khoản này là thỏa thuận giữa bạn và Nguyễn Văn Trung (coltdgss), nhà phát hành MeetNote ("chúng tôi"). Khi bấm "Đồng ý" lúc mở ứng dụng lần đầu, hoặc khi sử dụng ứng dụng, bạn chấp nhận điều khoản này và Chính sách quyền riêng tư. Nếu không đồng ý, đừng dùng ứng dụng. Nếu bạn dùng ứng dụng cho một tổ chức, bạn xác nhận mình có quyền chấp nhận điều khoản này thay cho tổ chức đó.
+Điều khoản này là thỏa thuận giữa bạn và Công ty TNHH Global Solution Service (G-SS CO.,LTD), nhà phát hành MeetNote ("chúng tôi"). Khi bấm "Đồng ý" lúc mở ứng dụng lần đầu, hoặc khi sử dụng ứng dụng, bạn chấp nhận điều khoản này và Chính sách quyền riêng tư. Nếu không đồng ý, đừng dùng ứng dụng. Nếu bạn dùng ứng dụng cho một tổ chức, bạn xác nhận mình có quyền chấp nhận điều khoản này thay cho tổ chức đó.
 
 ## 1. Ứng dụng
 
@@ -64,7 +64,7 @@ Trong phạm vi pháp luật cho phép, bạn sẽ bồi hoàn cho chúng tôi c
 
 ## 12. Ứng dụng và thành phần mã nguồn mở
 
-Ứng dụng, tên, logo và thiết kế thuộc về nhà phát hành (©coltdgss). Các thành phần và mô hình mã nguồn mở đi kèm hoặc do ứng dụng tải về tuân theo giấy phép riêng của chúng.
+Ứng dụng, tên, logo và thiết kế thuộc về nhà phát hành (© G-SS CO.,LTD). Các thành phần và mô hình mã nguồn mở đi kèm hoặc do ứng dụng tải về tuân theo giấy phép riêng của chúng.
 
 ## 13. Thay đổi và chấm dứt
 
@@ -72,7 +72,7 @@ Chúng tôi có thể cập nhật ứng dụng và điều khoản này. Khi đ
 
 ## 14. Luật áp dụng và tranh chấp
 
-Điều khoản này chịu sự điều chỉnh của pháp luật Việt Nam. Tranh chấp trước hết được thương lượng thiện chí; nếu không giải quyết được trong 30 ngày, sẽ đưa ra tòa án có thẩm quyền tại Việt Nam. Nếu bạn là người tiêu dùng, bạn vẫn được bảo vệ theo luật bắt buộc của nước nơi bạn sống và có thể khởi kiện tại đó.
+Điều khoản này chịu sự điều chỉnh của pháp luật Việt Nam. Tranh chấp trước hết được thương lượng thiện chí; nếu không giải quyết được trong 30 ngày, sẽ đưa ra tòa án có thẩm quyền tại Thành phố Hà Nội, Việt Nam. Nếu bạn là người tiêu dùng, bạn vẫn được bảo vệ theo luật bắt buộc của nước nơi bạn sống và có thể khởi kiện tại đó.
 
 ## 15. Điều khoản khác
 
@@ -80,4 +80,8 @@ Nếu một phần của điều khoản này vô hiệu, phần còn lại vẫ
 
 ## 16. Liên hệ
 
-Nguyễn Văn Trung (coltdgss) · decode9.0525@gmail.com
+**CÔNG TY TNHH GLOBAL SOLUTION SERVICE (G-SS CO.,LTD)**
+
+Địa chỉ: Tầng 18, tòa nhà CEO Tower, Lô HH2-1, Khu đô thị Mễ Trì Hạ, đường Phạm Hùng, Phường Từ Liêm, Thành phố Hà Nội, Việt Nam
+
+Email: decode9.0525@gmail.com

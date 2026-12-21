@@ -1,8 +1,8 @@
 # MeetNote プライバシーポリシー
 
-第1版 · 2026年12月20日施行
+第1版 · 2026年12月21日施行
 
-MeetNote（以下「本アプリ」）は、会議を録音し、音声を文字に起こし、AIで報告書を作成するアプリです。本アプリは Nguyễn Văn Trung（coltdgss）（以下「当方」）が提供します。本ポリシーは、本アプリが扱うデータ、その送信先、利用者が選べることを説明します。Android版（Google Play版を含む）とWindows版に適用されます。
+MeetNote（以下「本アプリ」）は、会議を録音し、音声を文字に起こし、AIで報告書を作成するアプリです。本アプリは Global Solution Service Company Limited（G-SS CO.,LTD）（以下「当方」）が提供します。本ポリシーは、本アプリが扱うデータ、その送信先、利用者が選べることを説明します。Android版（Google Play版を含む）とWindows版に適用されます。
 
 ## 1. 概要
 
@@ -75,7 +75,7 @@ APIキーは暗号化ストレージに保存され、バックアップや不�
 
 ## 10. 利用者の権利
 
-お住まいの地域（日本のAPPI、ベトナムの個人データ保護法と政令13/2023、EU/EEA・英国のGDPR、カリフォルニア州のCCPA/CPRAなど）によって、開示、訂正、削除、データの持ち出し、処理への異議・制限、同意の撤回、監督機関への苦情申立ての権利があります。データは利用者の端末と利用者が管理するアカウントにあるため、多くはアプリ内でご自身で行えます。AI事業者やGoogleが保有するデータについては各社へ、その他は当方へご連絡ください。
+お住まいの地域（日本のAPPI、ベトナムの個人データ保護法（法律第91/2025/QH15号）と政令第356/2025/ND-CP号、EU/EEA・英国のGDPR、カリフォルニア州のCCPA/CPRAなど）によって、開示、訂正、削除、データの持ち出し、処理への異議・制限、同意の撤回、監督機関への苦情申立ての権利があります。データは利用者の端末と利用者が管理するアカウントにあるため、多くはアプリ内でご自身で行えます。AI事業者やGoogleが保有するデータについては各社へ、その他は当方へご連絡ください。
 
 録音された方は、録音した人（その録音の管理者）にご連絡ください。
 
@@ -89,4 +89,8 @@ APIキーは暗号化ストレージに保存され、バックアップや不�
 
 ## 13. お問い合わせ
 
-Nguyễn Văn Trung（coltdgss） · decode9.0525@gmail.com
+**GLOBAL SOLUTION SERVICE COMPANY LIMITED（G-SS CO.,LTD）**
+
+所在地：18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam（Tầng 18, tòa nhà CEO Tower, Lô HH2-1, Khu đô thị Mễ Trì Hạ, đường Phạm Hùng, Phường Từ Liêm, Thành phố Hà Nội, Việt Nam）
+
+メール：decode9.0525@gmail.com
