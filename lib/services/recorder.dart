@@ -18,7 +18,14 @@ void startRecordingService() {
 
 class _KeepAliveHandler extends TaskHandler {
   @override
-  Future<void> onStart(DateTime timestamp, TaskStarter starter) async {}
+  Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
+    // Android brought the service back after the app's process had been
+    // ended: no recording or processing runs in this new process, so a
+    // "Recording" notification would be a lie. Close it.
+    if (starter == TaskStarter.system) {
+      await FlutterForegroundTask.stopService();
+    }
+  }
 
   @override
   void onRepeatEvent(DateTime timestamp) {}
@@ -46,6 +53,10 @@ void initForegroundService() {
       // Keeps Wi-Fi at full speed with the screen off, so live
       // transcription of a long meeting is not cut off by Wi-Fi sleep.
       allowWifiLock: true,
+      // Swiping the app away from Recents must not end a meeting being
+      // recorded: the app's engine is kept (MainActivity), and this service
+      // keeps the process. Matches android:stopWithTask="false".
+      stopWithTask: false,
     ),
   );
 }

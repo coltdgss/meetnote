@@ -312,7 +312,9 @@ void main() {
     _step('Pause and resume.');
     await tester.tap(find.byIcon(Icons.pause));
     await waitFor(tester, findText('Tạm dừng'));
-    await tester.tap(find.byIcon(Icons.mic));
+    // By its tooltip: the home screen's Record button (also a mic icon)
+    // stays in the tree under the recording screen.
+    await tester.tap(find.byTooltip('Tiếp tục'));
     await waitFor(tester, findText('Đang ghi âm'));
     await pumpFor(tester, const Duration(seconds: 1));
 

@@ -9,16 +9,20 @@ import '../l10n.dart';
 import '../meeting_filter.dart';
 import '../meeting_order.dart';
 import '../models.dart';
+import '../platform.dart';
 import '../projects.dart';
 import '../search.dart';
 import '../services/audio_info.dart';
 import '../services/local_backup.dart';
+import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/record_habits.dart';
+import '../services/storage_guard.dart';
 import '../services/sync.dart';
 import '../services/system_audio.dart';
 import '../services/update_check.dart';
 import '../settings.dart';
+import '../services/wav_writer.dart';
 import '../storage.dart';
 import 'ask_screen.dart';
 import 'consent_check.dart';
@@ -96,7 +100,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onSync() {
     final running = SyncService.instance.running;
-    if (_wasSyncing && !running) _reload();
+    if (_wasSyncing && !running) {
+      _reload();
+      // Meetings edited on two phones: say so, wherever the user is.
+      final n = SyncService.instance.conflicts;
+      if (n > 0) _toast(t('drive_conflicts').replaceAll('{n}', '$n'));
+    }
     _wasSyncing = running;
   }
 
@@ -423,6 +432,11 @@ class _HomeScreenState extends State<HomeScreen> {
           m.id != RecordScreen.activeId) {
         m.status = MeetingStatus.recorded;
         m.error = 'interrupted';
+        if (m.audioFile.endsWith('.wav')) {
+          try {
+            await repairWavHeader(await MeetingStore.instance.audioPath(m));
+          } catch (_) {}
+        }
         if (m.livePending) {
           // Live lines were saved every 30 s; the sound after the last save
           // is in the file but not transcribed yet.
@@ -554,7 +568,35 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _import() async {
     final files = await FilePicker.pickFiles(type: FileType.audio);
     if (files.isEmpty || files.first.path == null) return;
-    final src = File(files.first.path!);
+    try {
+      await _importFile(files.first.name, File(files.first.path!));
+    } finally {
+      // The picker copies the file into the app's cache first; that copy
+      // is not needed once the meeting holds its own.
+      if (isAndroid) {
+        try {
+          await FilePicker.clearTemporaryFiles();
+        } catch (e) {
+          debugPrint('picker cache not cleared: $e');
+        }
+      }
+    }
+  }
+
+  void _toast(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _importFile(String name, File src) async {
+    // Checked before copying: a copy that runs out of space half-way
+    // leaves a broken meeting.
+    final size = await src.length();
+    final free = await MicPlatform.freeBytes();
+    if (free != null && free - size < storageReserveBytes) {
+      _toast(t('import_no_space'));
+      return;
+    }
     // The spoken language decides how the file is transcribed: suggested
     // from habits, asked like before recording unless the user turned the
     // question off. Closing the question keeps the suggestion.
@@ -564,33 +606,41 @@ class _HomeScreenState extends State<HomeScreen> {
       lang =
           await pickMeetingLang(
             context,
-            '${t('meeting_lang')} · ${files.first.name}',
+            '${t('meeting_lang')} · $name',
             lang,
           ) ??
           lang;
     }
     final store = MeetingStore.instance;
     final id = store.newId();
-    final ext = audioExtension(files.first.name);
+    final ext = audioExtension(name);
     final m = Meeting(
       id: id,
-      title: '# ${files.first.name}',
+      title: '# $name',
       createdAt: DateTime.now(),
       audioFile: 'audio.$ext',
       meetingLang: lang,
     );
-    final dest = '${(await store.dirFor(id)).path}/${m.audioFile}';
-    await src.copy(dest);
-    m.durationSec = await audioDurationSec(dest);
-    await store.save(m);
+    try {
+      final dest = '${(await store.dirFor(id)).path}/${m.audioFile}';
+      await src.copy(dest);
+      m.durationSec = await audioDurationSec(dest);
+      await store.save(m);
+    } catch (e) {
+      debugPrint('import failed: $e');
+      // Nothing half-copied is left behind.
+      try {
+        await store.delete(id);
+      } catch (_) {}
+      _toast(t('import_failed'));
+      return;
+    }
     // Imported into the project being viewed.
     final project = ProjectStore.instance.current;
     if (project != null) await ProjectStore.instance.assign([id], project);
     if (Settings.instance.autoProcess) Pipeline.instance.process(id);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(t('imported'))));
-    await _reload();
+    _toast(t('imported'));
+    if (mounted) await _reload();
   }
 
   @override
@@ -881,6 +931,10 @@ class _MeetingCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           const _NewBadge(),
                         ],
+                        if (MeetingStore.instance.conflicts.contains(m.id)) ...[
+                          const SizedBox(width: 6),
+                          const _NewBadge(conflict: true),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 6),
@@ -955,8 +1009,10 @@ bool _canRetry(Meeting m) =>
     (m.status == MeetingStatus.error || m.status == MeetingStatus.recorded);
 
 /// "New": the report was finished while away and not opened yet.
+/// With [conflict]: "2 copies", edited on two phones, open it to choose.
 class _NewBadge extends StatelessWidget {
-  const _NewBadge();
+  const _NewBadge({this.conflict = false});
+  final bool conflict;
 
   @override
   Widget build(BuildContext context) {
@@ -964,13 +1020,13 @@ class _NewBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(
-        color: scheme.primary,
+        color: conflict ? scheme.tertiary : scheme.primary,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
-        t('new_badge'),
+        t(conflict ? 'conflict_badge' : 'new_badge'),
         style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: scheme.onPrimary),
+            ?.copyWith(color: conflict ? scheme.onTertiary : scheme.onPrimary),
       ),
     );
   }

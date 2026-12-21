@@ -540,6 +540,54 @@ const Map<String, List<String>> _strings = {
     'Gemini：1つのキーで文字起こしと要約の両方。',
   ],
   'imported': ['Đã nhập file', '読み込みました'],
+  'import_no_space': [
+    'Máy không còn đủ chỗ trống để nhập file này. Hãy xoá bớt file hoặc ảnh rồi thử lại.',
+    'この端末にはこのファイルを読み込む空き容量がありません。ファイルや写真を削除してから再試行してください。',
+  ],
+  'import_failed': [
+    'Không nhập được file. Hãy thử lại.',
+    'ファイルを読み込めませんでした。もう一度お試しください。',
+  ],
+  'conflict_badge': [
+    '2 bản',
+    '2つの版',
+  ],
+  'conflict_title': [
+    'Cuộc họp này đã được sửa trên cả máy này và một máy khác. Chọn bản muốn giữ.',
+    'この会議はこの端末と別の端末の両方で編集されました。残す版を選んでください。',
+  ],
+  'conflict_this_phone': [
+    'Máy này',
+    'この端末',
+  ],
+  'conflict_other_phone': [
+    'Máy kia',
+    '別の端末',
+  ],
+  'conflict_copy': [
+    '«{title}», {n} dòng, {report}',
+    '「{title}」、{n}行、{report}',
+  ],
+  'conflict_has_report': [
+    'có biên bản',
+    '議事録あり',
+  ],
+  'conflict_no_report': [
+    'chưa có biên bản',
+    '議事録なし',
+  ],
+  'conflict_keep_mine': [
+    'Giữ bản máy này',
+    'この端末の版を残す',
+  ],
+  'conflict_use_other': [
+    'Dùng bản máy kia',
+    '別の端末の版を使う',
+  ],
+  'drive_conflicts': [
+    '{n} cuộc họp được sửa trên 2 máy cùng lúc. Mở cuộc họp có nhãn «2 bản» để chọn bản giữ lại.',
+    '{n}件の会議が2台の端末で同時に編集されました。「2つの版」の付いた会議を開いて、残す版を選んでください。',
+  ],
   'quick_lang_a': ['Ngôn ngữ chuyển nhanh 1', 'クイック切替の言語 1'],
   'quick_lang_b': ['Ngôn ngữ chuyển nhanh 2', 'クイック切替の言語 2'],
   'quick_lang_help': [
