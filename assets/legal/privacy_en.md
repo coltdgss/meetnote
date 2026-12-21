@@ -2,7 +2,7 @@
 
 Version 1 · Effective 21 December 2026
 
-MeetNote ("the app") records meetings, turns speech into text and writes reports with AI. It is published by Global Solution Service Company Limited (G-SS CO.,LTD), "we" below. This policy explains what data the app handles, where it goes and what choices you have. It applies to the Android app (including the Google Play edition) and the Windows app.
+MeetNote ("the app") records meetings, turns speech into text and writes reports with AI. It is published by GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), "we" below. This policy explains what data the app handles, where it goes and what choices you have. It applies to the Android app (including the Google Play edition) and the Windows app.
 
 ## 1. Summary
 
@@ -93,4 +93,4 @@ When this policy changes in a way that matters, we change its version number and
 
 Address: 18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam
 
-Email: decode9.0525@gmail.com
+Email: support@wtemple.app

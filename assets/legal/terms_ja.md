@@ -2,7 +2,7 @@
 
 第1版 · 2026年12月21日施行
 
-本規約は、利用者と MeetNote の提供者 Global Solution Service Company Limited（G-SS CO.,LTD）（以下「当方」）との間の契約です。初回起動時に「同意する」を押すこと、または本アプリを利用することで、本規約とプライバシーポリシーに同意したものとみなします。同意しない場合は本アプリを利用しないでください。組織のために利用する場合、その組織に代わって本規約に同意する権限があることを確認したものとします。
+本規約は、利用者と MeetNote の提供者 GLOBAL SOLUTION SERVICE COMPANY LIMITED（G-SS CO.,LTD）（以下「当方」）との間の契約です。初回起動時に「同意する」を押すこと、または本アプリを利用することで、本規約とプライバシーポリシーに同意したものとみなします。同意しない場合は本アプリを利用しないでください。組織のために利用する場合、その組織に代わって本規約に同意する権限があることを確認したものとします。
 
 ## 1. 本アプリ
 
@@ -76,12 +76,12 @@ Android、Windows、端末メーカーは、通話中、省電力機能の作動
 
 ## 15. その他
 
-本規約の一部が無効でも、残りは有効です。本規約とプライバシーポリシーが本アプリに関する完全な合意です。本規約はベトナム語、日本語、英語で提供し、内容が異なる場合はベトナム語版が優先します（お住まいの国の法律が別段の定めをする場合を除く）。
+本規約の一部が無効でも、残りは有効です。本規約とプライバシーポリシーが本アプリに関する完全な合意です。本規約はベトナム語、日本語、英語で提供し、内容が異なる場合は英語版が優先します（お住まいの国の法律が別段の定めをする場合を除く）。
 
 ## 16. お問い合わせ
 
 **GLOBAL SOLUTION SERVICE COMPANY LIMITED（G-SS CO.,LTD）**
 
-所在地：18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam（Tầng 18, tòa nhà CEO Tower, Lô HH2-1, Khu đô thị Mễ Trì Hạ, đường Phạm Hùng, Phường Từ Liêm, Thành phố Hà Nội, Việt Nam）
+所在地：18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam
 
-メール：decode9.0525@gmail.com
+メール：support@wtemple.app

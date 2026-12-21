@@ -9,7 +9,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Điều khoản có số phiên bản. Phiên bản, thời điểm đồng ý và lịch sử các lần đồng ý được lưu trên máy. Khi điều khoản đổi (tăng `legalVersion` trong lib/legal.dart), app hỏi lại mọi người.
 - Cài đặt → Giới thiệu → "Điều khoản & quyền riêng tư": đọc lại 2 văn bản, hướng dẫn ghi âm hợp pháp, và xem đã đồng ý phiên bản nào, lúc nào.
 - Văn bản nằm ở assets/legal/ và cũng là trang công khai cho Google Play (privacy_en.md). Thay cho bản nháp chính sách cũ (có mục quảng cáo AdMob, app không có).
-- Nhà phát hành ghi trong văn bản: CÔNG TY TNHH GLOBAL SOLUTION SERVICE (G-SS CO.,LTD), Hà Nội. Dẫn đúng Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP.
+- Nhà phát hành ghi bằng tiếng Anh trong mọi văn bản: GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), Hanoi, email support@wtemple.app. App hướng tới khách hàng nước ngoài nên bản tiếng Anh là bản gốc (được ưu tiên khi các bản khác nhau) và là trang mặc định trên web. Dẫn đúng Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP.
 - Trang công khai https://coltdgss.github.io/meetnote/ dựng tự động từ assets/legal/ (tool/legal_pages.py, workflow legal-pages), dùng cho Google Play và màn hình xin quyền Google. Bản nháp khai báo Data safety cho Google Play: docs/PLAY_DATA_SAFETY.md.
 
 ### Cài đặt dạng menu, gọn hơn

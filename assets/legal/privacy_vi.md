@@ -2,7 +2,7 @@
 
 Phiên bản 1 · Hiệu lực từ ngày 21/12/2026
 
-MeetNote ("ứng dụng") ghi âm cuộc họp, chuyển lời nói thành văn bản và dùng AI viết báo cáo. Ứng dụng do Công ty TNHH Global Solution Service (G-SS CO.,LTD) phát hành, sau đây gọi là "chúng tôi". Chính sách này nói rõ ứng dụng xử lý dữ liệu gì, dữ liệu đi đâu và bạn có những lựa chọn nào. Chính sách áp dụng cho ứng dụng Android (cả bản trên Google Play) và ứng dụng Windows.
+MeetNote ("ứng dụng") ghi âm cuộc họp, chuyển lời nói thành văn bản và dùng AI viết báo cáo. Ứng dụng do GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD) phát hành, sau đây gọi là "chúng tôi". Chính sách này nói rõ ứng dụng xử lý dữ liệu gì, dữ liệu đi đâu và bạn có những lựa chọn nào. Chính sách áp dụng cho ứng dụng Android (cả bản trên Google Play) và ứng dụng Windows.
 
 ## 1. Tóm tắt
 
@@ -89,8 +89,8 @@ Khi chính sách thay đổi ở điểm quan trọng, chúng tôi đổi số p
 
 ## 13. Liên hệ
 
-**CÔNG TY TNHH GLOBAL SOLUTION SERVICE (G-SS CO.,LTD)**
+**GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD)**
 
-Địa chỉ: Tầng 18, tòa nhà CEO Tower, Lô HH2-1, Khu đô thị Mễ Trì Hạ, đường Phạm Hùng, Phường Từ Liêm, Thành phố Hà Nội, Việt Nam
+Địa chỉ: 18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam
 
-Email: decode9.0525@gmail.com
+Email: support@wtemple.app

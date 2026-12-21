@@ -36,11 +36,11 @@ enum LegalDoc {
     return 'assets/legal/${name}_$code.md';
   }
 
-  /// Public web page of the text in [lang] (Vietnamese when [lang] is
-  /// 'vi' or 'both', Japanese for 'ja', else English).
+  /// Public web page of the text in [lang] (English, the version that
+  /// prevails, unless [lang] is 'vi'/'both' or 'ja').
   String url([String lang = 'en']) {
     final code = asset(lang).split('_').last.split('.').first;
-    return '$legalSite/${code == 'vi' ? name : '$name-$code'}.html';
+    return '$legalSite/${code == 'en' ? name : '$name-$code'}.html';
   }
 }
 

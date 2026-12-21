@@ -2,7 +2,7 @@
 
 Version 1 · Effective 21 December 2026
 
-These terms are an agreement between you and Global Solution Service Company Limited (G-SS CO.,LTD), the publisher of MeetNote ("we"). By pressing "Agree" when the app first opens, or by using the app, you accept these terms and the Privacy Policy. If you do not agree, do not use the app. If you use the app for an organisation, you confirm you may accept these terms for it.
+These terms are an agreement between you and GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), the publisher of MeetNote ("we"). By pressing "Agree" when the app first opens, or by using the app, you accept these terms and the Privacy Policy. If you do not agree, do not use the app. If you use the app for an organisation, you confirm you may accept these terms for it.
 
 ## 1. The app
 
@@ -76,7 +76,7 @@ These terms are governed by the laws of Vietnam. Disputes will first be discusse
 
 ## 15. Other
 
-If part of these terms is invalid, the rest stays in force. These terms and the Privacy Policy are the whole agreement about the app. They are available in Vietnamese, Japanese and English; if versions differ, the Vietnamese version prevails unless the law of your country requires otherwise.
+If part of these terms is invalid, the rest stays in force. These terms and the Privacy Policy are the whole agreement about the app. They are available in English, Vietnamese and Japanese; if versions differ, the English version prevails unless the law of your country requires otherwise.
 
 ## 16. Contact
 
@@ -84,4 +84,4 @@ If part of these terms is invalid, the rest stays in force. These terms and the 
 
 Address: 18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam
 
-Email: decode9.0525@gmail.com
+Email: support@wtemple.app

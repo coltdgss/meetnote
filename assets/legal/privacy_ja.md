@@ -2,7 +2,7 @@
 
 第1版 · 2026年12月21日施行
 
-MeetNote（以下「本アプリ」）は、会議を録音し、音声を文字に起こし、AIで報告書を作成するアプリです。本アプリは Global Solution Service Company Limited（G-SS CO.,LTD）（以下「当方」）が提供します。本ポリシーは、本アプリが扱うデータ、その送信先、利用者が選べることを説明します。Android版（Google Play版を含む）とWindows版に適用されます。
+MeetNote（以下「本アプリ」）は、会議を録音し、音声を文字に起こし、AIで報告書を作成するアプリです。本アプリは GLOBAL SOLUTION SERVICE COMPANY LIMITED（G-SS CO.,LTD）（以下「当方」）が提供します。本ポリシーは、本アプリが扱うデータ、その送信先、利用者が選べることを説明します。Android版（Google Play版を含む）とWindows版に適用されます。
 
 ## 1. 概要
 
@@ -91,6 +91,6 @@ APIキーは暗号化ストレージに保存され、バックアップや不�
 
 **GLOBAL SOLUTION SERVICE COMPANY LIMITED（G-SS CO.,LTD）**
 
-所在地：18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam（Tầng 18, tòa nhà CEO Tower, Lô HH2-1, Khu đô thị Mễ Trì Hạ, đường Phạm Hùng, Phường Từ Liêm, Thành phố Hà Nội, Việt Nam）
+所在地：18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam
 
-メール：decode9.0525@gmail.com
+メール：support@wtemple.app

@@ -8,8 +8,8 @@ addresses become links. Output (served by .github/workflows/pages.yml at
 https://coltdgss.github.io/meetnote/):
 
   index.html                 links to every document
-  privacy.html, terms.html   Vietnamese (the text that prevails)
-  privacy-en.html, ...       English and Japanese
+  privacy.html, terms.html   English (the text that prevails)
+  privacy-vi.html, ...       Vietnamese and Japanese translations
 """
 
 import html
@@ -18,7 +18,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-LANGS = [('vi', 'Tiếng Việt'), ('en', 'English'), ('ja', '日本語')]
+LANGS = [('en', 'English'), ('vi', 'Tiếng Việt'), ('ja', '日本語')]
 DOCS = ['privacy', 'terms']
 PUBLISHER = 'GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD)'
 
@@ -36,7 +36,7 @@ a{color:#a8c7fa}.meta,footer{color:#9aa0a6}}
 
 
 def page_name(doc: str, lang: str) -> str:
-    return f'{doc}.html' if lang == 'vi' else f'{doc}-{lang}.html'
+    return f'{doc}.html' if lang == 'en' else f'{doc}-{lang}.html'
 
 
 def inline(text: str) -> str:
@@ -136,7 +136,7 @@ def build(out: pathlib.Path) -> None:
         f'{PUBLISHER}</p>\n<ul>' + ''.join(rows) + '</ul>'
     )
     (out / 'index.html').write_text(
-        shell('vi', 'MeetNote – Pháp lý / Legal', '', index), encoding='utf-8'
+        shell('en', 'MeetNote – Legal', '', index), encoding='utf-8'
     )
     (out / '.nojekyll').write_text('', encoding='utf-8')
 

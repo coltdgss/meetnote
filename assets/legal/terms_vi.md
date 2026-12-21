@@ -2,7 +2,7 @@
 
 Phiên bản 1 · Hiệu lực từ ngày 21/12/2026
 
-Điều khoản này là thỏa thuận giữa bạn và Công ty TNHH Global Solution Service (G-SS CO.,LTD), nhà phát hành MeetNote ("chúng tôi"). Khi bấm "Đồng ý" lúc mở ứng dụng lần đầu, hoặc khi sử dụng ứng dụng, bạn chấp nhận điều khoản này và Chính sách quyền riêng tư. Nếu không đồng ý, đừng dùng ứng dụng. Nếu bạn dùng ứng dụng cho một tổ chức, bạn xác nhận mình có quyền chấp nhận điều khoản này thay cho tổ chức đó.
+Điều khoản này là thỏa thuận giữa bạn và GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), nhà phát hành MeetNote ("chúng tôi"). Khi bấm "Đồng ý" lúc mở ứng dụng lần đầu, hoặc khi sử dụng ứng dụng, bạn chấp nhận điều khoản này và Chính sách quyền riêng tư. Nếu không đồng ý, đừng dùng ứng dụng. Nếu bạn dùng ứng dụng cho một tổ chức, bạn xác nhận mình có quyền chấp nhận điều khoản này thay cho tổ chức đó.
 
 ## 1. Ứng dụng
 
@@ -76,12 +76,12 @@ Chúng tôi có thể cập nhật ứng dụng và điều khoản này. Khi đ
 
 ## 15. Điều khoản khác
 
-Nếu một phần của điều khoản này vô hiệu, phần còn lại vẫn có hiệu lực. Điều khoản này và Chính sách quyền riêng tư là toàn bộ thỏa thuận về ứng dụng. Văn bản có bằng tiếng Việt, tiếng Nhật và tiếng Anh; nếu các bản khác nhau, bản tiếng Việt được ưu tiên, trừ khi luật nước bạn yêu cầu khác.
+Nếu một phần của điều khoản này vô hiệu, phần còn lại vẫn có hiệu lực. Điều khoản này và Chính sách quyền riêng tư là toàn bộ thỏa thuận về ứng dụng. Văn bản có bằng tiếng Việt, tiếng Nhật và tiếng Anh; nếu các bản khác nhau, bản tiếng Anh được ưu tiên, trừ khi luật nước bạn yêu cầu khác.
 
 ## 16. Liên hệ
 
-**CÔNG TY TNHH GLOBAL SOLUTION SERVICE (G-SS CO.,LTD)**
+**GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD)**
 
-Địa chỉ: Tầng 18, tòa nhà CEO Tower, Lô HH2-1, Khu đô thị Mễ Trì Hạ, đường Phạm Hùng, Phường Từ Liêm, Thành phố Hà Nội, Việt Nam
+Địa chỉ: 18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam
 
-Email: decode9.0525@gmail.com
+Email: support@wtemple.app
