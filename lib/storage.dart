@@ -66,9 +66,13 @@ class MeetingStore {
   Future<List<Meeting>> list() async {
     final r = await root();
     final out = <Meeting>[];
+    final conflicted = <String>{};
     await for (final e in r.list()) {
       if (e is! Directory) continue;
       final f = File('${e.path}/meeting.json');
+      if (await _conflictFile(e).exists()) {
+        conflicted.add(e.uri.pathSegments.where((p) => p.isNotEmpty).last);
+      }
       final stat = await f.stat();
       if (stat.type == FileSystemEntityType.notFound) continue;
       final id = e.uri.pathSegments.where((p) => p.isNotEmpty).last;
@@ -89,6 +93,9 @@ class MeetingStore {
         // Skip a damaged file rather than hiding every meeting.
       }
     }
+    conflicts
+      ..clear()
+      ..addAll(conflicted);
     // Forget meetings whose folder is gone (deleted, or replaced by a sync).
     final ids = {for (final m in out) m.id};
     _cache.removeWhere((k, v) => !ids.contains(v.meeting.id));
@@ -113,6 +120,57 @@ class MeetingStore {
     return Meeting.fromJson(
       jsonDecode(await readFileSafely(f)) as Map<String, dynamic>,
     );
+  }
+
+  /// Ids of meetings edited on this phone and on another one, whose other
+  /// copy (meeting.json.conflict, left by Drive sync) waits for the user to
+  /// choose. Kept from the last [list].
+  final Set<String> conflicts = {};
+
+  File _conflictFile(Directory d) => File('${d.path}/meeting.json.conflict');
+
+  /// Ids of meetings with another phone's copy waiting, read from disk.
+  Future<Set<String>> conflictIds() async {
+    final r = await root();
+    final out = <String>{};
+    await for (final e in r.list()) {
+      if (e is! Directory) continue;
+      if (await _conflictFile(e).exists()) {
+        out.add(e.uri.pathSegments.where((p) => p.isNotEmpty).last);
+      }
+    }
+    conflicts
+      ..clear()
+      ..addAll(out);
+    return out;
+  }
+
+  /// The other phone's copy of a meeting edited on both, if one waits.
+  Future<Meeting?> otherCopy(String id) async {
+    final f = _conflictFile(await dirFor(id));
+    if (!await f.exists()) return null;
+    try {
+      return Meeting.fromJson(
+        jsonDecode(await f.readAsString()) as Map<String, dynamic>,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Ends the choice between the two copies of a meeting: [keepMine] keeps
+  /// this phone's, otherwise the other phone's replaces it. Either way the
+  /// kept copy is saved anew, so the next sync sends it to Drive. Not while
+  /// the meeting is processed: the pipeline would save its own copy over it.
+  Future<void> resolveConflict(String id, {required bool keepMine}) async {
+    final d = await dirFor(id);
+    final f = _conflictFile(d);
+    final mine = await load(id);
+    final theirs = keepMine ? null : await otherCopy(id);
+    final kept = theirs ?? mine;
+    if (kept != null) await save(kept);
+    if (await f.exists()) await f.delete();
+    conflicts.remove(id);
   }
 
   Future<void> delete(String id) async {

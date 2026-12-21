@@ -106,10 +106,28 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
 
   bool _sharedOnOpen = false;
 
+  /// Another phone's copy of this meeting, edited there at the same time
+  /// as here: the user chooses which one to keep.
+  Meeting? _other;
+
+  Future<void> _resolveConflict({required bool keepMine}) async {
+    await MeetingStore.instance.resolveConflict(
+      widget.meetingId,
+      keepMine: keepMine,
+    );
+    _other = null;
+    await _load();
+  }
+
   Future<void> _load() async {
     final m = await MeetingStore.instance.load(widget.meetingId);
     if (!mounted || m == null) return;
-    setState(() => _m = m);
+    final other = await MeetingStore.instance.otherCopy(m.id);
+    if (!mounted) return;
+    setState(() {
+      _m = m;
+      _other = other;
+    });
     if (widget.shareOnOpen && !_sharedOnOpen && m.analysis != null) {
       _sharedOnOpen = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1079,6 +1097,12 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                           onPressed: _restoreAudio,
                           child: Text(t('audio_restore')),
                         ),
+                      ),
+                    if (_other case final other?)
+                      _ConflictBanner(
+                        mine: m,
+                        other: other,
+                        onChoose: running != null ? null : _resolveConflict,
                       ),
                     if (running != null)
                       ListTile(

@@ -90,6 +90,23 @@ enum SyncOp {
   deleteRemote,
   record,
   forget,
+
+  /// Changed on both sides since the last sync: the other side's copy is
+  /// kept beside this one ([conflictSuffix]) for the user to choose.
+  conflict,
+}
+
+/// Ending of the other phone's copy of a meeting edited on both, kept until
+/// the user picks one. Never synced itself.
+const conflictSuffix = '.conflict';
+
+/// Whether a file is a meeting's own data, where an edit made on two phones
+/// is kept for the user to choose instead of the newer one winning.
+bool isMeetingJson(String relPath) {
+  final parts = relPath.split('/');
+  return parts.length == 3 &&
+      parts.first == 'meetings' &&
+      parts.last == 'meeting.json';
 }
 
 class SyncAction {
@@ -115,6 +132,7 @@ List<SyncAction> planSync({
   Set<String> merged = mergedFiles,
   Set<String> offloaded = const {},
   Set<String> busyMeetings = const {},
+  Set<String> conflicts = const {},
 }) {
   final out = <SyncAction>[];
   final paths = {...local.keys, ...remote.keys, ...state.keys}.toList()..sort();
@@ -123,6 +141,9 @@ List<SyncAction> planSync({
     // without this it would look deleted here and be deleted on Drive (and
     // then on the other phones). It syncs once it is no longer busy.
     if (_inMeeting(p, busyMeetings)) continue;
+    // Waiting for the user to choose between this phone's copy and the
+    // other's: left as it is until then.
+    if (conflicts.contains(p)) continue;
     final l = local[p], r = remote[p], s = state[p];
     final canMerge = merged.contains(p);
     if (l != null && r == null) {
@@ -162,6 +183,10 @@ List<SyncAction> planSync({
         op = SyncOp.upload;
       } else if (remoteChanged && !localChanged) {
         op = SyncOp.download;
+      } else if (s != null && isMeetingJson(p)) {
+        // A meeting edited on both phones since the last sync: neither
+        // edit is thrown away, the user chooses.
+        op = SyncOp.conflict;
       } else {
         // Changed on both phones: the newer edit wins.
         op = rm > l.mtime ? SyncOp.download : SyncOp.upload;
@@ -197,6 +222,7 @@ bool shouldSync(String relPath, {Set<String> busyMeetings = const {}}) {
   if (parts.any((p) => p.startsWith('.'))) return false;
   final name = parts.last;
   if (name.endsWith('.tmp') || name.endsWith('.part')) return false;
+  if (name.endsWith(conflictSuffix)) return false;
   if (name.startsWith('sync_state')) return false;
   // Backup zips saved beside the data (Downloads\MeetNote on Windows).
   if (parts.length == 1 &&
@@ -359,6 +385,10 @@ class SyncService extends ChangeNotifier {
 
   /// Counts of the last run.
   int uploaded = 0, downloaded = 0, removed = 0;
+
+  /// Meetings edited on both phones in the last sync, waiting for the user
+  /// to choose a copy (shown in the list and on the meeting).
+  int conflicts = 0;
 
   String? _token;
 
@@ -625,7 +655,7 @@ class SyncService extends ChangeNotifier {
     if (running || !connected) return;
     running = true;
     progress = '';
-    uploaded = downloaded = removed = 0;
+    uploaded = downloaded = removed = conflicts = 0;
     notifyListeners();
     await KeepAlive.instance.beginProcessing(
       title: t('drive_syncing'),
@@ -697,6 +727,10 @@ class SyncService extends ChangeNotifier {
       state: state,
       offloaded: kept,
       busyMeetings: busy,
+      conflicts: {
+        for (final id in await MeetingStore.instance.conflictIds())
+          'meetings/$id/meeting.json',
+      },
     );
     final work = plan.where((a) => a.op != SyncOp.forget).toList();
     var done = 0;
@@ -791,6 +825,21 @@ class SyncService extends ChangeNotifier {
           }
           state.remove(path);
           removed++;
+        case SyncOp.conflict:
+          // The other phone's copy goes beside this one. The state takes
+          // Drive's new version but keeps this phone's old time, so once
+          // the user has chosen, the chosen copy is uploaded.
+          await client.download(
+            a.remote!.id,
+            File('${docs.path}/$path$conflictSuffix'),
+          );
+          final before = state[path];
+          state[path] = SyncEntry(
+            a.remote!.id,
+            before?.mtime ?? 0,
+            a.remote!.modifiedTime ?? '',
+          );
+          conflicts++;
         case SyncOp.record:
           await remember(path, a.remote!);
         case SyncOp.forget:

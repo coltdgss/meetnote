@@ -180,6 +180,15 @@ class _SyncScreenState extends State<SyncScreen> {
                         '${_sync.running ? '' : ' · ↑${_sync.uploaded} ↓${_sync.downloaded}'}',
                         style: theme.textTheme.bodySmall,
                       ),
+                    if (_sync.conflicts > 0 && !_sync.running)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          t('drive_conflicts')
+                              .replaceAll('{n}', '${_sync.conflicts}'),
+                          style: TextStyle(color: theme.colorScheme.tertiary),
+                        ),
+                      ),
                     if (_sync.lastError != null && !_sync.running)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),

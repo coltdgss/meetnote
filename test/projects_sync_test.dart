@@ -229,6 +229,37 @@ void main() {
       expect(o['both'], SyncOp.download); // remote edit is newer
     });
 
+    test('a meeting edited on both phones keeps both copies', () {
+      const j = 'meetings/5/meeting.json';
+      const waiting = 'meetings/6/meeting.json';
+      final state = {
+        j: const SyncEntry('id-j', 1, 'r1'),
+        waiting: const SyncEntry('id-w', 1, 'r1'),
+        'people/a.json': const SyncEntry('id-p', 1, 'r1'),
+      };
+      final plan = planSync(
+        local: {
+          j: const LocalInfo(2, 10),
+          waiting: const LocalInfo(2, 10),
+          'people/a.json': const LocalInfo(2, 10),
+        },
+        remote: {
+          j: rf(j, mod: 'r2', mtime: 3),
+          waiting: rf(waiting, mod: 'r2', mtime: 3),
+          'people/a.json': rf('people/a.json', mod: 'r2', mtime: 3),
+        },
+        state: state,
+        conflicts: {waiting},
+      );
+      final o = ops(plan);
+      expect(o[j], SyncOp.conflict);
+      // Still waiting for the user's choice: left alone.
+      expect(o.containsKey(waiting), isFalse);
+      // Other files: the newer edit still wins.
+      expect(o['people/a.json'], SyncOp.download);
+      expect(shouldSync('$j$conflictSuffix'), isFalse);
+    });
+
     test('merges the project tree and learned data', () {
       final plan = planSync(
         local: {ProjectStore.fileName: const LocalInfo(5, 10)},

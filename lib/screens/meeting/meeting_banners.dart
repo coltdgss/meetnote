@@ -123,3 +123,84 @@ class _MicGapsBanner extends StatelessWidget {
     );
   }
 }
+
+/// The meeting was edited on this phone and on another one before they
+/// synced: both copies are kept until the user picks one.
+class _ConflictBanner extends StatelessWidget {
+  const _ConflictBanner({
+    required this.mine,
+    required this.other,
+    required this.onChoose,
+  });
+  final Meeting mine;
+  final Meeting other;
+
+  /// Null while the meeting is processed (choose once it is done).
+  final Future<void> Function({required bool keepMine})? onChoose;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final style = TextStyle(color: scheme.onTertiaryContainer);
+    String describe(Meeting x) => t('conflict_copy')
+        .replaceAll('{title}', displayTitle(x))
+        .replaceAll('{n}', '${x.segments.length}')
+        .replaceAll(
+          '{report}',
+          x.analysis != null
+              ? t('conflict_has_report')
+              : t('conflict_no_report'),
+        );
+    final choose = onChoose;
+    return Material(
+      color: scheme.tertiaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.call_split, color: scheme.onTertiaryContainer),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    t('conflict_title'),
+                    style: style.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${t('conflict_this_phone')}: ${describe(mine)}',
+              style: style,
+            ),
+            Text(
+              '${t('conflict_other_phone')}: ${describe(other)}',
+              style: style,
+            ),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: choose == null
+                      ? null
+                      : () => choose(keepMine: false),
+                  child: Text(t('conflict_use_other')),
+                ),
+                FilledButton.tonal(
+                  onPressed: choose == null
+                      ? null
+                      : () => choose(keepMine: true),
+                  child: Text(t('conflict_keep_mine')),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
