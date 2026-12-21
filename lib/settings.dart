@@ -164,6 +164,11 @@ class Settings extends ChangeNotifier {
   /// Ask, before each recording, whether everyone agreed to be recorded.
   bool consentCheck = true;
 
+  /// Version of the terms of use and privacy policy the user accepted on
+  /// the first-run screen (0: never), and when (see lib/legal.dart).
+  int legalAccepted = 0;
+  DateTime? legalAcceptedAt;
+
   /// Recognise saved people by their voice after transcription.
   bool voiceMatch = true;
 
@@ -296,6 +301,10 @@ class Settings extends ChangeNotifier {
     autoProcess = _prefs.getBool('autoProcess') ?? autoProcess;
     askBeforeRecord = _prefs.getBool('askBeforeRecord') ?? askBeforeRecord;
     consentCheck = _prefs.getBool('consentCheck') ?? consentCheck;
+    legalAccepted = _prefs.getInt('legalAccepted') ?? 0;
+    legalAcceptedAt = DateTime.tryParse(
+      _prefs.getString('legalAcceptedAt') ?? '',
+    );
     calendarLink = _prefs.getBool('calendarLink') ?? calendarLink;
     voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
     micMode = _prefs.getString('micMode') ?? micMode;
@@ -504,6 +513,22 @@ class Settings extends ChangeNotifier {
   }
 
   Future<void> setAutoProcess(bool v) => setBool('autoProcess', v);
+
+  /// Keeps that the user accepted [version] of the terms and privacy
+  /// policy now, with every earlier acceptance in 'legalHistory'.
+  Future<void> acceptLegal(int version, {DateTime? at}) async {
+    final now = at ?? DateTime.now();
+    legalAccepted = version;
+    legalAcceptedAt = now;
+    final history = _prefs.getStringList('legalHistory') ?? [];
+    await _prefs.setStringList('legalHistory', [
+      ...history,
+      'v$version ${now.toIso8601String()}',
+    ]);
+    await _prefs.setInt('legalAccepted', version);
+    await _prefs.setString('legalAcceptedAt', now.toIso8601String());
+    notifyListeners();
+  }
 
   Future<void> setBool(String name, bool v) async {
     switch (name) {
