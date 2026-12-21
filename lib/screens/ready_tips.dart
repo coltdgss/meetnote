@@ -190,6 +190,52 @@ Future<void> _downloadAndSay(LocalPack p) async {
   }
 }
 
+/// The pack meeting language [lang] needs when on-device transcription
+/// is on and no installed pack serves it yet (for a mix such as Việt +
+/// English, or auto-detect, that is Whisper); null when nothing is missing.
+LocalPack? missingPackFor(String lang) {
+  if (Settings.instance.liveStt != 'local') return null;
+  final packs = LocalPacks.instance;
+  final p = localPackFor(lang, packs.installed);
+  if (p == null || packs.installed.contains(p.id)) return null;
+  return p;
+}
+
+/// Gets the pack meeting language [lang] needs, without a question when
+/// possible: at once on Wi-Fi (or a cable) when there is room, otherwise
+/// as soon as the device is on Wi-Fi. Returns the pack it is getting, or
+/// null when nothing was missing or there is no room.
+Future<LocalPack?> prefetchPackFor(String lang) async {
+  final packs = LocalPacks.instance;
+  try {
+    await packs.refresh();
+  } catch (_) {}
+  final p = missingPackFor(lang);
+  if (p == null) return null;
+  if (packs.downloading.containsKey(p.id)) return p;
+  final free = await MicPlatform.freeBytes();
+  if (free != null && free < packNeedsBytes(p)) return null;
+  var net = <ConnectivityResult>[];
+  if (_netKnown) {
+    try {
+      net = await Connectivity().checkConnectivity();
+    } catch (_) {}
+  }
+  final wifi =
+      net.contains(ConnectivityResult.wifi) ||
+      net.contains(ConnectivityResult.ethernet);
+  if (net.isEmpty || wifi || p.downloadBytes <= _askOnDataBytes) {
+    if (net.isNotEmpty && net.every((x) => x == ConnectivityResult.none)) {
+      await WifiPackQueue.add(p.id);
+    } else {
+      unawaited(_downloadAndSay(p));
+    }
+  } else {
+    await WifiPackQueue.add(p.id);
+  }
+  return p;
+}
+
 /// Packs the user chose to download once on Wi-Fi. Kept across restarts;
 /// [start] downloads them when the phone joins Wi-Fi.
 class WifiPackQueue {

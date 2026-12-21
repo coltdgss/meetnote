@@ -14,6 +14,13 @@ String fmtDate(DateTime d) {
   return '${l.year}-${two(l.month)}-${two(l.day)} ${two(l.hour)}:${two(l.minute)}';
 }
 
+/// "14:05" in local time.
+String fmtClock(DateTime d) {
+  final l = d.toLocal();
+  return '${l.hour.toString().padLeft(2, '0')}:'
+      '${l.minute.toString().padLeft(2, '0')}';
+}
+
 /// Titles starting with "#" are placeholders until the AI suggests one.
 String displayTitle(Meeting m) =>
     m.title.startsWith('#') ? m.title.substring(1).trim() : m.title;

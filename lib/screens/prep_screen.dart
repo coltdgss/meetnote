@@ -5,14 +5,19 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../languages.dart';
 import '../l10n.dart';
 import '../models.dart';
+import '../platform.dart';
+import '../services/doc_text.dart';
 import '../services/people.dart';
 import '../services/prep_store.dart';
+import '../services/upcoming.dart';
+import '../storage.dart';
 import 'widgets.dart' show fmtDate;
 
 /// Opens the preparation popup on a copy of [initial]. Returns the edited
@@ -158,6 +163,26 @@ class _PrepScreenState extends State<PrepScreen> with WidgetsBindingObserver {
     PeopleStore.instance.load().then((list) {
       if (mounted) setState(() => _known = [for (final p in list) p.name]);
     });
+    unawaited(_loadRosters());
+  }
+
+  /// People lists of earlier meetings and saved preparations, offered to
+  /// use again.
+  List<PastRoster> _rosters = [];
+
+  Future<void> _loadRosters() async {
+    try {
+      final meetings = await MeetingStore.instance.list();
+      final preps = await PrepStore.instance.load();
+      final list = pastRosters(
+        meetings,
+        preps,
+        unnamedParty: t('roster_invited'),
+      );
+      if (mounted) setState(() => _rosters = list);
+    } catch (e) {
+      debugPrint('past people lists unreadable: $e');
+    }
   }
 
   void _fill(MeetingPrep p) {
@@ -584,6 +609,14 @@ class _PrepScreenState extends State<PrepScreen> with WidgetsBindingObserver {
     ];
     return _Page(
       children: [
+        if (_rosters.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: RosterPicker(
+              rosters: _rosters,
+              onPicked: (r) => _merge(r.parties, notify: true),
+            ),
+          ),
         if (parties.isEmpty)
           _Empty(icon: Icons.groups_outlined, text: t('prep_no_parties'))
         else ...[
@@ -795,12 +828,33 @@ class _PrepScreenState extends State<PrepScreen> with WidgetsBindingObserver {
         ),
         content: SizedBox(
           width: 480,
-          child: TextField(
-            controller: box,
-            autofocus: true,
-            minLines: 8,
-            maxLines: 14,
-            decoration: _input(hint: t('prep_paste_hint')),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_rosters.isNotEmpty) ...[
+                  RosterPicker(
+                    rosters: _rosters,
+                    onPicked: (r) {
+                      final have = box.text.trimRight();
+                      box.text = [
+                        if (have.isNotEmpty) have,
+                        rosterText(r.parties),
+                      ].join('\n');
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                TextField(
+                  controller: box,
+                  autofocus: _rosters.isEmpty,
+                  minLines: 8,
+                  maxLines: 14,
+                  decoration: _input(hint: t('prep_paste_hint')),
+                ),
+              ],
+            ),
           ),
         ),
         actions: [
@@ -1508,9 +1562,94 @@ class _PrepScreenState extends State<PrepScreen> with WidgetsBindingObserver {
 
   // ── Materials ─────────────────────────────────────────────────────────
 
+  /// Reading picked documents: shows a progress bar.
+  bool _reading = false;
+
+  /// Adds the text of documents picked on the device or from Google Drive
+  /// (the system picker lists Drive on Android; on Windows its folder) to
+  /// the materials, each under its file name.
+  Future<void> _uploadDocs() async {
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: docExtensions,
+    );
+    if (files.isEmpty || !mounted) return;
+    setState(() => _reading = true);
+    final added = <String>[], failed = <String>[];
+    var reason = 'unreadable';
+    try {
+      for (final f in files) {
+        final path = f.path;
+        if (path == null) {
+          failed.add(f.name);
+          continue;
+        }
+        try {
+          final text = await extractDocText(path, name: f.name);
+          final have = _materials.text.trimRight();
+          _materials.text = [
+            if (have.isNotEmpty) '$have\n',
+            '── ${f.name} ──',
+            text,
+          ].join('\n');
+          added.add(f.name);
+        } on DocTextException catch (e) {
+          failed.add(f.name);
+          reason = e.reason;
+        }
+      }
+    } finally {
+      if (isAndroid) {
+        try {
+          await FilePicker.clearTemporaryFiles();
+        } catch (_) {}
+      }
+      if (mounted) setState(() => _reading = false);
+    }
+    if (!mounted) return;
+    final msg = [
+      if (added.isNotEmpty) t('doc_added').replaceAll('{n}', '${added.length}'),
+      if (failed.isNotEmpty)
+        t('doc_failed_$reason').replaceAll('{x}', failed.join(', ')),
+    ].join(' ');
+    _messenger.showSnackBar(SnackBar(content: Text(msg)));
+  }
+
   Widget _materialsTab() {
     return _Page(
       children: [
+        _Section(
+          icon: Icons.description_outlined,
+          title: t('prep_materials'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              OutlinedButton.icon(
+                icon: const Icon(Icons.upload_file),
+                label: Text(t('doc_upload')),
+                onPressed: _reading ? null : _uploadDocs,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
+                child: Text(
+                  t('doc_upload_hint'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+              if (_reading)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 10),
+                  child: LinearProgressIndicator(),
+                ),
+              TextField(
+                controller: _materials,
+                minLines: 5,
+                maxLines: 16,
+                decoration: _input(hint: t('prep_materials_hint')),
+              ),
+            ],
+          ),
+        ),
         _Section(
           icon: Icons.assignment_late_outlined,
           title: t('prep_carry'),
@@ -1536,16 +1675,6 @@ class _PrepScreenState extends State<PrepScreen> with WidgetsBindingObserver {
             minLines: 2,
             maxLines: 8,
             decoration: _input(hint: t('prep_terms_hint')),
-          ),
-        ),
-        _Section(
-          icon: Icons.description_outlined,
-          title: t('prep_materials'),
-          child: TextField(
-            controller: _materials,
-            minLines: 5,
-            maxLines: 16,
-            decoration: _input(hint: t('prep_materials_hint')),
           ),
         ),
       ],
@@ -1789,6 +1918,86 @@ class _NameField extends StatelessWidget {
       onSubmitted: (_) {
         onSubmit();
         onSubmitted?.call();
+      },
+    ),
+  );
+}
+
+/// A drop-down of people lists from earlier meetings and saved
+/// preparations ("Dùng lại danh sách người họp"), newest first; typing
+/// filters it. [onPicked] gets the list chosen.
+class RosterPicker extends StatefulWidget {
+  const RosterPicker({
+    super.key,
+    required this.rosters,
+    required this.onPicked,
+  });
+
+  final List<PastRoster> rosters;
+  final void Function(PastRoster) onPicked;
+
+  @override
+  State<RosterPicker> createState() => _RosterPickerState();
+}
+
+class _RosterPickerState extends State<RosterPicker> {
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  static String _label(PastRoster r) {
+    final name = r.label.startsWith('#')
+        ? r.label.substring(1).trim()
+        : r.label.trim();
+    final d = r.at;
+    return [
+      if (name.isNotEmpty) name,
+      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}',
+      t('roster_people').replaceAll('{n}', '${r.count}'),
+    ].join(' · ');
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => DropdownMenu<PastRoster>(
+      controller: _text,
+      width: box.maxWidth,
+      enableFilter: true,
+      requestFocusOnTap: true,
+      menuHeight: 320,
+      leadingIcon: const Icon(Icons.history),
+      label: Text(t('roster_reuse')),
+      helperText: t('roster_reuse_hint'),
+      dropdownMenuEntries: [
+        for (final r in widget.rosters)
+          DropdownMenuEntry(
+            value: r,
+            label: _label(r),
+            labelWidget: ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                _label(r),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                r.names.take(6).join(', '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+      ],
+      onSelected: (r) {
+        if (r == null) return;
+        widget.onPicked(r);
+        _text.clear();
+        FocusScope.of(context).unfocus();
       },
     ),
   );

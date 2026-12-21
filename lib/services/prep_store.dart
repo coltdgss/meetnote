@@ -92,6 +92,16 @@ class PrepStore extends ChangeNotifier {
     return c;
   }
 
+  /// Marks the scheduled meeting [id] as recorded, so it no longer shows
+  /// as coming up. The preparation stays, to be used again.
+  Future<void> markUsed(String id, [DateTime? at]) async {
+    await load();
+    final p = preps.where((x) => x.id == id).firstOrNull;
+    if (p == null) return;
+    p.usedAt = at ?? DateTime.now();
+    await _write();
+  }
+
   Future<void> delete(String id) async {
     await load();
     preps.removeWhere((x) => x.id == id);
