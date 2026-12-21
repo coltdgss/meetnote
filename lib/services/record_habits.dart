@@ -35,6 +35,7 @@ class RecordSetup {
     this.projectId,
     this.calendarEvent,
     this.prep,
+    this.prepId,
     this.consentAt,
     this.micMode,
   });
@@ -56,6 +57,10 @@ class RecordSetup {
 
   /// What the user prepared for the meeting (parties, agenda...), if any.
   MeetingPrep? prep;
+
+  /// Saved preparation (scheduled meeting) this recording comes from;
+  /// marked used once the recording starts.
+  String? prepId;
 
   /// When the user confirmed that everyone agreed to be recorded.
   DateTime? consentAt;

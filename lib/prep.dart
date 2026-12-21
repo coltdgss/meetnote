@@ -146,6 +146,15 @@ class MeetingPrep {
     List<String>? carryOver,
     this.consent = false,
     this.updatedAt,
+    this.startAt,
+    this.minutes = 0,
+    this.meetingLang = '',
+    this.outputLang = '',
+    this.meetingType = '',
+    this.source = '',
+    this.projectId = '',
+    this.calendarEvent = '',
+    this.usedAt,
   }) : parties = parties ?? [],
        agenda = agenda ?? [],
        terms = terms ?? [],
@@ -181,6 +190,75 @@ class MeetingPrep {
   /// Everyone agreed to the recording (録音の同意).
   bool consent;
   DateTime? updatedAt;
+
+  // ── Set up ahead for one meeting (lịch họp) ───────────────────────────
+  // Filled in when the user prepares a meeting for a set time, so at that
+  // time one tap on Start records with these choices. '' / null = not set:
+  // the usual suggestion from habits is used instead.
+
+  /// When the meeting starts.
+  DateTime? startAt;
+
+  /// Planned length in minutes; 0 when not set.
+  int minutes;
+
+  /// Spoken language (a code or a mix such as vi+en).
+  String meetingLang;
+
+  /// Report language (see outputLangOptions).
+  String outputLang;
+
+  /// Summary template (Meeting.meetingType).
+  String meetingType;
+
+  /// mic, system or both.
+  String source;
+
+  /// Project to file the meeting into.
+  String projectId;
+
+  /// Name of the calendar event it was made from.
+  String calendarEvent;
+
+  /// When a recording was started with it.
+  DateTime? usedAt;
+
+  /// Has a time set for one meeting.
+  bool get scheduled => startAt != null;
+
+  /// When the meeting should be over: the planned length (or the agenda's,
+  /// or an hour).
+  DateTime? get endAt {
+    final s = startAt;
+    if (s == null) return null;
+    final m = minutes > 0
+        ? minutes
+        : plannedMinutes > 0
+        ? plannedMinutes
+        : 60;
+    return s.add(Duration(minutes: m));
+  }
+
+  /// Whether a recording already used it for the meeting at [startAt].
+  bool get used =>
+      usedAt != null &&
+      (startAt == null ||
+          usedAt!.isAfter(startAt!.subtract(const Duration(hours: 3))));
+
+  /// The preparation without its schedule and recording choices: what a
+  /// meeting keeps of it.
+  MeetingPrep contentOnly() => copy()
+    ..startAt = null
+    ..minutes = 0
+    ..meetingLang = ''
+    ..outputLang = ''
+    ..meetingType = ''
+    ..source = ''
+    ..projectId = ''
+    ..calendarEvent = ''
+    ..usedAt = null
+    ..id = ''
+    ..updatedAt = null;
 
   Iterable<PrepPerson> get people =>
       parties.expand((p) => p.people).where((p) => !p.isEmpty);
@@ -238,6 +316,15 @@ class MeetingPrep {
     if (carryOver.isNotEmpty) 'carryOver': carryOver,
     if (consent) 'consent': true,
     if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
+    if (startAt != null) 'startAt': startAt!.toIso8601String(),
+    if (minutes > 0) 'minutes': minutes,
+    if (meetingLang.isNotEmpty) 'meetingLang': meetingLang,
+    if (outputLang.isNotEmpty) 'outputLang': outputLang,
+    if (meetingType.isNotEmpty) 'meetingType': meetingType,
+    if (source.isNotEmpty) 'source': source,
+    if (projectId.isNotEmpty) 'projectId': projectId,
+    if (calendarEvent.isNotEmpty) 'calendarEvent': calendarEvent,
+    if (usedAt != null) 'usedAt': usedAt!.toIso8601String(),
   };
 
   factory MeetingPrep.fromJson(Map j) => MeetingPrep(
@@ -266,6 +353,15 @@ class MeetingPrep {
     ],
     consent: j['consent'] == true,
     updatedAt: DateTime.tryParse(_s(j['updatedAt'])),
+    startAt: DateTime.tryParse(_s(j['startAt'])),
+    minutes: j['minutes'] is num ? (j['minutes'] as num).toInt() : 0,
+    meetingLang: _s(j['meetingLang']),
+    outputLang: _s(j['outputLang']),
+    meetingType: _s(j['meetingType']),
+    source: _s(j['source']),
+    projectId: _s(j['projectId']),
+    calendarEvent: _s(j['calendarEvent']),
+    usedAt: DateTime.tryParse(_s(j['usedAt'])),
   );
 
   /// A separate copy that can be edited without touching this one.
@@ -273,7 +369,7 @@ class MeetingPrep {
 
   /// Context for the AI, in English like the rest of the prompts. Empty when
   /// nothing is filled in.
-  String promptNote({int maxMaterials = 4000}) {
+  String promptNote({int maxMaterials = 15000}) {
     if (isEmpty) return '';
     const purposeText = {
       'share': 'share information',
@@ -419,4 +515,25 @@ List<PrepParty> parseRoster(
     current.people.add(person);
   }
   return out;
+}
+
+/// [parties] as text that [parseRoster] reads back: "Party:" then one
+/// person per line, "Name, Title".
+String rosterText(List<PrepParty> parties) {
+  final b = StringBuffer();
+  for (final p in parties) {
+    final people = p.people.where((x) => !x.isEmpty).toList();
+    if (p.name.trim().isEmpty && people.isEmpty) continue;
+    if (b.isNotEmpty) b.writeln();
+    if (p.name.trim().isNotEmpty) b.writeln('${p.name.trim()}:');
+    for (final x in people) {
+      b.writeln(
+        [
+          x.name.trim(),
+          if (x.title.trim().isNotEmpty) x.title.trim(),
+        ].join(', '),
+      );
+    }
+  }
+  return b.toString().trimRight();
 }

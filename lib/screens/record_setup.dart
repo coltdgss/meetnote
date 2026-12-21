@@ -13,6 +13,7 @@ import '../services/local_speech.dart';
 import '../services/prep_store.dart';
 import '../services/prompts.dart';
 import '../services/record_habits.dart';
+import '../services/upcoming.dart';
 import '../services/system_audio.dart';
 import '../settings.dart';
 import 'language_packs_screen.dart';
@@ -22,6 +23,7 @@ import 'prep_screen.dart';
 import 'ready_tips.dart';
 import 'projects_ui.dart';
 import 'settings_screen.dart';
+import 'widgets.dart' show fmtClock;
 
 export 'meeting_lang_picker.dart'
     show meetingLangName, meetingLangOptions, pickMeetingLang;
@@ -70,6 +72,31 @@ RecordSuggestion suggestFor(
         if (!p.deleted) p.id,
     },
   );
+}
+
+/// [setup] with [prep], or else the meeting prepared for now if there is
+/// one (see duePrep): its choices win over habits. Returns the
+/// preparation used.
+MeetingPrep? applyDuePrep(
+  RecordSetup setup, {
+  bool systemOk = true,
+  MeetingPrep? prep,
+}) {
+  final p = prep ?? duePrep(PrepStore.instance.preps, DateTime.now());
+  if (p == null) return null;
+  applyPrep(
+    setup,
+    p,
+    sources: {
+      SoundSource.mic.name,
+      if (systemOk) ...[SoundSource.system.name, SoundSource.both.name],
+    },
+    projects: {
+      for (final x in ProjectStore.instance.tree.projects.values)
+        if (!x.deleted) x.id,
+    },
+  );
+  return p;
 }
 
 /// Report-language choices for a meeting.
@@ -138,6 +165,9 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
   final _touched = <String>{};
   bool _dontAsk = false;
 
+  /// The meeting prepared ahead for now, whose choices are filled in.
+  MeetingPrep? _due;
+
   @override
   void initState() {
     super.initState();
@@ -146,6 +176,17 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     if (widget.startLang case final l?) {
       _setup.meetingLang = l;
       _touched.add('lang');
+    }
+    _due = applyDuePrep(_setup, systemOk: widget.systemOk);
+    if (_due case final p?) {
+      _touched.addAll([
+        if (p.name.trim().isNotEmpty) 'title',
+        if (p.meetingLang.isNotEmpty) 'lang',
+        if (p.outputLang.isNotEmpty) 'out',
+        if (p.meetingType.isNotEmpty) 'type',
+        if (p.source.isNotEmpty) 'source',
+        if (p.projectId.isNotEmpty) 'project',
+      ]);
     }
     _title.text = _setup.title;
     // The sheet shows at once; the calendar fills in when it answers.
@@ -162,7 +203,12 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
   /// Says before recording when no words will show live, and why: live
   /// is off, no key, or on device without this language's pack. Also says
   /// when an online service stands in for a missing pack.
-  Widget _packHint() {
+  Widget _packHint() => ListenableBuilder(
+    listenable: LocalPacks.instance,
+    builder: (_, _) => _packHintNow(),
+  );
+
+  Widget _packHintNow() {
     final s = Settings.instance;
     final packs = LocalPacks.instance;
     final pack = localPackFor(_setup.meetingLang, packs.installed);
@@ -178,7 +224,16 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
         live.provider != 'local';
     if (live.off == null && !standIn) return const SizedBox.shrink();
     final lang = meetingLangName(_setup.meetingLang);
-    final text = standIn
+    final getting = pack != null && packs.downloading.containsKey(pack.id);
+    final mb = pack == null ? '' : '${(pack.downloadBytes / 1e6).round()}';
+    final meanwhile = standIn
+        ? t('live_stand_in_short').replaceAll('{p}', liveLabel(live.provider!))
+        : t('live_after_stop');
+    final text = getting
+        ? t('pack_auto_dl').replaceAll('{pack}', pack.name)
+        : s.liveStt == 'local' && pack != null && !packReady
+        ? '${t('pack_needed_for').replaceAll('{x}', lang).replaceAll('{pack}', pack.name).replaceAll('{mb}', mb)} $meanwhile'
+        : standIn
         ? t('live_stand_in')
               .replaceAll('{x}', lang)
               .replaceAll('{p}', liveLabel(live.provider!))
@@ -310,7 +365,8 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
 
   void _usePrep(MeetingPrep? p) {
     setState(() {
-      _setup.prep = p == null || p.isEmpty ? null : p;
+      final content = p?.contentOnly();
+      _setup.prep = content == null || content.isEmpty ? null : content;
       final name = p?.name.trim() ?? '';
       if (name.isNotEmpty && !_touched.contains('title')) {
         _title.text = name;
@@ -466,6 +522,35 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                               ],
                             ),
                           ],
+                          if (_due case final p?) ...[
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.event_available,
+                                  size: 18,
+                                  color: scheme.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    t('record_setup_prepared')
+                                        .replaceAll(
+                                          '{e}',
+                                          p.name.isEmpty
+                                              ? t('prep_title')
+                                              : p.name,
+                                        )
+                                        .replaceAll(
+                                          '{time}',
+                                          fmtClock(p.startAt!),
+                                        ),
+                                    style: TextStyle(color: scheme.primary),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                           const SizedBox(height: 12),
                           TextField(
                             controller: _title,
@@ -514,6 +599,14 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                                 _touched.add('lang');
                                 _setup.meetingLang = v;
                               });
+                              // The pack this language needs (Whisper for
+                              // Việt + English or auto-detect) is fetched
+                              // right away, without a question on Wi-Fi.
+                              unawaited(
+                                prefetchPackFor(v).then((_) {
+                                  if (mounted) setState(() {});
+                                }),
+                              );
                               // The quick switch shows the same language.
                               final s = Settings.instance;
                               if (v == s.quickLangA || v == s.quickLangB) {

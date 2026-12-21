@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -16,6 +17,7 @@ import '../services/audio_info.dart';
 import '../services/local_backup.dart';
 import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
+import '../services/prep_store.dart';
 import '../services/record_habits.dart';
 import '../services/storage_guard.dart';
 import '../services/sync.dart';
@@ -34,6 +36,8 @@ import 'projects_ui.dart';
 import 'record_screen.dart';
 import 'recording_host.dart';
 import 'record_setup.dart';
+import 'schedule_screen.dart';
+import 'upcoming_card.dart';
 import 'ready_tips.dart';
 import 'settings_screen.dart';
 import 'widgets.dart';
@@ -507,7 +511,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _reload();
   }
 
-  Future<void> _record() async {
+  Future<void> _record({MeetingPrep? prepared}) async {
     // One recording at a time: while one goes on, bring it back.
     final host = RecordingHost.instance;
     if (host.active) {
@@ -520,7 +524,15 @@ class _HomeScreenState extends State<HomeScreen> {
     // the record button.
     final lang = Settings.instance.quickLang;
     final RecordSetup? setup;
-    if (Settings.instance.askBeforeRecord) {
+    if (prepared != null) {
+      // Prepared ahead: everything is chosen, so it starts at once.
+      await ProjectStore.instance.load();
+      final systemOk = await SystemAudio.instance.supported();
+      setup = suggestFor(_all, systemOk: systemOk).toSetup()
+        ..meetingLang = lang;
+      applyDuePrep(setup, systemOk: systemOk, prep: prepared);
+      if (!mounted) return;
+    } else if (Settings.instance.askBeforeRecord) {
       setup = await showRecordSetup(context, _all, startLang: lang);
       if (setup == null || !mounted) return;
     } else {
@@ -528,12 +540,19 @@ class _HomeScreenState extends State<HomeScreen> {
       final systemOk = await SystemAudio.instance.supported();
       setup = suggestFor(_all, systemOk: systemOk).toSetup()
         ..meetingLang = lang;
+      // A meeting prepared for now brings its own choices.
+      await PrepStore.instance.load();
+      applyDuePrep(setup, systemOk: systemOk);
       if (!mounted) return;
     }
     // Recording people without their agreement can be against the law:
     // ask before every recording (unless the preparation already says so).
     if (!await confirmRecordingConsent(context, setup) || !mounted) return;
     final started = host.start(setup);
+    // The prepared meeting is done with: it leaves "Coming up".
+    if (setup.prepId case final id?) {
+      unawaited(PrepStore.instance.markUsed(id));
+    }
     // The new meeting shows in the list while it is recorded.
     Future.delayed(const Duration(seconds: 2), () {
       if (mounted) _reload();
@@ -721,6 +740,14 @@ class _HomeScreenState extends State<HomeScreen> {
           bottom: false,
           child: Column(
             children: [
+              if (!_picking)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+                  child: UpcomingCard(
+                    onStart: (p) => _record(prepared: p),
+                    onOpen: (p) => showScheduleMeeting(context, initial: p),
+                  ),
+                ),
               if (!_picking)
                 const Padding(
                   padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
