@@ -385,9 +385,7 @@ class _RecordScreenState extends State<RecordScreen> {
     if (_source.usesMic) {
       // Auto: every recording starts unprocessed (best for recognition)
       // and moves to far mode only if voices turn out too quiet.
-      final mode = _micModeNow = _micSetting == 'auto'
-          ? 'room'
-          : _micSetting;
+      final mode = _micModeNow = _micSetting == 'auto' ? 'room' : _micSetting;
       final stream = await _rec
           .startStream(
             micMode: mode,
@@ -1306,9 +1304,7 @@ class _RecordScreenState extends State<RecordScreen> {
                               live: _live!,
                               scroll: _scroll,
                               notes: _notes,
-                              onFarMic:
-                                  _canSwitchToFar &&
-                                      _micSetting != 'auto'
+                              onFarMic: _canSwitchToFar && _micSetting != 'auto'
                                   ? () => _switchMic('far')
                                   : null,
                             ),

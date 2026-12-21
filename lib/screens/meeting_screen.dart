@@ -877,6 +877,9 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
         autofocus: true,
         child: DefaultTabController(
           length: 4,
+          // Only a transcript yet (no AI key): open it rather than an
+          // empty summary.
+          initialIndex: m.analysis == null && m.segments.isNotEmpty ? 3 : 0,
           child: Scaffold(
             appBar: AppBar(
               // The pencil shows that the name can be changed with a tap.
