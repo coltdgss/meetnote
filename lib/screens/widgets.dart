@@ -72,6 +72,9 @@ String friendlyError(String? e) {
       return t(k).replaceAll('{x}', e.substring(k.length).trim());
     }
   }
+  // A language pack is needed to transcribe on the device: 'pack_wifi|Name'.
+  final pack = RegExp(r'(stt_pack_wifi|stt_pack_failed)\|(.+)').firstMatch(e);
+  if (pack != null) return t(pack[1]!).replaceAll('{x}', pack[2]!.trim());
   for (final k in [
     'missing_stt_key',
     'missing_llm_key',

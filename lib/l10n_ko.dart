@@ -73,6 +73,11 @@ const Map<String, String> koStrings = {
   'open_questions': '미해결 질문',
   'none': '없음',
   'not_analyzed': '아직 요약이 없습니다.',
+  'step_pack': '기기에서 받아쓰기 위한 언어 팩을 내려받는 중…',
+  'stt_pack_wifi': '기기에서 받아쓰려면 {x} 언어 팩이 필요합니다(API 키 불필요). Wi-Fi에 연결되면 자동으로 내려받고 받아쓰기를 이어갑니다.',
+  'stt_pack_failed': '{x} 언어 팩을 내려받지 못했습니다. 네트워크와 저장 공간을 확인한 뒤 다시 시도하세요.',
+  'no_ai_report':
+      '전체 받아쓰기는 받아쓰기 탭에 있습니다. 요약이 필요하면 설정에서 AI API 키를 입력하고 다시 분석하세요.',
   'process_now': '지금 처리',
   'retry': '다시 시도',
   'reanalyze': '다시 분석',
@@ -1005,17 +1010,20 @@ const Map<String, String> koStrings = {
   'tip_pack_err_desc': '대개 연결이 약해서입니다. 네트워크(Wi-Fi 권장)를 확인하고 다시 시도하세요.',
   'tip_retry': '다시 시도',
   'tip_pack_space': '{x} 팩을 위한 공간이 부족합니다',
-  'tip_pack_space_desc': '약 {need} MB가 필요하지만 {free} MB 남았습니다. 안 쓰는 동영상, 사진, 앱을 지운 뒤 다시 받으세요.',
+  'tip_pack_space_desc':
+      '약 {need} MB가 필요하지만 {free} MB 남았습니다. 안 쓰는 동영상, 사진, 앱을 지운 뒤 다시 받으세요.',
   'tip_open_storage': '저장공간 열기',
   'tip_pack_need': '오프라인 전사용 팩 받기: {x}',
-  'tip_pack_need_desc': '{x}({mb} MB, Wi-Fi 권장)를 한 번 받으면 휴대폰에서 무료로, 네트워크 없이 전사합니다.',
+  'tip_pack_need_desc':
+      '{x}({mb} MB, Wi-Fi 권장)를 한 번 받으면 휴대폰에서 무료로, 네트워크 없이 전사합니다.',
   'tip_pack_meanwhile': '그 전까지는 {p}(네트워크 필요)를 사용합니다.',
   'tip_pack_meanwhile_none': '팩이 없으면 실시간 전사가 되지 않습니다.',
   'tip_download': '다운로드({mb} MB)',
   'tip_other_packs': '다른 팩',
   'tip_net_ai': '네트워크 없음: AI 실시간 전사 불가',
   'tip_net_ai_pack': '언어 팩이 설치되어 있습니다. 기기 내 전사로 바꾸면 네트워크 없이 계속할 수 있습니다.',
-  'tip_net_ai_nopack': '녹음은 저장되고 네트워크가 돌아오면 전사됩니다. 다음에 오프라인으로 쓰려면 Wi-Fi에서 언어 팩을 받으세요.',
+  'tip_net_ai_nopack':
+      '녹음은 저장되고 네트워크가 돌아오면 전사됩니다. 다음에 오프라인으로 쓰려면 Wi-Fi에서 언어 팩을 받으세요.',
   'tip_use_offline': '오프라인 사용',
   'tip_net_off': '네트워크 없음',
   'tip_net_off_local': '녹음과 기기 내 전사는 계속됩니다. 요약·논리·타임라인은 네트워크가 돌아오면 자동 실행됩니다.',
@@ -1026,14 +1034,18 @@ const Map<String, String> koStrings = {
   'tip_stt_key': '회의 후 전사용 키가 없습니다',
   'tip_stt_key_desc': 'AssemblyAI 또는 Gemini 키를 추가하거나 기기 내 전사(언어 팩 필요)로 바꾸세요.',
   'tip_ai_key': '요약용 AI 키가 없습니다',
-  'tip_ai_key_desc': '녹음과 전사는 되지만 요약·논리·타임라인에는 AI 키가 필요합니다. Gemini는 무료 키가 있습니다.',
+  'tip_ai_key_desc':
+      '녹음과 전사는 되지만 요약·논리·타임라인에는 AI 키가 필요합니다. Gemini는 무료 키가 있습니다.',
   'tip_free_out': '오늘 Gemini 무료 요청을 모두 사용했습니다',
-  'tip_free_out_desc': '녹음은 저장되며 요약은 내일 한도가 초기화되면 실행됩니다. 바로 쓰려면 AI 설정에서 유료 요금제로 바꾸세요.',
+  'tip_free_out_desc':
+      '녹음은 저장되며 요약은 내일 한도가 초기화되면 실행됩니다. 바로 쓰려면 AI 설정에서 유료 요금제로 바꾸세요.',
   'tip_open_ai': 'AI 설정 열기',
   'tip_budget_out': '이번 달 예산에 도달했습니다',
-  'tip_budget_out_desc': '녹음은 저장되지만 AI는 일시 중지됩니다. AI 설정에서 예산을 늘리거나 다음 달까지 기다리세요.',
+  'tip_budget_out_desc':
+      '녹음은 저장되지만 AI는 일시 중지됩니다. AI 설정에서 예산을 늘리거나 다음 달까지 기다리세요.',
   'tip_credit_out': '{p} 크레딧 소진',
-  'tip_credit_out_desc': '{p} 사이트에서 충전한 뒤 AI 설정에서 잔액을 갱신하세요. 그동안 키가 있는 다른 AI를 사용합니다.',
+  'tip_credit_out_desc':
+      '{p} 사이트에서 충전한 뒤 AI 설정에서 잔액을 갱신하세요. 그동안 키가 있는 다른 AI를 사용합니다.',
   'tip_ai_fail': '{p} 오류(키, 크레딧 또는 한도)',
   'tip_ai_fail_spare': '대신 {p}를 사용 중입니다. 선택한 AI를 다시 쓰려면 AI 설정에서 키를 확인하세요.',
   'tip_ai_fail_none': '대신 쓸 키가 있는 AI가 없습니다. 키를 확인하거나 무료 Gemini 키를 추가하세요.',
@@ -1048,7 +1060,8 @@ const Map<String, String> koStrings = {
   'tip_more': '{n}개 더',
   'tip_later': '나중에',
   'ready_tips': '부족한 항목 안내',
-  'ready_tips_desc': '언어 팩, 저장공간, 네트워크, AI 키, 한도가 부족하면 해결 버튼과 함께 알려 줍니다. "나중에"는 하루 동안 숨깁니다.',
+  'ready_tips_desc':
+      '언어 팩, 저장공간, 네트워크, AI 키, 한도가 부족하면 해결 버튼과 함께 알려 줍니다. "나중에"는 하루 동안 숨깁니다.',
   'tip_pack_more': '자주 쓰는 언어용 팩이 {n}개 더 있습니다(다른 팩).',
   'pack_auto_dl': '{pack} 팩 자동 다운로드 중…',
   'pack_needed_for': '{x} 회의는 기기 내 받아쓰기에 {pack} 팩({mb} MB)이 필요합니다.',
@@ -1060,7 +1073,8 @@ const Map<String, String> koStrings = {
   'roster_reuse': '이전 참석자 목록 사용',
   'roster_reuse_hint': '이전 회의와 저장한 준비에서. 입력해 검색.',
   'doc_upload': '문서 올리기(기기 또는 Google 드라이브)',
-  'doc_upload_hint': 'PDF, Word, PowerPoint, Excel, 텍스트. 내용이 아래 칸에 추가되어 AI가 회의 배경을 이해합니다.',
+  'doc_upload_hint':
+      'PDF, Word, PowerPoint, Excel, 텍스트. 내용이 아래 칸에 추가되어 AI가 회의 배경을 이해합니다.',
   'doc_added': '문서 {n}개를 추가했습니다.',
   'doc_failed_unsupported': '이 형식의 파일은 읽을 수 없습니다: {x}.',
   'doc_failed_empty': '{x}에서 글자를 찾지 못했습니다(스캔 이미지일 수 있음).',

@@ -16,7 +16,16 @@ Widget _empty([Meeting? m]) {
                 Text(t('part_pending')),
               ],
             )
-          : Text(t('not_analyzed')),
+          : Text(
+              // Transcribed with no AI key: the transcript is the result.
+              m != null &&
+                      m.analysis == null &&
+                      m.segments.isNotEmpty &&
+                      Settings.instance.llmChain.isEmpty
+                  ? t('no_ai_report')
+                  : t('not_analyzed'),
+              textAlign: TextAlign.center,
+            ),
     ),
   );
 }

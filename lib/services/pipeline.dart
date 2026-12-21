@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import '../l10n.dart';
 import '../languages.dart';
 import '../models.dart';
+import '../screens/ready_tips.dart' show prefetchPackFor;
 import '../screens/widgets.dart' show errorKind, friendlyError;
 import 'calendar.dart';
 import 'channel_split.dart';
@@ -125,6 +126,17 @@ class Pipeline extends ChangeNotifier {
       final newTranscript = useLive || transcribe || m.segments.isEmpty;
       final needsStt = !useLive || m.liveGaps.isNotEmpty || m.segments.isEmpty;
       final fresh = transcribe || useLive;
+      // Without a key for any AI the full transcript is the result: the
+      // report (and the AI term pass) wait until a key is entered.
+      final hasAi = s.llmChain.isNotEmpty;
+      // Asked for a report again with no key: say what is missing. A run
+      // that failed before is simply finished with its transcript.
+      if (!hasAi && !newTranscript && m.status != MeetingStatus.error) {
+        throw Exception('missing_llm_key');
+      }
+      // Made on the device: nothing is sent, so no online limit applies.
+      final sttLocal =
+          newTranscript && needsStt && await _transcribesLocally(m, s);
       // A job the provider is still working on from a run that was cut off
       // (app closed): wait for it rather than upload and pay again.
       final resumeJob =
@@ -152,8 +164,8 @@ class Pipeline extends ChangeNotifier {
         if (fresh &&
             (s.voiceMatch || (useLive && !liveHasSpeakers(m.liveStt!))))
           'voices',
-        if (fresh && s.autoGlossary) 'terms',
-        'analyze',
+        if (fresh && s.autoGlossary && hasAi) 'terms',
+        if (hasAi) 'analyze',
       ];
       // Timings of the steps run now replace those of the last run.
       if (newTranscript) {
@@ -184,21 +196,21 @@ class Pipeline extends ChangeNotifier {
         free: s.isFree,
         newMeeting: newTranscript && resumeJob == null,
         requests:
-            (newTranscript && needsStt
+            (newTranscript && needsStt && !sttLocal
                 ? (s.effectiveStt == 'gemini'
                       ? geminiWindows(m.durationSec.toDouble()).length
                       : 1)
                 : 0) +
-            (fresh && s.autoGlossary ? 1 : 0) +
-            (s.splitReport ? reportParts.length + 2 : 1),
+            (hasAi && fresh && s.autoGlossary ? 1 : 0) +
+            (hasAi ? (s.splitReport ? reportParts.length + 2 : 1) : 0),
         providers: {
-          if (newTranscript && needsStt) s.effectiveStt,
-          s.effectiveLlm,
+          if (newTranscript && needsStt && !sttLocal) s.effectiveStt,
+          if (hasAi) s.effectiveLlm,
         },
       );
       if (newTranscript) {
         if (resumeJob == null) await Usage.instance.countMeeting();
-        _step(id, 'upload');
+        _step(id, sttLocal ? 'transcribe' : 'upload');
         m.status = MeetingStatus.transcribing;
         m.error = null;
         await store.save(m);
@@ -281,7 +293,7 @@ class Pipeline extends ChangeNotifier {
           _timed(m, 'voices', () async {
             await recognizeVoices(m, await store.audioPath(m));
           }),
-        if (fresh && s.autoGlossary)
+        if (fresh && s.autoGlossary && hasAi)
           _timed(
             m,
             'terms',
@@ -289,7 +301,7 @@ class Pipeline extends ChangeNotifier {
           ),
       ];
       if (side.isNotEmpty) {
-        _step(id, fresh && s.autoGlossary ? 'terms' : 'voices');
+        _step(id, fresh && s.autoGlossary && hasAi ? 'terms' : 'voices');
         await Future.wait(side);
         await store.save(m);
       }
@@ -298,87 +310,89 @@ class Pipeline extends ChangeNotifier {
         m.doubts = await _doubts(m, s);
         await store.save(m);
       }
-      _step(id, 'analyze');
-      m.status = MeetingStatus.analyzing;
-      await store.save(m);
-      final useMode = mode ?? s.analysisMode;
-      final system =
-          analysisSystemPrompt(
-            reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
-            durationSec: m.durationSec,
-            mode: useMode,
-            meetingType: m.meetingType ?? s.meetingType,
-            customTemplate: s.customTemplate,
-          ) +
-          (s.autoGlossary ? lessonsPrompt(s.lessons) : '');
-      final dictNotes = await _dictNotes(m, s);
-      var transcript = transcriptForPrompt(
-        m,
-        glossary: s.glossary,
-        dictNotes: dictNotes,
-      );
-      // The final report reads the whole transcript in one request. Only
-      // when it is longer than the model can take is it replaced by notes
-      // taken part by part (each part read with the notes before it).
-      final limit = contextLimit(s.llmChain);
-      if (transcript.length > limit) {
-        _step(id, 'condense');
-        final at = transcript.indexOf('Meeting recorded ');
-        final header = at > 0 ? transcript.substring(0, at) : '';
-        transcript = await condenseTranscript(
-          m,
-          Analyzer.fromSettings(s, fast: true),
-          limit: limit,
-          header: header,
-        );
-        _step(id, 'analyze');
-      }
-      void useTitle(Map<String, dynamic> r) {
-        final title = '${r['title'] ?? ''}'.trim();
-        if (title.isNotEmpty && m.title.startsWith('#')) m.title = title;
-      }
-
       // Which AIs wrote the report, and which failed and were skipped.
       final llmUsed = <String>{};
       final llmSkipped = <String>{};
-      if (s.splitReport) {
-        await _analyzeInParts(
+      if (hasAi) {
+        _step(id, 'analyze');
+        m.status = MeetingStatus.analyzing;
+        await store.save(m);
+        final useMode = mode ?? s.analysisMode;
+        final system =
+            analysisSystemPrompt(
+              reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
+              durationSec: m.durationSec,
+              mode: useMode,
+              meetingType: m.meetingType ?? s.meetingType,
+              customTemplate: s.customTemplate,
+            ) +
+            (s.autoGlossary ? lessonsPrompt(s.lessons) : '');
+        final dictNotes = await _dictNotes(m, s);
+        var transcript = transcriptForPrompt(
           m,
-          s,
-          system,
-          transcript,
-          useMode,
-          useTitle,
-          llmUsed,
-          llmSkipped,
+          glossary: s.glossary,
+          dictNotes: dictNotes,
         );
-      } else {
-        final clock = Stopwatch()..start();
-        final ai = Analyzer.fromSettings(s);
-        final result = await ai.analyze(
-          system: system,
-          transcript: transcript,
-          mode: useMode,
-        );
-        llmUsed.add(ai.used!);
-        llmSkipped.addAll(ai.failed.keys);
-        m.timings['analysis'] = clock.elapsedMilliseconds;
-        if (result.remove(shortenedKey) == true) {
-          result['shortened'] = ['analysis'];
+        // The final report reads the whole transcript in one request. Only
+        // when it is longer than the model can take is it replaced by notes
+        // taken part by part (each part read with the notes before it).
+        final limit = contextLimit(s.llmChain);
+        if (transcript.length > limit) {
+          _step(id, 'condense');
+          final at = transcript.indexOf('Meeting recorded ');
+          final header = at > 0 ? transcript.substring(0, at) : '';
+          transcript = await condenseTranscript(
+            m,
+            Analyzer.fromSettings(s, fast: true),
+            limit: limit,
+            header: header,
+          );
+          _step(id, 'analyze');
         }
-        // Check every quote and time against the transcript in code.
-        m.analysis = verifyAnalysis(result, m.segments);
-        m.analysis!['report_lang'] = reportLangFor(
-          m.outputLang ?? s.outputLang,
-          m.meetingLang,
-        );
-        _reportRuns[m.id] = reportRun(m.id) + 1;
-        useTitle(result);
+        void useTitle(Map<String, dynamic> r) {
+          final title = '${r['title'] ?? ''}'.trim();
+          if (title.isNotEmpty && m.title.startsWith('#')) m.title = title;
+        }
+
+        if (s.splitReport) {
+          await _analyzeInParts(
+            m,
+            s,
+            system,
+            transcript,
+            useMode,
+            useTitle,
+            llmUsed,
+            llmSkipped,
+          );
+        } else {
+          final clock = Stopwatch()..start();
+          final ai = Analyzer.fromSettings(s);
+          final result = await ai.analyze(
+            system: system,
+            transcript: transcript,
+            mode: useMode,
+          );
+          llmUsed.add(ai.used!);
+          llmSkipped.addAll(ai.failed.keys);
+          m.timings['analysis'] = clock.elapsedMilliseconds;
+          if (result.remove(shortenedKey) == true) {
+            result['shortened'] = ['analysis'];
+          }
+          // Check every quote and time against the transcript in code.
+          m.analysis = verifyAnalysis(result, m.segments);
+          m.analysis!['report_lang'] = reportLangFor(
+            m.outputLang ?? s.outputLang,
+            m.meetingLang,
+          );
+          _reportRuns[m.id] = reportRun(m.id) + 1;
+          useTitle(result);
+        }
+        m.analysisMode = useMode;
+        m.analysisStale = false;
+        m.llmProvider = llmUsed.firstOrNull ?? s.effectiveLlm;
+        m.llmSkipped = llmSkipped.difference(llmUsed).toList();
       }
-      m.analysisMode = useMode;
-      m.analysisStale = false;
-      m.llmProvider = llmUsed.firstOrNull ?? s.effectiveLlm;
-      m.llmSkipped = llmSkipped.difference(llmUsed).toList();
       m.timings['total'] = total.elapsedMilliseconds;
       m.status = MeetingStatus.done;
       m.error = null;
@@ -388,7 +402,7 @@ class Pipeline extends ChangeNotifier {
           : (m.segments.isEmpty ? 0.0 : m.segments.last.end);
       await Usage.instance.recordMeeting({
         if (newTranscript) m.sttProvider ?? s.effectiveStt,
-        ...llmUsed.isEmpty ? {s.effectiveLlm} : llmUsed,
+        if (hasAi) ...llmUsed.isEmpty ? {s.effectiveLlm} : llmUsed,
       }, secs);
       if (useLive && m.liveStt != null) {
         await Usage.instance.recordLive(
@@ -573,15 +587,80 @@ class Pipeline extends ChangeNotifier {
   /// uses the pack of the language the meeting started in.
   Future<SpeechToText> _sttFor(Meeting m, Settings s, {String? lang}) async {
     final want = lang ?? m.wholeLang ?? s.meetingLang;
-    final wantLocal =
-        m.liveStt == 'local' || s.liveStt == 'local' || !s.hasKey(s.sttKey);
-    if (wantLocal) {
-      final model =
-          await LocalPacks.instance.modelFor(want) ??
-          await LocalPacks.instance.modelFor(m.meetingLang ?? s.meetingLang);
+    final noKey = !s.hasKey(s.sttKey);
+    if (_wantsLocal(m, s)) {
+      final packs = LocalPacks.instance;
+      Future<LocalModel?> find() async =>
+          await packs.modelFor(want) ??
+          await packs.modelFor(m.meetingLang ?? s.meetingLang);
+      var model = await find();
+      // No key for an online service: the transcript can only be made on
+      // the device, so its pack is fetched (or awaited) first.
+      if (model == null && noKey) {
+        final p = await _fetchPack(m, want);
+        model = await find();
+        if (model == null && p != null) {
+          final queued = !packs.errors.containsKey(p.id);
+          if (queued) _retryWhenPack(m.id, p.id);
+          throw Exception(
+            '${queued ? 'stt_pack_wifi' : 'stt_pack_failed'}|${p.name}',
+          );
+        }
+      }
       if (model != null) return LocalStt(model);
     }
     return SpeechToText.fromSettings(s);
+  }
+
+  bool _wantsLocal(Meeting m, Settings s) =>
+      m.liveStt == 'local' || s.liveStt == 'local' || !s.hasKey(s.sttKey);
+
+  /// Whether the whole recording will be transcribed on the device.
+  Future<bool> _transcribesLocally(Meeting m, Settings s) async {
+    if (!_wantsLocal(m, s)) return false;
+    if (!s.hasKey(s.sttKey)) return true;
+    final want = m.wholeLang ?? s.meetingLang;
+    return await LocalPacks.instance.modelFor(want) != null ||
+        await LocalPacks.instance.modelFor(m.meetingLang ?? s.meetingLang) !=
+            null;
+  }
+
+  /// Gets the pack meeting language [lang] needs and waits for it while it
+  /// downloads (on Wi-Fi, or at once when small). Returns the pack, or
+  /// null when no pack serves [lang].
+  Future<LocalPack?> _fetchPack(Meeting m, String lang) async {
+    final packs = LocalPacks.instance;
+    final p = localPackFor(lang, packs.installed);
+    if (p == null) return null;
+    if (!packs.downloading.containsKey(p.id)) {
+      try {
+        await prefetchPackFor(lang);
+      } catch (e) {
+        debugPrint('pack fetch failed: $e');
+      }
+    }
+    if (packs.downloading.containsKey(p.id)) {
+      _step(m.id, 'pack');
+      await packs.downloaded(p.id);
+    }
+    return p;
+  }
+
+  /// Transcribes meeting [id] again once pack [packId] is installed (it
+  /// waits for Wi-Fi).
+  void _retryWhenPack(String id, String packId) {
+    if (!_packWaits.add(id)) return;
+    final packs = LocalPacks.instance;
+    late void Function() check;
+    check = () async {
+      if (!packs.installed.contains(packId)) return;
+      packs.removeListener(check);
+      _packWaits.remove(id);
+      final m = await MeetingStore.instance.load(id);
+      if (m == null || m.status != MeetingStatus.error || isRunning(id)) return;
+      await process(id, transcribe: m.segments.isEmpty);
+    };
+    packs.addListener(check);
   }
 
   /// Completes a transcript made live: transcribes the parts live
@@ -824,6 +903,9 @@ class Pipeline extends ChangeNotifier {
   int reportRun(String id) => _reportRuns[id] ?? 0;
   final Map<String, String> _titles = {};
   final Map<String, int> _autoRetries = {};
+
+  /// Meetings waiting for a language pack before they are transcribed.
+  final Set<String> _packWaits = {};
 
   void _retryWhenOnline(String id) {
     _autoRetries[id] = (_autoRetries[id] ?? 0) + 1;

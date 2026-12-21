@@ -128,7 +128,9 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       _m = m;
       _other = other;
     });
-    if (widget.shareOnOpen && !_sharedOnOpen && m.analysis != null) {
+    if (widget.shareOnOpen &&
+        !_sharedOnOpen &&
+        (m.analysis != null || m.segments.isNotEmpty)) {
       _sharedOnOpen = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _share();
@@ -877,6 +879,9 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
         autofocus: true,
         child: DefaultTabController(
           length: 4,
+          // Only a transcript yet (no AI key): open it rather than an
+          // empty summary.
+          initialIndex: m.analysis == null && m.segments.isNotEmpty ? 3 : 0,
           child: Scaffold(
             appBar: AppBar(
               // The pencil shows that the name can be changed with a tap.

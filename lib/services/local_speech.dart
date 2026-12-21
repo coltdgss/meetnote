@@ -353,6 +353,23 @@ class LocalPacks extends ChangeNotifier {
   /// Stops a download in progress.
   void cancel(String id) => _cancel.add(id);
 
+  /// Waits until the download of pack [id] in progress ends, installed or
+  /// not; returns at once when it is not downloading.
+  Future<void> downloaded(String id) async {
+    if (!downloading.containsKey(id)) return;
+    final done = Completer<void>();
+    void check() {
+      if (!downloading.containsKey(id) && !done.isCompleted) done.complete();
+    }
+
+    addListener(check);
+    try {
+      await done.future;
+    } finally {
+      removeListener(check);
+    }
+  }
+
   /// Downloads and unpacks [p] (and the shared VAD), in the background of
   /// the app: progress is in [downloading], failures in [errors].
   Future<void> download(LocalPack p) async {

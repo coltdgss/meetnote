@@ -74,6 +74,11 @@ const Map<String, String> esStrings = {
   'open_questions': 'Preguntas abiertas',
   'none': 'Ninguno',
   'not_analyzed': 'Aún no hay resumen.',
+  'step_pack':
+      'Descargando el paquete de idioma para transcribir en el dispositivo…',
+  'stt_pack_wifi': 'Se necesita el paquete de idioma {x} para transcribir en el dispositivo (sin clave API). Se descargará con Wi-Fi y la transcripción continuará.',
+  'stt_pack_failed': 'No se pudo descargar el paquete de idioma {x}. Revisa la conexión y el espacio libre y vuelve a intentarlo.',
+  'no_ai_report': 'La transcripción completa está en la pestaña Transcripción. Para un resumen, introduce una clave API de IA en Ajustes y vuelve a analizar.',
   'process_now': 'Procesar ahora',
   'retry': 'Reintentar',
   'reanalyze': 'Volver a analizar',
@@ -996,7 +1001,8 @@ const Map<String, String> esStrings = {
   'call_speaker_hint': 'En llamada: pon el altavoz para grabar y transcribir también al otro lado.',
   'call_guide_open': 'Cómo hacerlo',
   'tip_pack_dl': 'Descargando el paquete {x}',
-  'tip_pack_dl_desc': 'Puedes seguir usando la app; te avisaremos cuando esté listo.',
+  'tip_pack_dl_desc':
+      'Puedes seguir usando la app; te avisaremos cuando esté listo.',
   'tip_view': 'Ver',
   'tip_pack_err': 'El paquete {x} no terminó de descargarse',
   'tip_pack_err_desc': 'Suele ser una conexión débil. Revisa la red (mejor Wi-Fi) y vuelve a intentarlo.',
@@ -1055,7 +1061,8 @@ const Map<String, String> esStrings = {
   'roster_invited': 'Invitados',
   'roster_people': '{n} personas',
   'roster_reuse': 'Reutilizar una lista de asistentes',
-  'roster_reuse_hint': 'De reuniones anteriores y preparaciones guardadas. Escribe para buscar.',
+  'roster_reuse_hint':
+      'De reuniones anteriores y preparaciones guardadas. Escribe para buscar.',
   'doc_upload': 'Subir documentos (dispositivo o Google Drive)',
   'doc_upload_hint': 'PDF, Word, PowerPoint, Excel o texto. Su texto va al cuadro de abajo para que la IA conozca el contexto.',
   'doc_added': 'Se añadieron {n} documento(s).',
@@ -1075,7 +1082,8 @@ const Map<String, String> esStrings = {
   'sched_name': 'Nombre de la reunión',
   'sched_from_calendar': 'Desde el calendario',
   'sched_no_events': 'No hay eventos en los próximos 14 días.',
-  'sched_calendar_failed': 'No se pudo leer el calendario. Revisa el enlace en Ajustes.',
+  'sched_calendar_failed':
+      'No se pudo leer el calendario. Revisa el enlace en Ajustes.',
   'sched_when': 'Cuándo',
   'sched_no_time': 'Sin hora (se guarda como plantilla)',
   'sched_minutes': '{n} min',

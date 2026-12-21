@@ -191,10 +191,13 @@ Future<void> _downloadAndSay(LocalPack p) async {
 }
 
 /// The pack meeting language [lang] needs when on-device transcription
-/// is on and no installed pack serves it yet (for a mix such as Việt +
-/// English, or auto-detect, that is Whisper); null when nothing is missing.
+/// is on, or no online speech service has a key (the transcript is then
+/// always made on the device), and no installed pack serves it yet (for a
+/// mix such as Việt + English, or auto-detect, that is Whisper); null when
+/// nothing is missing.
 LocalPack? missingPackFor(String lang) {
-  if (Settings.instance.liveStt != 'local') return null;
+  final s = Settings.instance;
+  if (s.liveStt != 'local' && s.hasKey(s.sttKey)) return null;
   final packs = LocalPacks.instance;
   final p = localPackFor(lang, packs.installed);
   if (p == null || packs.installed.contains(p.id)) return null;
