@@ -289,7 +289,8 @@ void main() {
     // the template from Settings); one tap starts.
     _step('Setup sheet before recording: start with the suggestions.');
     await waitFor(tester, findText('Chuẩn bị ghi âm'));
-    expect(findText('Bán hàng / khách hàng'), findsOneWidget);
+    // The details are folded away; one line sums the choices up.
+    expect(find.textContaining('Bán hàng / khách hàng · '), findsOneWidget);
     await tester.tap(findText('Bắt đầu ghi'));
     // Then the question whether everyone agreed to be recorded.
     _step('Confirm that everyone agreed to be recorded.');

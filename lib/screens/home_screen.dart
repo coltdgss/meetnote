@@ -540,9 +540,12 @@ class _HomeScreenState extends State<HomeScreen> {
       final systemOk = await SystemAudio.instance.supported();
       setup = suggestFor(_all, systemOk: systemOk).toSetup()
         ..meetingLang = lang;
-      // A meeting prepared for now brings its own choices.
+      // A meeting prepared for now brings its own choices; otherwise the
+      // saved set used last does.
       await PrepStore.instance.load();
-      applyDuePrep(setup, systemOk: systemOk);
+      if (applyDuePrep(setup, systemOk: systemOk) == null) {
+        applyLastPreset(setup, systemOk: systemOk, quickLang: lang);
+      }
       if (!mounted) return;
     }
     // Recording people without their agreement can be against the law:
