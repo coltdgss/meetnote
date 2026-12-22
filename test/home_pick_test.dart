@@ -16,11 +16,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Lets real file work started by the screen finish, then redraws.
 Future<void> _settleFiles(WidgetTester tester) async {
-  for (var i = 0; i < 5; i++) {
+  for (var i = 0; i < 40; i++) {
     await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      () => Future<void>.delayed(const Duration(milliseconds: 15)),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 50));
   }
 }
 
@@ -206,6 +206,12 @@ void main() {
     expect(find.text('Cuộc họp 3'), findsOneWidget);
     expect(find.text('Cuộc họp 1'), findsNothing);
     expect(ProjectStore.instance.current, isNull);
+
+    // Undo takes both back from the trash.
+    await tester.tap(find.text(t('undo')));
+    await _settleFiles(tester);
+    expect(find.text('Cuộc họp 1'), findsOneWidget);
+    expect(find.text('Cuộc họp 2'), findsOneWidget);
   });
 
   testWidgets('a project menu adds several meetings to it', (tester) async {

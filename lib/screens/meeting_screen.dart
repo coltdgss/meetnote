@@ -667,8 +667,17 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     );
     if (ok != true) return;
     await _player.stop();
-    await MeetingStore.instance.delete(widget.meetingId);
-    if (mounted) Navigator.of(context).pop();
+    try {
+      await MeetingStore.instance.trash(widget.meetingId);
+    } catch (e) {
+      debugPrint('delete failed: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t('trash_failed'))));
+      return;
+    }
+    // The list shows the undo: this page is gone by then.
+    if (mounted) Navigator.of(context).pop(true);
   }
 
   /// Lets the user pick quick / deep / expert for this run.

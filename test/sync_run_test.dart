@@ -243,7 +243,7 @@ void main() {
   });
 
   test('a meeting deleted here is deleted on Drive', () async {
-    await store.delete('x3');
+    await store.trash('x3');
     await SyncService.instance.sync();
     expect(drive.log, contains('trash meetings/x3/meeting.json'));
     expect((await store.list()).length, 5);
@@ -266,5 +266,107 @@ void main() {
     MeetingScreen.openIds.remove('x4');
     await SyncService.instance.sync();
     expect((await store.load('x4'))!.title, 'may khac');
+  });
+
+  // The trash. A file on Drive, as the sync sees it.
+  Map<String, dynamic>? onDrive(String path) => drive.files.values
+      .where(
+        (f) =>
+            f['trashed'] != true && (f['appProperties'] as Map)['path'] == path,
+      )
+      .firstOrNull;
+  File local(String path) => File('${docs.path}/$path');
+  Future<void> sync() async {
+    await SyncService.instance.sync();
+    expect(SyncService.instance.lastError, isNull);
+  }
+
+  test('restored after its deletion was synced: on Drive again', () async {
+    expect(onDrive('meetings/x3/meeting.json'), isNull);
+    expect(await store.restoreFromTrash('x3'), isTrue);
+    await sync();
+    expect(onDrive('meetings/x3/meeting.json'), isNotNull);
+    expect(await store.load('x3'), isNotNull);
+  });
+
+  test('deleted on another device: whole meeting in the trash', () async {
+    await local('meetings/x2/a.ogg').writeAsString('am thanh');
+    await sync();
+    // The other device had removed the audio from itself: only the rest is
+    // deleted on Drive.
+    onDrive('meetings/x2/meeting.json')!['trashed'] = true;
+    await sync();
+    expect((await store.list()).map((x) => x.id), isNot(contains('x2')));
+    final e = (await store.trashed()).single;
+    expect([e.id, e.bySync, e.hasAudio], ['x2', true, true]);
+    // The other device may restore it, so its audio stays on Drive.
+    await sync();
+    expect(onDrive('meetings/x2/a.ogg'), isNotNull);
+
+    await store.restoreFromTrash('x2');
+    await sync();
+    expect(onDrive('meetings/x2/meeting.json'), isNotNull);
+    expect(local('meetings/x2/a.ogg').existsSync(), isTrue);
+  });
+
+  test('a deletion half done elsewhere does not lose the audio', () async {
+    onDrive('meetings/x2/a.ogg')!['trashed'] = true;
+    await sync();
+    expect(local('meetings/x2/a.ogg').existsSync(), isTrue);
+    onDrive('meetings/x2/meeting.json')!['trashed'] = true;
+    await sync();
+    expect((await store.trashed()).single.hasAudio, isTrue);
+
+    // Restored after another half: everything goes up again.
+    await store.restoreFromTrash('x2');
+    await sync();
+    onDrive('meetings/x2/a.ogg')!['trashed'] = true;
+    await store.trash('x2');
+    await store.restoreFromTrash('x2');
+    await sync();
+    expect(onDrive('meetings/x2/a.ogg'), isNotNull);
+  });
+
+  test('restored on another device: leaves the trash here', () async {
+    final old = onDrive('meetings/x2/meeting.json')!;
+    final body = drive.body[old['id']]!;
+    old['trashed'] = true;
+    onDrive('meetings/x2/a.ogg')!['trashed'] = true;
+    await sync();
+    expect((await store.trashedIds()).keys, ['x2']);
+    // It comes back without the audio, which only this device still has.
+    drive.put(null, {'appProperties': old['appProperties']}, body);
+    await sync();
+    expect(await store.trashedIds(), isEmpty);
+    expect(await store.load('x2'), isNotNull);
+    expect(local('meetings/x2/a.ogg').existsSync(), isTrue);
+    await sync();
+    expect(onDrive('meetings/x2/a.ogg'), isNotNull);
+  });
+
+  test('audio moved to Drive stays there while in the trash', () async {
+    final x2 = (await store.load('x2'))!..status = MeetingStatus.done;
+    await store.save(x2);
+    await sync();
+    expect(await SyncService.instance.offloadAudio(1), greaterThan(0));
+    expect(local('meetings/x2/a.ogg').existsSync(), isFalse);
+    await store.trash('x2');
+    await sync();
+    expect(onDrive('meetings/x2/meeting.json'), isNull);
+    expect(onDrive('meetings/x2/a.ogg'), isNotNull);
+
+    await store.restoreFromTrash('x2');
+    await sync();
+    expect(SyncService.instance.isOffloaded(x2), isTrue);
+    await SyncService.instance.restoreAudio(x2);
+    expect(await local('meetings/x2/a.ogg').readAsString(), 'am thanh');
+
+    // Removed for good: gone from Drive too.
+    await SyncService.instance.offloadAudio(1);
+    await store.trash('x2');
+    await sync();
+    await store.deleteFromTrash('x2');
+    await sync();
+    expect(onDrive('meetings/x2/a.ogg'), isNull);
   });
 }

@@ -44,6 +44,7 @@ App ghi âm cuộc họp cho điện thoại Android và máy tính Windows. App
   - **Góp ý cho AI:** bấm 👎 ở một luận điểm, mâu thuẫn hoặc lỗi lập luận, hoặc chọn *Góp ý cho AI* trong menu. Góp ý được thêm vào lời dặn của mọi lần phân tích sau.
   - Mọi thứ đã học đều xem và sửa được trong Cài đặt, và chỉ lưu trên điện thoại.
 - **Sửa bản ghi:** bấm biểu tượng bút ở một câu để sửa chỗ nhận diện sai, rồi chọn *Phân tích lại*.
+- **Thùng rác:** cuộc họp đã xoá được giữ trên máy 30 ngày cùng file ghi âm rồi tự xoá hẳn. Mở menu ☰ → *Thùng rác* để khôi phục hoặc xoá hẳn ngay.
 - **Dự án nhiều cấp:** xếp cuộc họp vào cây dự án tối đa 3 cấp, ví dụ Công ty › Dự án › Hạng mục. Mở menu ☰ để tạo, đổi tên, chuyển hoặc xoá dự án (xoá dự án không xoá cuộc họp, chúng được chuyển lên dự án cha). Chọn một dự án để xem cuộc họp của nó và các dự án con. Cuộc họp ghi âm hoặc nhập khi đang xem một dự án sẽ tự vào dự án đó. Chuyển cuộc họp bằng menu ⋮ → *Chuyển vào dự án*.
 - **Tìm kiếm** trong tiêu đề, tóm tắt, ý chính và bản ghi, không phân biệt dấu tiếng Việt.
 - **Sao lưu và đồng bộ Google Drive** (☰ → *Sao lưu Google Drive*, hoặc trong Cài đặt): đồng bộ hai chiều thẳng với Drive của bạn, không qua máy chủ nào. Chọn thư mục "MeetNote" thấy được trong Drive hoặc vùng ẩn của app. Sao lưu file ghi âm, bản ghi, phân tích, báo cáo report.md, cây dự án, thuật ngữ và những gì app đã học. API key không được sao lưu. Đổi điện thoại: cài app, kết nối cùng tài khoản Google, mọi thứ được tải về.

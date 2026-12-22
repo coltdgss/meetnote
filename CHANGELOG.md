@@ -4,6 +4,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Thùng rác: khôi phục được cuộc họp đã xoá trong 30 ngày
+- Cuộc họp bị xoá, và bản ghi bị huỷ giữa chừng, được chuyển vào Thùng rác trên máy cùng file ghi âm. Sau 30 ngày app tự xoá hẳn.
+- Mở menu ☰ → *Thùng rác* để xem, khôi phục, xoá hẳn từng cuộc họp hoặc dọn sạch. Ngay sau khi xoá có nút *Hoàn tác*.
+- Đồng bộ Drive: cuộc họp bị xoá ở máy khác cũng vào Thùng rác của máy này. Khôi phục ở một máy thì cuộc họp trở lại trên Drive và các máy khác. Cuộc họp đã chuyển âm thanh lên Drive thì Drive giữ âm thanh tới khi cuộc họp bị xoá hẳn.
+
 ### Gửi bản chép lời sang app AI có sẵn gợi ý "Báo cáo trợ lý giám đốc"
 - Mục mới "Báo cáo trợ lý giám đốc bằng app AI" trong menu gửi của cuộc họp: gửi file chép lời kèm gợi ý để Claude, ChatGPT, Gemini… lập báo cáo trình giám đốc, bố cục A4 sẵn để in.
 - Trên Android, "Gửi nhanh" và "Gửi hoặc lưu file" cũng kèm gợi ý này khi chọn một app AI. Gmail, Zalo và các app khác không nhận gợi ý.
