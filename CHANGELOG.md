@@ -4,6 +4,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Không còn chép ra ngôn ngữ lạ khi nghe không rõ
+- Đã chọn ngôn ngữ nào (một hay nhiều, bất kỳ ngôn ngữ nào app hỗ trợ) thì bản chép chỉ giữ ngôn ngữ đó. Câu nghe không rõ bị đoán sang ngôn ngữ khác được bỏ ra. Tên riêng và từ tiếng Anh vẫn giữ. Chọn "Tự nhận diện" thì không lọc.
+- Nếu lọc sẽ mất hơn nửa bản chép của dịch vụ đám mây (chọn nhầm ngôn ngữ cuộc họp) thì giữ nguyên tất cả.
+- Soniox và AssemblyAI được báo chỉ dùng các ngôn ngữ đã chọn, cả khi chép trực tiếp. Gemini được dặn bỏ qua đoạn không nghe rõ thay vì viết sang ngôn ngữ khác.
+
 ### Sửa 12 lỗi logic, 5 lỗi có thể làm mất dữ liệu
 - Đồng bộ Drive: thư mục dữ liệu trống hoặc khác (ổ rời chưa cắm, vừa đổi thư mục) không còn bị hiểu là người dùng đã xoá; dữ liệu trên Drive được tải về. Bản sửa làm trong lúc đồng bộ không bị mất hay bị ghi đè. Cuộc họp vừa sửa ở máy này mà máy khác đã xoá thì được giữ lại. Cuộc họp đang mở trên màn hình được để tới lần đồng bộ sau.
 - Hoàn tác không còn kéo về bản chép lời cũ sau khi chép lại, và vẫn nghe được file ghi âm đã nén.
