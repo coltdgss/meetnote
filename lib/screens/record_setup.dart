@@ -125,9 +125,7 @@ RecordPreset? applyLastPreset(
   if (p == null) return null;
   p.applyTo(setup, sources: soundSources(systemOk), projects: openProjects());
   if (ProjectStore.instance.current case final open?) setup.projectId = open;
-  if (quickLang != null) {
-    setup.meetingLang = presetLang(p, quickLang, s.quickLangA, s.quickLangB);
-  }
+  if (quickLang != null) setup.meetingLang = quickLang;
   return p;
 }
 
@@ -592,12 +590,10 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     _setup.title = _title.text.trim();
     final s = Settings.instance;
     unawaited(s.set('lastPreset', _preset?.id ?? ''));
-    // The quick switch follows the set's language, so that turning it later
-    // is a choice of its own.
+    // The quick switch follows the set's language, also one that is neither
+    // of its two: it shows what the next recording starts in.
     final lang = _setup.meetingLang;
-    if (_preset != null &&
-        lang != s.quickLang &&
-        (lang == s.quickLangA || lang == s.quickLangB)) {
+    if (_preset != null && lang != s.quickLang) {
       unawaited(s.set('quickLang', lang));
     }
     Navigator.pop(context, _setup);

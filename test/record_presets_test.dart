@@ -91,16 +91,6 @@ void main() {
     expect(applyLastPreset(setup, systemOk: true, quickLang: 'vi')?.id, '1');
     expect(setup.meetingLang, 'vi');
     expect(setup.meetingType, 'negotiation');
-    // The switch cannot show Korean, so the set's language stays.
-    expect(
-      presetLang(
-        RecordPreset.fromJson({..._deal.toJson(), 'lang': 'ko'}),
-        'vi',
-        'vi',
-        'ja',
-      ),
-      'ko',
-    );
   });
 
   testWidgets('save under a name, then one tap brings it all back', (
@@ -189,7 +179,26 @@ void main() {
     );
     expect(s.quickLang, 'ja');
 
+    // A set in a third language takes the quick switch along; turning the
+    // switch afterwards wins over the set.
+    await s.savePreset(
+      RecordPreset.fromJson({...s.presets.first.toJson(), 'lang': 'ko'}),
+    );
+    await tap(find.text('go'));
+    await tap(find.text('Khách Nhật'));
+    await tap(find.text(t('record_setup_start')));
+    expect(result!.meetingLang, 'ko');
+    expect(s.quickLang, 'ko');
+    await s.set('quickLang', s.quickNext(s.quickLang));
+    await tap(find.text('go'));
+    await tap(find.text(t('record_setup_start')));
+    expect(result!.meetingLang, 'vi');
+    expect(result!.source, 'both');
+
     // Changing a choice offers to update the set.
+    await tap(find.text('go'));
+    await tap(find.text('Họp đội'));
+    await tap(find.text(t('record_setup_start')));
     await tap(find.text('go'));
     await tap(find.text(t('preset_advanced')));
     final update = t('preset_update').replaceAll('{x}', 'Họp đội');

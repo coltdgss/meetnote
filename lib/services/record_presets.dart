@@ -108,11 +108,3 @@ class RecordPreset {
       (setup.source == source || !sources.contains(source)) &&
       (setup.projectId == projectId || !projects.contains(projectId));
 }
-
-/// The language to record in when [preset] is filled in without a tap: the
-/// home screen's quick switch ([quick], between [a] and [b]) wins when the
-/// user turned it to its other language; it cannot show any third one.
-String presetLang(RecordPreset preset, String quick, String a, String b) =>
-    preset.meetingLang == a || preset.meetingLang == b
-    ? quick
-    : preset.meetingLang;
