@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../platform.dart';
 import '../projects.dart';
 import '../settings.dart';
+import '../storage.dart';
 import 'people.dart';
 import 'sync.dart';
 
@@ -141,6 +142,9 @@ Future<RestoreResult> restoreFromDir(
       try {
         await dst.setLastModified(DateTime.fromMillisecondsSinceEpoch(mtime));
       } catch (_) {}
+    }
+    if (isMeetingJson(path)) {
+      MeetingStore.instance.restored(path.split('/')[1]);
     }
     exists ? out.updated++ : out.added++;
   }

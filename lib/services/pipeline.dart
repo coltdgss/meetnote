@@ -100,15 +100,24 @@ class Pipeline extends ChangeNotifier {
   }) async {
     // A meeting just stopped is still marked 'saving': processing takes over.
     if (isRunning(id) && running[id] != 'saving') return;
-    final store = MeetingStore.instance;
-    final m = await store.load(id);
-    if (m == null) {
-      endSaving(id);
-      return;
-    }
-    final s = Settings.instance;
     // Mark it running before any await, so a second tap cannot start it twice.
     running[id] = 'upload';
+    final store = MeetingStore.instance;
+    final Meeting? found;
+    try {
+      found = await store.load(id);
+    } catch (_) {
+      running.remove(id);
+      notifyListeners();
+      rethrow;
+    }
+    if (found == null) {
+      running.remove(id);
+      notifyListeners();
+      return;
+    }
+    final m = found;
+    final s = Settings.instance;
     // From now on the meeting screen edits this same object.
     store.hold(m);
     notifyListeners();
@@ -126,6 +135,9 @@ class Pipeline extends ChangeNotifier {
       final newTranscript = useLive || transcribe || m.segments.isEmpty;
       final needsStt = !useLive || m.liveGaps.isNotEmpty || m.segments.isEmpty;
       final fresh = transcribe || useLive;
+      // Kept until there is a new transcript, so a retry after a failure
+      // transcribes too instead of reporting on the old lines.
+      if (newTranscript && !useLive) m.transcriptPending = true;
       // Without a key for any AI the full transcript is the result: the
       // report (and the AI term pass) wait until a key is entered.
       var hasAi = s.llmChain.isNotEmpty;
@@ -139,9 +151,15 @@ class Pipeline extends ChangeNotifier {
           newTranscript && needsStt && await _transcribesLocally(m, s);
       // A job the provider is still working on from a run that was cut off
       // (app closed): wait for it rather than upload and pay again.
+      // Not one made in another language than the meeting has now.
+      final sttLang = m.wholeLang ?? s.meetingLang;
+      final job = m.sttJob;
       final resumeJob =
-          !useLive && newTranscript && m.sttJob?['provider'] == s.effectiveStt
-          ? m.sttJob!['id']
+          !useLive &&
+              newTranscript &&
+              job?['provider'] == s.effectiveStt &&
+              (job?['lang'] ?? sttLang) == sttLang
+          ? job!['id']
           : null;
       if (resumeJob == null) m.sttJob = null;
       // The calendar event it was recorded in gives the name and the
@@ -247,7 +265,7 @@ class Pipeline extends ChangeNotifier {
           final stt = await _sttFor(m, s);
           m.segments = await stt.transcribe(
             audio,
-            language: m.wholeLang ?? s.meetingLang,
+            language: sttLang,
             keyterms: keyterms,
             onProgress: (p) => _step(id, p),
             resumeJob: resumeJob,
@@ -255,7 +273,7 @@ class Pipeline extends ChangeNotifier {
             onJob: (job) {
               m.sttJob = job == null
                   ? null
-                  : {'provider': s.effectiveStt, 'id': job};
+                  : {'provider': s.effectiveStt, 'id': job, 'lang': sttLang};
               _save(m);
             },
           );
@@ -286,6 +304,8 @@ class Pipeline extends ChangeNotifier {
           );
           m.segments = gate.kept;
         }
+        m.transcriptPending = false;
+        _transcriptRuns[id] = transcriptRun(id) + 1;
         m.terms = [];
         m.speakerGuesses = {};
         m.doubts = [];
@@ -423,6 +443,7 @@ class Pipeline extends ChangeNotifier {
       m.timings['total'] = total.elapsedMilliseconds;
       m.status = MeetingStatus.done;
       m.error = null;
+      m.transcriptPending = false;
       await store.save(m);
       final secs = m.durationSec > 0
           ? m.durationSec.toDouble()
@@ -685,7 +706,7 @@ class Pipeline extends ChangeNotifier {
       _packWaits.remove(id);
       final m = await MeetingStore.instance.load(id);
       if (m == null || m.status != MeetingStatus.error || isRunning(id)) return;
-      await process(id, transcribe: m.segments.isEmpty);
+      await process(id, transcribe: m.needsTranscript);
     };
     packs.addListener(check);
   }
@@ -928,6 +949,10 @@ class Pipeline extends ChangeNotifier {
   /// so Undo can tell that a report arrived after an edit (see applyUndo).
   final Map<String, int> _reportRuns = {};
   int reportRun(String id) => _reportRuns[id] ?? 0;
+
+  /// The same for transcripts.
+  final Map<String, int> _transcriptRuns = {};
+  int transcriptRun(String id) => _transcriptRuns[id] ?? 0;
   final Map<String, String> _titles = {};
   final Map<String, int> _autoRetries = {};
 
@@ -944,7 +969,7 @@ class Pipeline extends ChangeNotifier {
       await Future.delayed(const Duration(seconds: 5));
       final m = await MeetingStore.instance.load(id);
       if (m == null || m.status != MeetingStatus.error || isRunning(id)) return;
-      await process(id, transcribe: m.segments.isEmpty);
+      await process(id, transcribe: m.needsTranscript);
     });
   }
 

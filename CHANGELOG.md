@@ -4,6 +4,15 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Sửa 12 lỗi logic, 5 lỗi có thể làm mất dữ liệu
+- Đồng bộ Drive: thư mục dữ liệu trống hoặc khác (ổ rời chưa cắm, vừa đổi thư mục) không còn bị hiểu là người dùng đã xoá; dữ liệu trên Drive được tải về. Bản sửa làm trong lúc đồng bộ không bị mất hay bị ghi đè. Cuộc họp vừa sửa ở máy này mà máy khác đã xoá thì được giữ lại. Cuộc họp đang mở trên màn hình được để tới lần đồng bộ sau.
+- Hoàn tác không còn kéo về bản chép lời cũ sau khi chép lại, và vẫn nghe được file ghi âm đã nén.
+- Đoạn cuối của bản chép trực tiếp chưa kịp về chữ được đánh dấu để chép bù, cả khi chuyển phiên giữa cuộc họp.
+- Danh sách cuộc họp không còn ghi đè báo cáo vừa xong thành "bị gián đoạn".
+- Bấm xử lý hai lần liền chỉ chạy (và tính phí) một lần. Chép lại bị lỗi thì "Thử lại" sẽ chép lại. Đổi ngôn ngữ thì không dùng lại kết quả của ngôn ngữ cũ.
+- Cuộc họp xoá rồi khôi phục ngay vẫn sửa và lưu được. File dự án, người nói hoặc chuẩn bị họp bị hỏng được giữ một bản sao trước khi ghi file mới.
+- Từ đã học bị xoá ở một máy không quay lại từ máy khác. Nhãn "Hôm nay"/"Ngày mai" đúng cả vào ngày đổi giờ.
+
 ### Các cài đặt ăn khớp với nhau
 - "Ngôn ngữ cuộc họp" trong Cài đặt có tác dụng cho lần ghi sau (nút chuyển nhanh ở màn hình chính đổi theo).
 - Đổi ngôn ngữ báo cáo, loại cuộc họp hoặc nguồn ghi trong Cài đặt thì dùng ngay; thói quen chỉ tính từ các cuộc họp sau lần đổi đó.

@@ -105,6 +105,10 @@ class PeopleStore extends ChangeNotifier {
 
   List<Person> people = [];
   bool _loaded = false;
+
+  /// The file is there but could not be opened, so [people] is not what it
+  /// holds: it is read again next time, and never saved over.
+  bool _unread = false;
   Directory? _dir;
 
   Future<Directory> dir() async {
@@ -123,11 +127,17 @@ class PeopleStore extends ChangeNotifier {
           for (final p in jsonDecode(await readFileSafely(f)) as List)
             Person.fromJson(Map<String, dynamic>.from(p as Map)),
         ];
+      } on FileSystemException catch (e) {
+        debugPrint('people.json cannot be opened: $e');
+        _unread = true;
+        return people;
       } catch (e) {
         debugPrint('people.json unreadable: $e');
+        await keepDamagedCopy(f);
       }
     }
     _loaded = true;
+    _unread = false;
     return people;
   }
 
@@ -139,6 +149,7 @@ class PeopleStore extends ChangeNotifier {
   }
 
   Future<void> _save() async {
+    if (_unread) throw const FileSystemException('not read yet', 'people.json');
     final d = await dir();
     await writeFileSafely(
       File('${d.path}/people.json'),

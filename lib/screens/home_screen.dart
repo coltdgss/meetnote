@@ -431,9 +431,15 @@ class _HomeScreenState extends State<HomeScreen> {
     final list = await MeetingStore.instance.list();
     // A meeting still marked "recording" that is not being recorded now was
     // cut off (app killed or phone restarted): keep what was saved.
-    for (final m in list) {
-      if (m.status == MeetingStatus.recording &&
-          m.id != RecordScreen.activeId) {
+    for (var i = 0; i < list.length; i++) {
+      if (!_cutOff(list[i])) continue;
+      // The list was read a moment ago: a recording or report finished
+      // since then must not be saved over with the older copy.
+      final m = await MeetingStore.instance.load(list[i].id);
+      if (m == null) continue;
+      list[i] = m;
+      if (!_cutOff(m)) continue;
+      if (m.status == MeetingStatus.recording) {
         m.status = MeetingStatus.recorded;
         m.error = 'interrupted';
         if (m.audioFile.endsWith('.wav')) {
@@ -459,10 +465,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // Processing cut off by the app being closed: a transcription job the
       // provider still holds is picked up again; anything else waits for the
       // user to retry instead of showing "processing" for ever.
-      final stuck =
-          m.status == MeetingStatus.transcribing ||
-          m.status == MeetingStatus.analyzing;
-      if (stuck && !Pipeline.instance.isRunning(m.id)) {
+      if (_stuck(m)) {
         if (m.status == MeetingStatus.transcribing && m.sttJob != null) {
           Pipeline.instance.process(m.id);
         } else {
@@ -481,6 +484,16 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  /// Marked as being recorded or processed while nothing is doing so.
+  static bool _cutOff(Meeting m) =>
+      !Pipeline.instance.isRunning(m.id) &&
+      (_stuck(m) ||
+          m.status == MeetingStatus.recording && m.id != RecordScreen.activeId);
+
+  static bool _stuck(Meeting m) =>
+      m.status == MeetingStatus.transcribing ||
+      m.status == MeetingStatus.analyzing;
+
   /// A save that fails here must not stop the list from showing.
   Future<void> _trySave(Meeting m) async {
     try {
@@ -495,7 +508,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _retry(Meeting m) {
     Pipeline.instance.process(
       m.id,
-      transcribe: m.status != MeetingStatus.error || m.segments.isEmpty,
+      transcribe: m.status != MeetingStatus.error || m.needsTranscript,
     );
   }
 

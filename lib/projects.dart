@@ -238,6 +238,10 @@ class ProjectStore extends ChangeNotifier {
   ProjectTree tree = ProjectTree();
   bool _loaded = false;
 
+  /// The file is there but could not be opened, so what is in memory is not
+  /// what it holds.
+  bool _unread = false;
+
   /// Project picked on the home screen (null: all meetings).
   String? current;
 
@@ -255,22 +259,29 @@ class ProjectStore extends ChangeNotifier {
 
   Future<void> load({bool force = false}) async {
     if (_loaded && !force) return;
+    final f = await _file();
+    _unread = false;
     try {
-      final f = await _file();
       tree = await f.exists()
           ? ProjectTree.fromJson(
               jsonDecode(await readFileSafely(f)) as Map<String, dynamic>,
             )
           : ProjectTree();
+    } on FileSystemException {
+      // Held by another program: read again next time, and never saved over.
+      tree = ProjectTree();
+      _unread = true;
     } catch (_) {
+      await keepDamagedCopy(f);
       tree = ProjectTree();
     }
-    _loaded = true;
+    _loaded = !_unread;
     if (tree.get(current) == null) current = null;
     notifyListeners();
   }
 
   Future<void> _save() async {
+    if (_unread) throw FileSystemException('not read yet', fileName);
     final f = await _file();
     await writeFileSafely(f, jsonEncode(tree.toJson()));
     notifyListeners();

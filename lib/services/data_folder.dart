@@ -18,6 +18,10 @@ const dataDirPref = 'dataDir';
 const _appFolder = 'MeetNote';
 const movedNoteName = 'DA_CHUYEN_DU_LIEU.txt';
 
+/// The file naming a data folder, so Drive sync knows it again after it was
+/// moved and never takes another folder for it. Hidden, so not synced.
+const folderMark = '.meetnote-folder';
+
 String _join(String a, String b) => a.endsWith(Platform.pathSeparator)
     ? '$a$b'
     : '$a${Platform.pathSeparator}$b';
@@ -82,8 +86,14 @@ Future<void> _copyTree(Directory from, Directory to) async {
   }
 }
 
-/// Leaves a note in the old folder saying where the data went.
+/// Leaves a note in the old folder saying where the data went. The folder's
+/// name went with the data (see [folderMark]): used again one day, the old
+/// folder counts as another one, or what was added since would look deleted.
 Future<void> writeMovedNote(Directory old, Directory now) async {
+  try {
+    final mark = File(_join(old.path, folderMark));
+    if (await mark.exists()) await mark.delete();
+  } catch (_) {}
   try {
     await File(_join(old.path, movedNoteName)).writeAsString(
       'Du lieu MeetNote da duoc chuyen sang / MeetNote data moved to:\r\n'

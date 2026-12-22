@@ -118,6 +118,10 @@ abstract class LiveConnection {
   /// Completes when the server closes the connection or it fails.
   Future<void> get done;
 
+  /// Closed before it gave back every word it was sent: it did not answer
+  /// the end of the audio in time, or failed while ending.
+  bool cut = false;
+
   /// Seconds after which the provider ends a session by itself; the
   /// transcriber opens a new connection just before.
   double get maxSessionSec => 0;
@@ -138,6 +142,7 @@ class _ConnInfo {
   double? start; // first audio sent
   double sentTo = 0; // end of the last audio sent
   double finalTo = -1; // audio sent when the last final line arrived
+  double heardTo = -1; // end of the last final line
   double speechAfterHeard = -1; // first loud audio since the last result
   double lastSpeech = -1; // last loud audio sent
   double interimAt = -1; // audio sent when the current interim began
@@ -337,6 +342,25 @@ class LiveTranscriber extends ChangeNotifier {
     _addGap(from, info.sentTo);
   }
 
+  /// Audio after the last line of a connection that was [LiveConnection.cut]
+  /// while ending: listed as a gap if there was sound in it. Words it was
+  /// still hearing are kept as a line instead (see [_closed]).
+  void _gapForCut(_ConnInfo info) {
+    final start = info.start;
+    if (start == null || info.abandoned || _hasWords(info.interim)) return;
+    final from = math.max(start, info.heardTo);
+    // Line times are rough: the last second may well be in the last line.
+    final after = info.heardTo < 0 ? from : from + 1;
+    if (after >= info.sentTo) return;
+    if (!speech.spans.any((s) => s.$1 < info.sentTo && s.$2 > after)) return;
+    _addGap(from, info.sentTo);
+  }
+
+  /// Whether interim text holds words, not only the "…" on-device
+  /// recognition shows while someone speaks.
+  static bool _hasWords(String text) =>
+      RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(text);
+
   Future<void> _open() async {
     _connecting = true;
     _renewPending = false;
@@ -346,6 +370,7 @@ class LiveTranscriber extends ChangeNotifier {
       if (info.abandoned) return;
       final off = info.start ?? _clock;
       for (final s in list) {
+        info.heardTo = math.max(info.heardTo, s.end + off);
         if (s.text.trim().isEmpty) continue;
         if (!_keep(s.text, s.start + off, s.end + off)) continue;
         lines.add(
@@ -436,10 +461,11 @@ class LiveTranscriber extends ChangeNotifier {
     final info = _info[c];
     if (info == null) return; // already handled
     if (info.ending) {
+      if (c.cut) _gapForCut(info);
       // Words still being heard when it ended are kept as a line.
       final text = info.interim.trim();
       final off = info.interimAt >= 0 ? info.interimAt : info.sentTo;
-      if (text.isNotEmpty &&
+      if (_hasWords(text) &&
           !info.abandoned &&
           _keep(text, (off - 2).clamp(info.start ?? 0, off), info.sentTo)) {
         lines.add(
@@ -558,9 +584,24 @@ class LiveTranscriber extends ChangeNotifier {
     connected = false;
     if (c != null) {
       _of(c).ending = true;
-      await c.end().timeout(const Duration(seconds: 8), onTimeout: c.close);
-      _closed(c);
     }
+    // A session ended just before (rotation, language switch) may still be
+    // giving back its last words: waited for too.
+    await Future.wait([
+      for (final o in _info.keys.toList())
+        () async {
+          try {
+            await (o == c ? o.end() : o.done).timeout(
+              const Duration(seconds: 8),
+            );
+          } catch (e) {
+            debugPrint('live: a session did not end cleanly: $e');
+            o.cut = true;
+            o.close();
+          }
+          _closed(o);
+        }(),
+    ]);
     lines.sort((a, b) => a.start.compareTo(b.start));
     notifyListeners();
   }
@@ -582,6 +623,7 @@ abstract class _SocketConnection extends LiveConnection {
   final _done = Completer<void>();
   final _ready = Completer<void>();
   bool _closed = false;
+  bool _ending = false;
   Timer? _keepAlive;
   final Stopwatch _sinceSend = Stopwatch();
 
@@ -609,6 +651,7 @@ abstract class _SocketConnection extends LiveConnection {
   }
 
   void fail(Object e) {
+    if (_ending) cut = true;
     if (!_ready.isCompleted) _ready.completeError(e);
     close();
   }
@@ -641,6 +684,12 @@ abstract class _SocketConnection extends LiveConnection {
       },
       onError: (Object e) => fail(e),
       onDone: () {
+        // Lost while ending, not closed by the server after its last words.
+        if (_ending &&
+            !_closed &&
+            ws.closeCode == WebSocketStatus.abnormalClosure) {
+          cut = true;
+        }
         if (!_ready.isCompleted) {
           _ready.completeError(
             'closed ${ws.closeCode ?? ''} ${ws.closeReason ?? ''}'.trim(),
@@ -674,8 +723,9 @@ abstract class _SocketConnection extends LiveConnection {
 
   @override
   Future<void> end() async {
+    _ending = true;
     sayEnd();
-    await done.timeout(const Duration(seconds: 6), onTimeout: () {});
+    await done.timeout(const Duration(seconds: 6), onTimeout: () => cut = true);
     close();
   }
 

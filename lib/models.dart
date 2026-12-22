@@ -362,6 +362,7 @@ class Meeting {
     this.analysisStale = false,
     Map<String, int>? timings,
     this.sttJob,
+    this.transcriptPending = false,
     this.voiced,
   }) : attendees = attendees ?? [],
        timings = timings ?? {},
@@ -515,9 +516,16 @@ class Meeting {
   Map<String, int> timings;
 
   /// A transcription job still running at the provider, saved as soon as it
-  /// is submitted ({provider, id}), so a run cut off by the app being closed
+  /// is submitted ({provider, id, lang}), so a run cut off by the app being closed
   /// picks up the same job instead of uploading and paying again.
   Map<String, String>? sttJob;
+
+  /// Transcribing (again) was asked for and has not finished yet, so
+  /// [segments] may still hold the transcript it was to replace.
+  bool transcriptPending;
+
+  /// Whether trying again after a failure starts with the transcript.
+  bool get needsTranscript => transcriptPending || segments.isEmpty;
 
   /// Takes every changeable field of [o] (a copy of this meeting), so an
   /// object others hold (see MeetingStore.hold) changes in place.
@@ -558,6 +566,7 @@ class Meeting {
     analysisStale = o.analysisStale;
     timings = o.timings;
     sttJob = o.sttJob;
+    transcriptPending = o.transcriptPending;
   }
 
   String speakerName(String raw) => speakerNames[raw] ?? raw;
@@ -605,6 +614,7 @@ class Meeting {
     if (analysisStale) 'stale': true,
     if (timings.isNotEmpty) 'timings': timings,
     if (sttJob != null) 'sttJob': sttJob,
+    if (transcriptPending) 'transcriptPending': true,
     if (voiced != null)
       'voiced': [
         for (final v in voiced!) [v.$1, v.$2],
@@ -690,6 +700,7 @@ class Meeting {
       for (final e in ((j['timings'] as Map?) ?? const {}).entries)
         if (e.value is num) '${e.key}': (e.value as num).toInt(),
     },
+    transcriptPending: j['transcriptPending'] == true,
     sttJob: j['sttJob'] is Map
         ? (j['sttJob'] as Map).map((k, v) => MapEntry('$k', '$v'))
         : null,

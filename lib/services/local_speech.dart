@@ -718,7 +718,13 @@ class LocalLive extends LiveConnection {
     _ended = Completer<void>();
     to.send('end');
     // Recognising the last sentence takes a moment.
-    await _ended!.future.timeout(const Duration(seconds: 20), onTimeout: close);
+    await _ended!.future.timeout(
+      const Duration(seconds: 20),
+      onTimeout: () {
+        cut = true;
+        close();
+      },
+    );
   }
 
   @override

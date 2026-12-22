@@ -25,12 +25,14 @@ import '../screens/meeting_screen.dart';
 import '../screens/record_screen.dart';
 import '../settings.dart';
 import '../storage.dart';
+import 'data_folder.dart';
 import 'drive.dart';
 import 'export.dart';
 import 'google_desktop_auth.dart';
 import 'keep_alive.dart';
 import 'people.dart';
 import 'pipeline.dart';
+import 'safe_file.dart';
 import '../platform.dart';
 
 /// Glossary and learned data, saved as a file so it travels with the rest.
@@ -135,6 +137,16 @@ List<SyncAction> planSync({
   Set<String> conflicts = const {},
 }) {
   final out = <SyncAction>[];
+  // Deleted on another device but edited here since: the edit wins, and the
+  // meeting's other files (its audio) stay with it.
+  final editedHere = {
+    for (final e in local.entries)
+      if (isMeetingJson(e.key) &&
+          !remote.containsKey(e.key) &&
+          state[e.key] != null &&
+          state[e.key]!.mtime != e.value.mtime)
+        e.key.split('/')[1],
+  };
   final paths = {...local.keys, ...remote.keys, ...state.keys}.toList()..sort();
   for (final p in paths) {
     // A meeting being recorded or processed is left out of the local scan;
@@ -147,7 +159,8 @@ List<SyncAction> planSync({
     final l = local[p], r = remote[p], s = state[p];
     final canMerge = merged.contains(p);
     if (l != null && r == null) {
-      out.add(SyncAction(s != null ? SyncOp.deleteLocal : SyncOp.upload, p));
+      final deleted = s != null && !_inMeeting(p, editedHere);
+      out.add(SyncAction(deleted ? SyncOp.deleteLocal : SyncOp.upload, p));
     } else if (l == null && r != null) {
       // Audio removed here on purpose to free space: Drive keeps the copy.
       if (s != null && offloaded.contains(p)) continue;
@@ -223,6 +236,7 @@ bool shouldSync(String relPath, {Set<String> busyMeetings = const {}}) {
   final name = parts.last;
   if (name.endsWith('.tmp') || name.endsWith('.part')) return false;
   if (name.endsWith(conflictSuffix)) return false;
+  if (name.contains(damagedMark)) return false;
   if (name.startsWith('sync_state')) return false;
   // Backup zips saved beside the data (Downloads\MeetNote on Windows).
   if (parts.length == 1 &&
@@ -248,10 +262,15 @@ List<String> _dedupe(List<String> items) {
 }
 
 /// Combines two copies of learned.json; [mine] wins where both have a value.
+///
+/// [base] is what both sides held after the last sync, when known: something
+/// in it that one side no longer has was removed there, so it stays removed.
+/// Without it nothing can be told to be removed, and everything is kept.
 Map<String, dynamic> mergeLearned(
   Map<String, dynamic> mine,
-  Map<String, dynamic> theirs,
-) {
+  Map<String, dynamic> theirs, {
+  Map<String, dynamic>? base,
+}) {
   List<String> list(Map j, String k) => [
     for (final v in (j[k] as List?) ?? const []) '$v',
   ];
@@ -261,12 +280,49 @@ Map<String, dynamic> mergeLearned(
   };
   final g1 = '${mine['glossary'] ?? ''}'.trim();
   final g2 = '${theirs['glossary'] ?? ''}'.trim();
+  String glossary() {
+    if (base != null) {
+      final was = '${base['glossary'] ?? ''}'.trim();
+      if (g1 == was) return g2;
+      if (g2 == was) return g1;
+    }
+    return g1.isEmpty ? g2 : g1;
+  }
+
+  List<String> lists(String k) {
+    String key(String x) => x.trim().toLowerCase();
+    final a = list(mine, k), b = list(theirs, k);
+    final all = _dedupe([...a, ...b]);
+    if (base == null) return all;
+    final inA = {for (final x in a) key(x)}, inB = {for (final x in b) key(x)};
+    final was = {for (final x in list(base, k)) key(x)};
+    return [
+      for (final x in all)
+        if (!was.contains(key(x)) ||
+            (inA.contains(key(x)) && inB.contains(key(x))))
+          x,
+    ];
+  }
+
+  Map<String, String> maps(String k) {
+    final a = map(mine, k), b = map(theirs, k);
+    final all = {...b, ...a};
+    if (base == null) return all;
+    final was = map(base, k);
+    return {
+      for (final e in all.entries)
+        if (!was.containsKey(e.key) ||
+            (a.containsKey(e.key) && b.containsKey(e.key)))
+          // Unchanged here: the other side's value is the newer one.
+          e.key: a[e.key] == was[e.key] ? b[e.key] ?? e.value : e.value,
+    };
+  }
+
   return {
-    'glossary': g1.isEmpty ? g2 : g1,
+    'glossary': glossary(),
     for (final k in const ['learnedTerms', 'knownPeople', 'lessons'])
-      k: _dedupe([...list(mine, k), ...list(theirs, k)]),
-    for (final k in const ['learnedFixes', 'termMeanings'])
-      k: {...map(theirs, k), ...map(mine, k)},
+      k: lists(k),
+    for (final k in const ['learnedFixes', 'termMeanings']) k: maps(k),
   };
 }
 
@@ -621,15 +677,61 @@ class SyncService extends ChangeNotifier {
     await _setOffloaded({...offloaded}..remove(rel));
   }
 
+  /// learned.json as it was after the last sync (see [mergeLearned]).
+  Map<String, dynamic>? _learnedBase() {
+    try {
+      return jsonDecode(_prefs.getString('driveLearnedBase')!)
+          as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _setLearnedBase(String text) =>
+      _prefs.setString('driveLearnedBase', text);
+
   Future<File> _stateFile() async {
     final d = await getApplicationSupportDirectory();
     return File('${d.path}/sync_state_$mode.json');
   }
 
+  /// The name of the data folder [docs] (see [folderMark]).
+  Future<String> _folderId(Directory docs) async {
+    final f = File('${docs.path}/$folderMark');
+    if (await f.exists()) {
+      final id = (await f.readAsString()).trim();
+      if (id.isNotEmpty) return id;
+    }
+    final id = '${DateTime.now().microsecondsSinceEpoch}';
+    await f.writeAsString(id, flush: true);
+    return id;
+  }
+
+  /// What both sides looked like after the last sync, or nothing when that
+  /// was with another account or another data folder: with a different
+  /// (perhaps empty) folder, files not in it are not files the user deleted.
   Future<Map<String, SyncEntry>> _loadState() async {
     try {
+      final docs = await appDocumentsDir();
       final j = jsonDecode(await (await _stateFile()).readAsString()) as Map;
       if (j['email'] != email) return {};
+      final folder = j['folder'];
+      if (folder == null) {
+        // Written before folders were named: the same folder still holds
+        // at least one of its meetings.
+        final paths = [
+          for (final p in ((j['files'] as Map?) ?? const {}).keys)
+            if (isMeetingJson('$p')) '$p',
+        ];
+        var known = paths.isEmpty;
+        for (final p in paths) {
+          if (known) break;
+          known = await File('${docs.path}/$p').exists();
+        }
+        if (!known) return {};
+      } else if (folder != await _folderId(docs)) {
+        return {};
+      }
       return {
         for (final e in ((j['files'] as Map?) ?? const {}).entries)
           '${e.key}': SyncEntry.fromJson(Map<String, dynamic>.from(e.value)),
@@ -641,9 +743,11 @@ class SyncService extends ChangeNotifier {
 
   Future<void> _saveState(Map<String, SyncEntry> s) async {
     final f = await _stateFile();
-    await f.writeAsString(
+    await writeFileSafely(
+      f,
       jsonEncode({
         'email': email,
+        'folder': await _folderId(await appDocumentsDir()),
         'files': {for (final e in s.entries) e.key: e.value.toJson()},
       }),
     );
@@ -720,7 +824,11 @@ class SyncService extends ChangeNotifier {
     final busy = busyMeetingIds();
     final local = await scanBackupFiles(docs, busy: busy);
     final state = await _loadState();
+    // Nothing known about this folder: audio removed from another one to
+    // free space is not in this one's plan.
+    if (state.isEmpty && offloaded.isNotEmpty) await _setOffloaded({});
     final kept = offloaded;
+    final learnedBase = state.containsKey(learnedFile) ? _learnedBase() : null;
     final plan = planSync(
       local: local,
       remote: remote,
@@ -734,18 +842,34 @@ class SyncService extends ChangeNotifier {
     );
     final work = plan.where((a) => a.op != SyncOp.forget).toList();
     var done = 0;
-    var projectsChanged = false, learnedChanged = false, peopleChanged = false;
+    var learnedChanged = false;
 
-    Future<void> remember(String path, DriveFile r) async {
-      final f = File('${docs.path}/$path');
-      state[path] = SyncEntry(
-        r.id,
-        (await f.lastModified()).millisecondsSinceEpoch,
-        r.modifiedTime ?? '',
-      );
+    // [mtime] is the time of the very version that was sent or received: an
+    // edit made meanwhile has a newer one, so the next sync sends it.
+    void remember(String path, DriveFile r, int mtime) {
+      state[path] = SyncEntry(r.id, mtime, r.modifiedTime ?? '');
     }
 
-    Future<DriveFile> push(String path, {String? id}) async {
+    /// Whether [path] here is still what the plan was made from, so it may
+    /// be replaced or deleted. If not, or while its meeting is recorded,
+    /// processed or open on screen, it is left for the next sync.
+    Future<bool> unchanged(String path) async {
+      final parts = path.split('/');
+      if (parts.length > 2 &&
+          parts.first == 'meetings' &&
+          (busyMeetingIds().contains(parts[1]) ||
+              MeetingScreen.openIds.contains(parts[1]))) {
+        return false;
+      }
+      final st = await File('${docs.path}/$path').stat();
+      final was = local[path];
+      if (st.type == FileSystemEntityType.notFound) return was == null;
+      return was != null &&
+          was.mtime == st.modified.millisecondsSinceEpoch &&
+          was.size == st.size;
+    }
+
+    Future<void> push(String path, {String? id}) async {
       final f = File('${docs.path}/$path');
       final st = await f.stat();
       final r = await client.upload(
@@ -756,19 +880,38 @@ class SyncService extends ChangeNotifier {
         props: {'path': path, 'mtime': '${st.modified.millisecondsSinceEpoch}'},
       );
       uploaded++;
-      return r;
+      remember(path, r, st.modified.millisecondsSinceEpoch);
+      if (path == learnedFile) await _setLearnedBase(await f.readAsString());
     }
 
-    Future<void> pull(String path, DriveFile r) async {
+    Future<bool> pull(String path, DriveFile r) async {
+      if (!await unchanged(path)) return false;
       final f = File('${docs.path}/$path');
-      await client.download(r.id, f);
+      // Beside the file first: it may be edited while this downloads.
+      final got = File('${f.path}.sync.tmp');
+      await client.download(r.id, got);
       final m = _remoteMtime(r);
       if (m > 0) {
         try {
-          await f.setLastModified(DateTime.fromMillisecondsSinceEpoch(m));
+          await got.setLastModified(DateTime.fromMillisecondsSinceEpoch(m));
         } catch (_) {}
       }
+      final mtime = (await got.lastModified()).millisecondsSinceEpoch;
+      final done = await withFileLock(f.path, () async {
+        if (!await unchanged(path)) return false;
+        await got.rename(f.path);
+        return true;
+      });
+      if (!done) {
+        await got.delete();
+        return false;
+      }
+      if (isMeetingJson(path)) {
+        MeetingStore.instance.restored(path.split('/')[1]);
+      }
       downloaded++;
+      remember(path, r, mtime);
+      return true;
     }
 
     for (final a in plan.where((a) => a.op == SyncOp.forget)) {
@@ -781,13 +924,17 @@ class SyncService extends ChangeNotifier {
       final path = a.path;
       switch (a.op) {
         case SyncOp.upload:
-          final r = await push(path, id: a.remote?.id ?? state[path]?.id);
-          await remember(path, r);
+          // Gone from Drive: a new file, since writing to the old one would
+          // leave it in Drive's trash.
+          await push(path, id: a.remote?.id);
         case SyncOp.download:
-          await pull(path, a.remote!);
-          await remember(path, a.remote!);
-          if (path.startsWith('people/')) peopleChanged = true;
-          if (path == ProjectStore.fileName) projectsChanged = true;
+          if (!await pull(path, a.remote!)) continue;
+          // Read again at once: a save of the older copy in memory would
+          // undo what was just received.
+          if (path.startsWith('people/')) await PeopleStore.instance.reload();
+          if (path == ProjectStore.fileName) {
+            await ProjectStore.instance.load(force: true);
+          }
           if (path == learnedFile) learnedChanged = true;
         case SyncOp.merge:
           final mine = File('${docs.path}/$path');
@@ -799,24 +946,26 @@ class SyncService extends ChangeNotifier {
               jsonDecode(await theirs.readAsString()) as Map<String, dynamic>;
           await theirs.delete();
           final merged = path == learnedFile
-              ? mergeLearned(a1, b1)
+              ? mergeLearned(a1, b1, base: learnedBase)
               : ProjectTree.merge(
                   ProjectTree.fromJson(a1),
                   ProjectTree.fromJson(b1),
                 ).toJson();
-          await mine.writeAsString(jsonEncode(merged));
-          final r = await push(path, id: a.remote!.id);
-          await remember(path, r);
+          await writeFileSafely(mine, jsonEncode(merged));
+          if (path == ProjectStore.fileName) {
+            await ProjectStore.instance.load(force: true);
+          }
+          await push(path, id: a.remote!.id);
           downloaded++;
-          if (path == ProjectStore.fileName) projectsChanged = true;
           if (path == learnedFile) learnedChanged = true;
         case SyncOp.deleteLocal:
+          if (!await unchanged(path)) continue;
           final f = File('${docs.path}/$path');
           if (await f.exists()) await f.delete();
           await _pruneEmptyDirs(docs, f.parent);
           state.remove(path);
           removed++;
-          if (path.startsWith('people/')) peopleChanged = true;
+          if (path.startsWith('people/')) await PeopleStore.instance.reload();
         case SyncOp.deleteRemote:
           try {
             await client.remove(a.remote!.id);
@@ -841,7 +990,7 @@ class SyncService extends ChangeNotifier {
           );
           conflicts++;
         case SyncOp.record:
-          await remember(path, a.remote!);
+          remember(path, a.remote!, local[path]!.mtime);
         case SyncOp.forget:
           break;
       }
@@ -871,18 +1020,19 @@ class SyncService extends ChangeNotifier {
       }
     }
 
-    if (projectsChanged) await ProjectStore.instance.load(force: true);
-    if (peopleChanged) await PeopleStore.instance.reload();
     if (learnedChanged) {
       final lf = File('${docs.path}/$learnedFile');
       try {
+        final text = await lf.readAsString();
         await applyLearned(
           Settings.instance,
           mergeLearned(
-            jsonDecode(await lf.readAsString()) as Map<String, dynamic>,
             learnedFromSettings(Settings.instance),
+            jsonDecode(text) as Map<String, dynamic>,
+            base: learnedBase,
           ),
         );
+        await _setLearnedBase(text);
       } catch (_) {}
     }
   }
