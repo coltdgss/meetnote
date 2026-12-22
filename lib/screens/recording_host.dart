@@ -37,6 +37,13 @@ class RecordingHost extends ChangeNotifier with WidgetsBindingObserver {
   /// The recording screen is in front.
   bool get visible => active && _visible;
 
+  /// Stops and saves the recording, set by the recording screen.
+  void Function()? onStop;
+
+  /// The app is about to close: a stopped recording is only saved, as its
+  /// report would be cut off.
+  bool closing = false;
+
   int get session => _session;
   RecordSetup? get setup => _setup;
   GlobalKey<NavigatorState> get navigatorKey => _nav;

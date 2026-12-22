@@ -1118,8 +1118,8 @@ const Map<String, List<String>> _strings = {
   ],
   'dict_no_result': ['Không tìm thấy trong từ điển.', '辞書に見つかりません。'],
   'dict_unavailable': [
-    'Bản cài đặt này chưa có từ điển. Hãy cài bản APK mới nhất.',
-    'このビルドには辞書が入っていません。最新のAPKをインストールしてください。',
+    'Bản cài đặt này chưa có từ điển. Hãy cài bản MeetNote mới nhất.',
+    'このビルドには辞書が入っていません。最新版のMeetNoteをインストールしてください。',
   ],
   'dict_add_term': ['Thêm vào thuật ngữ đã học', '学習済み用語に追加'],
   'dict_term_added': ['Đã thêm vào thuật ngữ', '用語に追加しました'],
@@ -1132,8 +1132,8 @@ const Map<String, List<String>> _strings = {
     'オフライン辞書・読み・漢越音。AIは日本語の用語を理解し、一貫して訳すために使います。',
   ],
   'dict_sources_desc': [
-    'Từ điển được ghép từ các nguồn mở dưới đây và được cập nhật mỗi khi có bản APK mới.',
-    '以下のオープンデータから作成し、新しいAPKごとに更新します。',
+    'Từ điển được ghép từ các nguồn mở dưới đây và được cập nhật mỗi khi có bản app mới.',
+    '以下のオープンデータから作成し、新しいバージョンごとに更新します。',
   ],
   'license': ['Giấy phép', 'ライセンス'],
   'dict_name': ['Tên riêng', '固有名'],
@@ -1247,6 +1247,18 @@ const Map<String, List<String>> _strings = {
   ],
   'project_added': ['Đã thêm {n} cuộc họp vào {p}', '{n} 件を {p} に追加しました'],
   'picked_n': ['Đã chọn {n}', '{n} 件選択'],
+  'exit_recording': [
+    'Đang ghi âm. Dừng và lưu cuộc họp rồi thoát? Biên bản chưa được tạo; lần sau mở app, bấm "{x}" ở cuộc họp này.',
+    '録音中です。停止して保存し、アプリを終了しますか？議事録はまだ作成されません。次にアプリを開いたとき、この会議の「{x}」を押してください。',
+  ],
+  'exit_stop_save': [
+    'Dừng, lưu & thoát',
+    '停止・保存して終了',
+  ],
+  'pick_many': [
+    'Chọn nhiều cuộc họp',
+    '複数の会議を選択',
+  ],
   'pick_all': ['Chọn tất cả', 'すべて選択'],
   'pick_none': ['Bỏ chọn tất cả', 'すべて解除'],
   'delete_many_confirm': [
@@ -1293,10 +1305,10 @@ const Map<String, List<String>> _strings = {
     'この PC のデータ（元の録音、文字起こし、分析、レポート）を Google ドライブと同期します。スマホと同じアカウントなら両方の会議が見られます。データはあなたのドライブに直接送られ、他のサーバーは経由しません。',
   ],
   'backup_intro': [
-    'Dữ liệu được lưu trên điện thoại. Bạn có thể sao lưu ra một file ngay trên máy, không cần tài khoản nào, hoặc đồng bộ với Google Drive.',
+    'Dữ liệu được lưu trên máy này. Bạn có thể sao lưu ra một file ngay trên máy, không cần tài khoản nào, hoặc đồng bộ với Google Drive.',
     'データは端末に保存されます。アカウント不要で端末にファイルとしてバックアップするか、Google ドライブと同期できます。',
   ],
-  'local_backup': ['Sao lưu trên điện thoại', '端末にバックアップ'],
+  'local_backup': ['Sao lưu trên máy này', '端末にバックアップ'],
   'local_backup_desc': [
     'Gói mọi cuộc họp (ghi âm, bản ghi, phân tích, báo cáo), dự án, người tham gia và giọng mẫu, thuật ngữ thành một file .zip. Lưu vào thư mục Download/MeetNote, hoặc chia sẻ sang thẻ nhớ, USB, máy tính, Zalo… Khôi phục được trên máy này hoặc máy mới. API key không nằm trong file.',
     '会議（録音・文字起こし・分析・レポート）、プロジェクト、参加者と声のサンプル、用語を1つの .zip にまとめます。Download/MeetNote に保存するか、SDカード・USB・PC などへ共有できます。この端末でも新しい端末でも復元できます。API キーは含まれません。',

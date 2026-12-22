@@ -26,7 +26,7 @@ import 'projects_ui.dart';
 import 'ready_tips.dart';
 import 'record_setup.dart';
 import 'upcoming_card.dart';
-import 'widgets.dart' show Readable, confirmAction;
+import 'widgets.dart' show BottomActions, Readable, confirmAction;
 
 /// Opens the preparation of a meeting ahead of time: [initial] to change
 /// one, or a new one. Returns the saved preparation, or null.
@@ -582,7 +582,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: BottomActions(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: FilledButton.icon(

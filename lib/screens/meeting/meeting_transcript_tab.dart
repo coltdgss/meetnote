@@ -44,7 +44,7 @@ class _TranscriptTabState extends State<_TranscriptTab> {
     ].join(),
   };
 
-  /// Play, edit, look up or rename, from a long press on a line.
+  /// Play, edit, look up or rename, from a long press or right click on a line.
   Future<void> _lineActions(int i, SpeakerInfo who) async {
     final s = widget.m.segments[i];
     await showModalBottomSheet<void>(
@@ -242,6 +242,7 @@ class _TranscriptTabState extends State<_TranscriptTab> {
                   borderRadius: BorderRadius.circular(10),
                   onTap: () => widget.seek(s.start),
                   onLongPress: () => _lineActions(i, who),
+                  onSecondaryTap: () => _lineActions(i, who),
                   child: Padding(
                     padding: EdgeInsets.only(top: first ? 10 : 0, bottom: 2),
                     child: Row(
@@ -422,44 +423,46 @@ class _SpeakerPanel extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final s in speakers)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: FilterChip(
-                              visualDensity: VisualDensity.compact,
-                              showCheckmark: false,
-                              selected: selected.contains(s.label),
-                              avatar: SpeakerAvatar(s, size: 22),
-                              labelPadding: const EdgeInsets.only(
-                                left: 2,
-                                right: 4,
-                              ),
-                              label: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    total > 0
-                                        ? '${s.display}  ${(s.seconds * 100 / total).round()}%'
-                                        : s.display,
-                                  ),
-                                  if (s.source == 'voice') ...[
-                                    const SizedBox(width: 4),
-                                    Icon(
-                                      Icons.graphic_eq,
-                                      size: 14,
-                                      color: s.color(context),
+                  child: DragRow(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final s in speakers)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: FilterChip(
+                                visualDensity: VisualDensity.compact,
+                                showCheckmark: false,
+                                selected: selected.contains(s.label),
+                                avatar: SpeakerAvatar(s, size: 22),
+                                labelPadding: const EdgeInsets.only(
+                                  left: 2,
+                                  right: 4,
+                                ),
+                                label: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      total > 0
+                                          ? '${s.display}  ${(s.seconds * 100 / total).round()}%'
+                                          : s.display,
                                     ),
+                                    if (s.source == 'voice') ...[
+                                      const SizedBox(width: 4),
+                                      Icon(
+                                        Icons.graphic_eq,
+                                        size: 14,
+                                        color: s.color(context),
+                                      ),
+                                    ],
                                   ],
-                                ],
+                                ),
+                                onSelected: (_) => onToggle(s.label),
                               ),
-                              onSelected: (_) => onToggle(s.label),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

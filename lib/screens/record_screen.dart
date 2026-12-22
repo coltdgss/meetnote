@@ -125,6 +125,7 @@ class _RecordScreenState extends State<RecordScreen> {
   @override
   void initState() {
     super.initState();
+    RecordingHost.instance.onStop = _stop;
     _start();
   }
 
@@ -725,6 +726,8 @@ class _RecordScreenState extends State<RecordScreen> {
   String _micLostText() {
     final reason = _silence.reason;
     if (reason != 'call' || !isAndroid || isPlayEdition) {
+      // On a computer there is no quick panel with a microphone switch.
+      if (isDesktop && reason == 'no_signal') return t('quiet_mic');
       return t('mic_lost_$reason');
     }
     return t(
@@ -870,7 +873,9 @@ class _RecordScreenState extends State<RecordScreen> {
       // A new recording may have started meanwhile.
       if (RecordScreen.activeId == m.id) RecordScreen.activeId = null;
     }
-    if (saved && Settings.instance.autoProcess) {
+    if (saved &&
+        Settings.instance.autoProcess &&
+        !RecordingHost.instance.closing) {
       Pipeline.instance.process(m.id);
     } else {
       Pipeline.instance.endSaving(m.id);
@@ -1026,9 +1031,34 @@ class _RecordScreenState extends State<RecordScreen> {
     super.dispose();
   }
 
+  /// The clock, messages and live text above, the buttons always in sight
+  /// below. Without live text the upper part is centred, and scrolls when
+  /// the window is too low for it.
+  Widget _withControls({
+    required List<Widget> children,
+    required List<Widget> controls,
+  }) => Column(
+    children: [
+      Expanded(
+        child: _live != null
+            ? Column(children: children)
+            : Center(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: children,
+                  ),
+                ),
+              ),
+      ),
+      ...controls,
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final wide = MediaQuery.sizeOf(context).width >= 640;
     return PopScope(
       // Back keeps recording and shows the rest of the app; only Stop or
       // Discard end the recording, so nothing is lost by accident.
@@ -1061,12 +1091,9 @@ class _RecordScreenState extends State<RecordScreen> {
                   )
                 : Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Column(
+                    child: _withControls(
                       children: [
-                        if (_live == null)
-                          const Spacer()
-                        else
-                          const SizedBox(height: 4),
+                        if (_live != null) const SizedBox(height: 4),
                         Text(
                           fmtTime(_watch.elapsed.inSeconds),
                           style:
@@ -1318,9 +1345,9 @@ class _RecordScreenState extends State<RecordScreen> {
                                   ? () => _switchMic('far')
                                   : null,
                             ),
-                          )
-                        else
-                          const Spacer(),
+                          ),
+                      ],
+                      controls: [
                         const SizedBox(height: 12),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -1349,22 +1376,37 @@ class _RecordScreenState extends State<RecordScreen> {
                               onPressed: _meeting == null ? null : _togglePause,
                               icon: Icon(_paused ? Icons.mic : Icons.pause),
                             ),
-                            IconButton.filledTonal(
-                              iconSize: 32,
-                              tooltip: t('stop_and_process'),
-                              onPressed: _meeting == null || _stopping
-                                  ? null
-                                  : _stop,
-                              icon: const Icon(Icons.stop),
-                            ),
+                            if (wide)
+                              // Room for the name on the button itself.
+                              FilledButton.tonalIcon(
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(0, 56),
+                                ),
+                                onPressed: _meeting == null || _stopping
+                                    ? null
+                                    : _stop,
+                                icon: const Icon(Icons.stop, size: 28),
+                                label: Text(t('stop_and_process')),
+                              )
+                            else
+                              IconButton.filledTonal(
+                                iconSize: 32,
+                                tooltip: t('stop_and_process'),
+                                onPressed: _meeting == null || _stopping
+                                    ? null
+                                    : _stop,
+                                icon: const Icon(Icons.stop),
+                              ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          t('stop_and_process'),
-                          style: Theme.of(context).textTheme.labelMedium,
-                        ),
-                        const SizedBox(height: 24),
+                        if (!wide) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            t('stop_and_process'),
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
+                          const SizedBox(height: 24),
+                        ],
                       ],
                     ),
                   ),

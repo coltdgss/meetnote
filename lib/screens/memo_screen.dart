@@ -232,7 +232,9 @@ class _MemoScreenState extends State<MemoScreen> {
           ],
         ],
       ),
-      body: SafeArea(child: showMemo ? _view(context) : _form(context)),
+      body: Readable(
+        child: SafeArea(child: showMemo ? _view(context) : _form(context)),
+      ),
     );
   }
 

@@ -8,6 +8,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'brand.dart';
 import 'l10n.dart';
 import 'platform.dart';
+import 'screens/desktop_frame.dart';
 import 'screens/home_screen.dart';
 import 'screens/meeting_screen.dart';
 import 'screens/ready_tips.dart';
@@ -114,8 +115,10 @@ class MeetNoteApp extends StatelessWidget {
         theme: Brand.theme(Brightness.light),
         darkTheme: Brand.theme(Brightness.dark),
         // A recording goes on while the user looks at other pages.
-        builder: (context, child) =>
-            RecordingFrame(child: child ?? const SizedBox()),
+        builder: (context, child) => DesktopFrame(
+          navigatorKey: navigatorKey,
+          child: RecordingFrame(child: child ?? const SizedBox()),
+        ),
         // Keeps the app alive with the recording notification when minimised.
         home: isAndroid
             ? const WithForegroundTask(child: HomeScreen())

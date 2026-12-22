@@ -25,7 +25,7 @@ import 'preset_cards.dart';
 import 'ready_tips.dart';
 import 'projects_ui.dart';
 import 'settings_screen.dart';
-import 'widgets.dart' show fmtClock;
+import 'widgets.dart' show DragRow, fmtClock;
 
 export 'meeting_lang_picker.dart'
     show meetingLangName, meetingLangOptions, pickMeetingLang;
@@ -571,20 +571,27 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
           if (!ready && saved.isNotEmpty)
             SizedBox(
               height: 44,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                children: [
-                  for (final p in saved.take(6))
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ActionChip(
-                        avatar: const Icon(Icons.event_note_outlined, size: 18),
-                        label: Text(p.name.isEmpty ? t('prep_title') : p.name),
-                        onPressed: () => _usePrep(p.copy()),
+              child: DragRow(
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                  children: [
+                    for (final p in saved.take(6))
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ActionChip(
+                          avatar: const Icon(
+                            Icons.event_note_outlined,
+                            size: 18,
+                          ),
+                          label: Text(
+                            p.name.isEmpty ? t('prep_title') : p.name,
+                          ),
+                          onPressed: () => _usePrep(p.copy()),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
         ],
@@ -647,6 +654,8 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                 children: [
                   Flexible(
                     child: SingleChildScrollView(
+                      // Room for the scroll bar a computer shows.
+                      padding: EdgeInsets.only(right: isDesktop ? 14 : 0),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,

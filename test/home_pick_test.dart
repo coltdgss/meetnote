@@ -260,7 +260,7 @@ void main() {
     await _settleFiles(tester);
     // Months head the list.
     expect(find.textContaining('Tháng 12/2026'), findsOneWidget);
-    await tester.tap(find.byTooltip(t('search')));
+    await tester.tap(find.byIcon(Icons.search).first);
     await tester.pumpAndSettle();
     // Test fonts are wide: bring the chip into view first.
     await tester.ensureVisible(find.byKey(const ValueKey('filter_status')));
@@ -304,7 +304,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
     await _settleFiles(tester);
-    await tester.tap(find.byTooltip(t('search')));
+    await tester.tap(find.byIcon(Icons.search).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('filter_sort')));
     await tester.pumpAndSettle();

@@ -7,6 +7,7 @@ import '../projects.dart';
 import '../search.dart';
 import '../settings.dart';
 import 'record_setup.dart' show meetingLangName;
+import 'widgets.dart' show DragRow;
 
 /// Height of [MeetingFilterBar].
 const meetingFilterBarHeight = 48.0;
@@ -179,66 +180,68 @@ class MeetingFilterBar extends StatelessWidget {
     final tree = ProjectStore.instance.tree;
     return SizedBox(
       height: meetingFilterBarHeight,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        children: [
-          chip('sort', t('sort_${f.sort.name}'), false, _sort),
-          chip(
-            'time',
-            f.period == MeetingPeriod.all
-                ? t('filter_time')
-                : _periodLabel(f.period),
-            f.period != MeetingPeriod.all,
-            _period,
-          ),
-          chip(
-            'status',
-            f.status == StatusFilter.all
-                ? t('filter_status')
-                : t('fstatus_${f.status.name}'),
-            f.status != StatusFilter.all,
-            _status,
-          ),
-          chip(
-            'people',
-            switch (f.people.length) {
-              0 => t('filter_people'),
-              1 => f.people.first,
-              final n => t('people_n').replaceAll('{n}', '$n'),
-            },
-            f.people.isNotEmpty,
-            _people,
-          ),
-          chip(
-            'lang',
-            f.lang == null ? t('filter_lang') : meetingLangName(f.lang),
-            f.lang != null,
-            _lang,
-          ),
-          if (showProject)
+      child: DragRow(
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          children: [
+            chip('sort', t('sort_${f.sort.name}'), false, _sort),
             chip(
-              'project',
-              switch (f.project) {
-                null => t('filter_project'),
-                unfiledProject => t('project_none'),
-                final id => tree.get(id)?.name ?? t('filter_project'),
-              },
-              f.project != null,
-              _project,
+              'time',
+              f.period == MeetingPeriod.all
+                  ? t('filter_time')
+                  : _periodLabel(f.period),
+              f.period != MeetingPeriod.all,
+              _period,
             ),
-          if (f.active > 0)
-            ActionChip(
-              key: const ValueKey('filter_clear'),
-              avatar: const Icon(Icons.filter_alt_off_outlined, size: 18),
-              label: Text(t('filter_clear')),
-              visualDensity: VisualDensity.compact,
-              onPressed: () {
-                f.clear();
-                onChanged();
-              },
+            chip(
+              'status',
+              f.status == StatusFilter.all
+                  ? t('filter_status')
+                  : t('fstatus_${f.status.name}'),
+              f.status != StatusFilter.all,
+              _status,
             ),
-        ],
+            chip(
+              'people',
+              switch (f.people.length) {
+                0 => t('filter_people'),
+                1 => f.people.first,
+                final n => t('people_n').replaceAll('{n}', '$n'),
+              },
+              f.people.isNotEmpty,
+              _people,
+            ),
+            chip(
+              'lang',
+              f.lang == null ? t('filter_lang') : meetingLangName(f.lang),
+              f.lang != null,
+              _lang,
+            ),
+            if (showProject)
+              chip(
+                'project',
+                switch (f.project) {
+                  null => t('filter_project'),
+                  unfiledProject => t('project_none'),
+                  final id => tree.get(id)?.name ?? t('filter_project'),
+                },
+                f.project != null,
+                _project,
+              ),
+            if (f.active > 0)
+              ActionChip(
+                key: const ValueKey('filter_clear'),
+                avatar: const Icon(Icons.filter_alt_off_outlined, size: 18),
+                label: Text(t('filter_clear')),
+                visualDensity: VisualDensity.compact,
+                onPressed: () {
+                  f.clear();
+                  onChanged();
+                },
+              ),
+          ],
+        ),
       ),
     );
   }
