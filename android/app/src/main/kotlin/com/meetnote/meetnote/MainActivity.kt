@@ -219,6 +219,30 @@ class MainActivity : FlutterActivity() {
                     )
                     return@setMethodCallHandler
                 }
+                if (call.method == "shareWithAiPrompt") {
+                    val paths = call.argument<List<String>>("paths") ?: emptyList()
+                    val subject = call.argument<String>("subject") ?: ""
+                    val text = call.argument<String>("text")
+                    val aiPrompt = call.argument<String>("aiPrompt") ?: ""
+                    // Recordings can be large: copy them off the UI thread.
+                    thread {
+                        val intent = try {
+                            aiShareIntent(paths, subject, text, aiPrompt)
+                        } catch (e: Exception) {
+                            null
+                        }
+                        runOnUiThread {
+                            result.success(
+                                try {
+                                    intent?.let { startActivity(it) } != null
+                                } catch (e: Exception) {
+                                    false
+                                },
+                            )
+                        }
+                    }
+                    return@setMethodCallHandler
+                }
                 if (call.method != "saveDownload") {
                     result.notImplemented()
                     return@setMethodCallHandler
@@ -364,6 +388,19 @@ class MainActivity : FlutterActivity() {
     }
 
     companion object {
+        /** AI chat apps that get the report prompt with a shared file. */
+        private val AI_APPS = listOf(
+            "com.anthropic.claude",
+            "com.openai.chatgpt",
+            // Gemini, and the Google app that receives shares for it.
+            "com.google.android.apps.bard",
+            "com.google.android.googlequicksearchbox",
+            "com.microsoft.copilot",
+            "ai.perplexity.app.android",
+            "com.deepseek.chat",
+            "ai.x.grok",
+        )
+
         const val EXTRA_MEETING = "meetingId"
         private const val ENGINE_ID = "meetnote"
 
@@ -500,6 +537,67 @@ class MainActivity : FlutterActivity() {
         } catch (e: android.content.ActivityNotFoundException) {
             false
         }
+    }
+
+    /**
+     * A share sheet for [paths] where AI apps receive [aiPrompt] as the
+     * message text and every other app receives [text]. The files are
+     * copied where share_plus's file provider serves them.
+     */
+    private fun aiShareIntent(
+        paths: List<String>,
+        subject: String,
+        text: String?,
+        aiPrompt: String,
+    ): Intent {
+        require(paths.isNotEmpty())
+        val dir = java.io.File(cacheDir, "share_plus")
+        // Files shared last time are no longer needed (share_plus does the same).
+        dir.deleteRecursively()
+        dir.mkdirs()
+        val uris = ArrayList<Uri>()
+        val types = LinkedHashSet<String>()
+        for (path in paths) {
+            val src = java.io.File(path)
+            val copy = java.io.File(dir, src.name)
+            src.copyTo(copy, overwrite = true)
+            uris.add(
+                androidx.core.content.FileProvider.getUriForFile(
+                    this,
+                    "$packageName.flutter.share_provider",
+                    copy,
+                ),
+            )
+            types.add(
+                android.webkit.MimeTypeMap.getSingleton()
+                    .getMimeTypeFromExtension(src.extension.lowercase()) ?: "*/*",
+            )
+        }
+        val intent = Intent(
+            if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE,
+        ).apply {
+            type = types.singleOrNull() ?: "*/*"
+            if (uris.size == 1) {
+                putExtra(Intent.EXTRA_STREAM, uris[0])
+            } else {
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            }
+            putExtra(Intent.EXTRA_SUBJECT, subject)
+            if (!text.isNullOrBlank()) putExtra(Intent.EXTRA_TEXT, text)
+            clipData = android.content.ClipData.newRawUri(subject, uris[0]).apply {
+                for (u in uris.drop(1)) addItem(android.content.ClipData.Item(u))
+            }
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val perApp = android.os.Bundle()
+        for (app in AI_APPS) {
+            perApp.putBundle(
+                app,
+                android.os.Bundle().apply { putString(Intent.EXTRA_TEXT, aiPrompt) },
+            )
+        }
+        return Intent.createChooser(intent, null)
+            .putExtra(Intent.EXTRA_REPLACEMENT_EXTRAS, perApp)
     }
 
     private fun hasCalendarPermission(): Boolean =

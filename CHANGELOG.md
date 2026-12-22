@@ -4,6 +4,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Gửi bản chép lời sang app AI có sẵn gợi ý "Báo cáo trợ lý giám đốc"
+- Mục mới "Báo cáo trợ lý giám đốc bằng app AI" trong menu gửi của cuộc họp: gửi file chép lời kèm gợi ý để Claude, ChatGPT, Gemini… lập báo cáo trình giám đốc, bố cục A4 sẵn để in.
+- Trên Android, "Gửi nhanh" và "Gửi hoặc lưu file" cũng kèm gợi ý này khi chọn một app AI. Gmail, Zalo và các app khác không nhận gợi ý.
+- App AI nào bỏ qua chữ gửi kèm file thì với mục mới, gợi ý vẫn nằm ở đầu file và đã được chép sẵn để dán. Trên Windows: gợi ý và bản chép lời được chép sẵn, dán vào ô chat bằng Ctrl+V.
+
 ### Hoàn thiện giao diện bản Windows
 - Cửa sổ luôn nằm gọn trên màn hình, không còn thò xuống dưới thanh tác vụ làm mất hàng nút cuối (gặp khi màn hình phóng to 125% hoặc 150%). App nhớ vị trí và cỡ cửa sổ của lần trước, và không cho thu nhỏ quá mức làm vỡ giao diện.
 - Nút Ghi âm và nút chuyển ngôn ngữ có thanh riêng ở dưới, không còn đè lên nút của các cuộc họp. Cửa sổ rộng thì danh sách dự án hiện sẵn bên trái.

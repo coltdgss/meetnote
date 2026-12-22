@@ -2,12 +2,14 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../l10n.dart';
 import '../models.dart';
 import '../services/meeting_file.dart';
+import '../services/export.dart';
 import '../services/pack.dart';
+import '../services/prompts.dart';
+import '../services/share_ai.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'widgets.dart';
@@ -60,8 +62,12 @@ Future<void> sendMeetings(BuildContext context, List<Meeting> meetings) async {
       preferJapanese: s.outputLang == 'ja' || s.uiLang == 'ja',
     );
     messenger.hideCurrentSnackBar();
-    final share = ShareParams(
-      files: [for (final f in files) XFile(f.path)],
+    Future<void> share() => shareWithAiPrompt(
+      paths: [for (final f in files) f.path],
+      aiPrompt: execReportPrompt(
+        docLangOf(items.first.meeting),
+        uiLang: s.uiLang,
+      ),
       subject: items.length == 1
           ? items.first.title
           : t('pack_subject').replaceAll('{n}', '${items.length}'),
@@ -78,12 +84,12 @@ Future<void> sendMeetings(BuildContext context, List<Meeting> meetings) async {
           duration: const Duration(seconds: 10),
           action: SnackBarAction(
             label: t('share_file'),
-            onPressed: () => SharePlus.instance.share(share),
+            onPressed: share,
           ),
         ),
       );
     } else {
-      await SharePlus.instance.share(share);
+      await share();
     }
   } catch (e) {
     debugPrint('pack failed: $e');

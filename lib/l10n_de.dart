@@ -735,6 +735,7 @@ const Map<String, String> deStrings = {
   'storage_stopped': 'Das Aufgenommene bleibt erhalten und wird verarbeitet. Schaffe vor der nächsten Besprechung Platz.',
   'err_timeout': 'Die KI hat zu lange gebraucht. Die Aufnahme bleibt erhalten. Tippe auf Erneut versuchen, nutze den Schnellmodus oder wähle ein anderes Modell.',
   'step_compress': 'Aufnahme wird komprimiert…',
+  'exec_report': 'Assistenzbericht für die Leitung per KI-App',
   'chat_app': 'In der ChatGPT- / Claude- / Gemini-App analysieren',
   'chat_app_pick': 'Mit welcher KI öffnen?',
   'chat_app_web_hint': 'Transkript und Analyseanweisungen kopiert. {x} ist im Browser geöffnet: Strg+V im Chatfeld drücken und senden.',
@@ -748,7 +749,8 @@ const Map<String, String> deStrings = {
   'openrouter_code_hint': 'OpenRouter ist im Browser geöffnet. Nach Authorize wird ein Code angezeigt: kopiere ihn und füge ihn hier ein.',
   'openrouter_done': 'OpenRouter verbunden.',
   'openrouter_failed': 'OpenRouter konnte nicht verbunden werden: {e}',
-  'chat_app_hint': 'Analyseanweisungen kopiert. Wähle die Claude- oder Gemini-App; die Transkriptdatei enthält die Anweisungen ebenfalls, füge sie bei Bedarf ein.',
+  'chat_app_hint':
+      'Wähle Claude, ChatGPT oder Gemini: Die Anweisung steht schon im Chatfeld, nur noch senden. Ist das Feld leer, einfügen (sie ist kopiert).',
   'draft_summary': 'Entwurf der Zusammenfassung',
   'draft_summary_desc': 'Notizen, die die KI während der Besprechung etwa alle 10 Minuten gemacht hat. Der vollständige Bericht folgt direkt nach dem Stoppen der Aufnahme.',
   'live_notes': 'Notizen während der Besprechung',

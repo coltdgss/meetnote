@@ -192,11 +192,13 @@ mixin _MeetingExport on State<MeetingScreen> {
       flush: true,
     );
     final brief = meetingBrief(m);
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(f.path)],
-        subject: displayTitle(m),
-        text: brief.isEmpty ? displayTitle(m) : brief,
+    await shareWithAiPrompt(
+      paths: [f.path],
+      subject: displayTitle(m),
+      text: brief.isEmpty ? displayTitle(m) : brief,
+      aiPrompt: execReportPrompt(
+        docLangOf(m),
+        uiLang: Settings.instance.uiLang,
       ),
     );
   }
@@ -264,14 +266,23 @@ mixin _MeetingExport on State<MeetingScreen> {
   /// Sends the transcript with analysis instructions to a chat app the
   /// user already pays for (Claude, Gemini, ChatGPT): their subscriptions
   /// come without an API key, so this is how they analyse at no API cost.
-  Future<void> _shareToChatApp() async {
+  /// With [report] the instructions ask for a printable report to the
+  /// director instead of the app's full analysis.
+  ///
+  /// The instructions travel as the message text, so they wait in the chat
+  /// box. Apps that drop the text of a shared file still find them at the
+  /// top of the file and on the clipboard.
+  Future<void> _shareToChatApp({bool report = false}) async {
     final m = _m!;
     final s = Settings.instance;
-    final prompt = chatAppAnalysisPrompt(
-      reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
-      meetingType: m.meetingType ?? s.meetingType,
-      customTemplate: s.customTemplate,
-    );
+    final lang = reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang);
+    final prompt = report
+        ? execReportPrompt(lang, uiLang: s.uiLang)
+        : chatAppAnalysisPrompt(
+            lang,
+            meetingType: m.meetingType ?? s.meetingType,
+            customTemplate: s.customTemplate,
+          );
     final text = '$prompt\n\n${transcriptForPrompt(m, glossary: s.glossary)}';
     if (isDesktop) return _openChatWeb(text);
     await Clipboard.setData(ClipboardData(text: prompt));
@@ -279,7 +290,16 @@ mixin _MeetingExport on State<MeetingScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(t('chat_app_hint'))));
     }
-    await _shareFile('${_fileName(m)} - transcript.txt', utf8Bytes(text));
+    final f = await _tempFile(
+      '${_fileName(m)} - transcript.txt',
+      utf8Bytes(text),
+    );
+    await shareWithAiPrompt(
+      paths: [f.path],
+      subject: displayTitle(m),
+      text: prompt,
+      aiPrompt: prompt,
+    );
   }
 
   /// On a computer the chat apps are web pages (or apps that do not take

@@ -725,6 +725,7 @@ const Map<String, String> koStrings = {
   'err_timeout':
       'AI 응답이 너무 오래 걸렸습니다. 녹음은 보관됩니다. 다시 시도를 누르거나, 빠르게 모드 또는 다른 모델을 사용하세요.',
   'step_compress': '녹음 압축 중…',
+  'exec_report': 'AI 앱으로 임원 보고서 만들기',
   'chat_app': 'ChatGPT / Claude / Gemini 앱에서 분석',
   'chat_app_pick': '어떤 AI로 열까요?',
   'chat_app_web_hint':
@@ -741,7 +742,7 @@ const Map<String, String> koStrings = {
   'openrouter_done': 'OpenRouter에 연결되었습니다.',
   'openrouter_failed': 'OpenRouter에 연결하지 못했습니다: {e}',
   'chat_app_hint':
-      '분석 지침을 복사했습니다. Claude 또는 Gemini 앱을 고르세요. 녹취록 파일에도 지침이 있으니 필요하면 붙여 넣으세요.',
+      'Claude, ChatGPT 또는 Gemini 앱을 선택하세요. 지시문이 채팅 창에 채워져 있으니 보내기만 하면 됩니다. 비어 있으면 붙여넣으세요(이미 복사됨).',
   'draft_summary': '요약 초안',
   'draft_summary_desc': '회의 중 약 10분마다 AI가 작성한 메모입니다. 녹음을 멈추면 바로 전체 보고서가 나옵니다.',
   'live_notes': '회의 중 메모',

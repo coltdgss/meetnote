@@ -735,6 +735,7 @@ const Map<String, String> ptStrings = {
   'storage_stopped': 'O que foi gravado está mantido e sendo processado. Libere espaço antes da próxima reunião.',
   'err_timeout': 'A IA demorou demais para responder. A gravação foi mantida. Toque em Tentar de novo, use o modo Rápido ou escolha outro modelo.',
   'step_compress': 'Compactando a gravação…',
+  'exec_report': 'Relatório para a direção com um app de IA',
   'chat_app': 'Analisar no app ChatGPT / Claude / Gemini',
   'chat_app_pick': 'Abrir com qual IA?',
   'chat_app_web_hint': 'Transcrição e instruções de análise copiadas. {x} está aberto no navegador: pressione Ctrl+V no chat e envie.',
@@ -748,7 +749,8 @@ const Map<String, String> ptStrings = {
   'openrouter_code_hint': 'O OpenRouter está aberto no navegador. Depois de tocar em Authorize, aparece um código: copie e cole aqui.',
   'openrouter_done': 'OpenRouter conectado.',
   'openrouter_failed': 'Não foi possível conectar o OpenRouter: {e}',
-  'chat_app_hint': 'Instruções de análise copiadas. Escolha o app Claude ou Gemini; o arquivo da transcrição também traz as instruções, cole se precisar.',
+  'chat_app_hint':
+      'Escolha o app Claude, ChatGPT ou Gemini: as instruções já estão no chat, basta enviar. Se estiver vazio, cole (já estão copiadas).',
   'draft_summary': 'Rascunho do resumo',
   'draft_summary_desc': 'Anotações que a IA fez durante a reunião, mais ou menos a cada 10 minutos. O relatório completo vem logo depois que você para a gravação.',
   'live_notes': 'Anotações durante a reunião',
