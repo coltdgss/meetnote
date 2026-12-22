@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'services/record_habits.dart' show TypeSetup;
 import 'services/usage.dart';
 import 'languages.dart';
 
@@ -161,6 +162,10 @@ class Settings extends ChangeNotifier {
   /// suggested from past meetings before each recording starts.
   bool askBeforeRecord = true;
 
+  /// How each kind of meeting (meetingType) was last set up on this device.
+  /// Not synced: sound source and microphone depend on the device.
+  Map<String, TypeSetup> typeSetups = {};
+
   /// Ask, before each recording, whether everyone agreed to be recorded.
   bool consentCheck = true;
 
@@ -287,6 +292,18 @@ class Settings extends ChangeNotifier {
       );
     } catch (_) {
       termMeanings = {};
+    }
+    try {
+      typeSetups = {
+        for (final e in (jsonDecode(
+          _prefs.getString('typeSetups') ?? '{}',
+        ) as Map).entries)
+          e.key as String: TypeSetup.fromJson(
+            Map<String, dynamic>.from(e.value as Map),
+          ),
+      };
+    } catch (_) {
+      typeSetups = {};
     }
     analysisMode = _prefs.getString('analysisMode') ?? analysisMode;
     meetingType = _prefs.getString('meetingType') ?? meetingType;
@@ -477,6 +494,13 @@ class Settings extends ChangeNotifier {
       for (final e in entries.take(maxMeanings)) e.key.trim(): e.value.trim(),
     };
     await _prefs.setString('termMeanings', jsonEncode(termMeanings));
+    notifyListeners();
+  }
+
+  /// Remembers how meetings of kind [type] are set up.
+  Future<void> rememberTypeSetup(String type, TypeSetup setup) async {
+    typeSetups = {...typeSetups, type: setup};
+    await _prefs.setString('typeSetups', jsonEncode(typeSetups));
     notifyListeners();
   }
 

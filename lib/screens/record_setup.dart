@@ -29,10 +29,12 @@ export 'meeting_lang_picker.dart'
     show meetingLangName, meetingLangOptions, pickMeetingLang;
 
 /// Suggestions for a recording starting now, from [meetings] already
-/// recorded. [calendarEvent] is the event going on now, if known.
+/// recorded. [calendarEvent] is the event going on now, if known, and
+/// [type] the kind of meeting when the user already chose it.
 RecordSuggestion suggestFor(
   List<Meeting> meetings, {
   String? calendarEvent,
+  String? type,
   bool systemOk = true,
 }) {
   final s = Settings.instance;
@@ -58,12 +60,16 @@ RecordSuggestion suggestFor(
       projectId: ProjectStore.instance.current,
     ),
     calendarEvent: calendarEvent,
+    pickedType: type,
+    typeSetups: s.typeSetups,
     meetingTypes: meetingTypes.toSet(),
     meetingLangs: {
       ...meetingLangOptions().keys,
       // Mixes used before stay valid suggestions.
       for (final m in meetings)
         if (isMixLang(m.meetingLang)) m.meetingLang!,
+      for (final x in s.typeSetups.values)
+        if (isMixLang(x.meetingLang)) x.meetingLang!,
     },
     outputLangs: outputLangOptions().keys.toSet(),
     sources: sources,
@@ -98,6 +104,15 @@ MeetingPrep? applyDuePrep(
   );
   return p;
 }
+
+/// The kind of meeting [p] settles, or null when it leaves it open.
+String? prepType(MeetingPrep? p) => p == null
+    ? null
+    : p.meetingType.isNotEmpty
+    ? p.meetingType
+    : p.purpose == 'negotiate'
+    ? 'negotiation'
+    : null;
 
 /// Report-language choices for a meeting.
 Map<String, String> outputLangOptions() => {
@@ -165,6 +180,13 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
   final _touched = <String>{};
   bool _dontAsk = false;
 
+  /// Kind of meeting chosen by hand or by the preparation; its remembered
+  /// setup fills the other choices.
+  String? _type;
+
+  /// The spoken language shown is the quick switch's, not a suggestion.
+  bool _quickLang = false;
+
   /// The meeting prepared ahead for now, whose choices are filled in.
   MeetingPrep? _due;
 
@@ -175,7 +197,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     _setup = _suggestion.toSetup();
     if (widget.startLang case final l?) {
       _setup.meetingLang = l;
-      _touched.add('lang');
+      _quickLang = true;
     }
     _due = applyDuePrep(_setup, systemOk: widget.systemOk);
     if (_due case final p?) {
@@ -187,6 +209,8 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
         if (p.source.isNotEmpty) 'source',
         if (p.projectId.isNotEmpty) 'project',
       ]);
+      _type = prepType(p);
+      if (_type != null) _suggestAgain();
     }
     _title.text = _setup.title;
     // The sheet shows at once; the calendar fills in when it answers.
@@ -199,6 +223,41 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
       );
     }
   }
+
+  /// Suggests again for the kind of meeting and calendar event now known,
+  /// filling in every choice the user has not made by hand.
+  void _suggestAgain() {
+    _suggestion = suggestFor(
+      widget.meetings,
+      calendarEvent: _event,
+      type: _type,
+      systemOk: widget.systemOk,
+    );
+    final s = _suggestion.toSetup();
+    if (!_touched.contains('type')) _setup.meetingType = s.meetingType;
+    if (!_touched.contains('lang')) {
+      // The quick switch gives way only to the language of a kind of
+      // meeting chosen here.
+      final quick =
+          _type != null && _suggestion.meetingLang.reason == HabitReason.type
+          ? null
+          : widget.startLang;
+      _quickLang = quick != null;
+      _setup.meetingLang = quick ?? s.meetingLang;
+    }
+    if (!_touched.contains('out')) _setup.outputLang = s.outputLang;
+    if (!_touched.contains('source')) _setup.source = s.source;
+    if (!_touched.contains('mic')) _setup.micMode = s.micMode;
+    if (!_touched.contains('project')) _setup.projectId = s.projectId;
+  }
+
+  /// The language now shown needs its pack: fetched right away, without a
+  /// question on Wi-Fi.
+  void _fetchPack() => unawaited(
+    prefetchPackFor(_setup.meetingLang).then((_) {
+      if (mounted) setState(() {});
+    }),
+  );
 
   /// Says before recording when no words will show live, and why: live
   /// is off, no key, or on device without this language's pack. Also says
@@ -316,22 +375,13 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
       debugPrint('calendar look-up before recording failed: $e');
     }
     if (name == null || name.isEmpty || !mounted) return;
-    final next = suggestFor(
-      widget.meetings,
-      calendarEvent: name,
-      systemOk: widget.systemOk,
-    );
     setState(() {
       _event = name;
-      _suggestion = next;
-      final s = next.toSetup(calendarEvent: name);
       _setup.calendarEvent = name;
-      if (!_touched.contains('type')) _setup.meetingType = s.meetingType;
-      if (!_touched.contains('lang')) _setup.meetingLang = s.meetingLang;
-      if (!_touched.contains('out')) _setup.outputLang = s.outputLang;
-      if (!_touched.contains('source')) _setup.source = s.source;
-      if (!_touched.contains('project')) _setup.projectId = s.projectId;
-      if (!_touched.contains('title')) _title.text = s.title;
+      _suggestAgain();
+      if (!_touched.contains('title')) {
+        _title.text = _suggestion.title?.value ?? '';
+      }
     });
   }
 
@@ -372,7 +422,8 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
         _title.text = name;
       }
       if (p?.purpose == 'negotiate' && !_touched.contains('type')) {
-        _setup.meetingType = 'negotiation';
+        _type = 'negotiation';
+        _suggestAgain();
       }
     });
   }
@@ -445,6 +496,14 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
   void _start() {
     if (_dontAsk) Settings.instance.setBool('askBeforeRecord', false);
     _setup.title = _title.text.trim();
+    final s = Settings.instance;
+    // The next meeting of this kind starts from these choices.
+    unawaited(s.rememberTypeSetup(_setup.meetingType, TypeSetup.of(_setup)));
+    // The quick switch shows the language being recorded.
+    final lang = _setup.meetingLang;
+    if (lang != s.quickLang && (lang == s.quickLangA || lang == s.quickLangB)) {
+      unawaited(s.set('quickLang', lang));
+    }
     Navigator.pop(context, _setup);
   }
 
@@ -454,6 +513,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     if (_touched.contains(key)) return null;
     return switch (reason) {
       HabitReason.calendar => t('why_calendar'),
+      HabitReason.type => t('why_type'),
       HabitReason.timeSlot => t('why_time_slot'),
       HabitReason.usual => t('why_usual'),
       HabitReason.setting => null,
@@ -577,17 +637,23 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                                 _setup.meetingType,
                               );
                               if (v == null || !mounted) return;
+                              final lang = _setup.meetingLang;
                               setState(() {
                                 _touched.add('type');
                                 _setup.meetingType = v;
+                                _type = v;
+                                _suggestAgain();
                               });
+                              if (_setup.meetingLang != lang) _fetchPack();
                             },
                           ),
                           _Option(
                             icon: Icons.record_voice_over_outlined,
                             label: t('meeting_lang'),
                             value: meetingLangName(_setup.meetingLang),
-                            why: _why('lang', sug.meetingLang.reason),
+                            why: _quickLang
+                                ? null
+                                : _why('lang', sug.meetingLang.reason),
                             onTap: () async {
                               final v = await pickMeetingLang(
                                 context,
@@ -597,16 +663,11 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                               if (v == null || !mounted) return;
                               setState(() {
                                 _touched.add('lang');
+                                _quickLang = false;
                                 _setup.meetingLang = v;
                               });
-                              // The pack this language needs (Whisper for
-                              // Việt + English or auto-detect) is fetched
-                              // right away, without a question on Wi-Fi.
-                              unawaited(
-                                prefetchPackFor(v).then((_) {
-                                  if (mounted) setState(() {});
-                                }),
-                              );
+                              // Whisper for Việt + English or auto-detect.
+                              _fetchPack();
                               // The quick switch shows the same language.
                               final s = Settings.instance;
                               if (v == s.quickLangA || v == s.quickLangB) {
@@ -665,12 +726,22 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                               value: micModeLabel(
                                 _setup.micMode ?? Settings.instance.micMode,
                               ),
+                              why: switch (sug.micMode) {
+                                final m? => _why('mic', m.reason),
+                                null => null,
+                              },
                               onTap: () async {
                                 final v = await _pick(t('mic_mode'), {
                                   for (final m in micModes) m: micModeLabel(m),
                                 }, _setup.micMode ?? Settings.instance.micMode);
                                 if (v == null || !mounted) return;
-                                setState(() => _setup.micMode = v);
+                                setState(() {
+                                  _touched.add('mic');
+                                  // The same as in Settings keeps following
+                                  // Settings.
+                                  _setup.micMode =
+                                      v == Settings.instance.micMode ? null : v;
+                                });
                               },
                             ),
                           if (tree.projects.values.any((p) => !p.deleted))

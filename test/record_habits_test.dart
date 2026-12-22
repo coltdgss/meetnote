@@ -246,4 +246,218 @@ void main() {
     expect(result!.title, 'Họp tuần');
     expect(Settings.instance.askBeforeRecord, isTrue);
   });
+
+  group('setup remembered per kind of meeting', () {
+    const kept = {
+      'negotiation': TypeSetup(
+        meetingLang: 'ja',
+        outputLang: 'vi',
+        source: 'both',
+        micMode: 'near',
+        projectId: 'p1',
+      ),
+    };
+    final history = [
+      for (var d = 1; d <= 5; d++)
+        PastRecording(
+          at: DateTime(2026, 12, 14 - d, 15),
+          meetingType: 'general',
+          meetingLang: 'vi',
+          outputLang: 'en',
+          source: 'mic',
+        ),
+      PastRecording(
+        at: DateTime(2026, 11, 3, 15),
+        meetingType: 'interview',
+        meetingLang: 'en',
+        source: 'system',
+        projectId: 'p2',
+      ),
+    ];
+
+    test('choosing the kind fills in everything else', () {
+      final s = suggestRecordSetup(
+        now: _now,
+        history: history,
+        defaults: _defaults,
+        pickedType: 'negotiation',
+        typeSetups: kept,
+      ).toSetup();
+      expect(s.meetingType, 'negotiation');
+      expect(s.meetingLang, 'ja');
+      expect(s.outputLang, 'vi');
+      expect(s.source, 'both');
+      expect(s.micMode, 'near');
+      expect(s.projectId, 'p1');
+    });
+
+    test('a kind never set up here follows its latest meeting', () {
+      final s = suggestRecordSetup(
+        now: _now,
+        history: history,
+        defaults: _defaults,
+        pickedType: 'interview',
+      );
+      expect(s.meetingLang.value, 'en');
+      expect(s.meetingLang.reason, HabitReason.type);
+      expect(s.source.value, 'system');
+      expect(s.project.value, 'p2');
+      // That meeting did not say: the usual habit stays.
+      expect(s.outputLang.value, 'en');
+      expect(s.outputLang.reason, HabitReason.usual);
+      expect(s.micMode, isNull);
+    });
+
+    test('what this device or the projects no longer have is skipped', () {
+      final s = suggestRecordSetup(
+        now: _now,
+        history: history,
+        defaults: _defaults,
+        pickedType: 'negotiation',
+        typeSetups: kept,
+        sources: {'mic'},
+        projects: {'p2'},
+      );
+      expect(s.source.value, 'mic');
+      expect(s.project.value, isNull);
+    });
+
+    test('the project open on the home screen still wins', () {
+      final s = suggestRecordSetup(
+        now: _now,
+        history: history,
+        defaults: const RecordDefaults(
+          meetingType: 'general',
+          meetingLang: 'auto',
+          outputLang: 'vi',
+          source: 'mic',
+          projectId: 'home',
+        ),
+        pickedType: 'negotiation',
+        typeSetups: kept,
+      );
+      expect(s.project.value, 'home');
+    });
+
+    test('a guessed kind gives way to the weekly slot', () {
+      final s = suggestRecordSetup(
+        now: _now,
+        history: [
+          for (var w = 1; w <= 3; w++)
+            PastRecording(
+              at: DateTime(2026, 12, 14 - 7 * w, 9),
+              meetingType: 'negotiation',
+              meetingLang: 'ko',
+            ),
+        ],
+        defaults: _defaults,
+        typeSetups: kept,
+      );
+      expect(s.meetingType.value, 'negotiation');
+      expect(s.meetingLang.value, 'ko');
+      expect(s.source.value, 'both');
+    });
+  });
+
+  testWidgets('Start remembers the setup; choosing the kind brings it back', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final packs = Directory.systemTemp.createTempSync('packs');
+    addTearDown(() => packs.deleteSync(recursive: true));
+    LocalPacks.rootDir = () async => packs;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
+          (call) async => null,
+        );
+    final s = Settings.instance;
+    await s.load();
+    tester.view.physicalSize = const Size(1000, 2800);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    RecordSetup? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                result = await showModalBottomSheet<RecordSetup>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => RecordSetupSheet(
+                    meetings: const [],
+                    systemOk: true,
+                    startLang: 'vi',
+                    findEvent: () async => null,
+                  ),
+                );
+              },
+              child: const Text('go'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Future<void> choose(String row, String value) async {
+      await tester.tap(find.text(t(row)));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(value).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(value).last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> open() async {
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> start() async {
+      await tester.tap(find.text(t('record_setup_start')));
+      await tester.pumpAndSettle();
+    }
+
+    await open();
+    await choose('meeting_type', t('type_negotiation'));
+    await choose('sound_source', t('source_both'));
+    await choose('mic_mode', t('mic_near'));
+    await start();
+    expect(result!.micMode, 'near');
+
+    // Kept over a restart of the app.
+    s.typeSetups = {};
+    await s.load();
+    expect(s.typeSetups['negotiation']?.source, 'both');
+
+    // Another kind does not inherit it.
+    await open();
+    await start();
+    expect(result!.meetingType, 'general');
+    expect(result!.source, 'mic');
+    expect(result!.micMode, isNull);
+
+    await s.rememberTypeSetup(
+      'negotiation',
+      const TypeSetup(
+        meetingLang: 'ja',
+        outputLang: 'en',
+        source: 'both',
+        micMode: 'near',
+      ),
+    );
+    await open();
+    // Changed by hand first: choosing the kind leaves it alone.
+    await choose('output_lang', outputLangOptions()['ko']!);
+    await choose('meeting_type', t('type_negotiation'));
+    expect(find.text(t('why_type')), findsWidgets);
+    await start();
+    expect(result!.meetingLang, 'ja');
+    expect(result!.source, 'both');
+    expect(result!.micMode, 'near');
+    expect(result!.outputLang, 'ko');
+    expect(s.quickLang, 'ja');
+  });
 }

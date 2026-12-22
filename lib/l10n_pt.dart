@@ -449,7 +449,7 @@ const Map<String, String> ptStrings = {
   'ask_before_record_desc': 'Antes de cada gravação, mostra tipo de reunião, idiomas, fonte de som e projeto, já escolhidos pelos seus hábitos. Desative para gravar na hora com essas sugestões.',
   'record_setup_title': 'Preparar gravação',
   'record_setup_hint':
-      'Escolhido pelos seus hábitos. Toque em Começar ou num item para mudar.',
+      'Escolhido pelos seus hábitos. Cada tipo de reunião lembra os próprios ajustes. Toque em Começar ou num item para mudar.',
   'record_setup_event': 'Evento agora: {e}',
   'record_setup_name': 'Nome da reunião',
   'record_setup_name_hint': 'Deixe vazio para nomear automaticamente',
@@ -459,6 +459,7 @@ const Map<String, String> ptStrings = {
   'record_setup_enter': 'Pressione Enter para começar',
   'why_calendar': 'Do calendário',
   'why_time_slot': 'Comum neste horário',
+  'why_type': 'Para este tipo',
   'why_usual': 'Mais usado',
   'recommendations': 'Recomendações',
   'choose_mode': 'Escolher modo de análise',
