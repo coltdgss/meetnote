@@ -167,10 +167,17 @@ Future<bool> moveMeetingsToProject(
   return true;
 }
 
+/// Width of [ProjectDrawer] when it is always shown.
+const dockedDrawerWidth = 280.0;
+
 /// Side menu of the home screen: all meetings, unfiled meetings and the
 /// project tree, with its own add / rename / move / delete actions.
 class ProjectDrawer extends StatefulWidget {
-  const ProjectDrawer({super.key, required this.meetings});
+  const ProjectDrawer({super.key, required this.meetings, this.docked = false});
+
+  /// Always shown beside the list (wide computer windows) instead of
+  /// sliding over it.
+  final bool docked;
 
   /// Every meeting: for the counts, and to add some to a project.
   final List<Meeting> meetings;
@@ -187,7 +194,11 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
 
   void _pick(String? id, {bool unfiled = false}) {
     _store.select(id, unfiled: unfiled);
-    Navigator.of(context).pop();
+    _close();
+  }
+
+  void _close() {
+    if (!widget.docked) Navigator.of(context).pop();
   }
 
   Future<void> _addChild(String? parent) async {
@@ -332,6 +343,9 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
         .where((m) => _store.tree.projectOf(m) == null)
         .length;
     return Drawer(
+      width: widget.docked ? dockedDrawerWidth : null,
+      shape: widget.docked ? const RoundedRectangleBorder() : null,
+      elevation: widget.docked ? 0 : null,
       child: SafeArea(
         child: ListenableBuilder(
           listenable: _store,
@@ -409,7 +423,7 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
                 leading: const Icon(Icons.groups_outlined),
                 title: Text(t('people')),
                 onTap: () {
-                  Navigator.of(context).pop();
+                  _close();
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const PeopleScreen()),
                   );
@@ -419,7 +433,7 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
                 leading: const Icon(Icons.fact_check_outlined),
                 title: Text(t('prep_title')),
                 onTap: () {
-                  Navigator.of(context).pop();
+                  _close();
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const PrepListScreen()),
                   );
@@ -429,7 +443,7 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
                 leading: const Icon(Icons.backup_outlined),
                 title: Text(t('drive_backup')),
                 onTap: () {
-                  Navigator.of(context).pop();
+                  _close();
                   Navigator.of(
                     context,
                   ).push(MaterialPageRoute(builder: (_) => const SyncScreen()));

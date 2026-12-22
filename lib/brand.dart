@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'l10n.dart';
 import 'models.dart';
+import 'platform.dart';
 
 class Brand {
   Brand._();
@@ -91,6 +92,14 @@ class Brand {
         foregroundColor: scheme.onPrimary,
         shape: RoundedRectangleBorder(borderRadius: radius),
       ),
+      // In a wide window a message across the whole bottom edge would cover
+      // the page: there it is a small card above the bottom bar.
+      snackBarTheme: isDesktop
+          ? const SnackBarThemeData(
+              behavior: SnackBarBehavior.floating,
+              width: 480,
+            )
+          : null,
       tabBarTheme: TabBarThemeData(
         labelStyle: const TextStyle(fontWeight: FontWeight.w700),
         dividerColor: scheme.outlineVariant.withValues(alpha: .5),

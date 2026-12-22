@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../brand.dart';
@@ -184,10 +185,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (moved) _endPicking();
   }
 
-  /// Renames the one picked meeting. Not the one being recorded, whose
-  /// screen saves it again and would bring the old name back.
-  Future<void> _renamePicked() async {
-    final m = await MeetingStore.instance.load(_picked.single);
+  Future<void> _renamePicked() => _rename(_picked.single);
+
+  /// Renames one meeting. Not the one being recorded, whose screen saves
+  /// it again and would bring the old name back.
+  Future<void> _rename(String id) async {
+    final m = await MeetingStore.instance.load(id);
     if (m == null || !mounted) return;
     final name = await askMeetingName(context, m);
     if (name == null) return;
@@ -203,11 +206,71 @@ class _HomeScreenState extends State<HomeScreen> {
     await sendMeetings(context, list);
   }
 
-  /// Deletes the picked meetings and their recordings, after asking. The
-  /// one being recorded now is never deleted.
-  Future<void> _deletePicked() async {
+  Future<void> _deletePicked() => _delete(_picked.toList());
+
+  /// What can be done with one meeting, at the mouse: from a right click
+  /// on its card or the card's ⋮ button.
+  Future<void> _cardMenu(Meeting m, Offset at) async {
+    final screen = Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final spot = screen.globalToLocal(at);
+    final recording = m.id == RecordScreen.activeId;
+    PopupMenuItem<String> item(
+      String value,
+      IconData icon,
+      String text, {
+      bool enabled = true,
+    }) => PopupMenuItem(
+      value: value,
+      enabled: enabled,
+      height: 40,
+      child: Row(
+        children: [
+          Icon(icon, size: 20),
+          const SizedBox(width: 12),
+          Flexible(child: Text(text)),
+        ],
+      ),
+    );
+    final v = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromSize(spot & Size.zero, screen.size),
+      items: [
+        item('open', Icons.open_in_new, t('view')),
+        item(
+          'rename',
+          Icons.drive_file_rename_outline,
+          t('rename'),
+          enabled: !recording,
+        ),
+        item('move', Icons.drive_file_move_outlined, t('move_to_project')),
+        item('send', Icons.send_outlined, t('pack_send')),
+        item('pick', Icons.checklist, t('pick_many')),
+        const PopupMenuDivider(),
+        item('delete', Icons.delete_outline, t('delete'), enabled: !recording),
+      ],
+    );
+    if (v == null || !mounted) return;
+    switch (v) {
+      case 'open':
+        await _open(m);
+      case 'rename':
+        await _rename(m.id);
+      case 'move':
+        await moveMeetingsToProject(context, [m.id]);
+      case 'send':
+        await sendMeetings(context, [m]);
+      case 'pick':
+        _togglePick(m);
+      case 'delete':
+        await _delete([m.id]);
+    }
+  }
+
+  /// Deletes these meetings and their recordings, after asking. The one
+  /// being recorded now is never deleted.
+  Future<void> _delete(List<String> picked) async {
     final ids = [
-      for (final id in _picked)
+      for (final id in picked)
         if (id != RecordScreen.activeId) id,
     ];
     if (ids.isEmpty) return;
@@ -336,7 +399,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ],
       // Filters stay usable while choosing: narrow, then pick all.
-      bottom: _filterBar(),
+      bottom: _docked ? null : _filterBar(),
     );
   }
 
@@ -361,67 +424,71 @@ class _HomeScreenState extends State<HomeScreen> {
             (filters ? meetingFilterBarHeight : 0) +
             (empty || count ? 28 : 0),
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (_searching)
-              SizedBox(
-                height: 52,
-                child: TextField(
-                  controller: _search,
-                  autofocus: true,
-                  decoration: InputDecoration(
-                    hintText: t('search_hint'),
-                    prefixIcon: const Icon(Icons.search),
-                    border: const OutlineInputBorder(),
-                    isDense: true,
-                    suffixIcon: IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () {
-                        _search.clear();
-                        setState(() => _searching = false);
-                        _applyFilter();
-                      },
+      child: Readable(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (_searching)
+                SizedBox(
+                  height: 52,
+                  child: TextField(
+                    controller: _search,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      hintText: t('search_hint'),
+                      prefixIcon: const Icon(Icons.search),
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                      suffixIcon: IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () {
+                          _search.clear();
+                          setState(() => _searching = false);
+                          _applyFilter();
+                        },
+                      ),
                     ),
-                  ),
-                  onChanged: (_) => _applyFilter(),
-                ),
-              ),
-            if (filters)
-              MeetingFilterBar(
-                filter: _filter,
-                meetings: _all,
-                onChanged: _onFilterChanged,
-              ),
-            if (label.isNotEmpty)
-              SizedBox(
-                height: 40,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: InputChip(
-                    avatar: Icon(
-                      store.unfiledOnly ? Icons.inbox_outlined : Icons.folder,
-                      size: 18,
-                    ),
-                    label: Text(label, overflow: TextOverflow.ellipsis),
-                    onPressed: () => _scaffold.currentState?.openDrawer(),
-                    onDeleted: () => store.select(null),
+                    onChanged: (_) => _applyFilter(),
                   ),
                 ),
-              ),
-            if (empty || count)
-              SizedBox(
-                height: 28,
-                child: Text(
-                  empty
-                      ? t('no_results')
-                      : t('found_n').replaceAll('{n}', '${_meetings.length}'),
-                  style: Theme.of(context).textTheme.bodySmall,
+              if (filters)
+                MeetingFilterBar(
+                  filter: _filter,
+                  meetings: _all,
+                  onChanged: _onFilterChanged,
                 ),
-              ),
-          ],
+              if (label.isNotEmpty)
+                SizedBox(
+                  height: 40,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: InputChip(
+                      avatar: Icon(
+                        store.unfiledOnly ? Icons.inbox_outlined : Icons.folder,
+                        size: 18,
+                      ),
+                      label: Text(label, overflow: TextOverflow.ellipsis),
+                      onPressed: _docked
+                          ? null
+                          : () => _scaffold.currentState?.openDrawer(),
+                      onDeleted: () => store.select(null),
+                    ),
+                  ),
+                ),
+              if (empty || count)
+                SizedBox(
+                  height: 28,
+                  child: Text(
+                    empty
+                        ? t('no_results')
+                        : t('found_n').replaceAll('{n}', '${_meetings.length}'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -678,6 +745,19 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) await _reload();
   }
 
+  /// Wide computer windows show the projects beside the list all the time.
+  bool get _docked => isDesktop && MediaQuery.sizeOf(context).width >= 1100;
+
+  Future<void> _openSettings() async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+    if (mounted) setState(() {});
+  }
+
+  /// A button's name, with its key on a computer.
+  static String _tip(String name, String key) =>
+      isDesktop ? '$name (Ctrl+$key)' : name;
+
   @override
   Widget build(BuildContext context) {
     // Back leaves choosing before it leaves the app.
@@ -686,7 +766,26 @@ class _HomeScreenState extends State<HomeScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _endPicking();
       },
-      child: _scaffoldBody(context),
+      child: !isDesktop
+          ? _scaffoldBody(context)
+          : CallbackShortcuts(
+              bindings: {
+                const SingleActivator(LogicalKeyboardKey.keyN, control: true):
+                    _record,
+                const SingleActivator(LogicalKeyboardKey.keyO, control: true):
+                    _import,
+                const SingleActivator(
+                  LogicalKeyboardKey.keyF,
+                  control: true,
+                ): () =>
+                    setState(() => _searching = true),
+                const SingleActivator(LogicalKeyboardKey.comma, control: true):
+                    _openSettings,
+                if (_picking)
+                  const SingleActivator(LogicalKeyboardKey.escape): _endPicking,
+              },
+              child: Focus(autofocus: true, child: _scaffoldBody(context)),
+            ),
     );
   }
 
@@ -694,14 +793,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final rows = _rows;
     return Scaffold(
       key: _scaffold,
-      drawer: ProjectDrawer(meetings: _all),
+      drawer: _docked ? null : ProjectDrawer(meetings: _all),
       appBar: _picking
           ? _pickBar()
           : AppBar(
               title: const BrandTitle(),
               actions: [
                 IconButton(
-                  tooltip: t('search'),
+                  tooltip: _tip(t('search'), 'F'),
                   icon: const Icon(Icons.search),
                   onPressed: () => setState(() => _searching = !_searching),
                 ),
@@ -733,147 +832,194 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 IconButton(
-                  tooltip: t('import_audio'),
+                  tooltip: _tip(t('import_audio'), 'O'),
                   icon: const Icon(Icons.upload_file),
                   onPressed: _import,
                 ),
                 IconButton(
-                  tooltip: t('settings'),
+                  tooltip: _tip(t('settings'), ','),
                   icon: const Icon(Icons.settings),
-                  onPressed: () async {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                    );
-                    setState(() {});
-                  },
+                  onPressed: _openSettings,
                 ),
               ],
-              bottom: _filterBar(),
+              bottom: _docked ? null : _filterBar(),
             ),
-      body: Readable(
-        child: SafeArea(
-          top: false,
-          bottom: false,
-          child: Column(
-            children: [
-              if (!_picking)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-                  child: UpcomingCard(
-                    onStart: (p) => _record(prepared: p),
-                    onOpen: (p) => showScheduleMeeting(context, initial: p),
+      body: _besideProjects(
+        Readable(
+          child: SafeArea(
+            top: false,
+            bottom: false,
+            child: Column(
+              children: [
+                // Beside the docked projects the search belongs to the list:
+                // in the app bar it would push the projects down.
+                if (_docked) ?_filterBar(),
+                if (!_picking)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+                    child: UpcomingCard(
+                      onStart: (p) => _record(prepared: p),
+                      onOpen: (p) => showScheduleMeeting(context, initial: p),
+                    ),
                   ),
-                ),
-              if (!_picking)
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
-                  child: ReadyTipsCard(max: 1),
-                ),
-              Expanded(
-                child: _loading
-                    ? const Center(child: CircularProgressIndicator())
-                    : _meetings.isEmpty
-                    ? _EmptyHome()
-                    : _dragging
-                    ? ReorderableListView.builder(
-                        key: const ValueKey('manual_list'),
-                        buildDefaultDragHandles: false,
-                        padding: EdgeInsets.fromLTRB(
-                          12,
-                          4,
-                          12,
-                          MediaQuery.paddingOf(context).bottom + 96,
-                        ),
-                        header: Padding(
-                          padding: const EdgeInsets.fromLTRB(6, 4, 6, 8),
-                          child: Text(
-                            t('manual_hint'),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                        footer: const Padding(
-                          padding: EdgeInsets.only(top: 16),
-                          child: Center(child: Watermark()),
-                        ),
-                        itemCount: _meetings.length,
-                        onReorderItem: _moved,
-                        itemBuilder: (_, i) {
-                          final m = _meetings[i];
-                          return _MeetingCard(
-                            key: ValueKey('drag_${m.id}'),
-                            meeting: m,
-                            onTap: () => _open(m),
-                            onLongPress: () => _togglePick(m),
-                            onRetry: () => _retry(m),
-                            dragHandle: ReorderableDragStartListener(
-                              index: i,
-                              child: const Padding(
-                                padding: EdgeInsets.all(8),
-                                child: Icon(Icons.drag_handle),
-                              ),
-                            ),
-                          );
-                        },
-                      )
-                    : RefreshIndicator(
-                        onRefresh: _reload,
-                        child: ListView.builder(
+                if (!_picking)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
+                    child: ReadyTipsCard(max: 1),
+                  ),
+                Expanded(
+                  child: _loading
+                      ? const Center(child: CircularProgressIndicator())
+                      : _meetings.isEmpty
+                      ? _EmptyHome()
+                      : _dragging
+                      ? ReorderableListView.builder(
+                          key: const ValueKey('manual_list'),
+                          buildDefaultDragHandles: false,
                           padding: EdgeInsets.fromLTRB(
                             12,
                             4,
                             12,
-                            MediaQuery.paddingOf(context).bottom + 96,
+                            MediaQuery.paddingOf(context).bottom +
+                                (isDesktop ? 24 : 96),
                           ),
-                          itemCount: rows.length + 1,
+                          header: Padding(
+                            padding: const EdgeInsets.fromLTRB(6, 4, 6, 8),
+                            child: Text(
+                              t('manual_hint'),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                          footer: const Padding(
+                            padding: EdgeInsets.only(top: 16),
+                            child: Center(child: Watermark()),
+                          ),
+                          itemCount: _meetings.length,
+                          onReorderItem: _moved,
                           itemBuilder: (_, i) {
-                            if (i == rows.length) {
-                              return const Padding(
-                                padding: EdgeInsets.only(top: 16),
-                                child: Center(child: Watermark()),
-                              );
-                            }
-                            final row = rows[i];
-                            if (row is String) return _MonthHeader(row);
-                            final m = row as Meeting;
+                            final m = _meetings[i];
                             return _MeetingCard(
+                              key: ValueKey('drag_${m.id}'),
                               meeting: m,
-                              picking: _picking,
-                              picked: _picked.contains(m.id),
-                              onTap: () => _picking ? _togglePick(m) : _open(m),
+                              onTap: () => _open(m),
                               onLongPress: () => _togglePick(m),
                               onRetry: () => _retry(m),
+                              onMenu: isDesktop
+                                  ? (at) => _cardMenu(m, at)
+                                  : null,
+                              dragHandle: ReorderableDragStartListener(
+                                index: i,
+                                child: const Padding(
+                                  padding: EdgeInsets.all(8),
+                                  child: Icon(Icons.drag_handle),
+                                ),
+                              ),
                             );
                           },
+                        )
+                      : RefreshIndicator(
+                          onRefresh: _reload,
+                          child: ListView.builder(
+                            padding: EdgeInsets.fromLTRB(
+                              12,
+                              4,
+                              12,
+                              MediaQuery.paddingOf(context).bottom +
+                                  (isDesktop ? 24 : 96),
+                            ),
+                            itemCount: rows.length + 1,
+                            itemBuilder: (_, i) {
+                              if (i == rows.length) {
+                                return const Padding(
+                                  padding: EdgeInsets.only(top: 16),
+                                  child: Center(child: Watermark()),
+                                );
+                              }
+                              final row = rows[i];
+                              if (row is String) return _MonthHeader(row);
+                              final m = row as Meeting;
+                              return _MeetingCard(
+                                meeting: m,
+                                picking: _picking,
+                                picked: _picked.contains(m.id),
+                                onTap: () =>
+                                    _picking ? _togglePick(m) : _open(m),
+                                onLongPress: () => _togglePick(m),
+                                onRetry: () => _retry(m),
+                                onMenu: isDesktop
+                                    ? (at) => _cardMenu(m, at)
+                                    : null,
+                              );
+                            },
+                          ),
                         ),
-                      ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      floatingActionButton: _picking
-          ? null
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListenableBuilder(
-                  listenable: Settings.instance,
-                  builder: (_, _) => QuickLangSwitch(
-                    current: Settings.instance.quickLang,
-                    height: 56,
-                    onChanged: (v) => Settings.instance.set('quickLang', v),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                FloatingActionButton.extended(
-                  onPressed: _record,
-                  icon: const Icon(Icons.mic),
-                  label: Text(t('record')),
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+      // On a computer the buttons have their own bar: floating over the
+      // list they hid the buttons of the meetings under them.
+      bottomNavigationBar: _picking || !isDesktop
+          ? null
+          : Material(
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: _recordControls(),
+                ),
+              ),
+            ),
+      floatingActionButton: _picking || isDesktop
+          ? null
+          : Row(mainAxisSize: MainAxisSize.min, children: _recordControls()),
     );
   }
+
+  /// The spoken language and the record button.
+  List<Widget> _recordControls() => [
+    ListenableBuilder(
+      listenable: Settings.instance,
+      builder: (_, _) => QuickLangSwitch(
+        current: Settings.instance.quickLang,
+        height: isDesktop ? 48 : 56,
+        onChanged: (v) => Settings.instance.set('quickLang', v),
+      ),
+    ),
+    const SizedBox(width: 12),
+    if (isDesktop)
+      Tooltip(
+        message: _tip(t('record'), 'N'),
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+          ),
+          onPressed: _record,
+          icon: const Icon(Icons.mic),
+          label: Text(t('record')),
+        ),
+      )
+    else
+      FloatingActionButton.extended(
+        onPressed: _record,
+        icon: const Icon(Icons.mic),
+        label: Text(t('record')),
+      ),
+  ];
+
+  Widget _besideProjects(Widget list) => !_docked
+      ? list
+      : Row(
+          children: [
+            ProjectDrawer(meetings: _all, docked: true),
+            const VerticalDivider(width: 1),
+            Expanded(child: list),
+          ],
+        );
 }
 
 /// "Tháng 12/2026 · 5 cuộc họp" over the meetings of a month.
@@ -904,6 +1050,7 @@ class _MeetingCard extends StatelessWidget {
     required this.onTap,
     required this.onLongPress,
     required this.onRetry,
+    this.onMenu,
     this.picking = false,
     this.picked = false,
     this.dragHandle,
@@ -915,6 +1062,9 @@ class _MeetingCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onLongPress;
   final VoidCallback onRetry;
+
+  /// Opens the meeting's menu at this spot of the window (computers only).
+  final void Function(Offset at)? onMenu;
 
   /// Choosing several meetings: a tap picks instead of opening.
   final bool picking;
@@ -943,6 +1093,9 @@ class _MeetingCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
+        onSecondaryTapUp: onMenu == null
+            ? null
+            : (d) => onMenu!(d.globalPosition),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
           child: Row(
@@ -1036,6 +1189,18 @@ class _MeetingCard extends StatelessWidget {
                 )
               else
                 StatusChip(meeting: m),
+              if (onMenu case final open? when !picking)
+                Builder(
+                  builder: (c) => IconButton(
+                    key: ValueKey('more_${m.id}'),
+                    tooltip: MaterialLocalizations.of(c).showMenuTooltip,
+                    icon: const Icon(Icons.more_vert),
+                    onPressed: () {
+                      final box = c.findRenderObject()! as RenderBox;
+                      open(box.localToGlobal(box.size.center(Offset.zero)));
+                    },
+                  ),
+                ),
               ?dragHandle,
             ],
           ),
@@ -1120,7 +1285,8 @@ class _AvatarStack extends StatelessWidget {
 class _EmptyHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
-    child: Padding(
+    // Scrolls when a low window has no room for all of it.
+    child: SingleChildScrollView(
       padding: const EdgeInsets.all(32),
       child: Column(
         mainAxisSize: MainAxisSize.min,

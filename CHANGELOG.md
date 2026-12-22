@@ -4,6 +4,15 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Hoàn thiện giao diện bản Windows
+- Cửa sổ luôn nằm gọn trên màn hình, không còn thò xuống dưới thanh tác vụ làm mất hàng nút cuối (gặp khi màn hình phóng to 125% hoặc 150%). App nhớ vị trí và cỡ cửa sổ của lần trước, và không cho thu nhỏ quá mức làm vỡ giao diện.
+- Nút Ghi âm và nút chuyển ngôn ngữ có thanh riêng ở dưới, không còn đè lên nút của các cuộc họp. Cửa sổ rộng thì danh sách dự án hiện sẵn bên trái.
+- Menu ⋮ dài của cuộc họp tách thành "Gửi & lưu", "Xử lý lại" và ⋮, mở ra thấy hết không cần cuộn.
+- Bấm chuột phải (hoặc nút ⋮) trên cuộc họp để đổi tên, chuyển dự án, gửi, chọn nhiều, xoá; bấm chuột phải trên một câu trong bản ghi để sửa. Kéo chuột được ở các hàng nút cuộn ngang.
+- Phím tắt: Ctrl+N ghi âm, Ctrl+F tìm, Ctrl+O nhập file, Ctrl+, cài đặt, Alt+← hoặc nút lùi của chuột để quay lại.
+- Đóng cửa sổ khi đang ghi âm thì app hỏi, rồi dừng và lưu trước khi thoát.
+- Thông báo ở góc dưới gọn lại, không che cả hàng. Màn hình đang ghi có nút "Dừng & tổng hợp" ghi rõ chữ và không bị tràn khi cửa sổ thấp. Các câu chỉ đúng với điện thoại được sửa lại.
+
 ### Sửa 12 lỗi logic, 5 lỗi có thể làm mất dữ liệu
 - Đồng bộ Drive: thư mục dữ liệu trống hoặc khác (ổ rời chưa cắm, vừa đổi thư mục) không còn bị hiểu là người dùng đã xoá; dữ liệu trên Drive được tải về. Bản sửa làm trong lúc đồng bộ không bị mất hay bị ghi đè. Cuộc họp vừa sửa ở máy này mà máy khác đã xoá thì được giữ lại. Cuộc họp đang mở trên màn hình được để tới lần đồng bộ sau.
 - Hoàn tác không còn kéo về bản chép lời cũ sau khi chép lại, và vẫn nghe được file ghi âm đã nén.

@@ -120,6 +120,79 @@ Win32Window::~Win32Window() {
   Destroy();
 }
 
+namespace {
+
+// Where the window was when it was last closed, kept per Windows user.
+constexpr const wchar_t kPlacementKey[] = L"Software\\MeetNote";
+constexpr const wchar_t kPlacementValue[] = L"WindowPlacement";
+
+// Smallest window, in logical pixels, in which every page still fits.
+constexpr int kMinWidth = 520;
+constexpr int kMinHeight = 520;
+
+struct SavedPlacement {
+  RECT rect;
+  DWORD maximized;
+};
+
+bool LoadPlacement(SavedPlacement* out) {
+  DWORD size = sizeof(*out);
+  return RegGetValue(HKEY_CURRENT_USER, kPlacementKey, kPlacementValue,
+                     RRF_RT_REG_BINARY, nullptr, out, &size) ==
+             ERROR_SUCCESS &&
+         size == sizeof(*out) && out->rect.right > out->rect.left &&
+         out->rect.bottom > out->rect.top;
+}
+
+void SavePlacement(HWND window) {
+  WINDOWPLACEMENT placement = {};
+  placement.length = sizeof(placement);
+  if (!GetWindowPlacement(window, &placement)) {
+    return;
+  }
+  SavedPlacement saved = {};
+  saved.maximized =
+      placement.showCmd == SW_SHOWMAXIMIZED ||
+              (placement.showCmd == SW_SHOWMINIMIZED &&
+               (placement.flags & WPF_RESTORETOMAXIMIZED) != 0)
+          ? 1
+          : 0;
+  // rcNormalPosition is relative to the work area: only used when the
+  // window is maximized or minimized and its own size says nothing.
+  if (placement.showCmd == SW_SHOWNORMAL) {
+    GetWindowRect(window, &saved.rect);
+  } else {
+    saved.rect = placement.rcNormalPosition;
+  }
+  RegSetKeyValue(HKEY_CURRENT_USER, kPlacementKey, kPlacementValue, REG_BINARY,
+                 &saved, sizeof(saved));
+}
+
+// Moves and shrinks |rect| so that all of it is inside |area|.
+RECT FitInside(RECT rect, const RECT& area) {
+  LONG width = rect.right - rect.left;
+  LONG height = rect.bottom - rect.top;
+  if (width > area.right - area.left) width = area.right - area.left;
+  if (height > area.bottom - area.top) height = area.bottom - area.top;
+  if (rect.left + width > area.right) rect.left = area.right - width;
+  if (rect.top + height > area.bottom) rect.top = area.bottom - height;
+  if (rect.left < area.left) rect.left = area.left;
+  if (rect.top < area.top) rect.top = area.top;
+  rect.right = rect.left + width;
+  rect.bottom = rect.top + height;
+  return rect;
+}
+
+// The part of the screen not covered by the taskbar.
+RECT WorkArea(HMONITOR monitor) {
+  MONITORINFO info = {};
+  info.cbSize = sizeof(info);
+  GetMonitorInfo(monitor, &info);
+  return info.rcWork;
+}
+
+}  // namespace
+
 bool Win32Window::Create(const std::wstring& title,
                          const Point& origin,
                          const Size& size) {
@@ -128,16 +201,33 @@ bool Win32Window::Create(const std::wstring& title,
   const wchar_t* window_class =
       WindowClassRegistrar::GetInstance()->GetWindowClass();
 
-  const POINT target_point = {static_cast<LONG>(origin.x),
-                              static_cast<LONG>(origin.y)};
-  HMONITOR monitor = MonitorFromPoint(target_point, MONITOR_DEFAULTTONEAREST);
-  UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
-  double scale_factor = dpi / 96.0;
+  // The window opens where it was closed. The first time it is centred. It
+  // never reaches under the taskbar or off the screen, which would hide the
+  // buttons at the bottom (e.g. 1280x800 on a 1920x1200 screen at 150%).
+  RECT rect;
+  SavedPlacement saved;
+  if (LoadPlacement(&saved)) {
+    show_maximized_ = saved.maximized != 0;
+    HMONITOR monitor = MonitorFromRect(&saved.rect, MONITOR_DEFAULTTONEAREST);
+    rect = FitInside(saved.rect, WorkArea(monitor));
+  } else {
+    const POINT target_point = {static_cast<LONG>(origin.x),
+                                static_cast<LONG>(origin.y)};
+    HMONITOR monitor = MonitorFromPoint(target_point, MONITOR_DEFAULTTONEAREST);
+    const double scale_factor = FlutterDesktopGetDpiForMonitor(monitor) / 96.0;
+    const RECT area = WorkArea(monitor);
+    const LONG width = Scale(size.width, scale_factor);
+    const LONG height = Scale(size.height, scale_factor);
+    rect.left = area.left + (area.right - area.left - width) / 2;
+    rect.top = area.top + (area.bottom - area.top - height) / 2;
+    rect.right = rect.left + width;
+    rect.bottom = rect.top + height;
+    rect = FitInside(rect, area);
+  }
 
   HWND window = CreateWindow(
       window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
-      Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
-      Scale(size.width, scale_factor), Scale(size.height, scale_factor),
+      rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top,
       nullptr, nullptr, GetModuleHandle(nullptr), this);
 
   if (!window) {
@@ -150,7 +240,8 @@ bool Win32Window::Create(const std::wstring& title,
 }
 
 bool Win32Window::Show() {
-  return ShowWindow(window_handle_, SW_SHOWNORMAL);
+  return ShowWindow(window_handle_,
+                    show_maximized_ ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL);
 }
 
 // static
@@ -179,7 +270,18 @@ Win32Window::MessageHandler(HWND hwnd,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
   switch (message) {
+    case WM_GETMINMAXINFO: {
+      HMONITOR monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+      const double scale_factor =
+          FlutterDesktopGetDpiForMonitor(monitor) / 96.0;
+      auto info = reinterpret_cast<MINMAXINFO*>(lparam);
+      info->ptMinTrackSize.x = Scale(kMinWidth, scale_factor);
+      info->ptMinTrackSize.y = Scale(kMinHeight, scale_factor);
+      return 0;
+    }
+
     case WM_DESTROY:
+      SavePlacement(hwnd);
       window_handle_ = nullptr;
       Destroy();
       if (quit_on_close_) {

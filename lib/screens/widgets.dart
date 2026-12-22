@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
@@ -335,4 +336,36 @@ class QuickLangSwitch extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A row that scrolls sideways can also be dragged with the mouse: without
+/// a touch screen its last items could not be reached otherwise.
+class DragRow extends StatelessWidget {
+  const DragRow({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ScrollConfiguration(
+    behavior: ScrollConfiguration.of(context)
+        .copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+    child: child,
+  );
+}
+
+/// A button bar at the bottom of a page, as wide as the page's [Readable]
+/// column.
+class BottomActions extends StatelessWidget {
+  const BottomActions({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Center(
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 960),
+        child: child,
+      ),
+    ),
+  );
 }
