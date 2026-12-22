@@ -13,6 +13,7 @@ import '../services/local_speech.dart';
 import '../services/prep_store.dart';
 import '../services/prompts.dart';
 import '../services/record_habits.dart';
+import '../services/record_presets.dart';
 import '../services/upcoming.dart';
 import '../services/system_audio.dart';
 import '../settings.dart';
@@ -20,6 +21,7 @@ import 'language_packs_screen.dart';
 import 'meeting_lang_picker.dart';
 import 'meeting_type_picker.dart';
 import 'prep_screen.dart';
+import 'preset_cards.dart';
 import 'ready_tips.dart';
 import 'projects_ui.dart';
 import 'settings_screen.dart';
@@ -29,12 +31,10 @@ export 'meeting_lang_picker.dart'
     show meetingLangName, meetingLangOptions, pickMeetingLang;
 
 /// Suggestions for a recording starting now, from [meetings] already
-/// recorded. [calendarEvent] is the event going on now, if known, and
-/// [type] the kind of meeting when the user already chose it.
+/// recorded. [calendarEvent] is the event going on now, if known.
 RecordSuggestion suggestFor(
   List<Meeting> meetings, {
   String? calendarEvent,
-  String? type,
   bool systemOk = true,
 }) {
   final s = Settings.instance;
@@ -60,16 +60,12 @@ RecordSuggestion suggestFor(
       projectId: ProjectStore.instance.current,
     ),
     calendarEvent: calendarEvent,
-    pickedType: type,
-    typeSetups: s.typeSetups,
     meetingTypes: meetingTypes.toSet(),
     meetingLangs: {
       ...meetingLangOptions().keys,
       // Mixes used before stay valid suggestions.
       for (final m in meetings)
         if (isMixLang(m.meetingLang)) m.meetingLang!,
-      for (final x in s.typeSetups.values)
-        if (isMixLang(x.meetingLang)) x.meetingLang!,
     },
     outputLangs: outputLangOptions().keys.toSet(),
     sources: sources,
@@ -105,14 +101,35 @@ MeetingPrep? applyDuePrep(
   return p;
 }
 
-/// The kind of meeting [p] settles, or null when it leaves it open.
-String? prepType(MeetingPrep? p) => p == null
-    ? null
-    : p.meetingType.isNotEmpty
-    ? p.meetingType
-    : p.purpose == 'negotiate'
-    ? 'negotiation'
-    : null;
+/// Sound sources this device can record.
+Set<String> soundSources(bool systemOk) => {
+  SoundSource.mic.name,
+  if (systemOk) ...[SoundSource.system.name, SoundSource.both.name],
+};
+
+/// Projects a meeting can be filed into.
+Set<String> openProjects() => {
+  for (final p in ProjectStore.instance.tree.projects.values)
+    if (!p.deleted) p.id,
+};
+
+/// Fills [setup] with the saved set used last, and returns it. The project
+/// open on the home screen and the quick language switch ([quickLang]) win.
+RecordPreset? applyLastPreset(
+  RecordSetup setup, {
+  required bool systemOk,
+  String? quickLang,
+}) {
+  final s = Settings.instance;
+  final p = s.presets.where((x) => x.id == s.lastPreset).firstOrNull;
+  if (p == null) return null;
+  p.applyTo(setup, sources: soundSources(systemOk), projects: openProjects());
+  if (ProjectStore.instance.current case final open?) setup.projectId = open;
+  if (quickLang != null) {
+    setup.meetingLang = presetLang(p, quickLang, s.quickLangA, s.quickLangB);
+  }
+  return p;
+}
 
 /// Report-language choices for a meeting.
 Map<String, String> outputLangOptions() => {
@@ -180,12 +197,12 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
   final _touched = <String>{};
   bool _dontAsk = false;
 
-  /// Kind of meeting chosen by hand or by the preparation; its remembered
-  /// setup fills the other choices.
-  String? _type;
+  /// The saved set filled in, even when a choice was changed since.
+  RecordPreset? _preset;
 
-  /// The spoken language shown is the quick switch's, not a suggestion.
-  bool _quickLang = false;
+  /// Whether the detailed choices are open.
+  bool _advanced = false;
+  final _advancedKey = GlobalKey();
 
   /// The meeting prepared ahead for now, whose choices are filled in.
   MeetingPrep? _due;
@@ -197,7 +214,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     _setup = _suggestion.toSetup();
     if (widget.startLang case final l?) {
       _setup.meetingLang = l;
-      _quickLang = true;
+      _touched.add('lang');
     }
     _due = applyDuePrep(_setup, systemOk: widget.systemOk);
     if (_due case final p?) {
@@ -209,8 +226,13 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
         if (p.source.isNotEmpty) 'source',
         if (p.projectId.isNotEmpty) 'project',
       ]);
-      _type = prepType(p);
-      if (_type != null) _suggestAgain();
+    } else {
+      _preset = applyLastPreset(
+        _setup,
+        systemOk: widget.systemOk,
+        quickLang: widget.startLang,
+      );
+      if (_preset != null) _touched.addAll(_presetFields);
     }
     _title.text = _setup.title;
     // The sheet shows at once; the calendar fills in when it answers.
@@ -224,35 +246,99 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     }
   }
 
-  /// Suggests again for the kind of meeting and calendar event now known,
-  /// filling in every choice the user has not made by hand.
-  void _suggestAgain() {
-    _suggestion = suggestFor(
-      widget.meetings,
-      calendarEvent: _event,
-      type: _type,
-      systemOk: widget.systemOk,
-    );
-    final s = _suggestion.toSetup();
-    if (!_touched.contains('type')) _setup.meetingType = s.meetingType;
-    if (!_touched.contains('lang')) {
-      // The quick switch gives way only to the language of a kind of
-      // meeting chosen here.
-      final quick =
-          _type != null && _suggestion.meetingLang.reason == HabitReason.type
-          ? null
-          : widget.startLang;
-      _quickLang = quick != null;
-      _setup.meetingLang = quick ?? s.meetingLang;
-    }
-    if (!_touched.contains('out')) _setup.outputLang = s.outputLang;
-    if (!_touched.contains('source')) _setup.source = s.source;
-    if (!_touched.contains('mic')) _setup.micMode = s.micMode;
-    if (!_touched.contains('project')) _setup.projectId = s.projectId;
+  /// The choices a saved set holds; the calendar must not change them.
+  static const _presetFields = ['type', 'lang', 'out', 'source', 'project'];
+
+  /// The set whose choices are all in place, if any.
+  RecordPreset? get _inUse {
+    final p = _preset;
+    return p != null &&
+            p.matches(
+              _setup,
+              micMode: _setup.micMode ?? Settings.instance.micMode,
+              sources: soundSources(widget.systemOk),
+              projects: openProjects(),
+            )
+        ? p
+        : null;
   }
 
-  /// The language now shown needs its pack: fetched right away, without a
-  /// question on Wi-Fi.
+  void _usePreset(RecordPreset p) {
+    setState(() {
+      // Without a project of its own, the set leaves the suggested one, not
+      // the one of a set tapped before.
+      _setup.projectId = _suggestion.project.value;
+      p.applyTo(
+        _setup,
+        sources: soundSources(widget.systemOk),
+        projects: openProjects(),
+      );
+      _preset = p;
+      _touched.addAll(_presetFields);
+    });
+    _fetchPack();
+  }
+
+  /// Saves the choices shown: into [into], or as a new set after asking its
+  /// name.
+  Future<void> _savePreset(RecordPreset? into) async {
+    final s = Settings.instance;
+    final name =
+        into?.name ??
+        await askPresetName(
+          context,
+          initial:
+              s.presets.any((p) => p.name == t('type_${_setup.meetingType}'))
+              ? ''
+              : t('type_${_setup.meetingType}'),
+        );
+    if (name == null || !mounted) return;
+    final p = RecordPreset.of(
+      _setup,
+      id: into?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      name: name,
+      micMode: _setup.micMode ?? s.micMode,
+    );
+    await s.savePreset(p);
+    if (!mounted) return;
+    setState(() {
+      _setup.micMode = p.micMode;
+      _preset = p;
+      _touched.addAll(_presetFields);
+      // Back to the cards, where the new one is now marked.
+      _advanced = false;
+    });
+  }
+
+  void _openAdvanced(bool open) {
+    setState(() => _advanced = open);
+    if (!open) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _advancedKey.currentContext;
+      if (c != null && c.mounted) {
+        Scrollable.ensureVisible(
+          c,
+          duration: const Duration(milliseconds: 250),
+        );
+      }
+    });
+  }
+
+  /// The choices in one line.
+  String _summary() {
+    final tree = ProjectStore.instance.tree;
+    return [
+      t('type_${_setup.meetingType}'),
+      meetingLangName(_setup.meetingLang),
+      '${t('output_lang')}: '
+          '${outputLangOptions()[_setup.outputLang] ?? _setup.outputLang}',
+      if (widget.systemOk) t('source_${_setup.source}'),
+      if (_setup.projectId != null) tree.pathLabel(_setup.projectId),
+    ].join(' · ');
+  }
+
+  /// The pack the language shown needs (Whisper for Việt + English or
+  /// auto-detect) is fetched right away, without a question on Wi-Fi.
   void _fetchPack() => unawaited(
     prefetchPackFor(_setup.meetingLang).then((_) {
       if (mounted) setState(() {});
@@ -375,13 +461,22 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
       debugPrint('calendar look-up before recording failed: $e');
     }
     if (name == null || name.isEmpty || !mounted) return;
+    final next = suggestFor(
+      widget.meetings,
+      calendarEvent: name,
+      systemOk: widget.systemOk,
+    );
     setState(() {
       _event = name;
+      _suggestion = next;
+      final s = next.toSetup(calendarEvent: name);
       _setup.calendarEvent = name;
-      _suggestAgain();
-      if (!_touched.contains('title')) {
-        _title.text = _suggestion.title?.value ?? '';
-      }
+      if (!_touched.contains('type')) _setup.meetingType = s.meetingType;
+      if (!_touched.contains('lang')) _setup.meetingLang = s.meetingLang;
+      if (!_touched.contains('out')) _setup.outputLang = s.outputLang;
+      if (!_touched.contains('source')) _setup.source = s.source;
+      if (!_touched.contains('project')) _setup.projectId = s.projectId;
+      if (!_touched.contains('title')) _title.text = s.title;
     });
   }
 
@@ -422,8 +517,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
         _title.text = name;
       }
       if (p?.purpose == 'negotiate' && !_touched.contains('type')) {
-        _type = 'negotiation';
-        _suggestAgain();
+        _setup.meetingType = 'negotiation';
       }
     });
   }
@@ -497,11 +591,13 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     if (_dontAsk) Settings.instance.setBool('askBeforeRecord', false);
     _setup.title = _title.text.trim();
     final s = Settings.instance;
-    // The next meeting of this kind starts from these choices.
-    unawaited(s.rememberTypeSetup(_setup.meetingType, TypeSetup.of(_setup)));
-    // The quick switch shows the language being recorded.
+    unawaited(s.set('lastPreset', _preset?.id ?? ''));
+    // The quick switch follows the set's language, so that turning it later
+    // is a choice of its own.
     final lang = _setup.meetingLang;
-    if (lang != s.quickLang && (lang == s.quickLangA || lang == s.quickLangB)) {
+    if (_preset != null &&
+        lang != s.quickLang &&
+        (lang == s.quickLangA || lang == s.quickLangB)) {
       unawaited(s.set('quickLang', lang));
     }
     Navigator.pop(context, _setup);
@@ -513,7 +609,6 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     if (_touched.contains(key)) return null;
     return switch (reason) {
       HabitReason.calendar => t('why_calendar'),
-      HabitReason.type => t('why_type'),
       HabitReason.timeSlot => t('why_time_slot'),
       HabitReason.usual => t('why_usual'),
       HabitReason.setting => null,
@@ -559,7 +654,9 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            t('record_setup_hint'),
+                            Settings.instance.presets.isEmpty
+                                ? t('preset_hint_empty')
+                                : t('preset_hint'),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                           if (_event case final e?) ...[
@@ -624,56 +721,27 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                               isDense: true,
                             ),
                           ),
-                          _prepCard(),
-                          const SizedBox(height: 4),
-                          _Option(
-                            icon: Icons.article_outlined,
-                            label: t('meeting_type'),
-                            value: t('type_${_setup.meetingType}'),
-                            why: _why('type', sug.meetingType.reason),
-                            onTap: () async {
-                              final v = await pickMeetingType(
-                                context,
-                                _setup.meetingType,
-                              );
-                              if (v == null || !mounted) return;
-                              final lang = _setup.meetingLang;
+                          const SizedBox(height: 16),
+                          PresetCards(
+                            presets: Settings.instance.presets,
+                            selected: _inUse?.id,
+                            onPick: _usePreset,
+                            onNew: () => _openAdvanced(true),
+                            onChanged: () {
+                              if (!mounted) return;
+                              // Renamed or deleted: the one in use too.
                               setState(() {
-                                _touched.add('type');
-                                _setup.meetingType = v;
-                                _type = v;
-                                _suggestAgain();
+                                _preset = Settings.instance.presets
+                                    .where((p) => p.id == _preset?.id)
+                                    .firstOrNull;
                               });
-                              if (_setup.meetingLang != lang) _fetchPack();
                             },
                           ),
-                          _Option(
-                            icon: Icons.record_voice_over_outlined,
-                            label: t('meeting_lang'),
-                            value: meetingLangName(_setup.meetingLang),
-                            why: _quickLang
-                                ? null
-                                : _why('lang', sug.meetingLang.reason),
-                            onTap: () async {
-                              final v = await pickMeetingLang(
-                                context,
-                                t('meeting_lang'),
-                                _setup.meetingLang,
-                              );
-                              if (v == null || !mounted) return;
-                              setState(() {
-                                _touched.add('lang');
-                                _quickLang = false;
-                                _setup.meetingLang = v;
-                              });
-                              // Whisper for Việt + English or auto-detect.
-                              _fetchPack();
-                              // The quick switch shows the same language.
-                              final s = Settings.instance;
-                              if (v == s.quickLangA || v == s.quickLangB) {
-                                s.set('quickLang', v);
-                              }
-                            },
+                          const SizedBox(height: 12),
+                          // What will be recorded, without opening anything.
+                          Text(
+                            _summary(),
+                            style: Theme.of(context).textTheme.bodySmall,
                           ),
                           _packHint(),
                           Padding(
@@ -683,101 +751,166 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                               skipPacks: true,
                             ),
                           ),
-                          _Option(
-                            icon: Icons.translate,
-                            label: t('output_lang'),
-                            value: outs[_setup.outputLang] ?? _setup.outputLang,
-                            why: _why('out', sug.outputLang.reason),
-                            onTap: () async {
-                              final v = await _pick(
-                                t('output_lang'),
-                                outs,
-                                _setup.outputLang,
-                              );
-                              if (v == null || !mounted) return;
-                              setState(() {
-                                _touched.add('out');
-                                _setup.outputLang = v;
-                              });
-                            },
+                          if (_setup.prep != null && !_advanced) _prepCard(),
+                          ListTile(
+                            key: _advancedKey,
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.tune),
+                            title: Text(t('preset_advanced')),
+                            trailing: Icon(
+                              _advanced ? Icons.expand_less : Icons.expand_more,
+                            ),
+                            onTap: () => _openAdvanced(!_advanced),
                           ),
-                          if (widget.systemOk)
+                          if (_advanced) ...[
+                            _prepCard(),
                             _Option(
-                              icon: Icons.graphic_eq,
-                              label: t('sound_source'),
-                              value: t('source_${_setup.source}'),
-                              why: _why('source', sug.source.reason),
+                              icon: Icons.article_outlined,
+                              label: t('meeting_type'),
+                              value: t('type_${_setup.meetingType}'),
+                              why: _why('type', sug.meetingType.reason),
                               onTap: () async {
-                                final v = await _pick(t('sound_source'), {
-                                  for (final x in SoundSource.values)
-                                    x.name: t('source_${x.name}'),
-                                }, _setup.source);
-                                if (v == null || !mounted) return;
-                                setState(() {
-                                  _touched.add('source');
-                                  _setup.source = v;
-                                });
-                              },
-                            ),
-                          if (_setup.source != SoundSource.system.name)
-                            _Option(
-                              icon: Icons.mic_none,
-                              label: t('mic_mode'),
-                              value: micModeLabel(
-                                _setup.micMode ?? Settings.instance.micMode,
-                              ),
-                              why: switch (sug.micMode) {
-                                final m? => _why('mic', m.reason),
-                                null => null,
-                              },
-                              onTap: () async {
-                                final v = await _pick(t('mic_mode'), {
-                                  for (final m in micModes) m: micModeLabel(m),
-                                }, _setup.micMode ?? Settings.instance.micMode);
-                                if (v == null || !mounted) return;
-                                setState(() {
-                                  _touched.add('mic');
-                                  // The same as in Settings keeps following
-                                  // Settings.
-                                  _setup.micMode =
-                                      v == Settings.instance.micMode ? null : v;
-                                });
-                              },
-                            ),
-                          if (tree.projects.values.any((p) => !p.deleted))
-                            _Option(
-                              icon: Icons.folder_outlined,
-                              label: t('projects'),
-                              value: _setup.projectId == null
-                                  ? t('project_none')
-                                  : tree.pathLabel(_setup.projectId),
-                              why: _why('project', sug.project.reason),
-                              onTap: () async {
-                                final v = await pickProject(
+                                final v = await pickMeetingType(
                                   context,
-                                  title: t('projects'),
-                                  selected: _setup.projectId,
-                                  noneLabel: t('project_none'),
+                                  _setup.meetingType,
                                 );
                                 if (v == null || !mounted) return;
                                 setState(() {
-                                  _touched.add('project');
-                                  _setup.projectId = v.id;
+                                  _touched.add('type');
+                                  _setup.meetingType = v;
                                 });
                               },
                             ),
+                            _Option(
+                              icon: Icons.record_voice_over_outlined,
+                              label: t('meeting_lang'),
+                              value: meetingLangName(_setup.meetingLang),
+                              why: _why('lang', sug.meetingLang.reason),
+                              onTap: () async {
+                                final v = await pickMeetingLang(
+                                  context,
+                                  t('meeting_lang'),
+                                  _setup.meetingLang,
+                                );
+                                if (v == null || !mounted) return;
+                                setState(() {
+                                  _touched.add('lang');
+                                  _setup.meetingLang = v;
+                                });
+                                _fetchPack();
+                                // The quick switch shows the same language.
+                                final s = Settings.instance;
+                                if (v == s.quickLangA || v == s.quickLangB) {
+                                  s.set('quickLang', v);
+                                }
+                              },
+                            ),
+                            _Option(
+                              icon: Icons.translate,
+                              label: t('output_lang'),
+                              value:
+                                  outs[_setup.outputLang] ?? _setup.outputLang,
+                              why: _why('out', sug.outputLang.reason),
+                              onTap: () async {
+                                final v = await _pick(
+                                  t('output_lang'),
+                                  outs,
+                                  _setup.outputLang,
+                                );
+                                if (v == null || !mounted) return;
+                                setState(() {
+                                  _touched.add('out');
+                                  _setup.outputLang = v;
+                                });
+                              },
+                            ),
+                            if (widget.systemOk)
+                              _Option(
+                                icon: Icons.graphic_eq,
+                                label: t('sound_source'),
+                                value: t('source_${_setup.source}'),
+                                why: _why('source', sug.source.reason),
+                                onTap: () async {
+                                  final v = await _pick(t('sound_source'), {
+                                    for (final x in SoundSource.values)
+                                      x.name: t('source_${x.name}'),
+                                  }, _setup.source);
+                                  if (v == null || !mounted) return;
+                                  setState(() {
+                                    _touched.add('source');
+                                    _setup.source = v;
+                                  });
+                                },
+                              ),
+                            if (_setup.source != SoundSource.system.name)
+                              _Option(
+                                icon: Icons.mic_none,
+                                label: t('mic_mode'),
+                                value: micModeLabel(
+                                  _setup.micMode ?? Settings.instance.micMode,
+                                ),
+                                onTap: () async {
+                                  final v = await _pick(
+                                    t('mic_mode'),
+                                    {
+                                      for (final m in micModes)
+                                        m: micModeLabel(m),
+                                    },
+                                    _setup.micMode ?? Settings.instance.micMode,
+                                  );
+                                  if (v == null || !mounted) return;
+                                  setState(() => _setup.micMode = v);
+                                },
+                              ),
+                            if (tree.projects.values.any((p) => !p.deleted))
+                              _Option(
+                                icon: Icons.folder_outlined,
+                                label: t('projects'),
+                                value: _setup.projectId == null
+                                    ? t('project_none')
+                                    : tree.pathLabel(_setup.projectId),
+                                why: _why('project', sug.project.reason),
+                                onTap: () async {
+                                  final v = await pickProject(
+                                    context,
+                                    title: t('projects'),
+                                    selected: _setup.projectId,
+                                    noneLabel: t('project_none'),
+                                  );
+                                  if (v == null || !mounted) return;
+                                  setState(() {
+                                    _touched.add('project');
+                                    _setup.projectId = v.id;
+                                  });
+                                },
+                              ),
+                            if (_preset != null && _inUse == null)
+                              FilledButton.tonalIcon(
+                                icon: const Icon(Icons.save_outlined),
+                                label: Text(
+                                  t('preset_update')
+                                      .replaceAll('{x}', _preset!.name),
+                                ),
+                                onPressed: () => _savePreset(_preset),
+                              ),
+                            FilledButton.tonalIcon(
+                              icon: const Icon(Icons.bookmark_add_outlined),
+                              label: Text(t('preset_save')),
+                              onPressed: () => _savePreset(null),
+                            ),
+                            CheckboxListTile(
+                              contentPadding: EdgeInsets.zero,
+                              dense: true,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              value: _dontAsk,
+                              onChanged: (v) =>
+                                  setState(() => _dontAsk = v ?? false),
+                              title: Text(t('record_setup_dont_ask')),
+                            ),
+                          ],
                         ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: _dontAsk,
-                    onChanged: (v) => setState(() => _dontAsk = v ?? false),
-                    title: Text(t('record_setup_dont_ask')),
                   ),
                   const SizedBox(height: 8),
                   FilledButton.icon(

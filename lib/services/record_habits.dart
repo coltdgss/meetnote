@@ -7,9 +7,6 @@ enum HabitReason {
   /// Past meetings linked to the same calendar event used it.
   calendar,
 
-  /// The last recording of this kind of meeting used it.
-  type,
-
   /// Meetings at about this time on this weekday used it.
   timeSlot,
 
@@ -73,52 +70,6 @@ class RecordSetup {
   String? micMode;
 }
 
-/// How one kind of meeting was last set up, filled in again the next time
-/// that kind is chosen.
-class TypeSetup {
-  const TypeSetup({
-    this.meetingLang,
-    this.outputLang,
-    this.source,
-    this.micMode,
-    this.projectId,
-  });
-
-  factory TypeSetup.of(RecordSetup s) => TypeSetup(
-    meetingLang: s.meetingLang,
-    outputLang: s.outputLang,
-    source: s.source,
-    micMode: s.micMode,
-    projectId: s.projectId,
-  );
-
-  factory TypeSetup.fromJson(Map<String, dynamic> j) => TypeSetup(
-    meetingLang: j['lang'] as String?,
-    outputLang: j['out'] as String?,
-    source: j['source'] as String?,
-    micMode: j['mic'] as String?,
-    projectId: j['project'] as String?,
-  );
-
-  final String? meetingLang;
-  final String? outputLang;
-  final String? source;
-
-  /// Null follows the microphone mode in Settings.
-  final String? micMode;
-
-  /// Null for "no project".
-  final String? projectId;
-
-  Map<String, dynamic> toJson() => {
-    if (meetingLang != null) 'lang': meetingLang,
-    if (outputLang != null) 'out': outputLang,
-    if (source != null) 'source': source,
-    if (micMode != null) 'mic': micMode,
-    if (projectId != null) 'project': projectId,
-  };
-}
-
 /// A past meeting as far as habits go.
 class PastRecording {
   const PastRecording({
@@ -161,7 +112,6 @@ class RecordSuggestion {
     required this.outputLang,
     required this.source,
     required this.project,
-    this.micMode,
     this.title,
   });
 
@@ -172,9 +122,6 @@ class RecordSuggestion {
 
   /// Suggested project; its value is null for "no project".
   final Suggested<String?> project;
-
-  /// Microphone mode kept for this kind of meeting; null follows Settings.
-  final Suggested<String>? micMode;
 
   /// A title worth filling in (calendar event or a recurring meeting).
   final Suggested<String>? title;
@@ -187,7 +134,6 @@ class RecordSuggestion {
     source: source.value,
     projectId: project.value,
     calendarEvent: calendarEvent,
-    micMode: micMode?.value,
   );
 }
 
@@ -266,18 +212,11 @@ Suggested<T> _pick<T>(
 
 /// Suggests how to set up a recording starting at [now], from the meetings
 /// recorded before ([history]) and the calendar event going on now, if any.
-///
-/// [typeSetups] holds how each kind of meeting was last set up. When the user
-/// picked the kind ([pickedType]) its setup wins over every habit, and a kind
-/// not set up here yet follows its latest past meeting. When the kind is only
-/// a guess, its setup still gives way to the calendar and to the weekly slot.
 RecordSuggestion suggestRecordSetup({
   required DateTime now,
   required List<PastRecording> history,
   required RecordDefaults defaults,
   String? calendarEvent,
-  String? pickedType,
-  Map<String, TypeSetup> typeSetups = const {},
   Set<String>? meetingTypes,
   Set<String>? meetingLangs,
   Set<String>? outputLangs,
@@ -307,106 +246,42 @@ RecordSuggestion suggestRecordSetup({
           project.reason,
         );
 
-  final type = pickedType != null
-      ? Suggested(pickedType, HabitReason.setting)
-      : _pick(
-          history,
-          now,
-          ev,
-          (p) => p.meetingType,
-          defaults.meetingType,
-          valid: within(meetingTypes),
-        );
-  final latest = pickedType == null ? null : _latestOf(history, pickedType);
-  final kept =
-      typeSetups[type.value] ??
-      (latest == null
-          ? null
-          : TypeSetup(
-              meetingLang: latest.meetingLang,
-              outputLang: latest.outputLang,
-              source: latest.source,
-              projectId: latest.projectId,
-            ));
-
-  // The kind's own value in place of a weaker suggestion.
-  bool gives(HabitReason r) =>
-      pickedType != null || r == HabitReason.usual || r == HabitReason.setting;
-  Suggested<String> forType(
-    Suggested<String> habit,
-    String? value,
-    Set<String>? ok,
-  ) => value != null && within(ok)(value) && gives(habit.reason)
-      ? Suggested(value, HabitReason.type)
-      : habit;
-
-  // Meetings are often filed after they end, so the latest one of this kind
-  // knows its project better than what was chosen before recording.
-  final keptProject = latest != null ? latest.projectId : kept?.projectId;
-  final projectForType =
-      kept != null &&
-      defaults.projectId == null &&
-      gives(project.reason) &&
-      (keptProject == null ||
-          projects == null ||
-          projects.contains(keptProject));
-
   return RecordSuggestion(
-    meetingType: type,
-    micMode: kept?.micMode == null
-        ? null
-        : Suggested(kept!.micMode!, HabitReason.type),
-    meetingLang: forType(
-      _pick(
-        history,
-        now,
-        ev,
-        (p) => p.meetingLang,
-        defaults.meetingLang,
-        valid: within(meetingLangs),
-      ),
-      kept?.meetingLang,
-      meetingLangs,
+    meetingType: _pick(
+      history,
+      now,
+      ev,
+      (p) => p.meetingType,
+      defaults.meetingType,
+      valid: within(meetingTypes),
     ),
-    outputLang: forType(
-      _pick(
-        history,
-        now,
-        ev,
-        (p) => p.outputLang,
-        defaults.outputLang,
-        valid: within(outputLangs),
-      ),
-      kept?.outputLang,
-      outputLangs,
+    meetingLang: _pick(
+      history,
+      now,
+      ev,
+      (p) => p.meetingLang,
+      defaults.meetingLang,
+      valid: within(meetingLangs),
     ),
-    source: forType(
-      _pick(
-        history,
-        now,
-        ev,
-        (p) => p.source,
-        defaults.source,
-        valid: within(sources),
-      ),
-      kept?.source,
-      sources,
+    outputLang: _pick(
+      history,
+      now,
+      ev,
+      (p) => p.outputLang,
+      defaults.outputLang,
+      valid: within(outputLangs),
     ),
-    project: projectForType
-        ? Suggested<String?>(keptProject, HabitReason.type)
-        : projectPick,
+    source: _pick(
+      history,
+      now,
+      ev,
+      (p) => p.source,
+      defaults.source,
+      valid: within(sources),
+    ),
+    project: projectPick,
     title: _title(history, now, ev),
   );
-}
-
-/// The newest meeting of kind [type], if any.
-PastRecording? _latestOf(List<PastRecording> history, String type) {
-  PastRecording? best;
-  for (final p in history) {
-    if (p.meetingType != type) continue;
-    if (best == null || p.at.isAfter(best.at)) best = p;
-  }
-  return best;
 }
 
 /// The calendar event's name, or the name the user gave a meeting that

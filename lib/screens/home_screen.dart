@@ -18,7 +18,6 @@ import '../services/local_backup.dart';
 import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/prep_store.dart';
-import '../services/upcoming.dart' show duePrep;
 import '../services/record_habits.dart';
 import '../services/storage_guard.dart';
 import '../services/sync.dart';
@@ -529,11 +528,8 @@ class _HomeScreenState extends State<HomeScreen> {
       // Prepared ahead: everything is chosen, so it starts at once.
       await ProjectStore.instance.load();
       final systemOk = await SystemAudio.instance.supported();
-      setup = suggestFor(
-        _all,
-        type: prepType(prepared),
-        systemOk: systemOk,
-      ).toSetup()..meetingLang = lang;
+      setup = suggestFor(_all, systemOk: systemOk).toSetup()
+        ..meetingLang = lang;
       applyDuePrep(setup, systemOk: systemOk, prep: prepared);
       if (!mounted) return;
     } else if (Settings.instance.askBeforeRecord) {
@@ -542,15 +538,14 @@ class _HomeScreenState extends State<HomeScreen> {
     } else {
       await ProjectStore.instance.load();
       final systemOk = await SystemAudio.instance.supported();
-      // A meeting prepared for now brings its own choices.
+      setup = suggestFor(_all, systemOk: systemOk).toSetup()
+        ..meetingLang = lang;
+      // A meeting prepared for now brings its own choices; otherwise the
+      // saved set used last does.
       await PrepStore.instance.load();
-      final due = duePrep(PrepStore.instance.preps, DateTime.now());
-      setup = suggestFor(
-        _all,
-        type: prepType(due),
-        systemOk: systemOk,
-      ).toSetup()..meetingLang = lang;
-      if (due != null) applyDuePrep(setup, systemOk: systemOk, prep: due);
+      if (applyDuePrep(setup, systemOk: systemOk) == null) {
+        applyLastPreset(setup, systemOk: systemOk, quickLang: lang);
+      }
       if (!mounted) return;
     }
     // Recording people without their agreement can be against the law:

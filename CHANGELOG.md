@@ -4,10 +4,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
-### Mỗi loại cuộc họp nhớ cài đặt riêng
-- Màn hình "Chuẩn bị ghi âm": khi bấm Bắt đầu ghi, app nhớ ngôn ngữ cuộc họp, ngôn ngữ báo cáo, nguồn ghi, chế độ micro và dự án cho loại cuộc họp đó. Lần sau chọn loại này, các mục tự điền lại (nhãn "Theo loại này"). Mục đã đổi bằng tay thì giữ nguyên.
-- Loại chưa được nhớ thì lấy theo cuộc họp gần nhất cùng loại. Màn hình chuẩn bị trước cuộc họp cũng dùng cài đặt này.
-- Dự án đang mở ở màn hình chính vẫn được ưu tiên. Cài đặt nhớ riêng trên từng máy, vì micro và nguồn ghi mỗi máy mỗi khác.
+### Lưu bộ cài đặt ghi âm, chạm một thẻ là xong
+- Màn hình "Chuẩn bị ghi âm" gọn lại: các bộ cài đặt đã lưu hiện thành thẻ, chạm một thẻ là áp dụng hết (loại cuộc họp, ngôn ngữ cuộc họp, ngôn ngữ báo cáo, nguồn ghi, chế độ micro, dự án). Một dòng tóm tắt cho biết sẽ ghi với cài đặt nào.
+- Các mục chi tiết nằm trong nút "Cài đặt chuyên sâu". Chỉnh xong bấm "Lưu thành bộ mới" và đặt tên; bộ đang dùng mà có thay đổi thì có thêm nút "Cập nhật". Nút ⋮ trên thẻ để đổi tên hoặc xoá.
+- Lần sau mở lên, bộ dùng gần nhất được chọn sẵn, kể cả khi ghi ngay không hỏi. Cuộc họp đã chuẩn bị trước vẫn dùng lựa chọn riêng của nó.
+- Bộ cài đặt lưu riêng trên từng máy, vì nguồn ghi và micro mỗi máy mỗi khác.
 
 ### Cài đặt dạng menu, gọn hơn
 - Màn hình Cài đặt giờ là một menu ngắn: thẻ "Sẵn sàng ghi họp" (hoặc "Cần thêm API key", chạm để nhập) và 7 dòng: AI & tài khoản, Ngôn ngữ, Ghi âm, Biên bản, Người & từ ngữ, Sao lưu & khôi phục, Giới thiệu. Mỗi dòng ghi lựa chọn hiện tại.

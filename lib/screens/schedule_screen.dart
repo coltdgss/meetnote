@@ -112,9 +112,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final s = suggestFor(
       _meetings,
       calendarEvent: _p.calendarEvent.isEmpty ? null : _p.calendarEvent,
-      type: _touched.contains('type') && _p.meetingType.isNotEmpty
-          ? _p.meetingType
-          : null,
       systemOk: _systemOk,
     ).toSetup();
     if (!_touched.contains('lang') || _p.meetingLang.isEmpty) {
@@ -129,8 +126,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     if (!_touched.contains('source') || _p.source.isEmpty) {
       _p.source = s.source;
     }
-    if (!_touched.contains('project')) {
-      _p.projectId = s.projectId ?? '';
+    if (!_touched.contains('project') && s.projectId != null) {
+      _p.projectId = s.projectId!;
     }
   }
 
@@ -499,8 +496,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   setState(() {
                     _touched.add('type');
                     _p.meetingType = v;
-                    // This kind's remembered setup fills the rest.
-                    _suggest();
                   });
                 },
               ),

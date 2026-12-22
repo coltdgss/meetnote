@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'services/record_habits.dart' show TypeSetup;
+import 'services/record_presets.dart';
 import 'services/usage.dart';
 import 'languages.dart';
 
@@ -162,9 +162,12 @@ class Settings extends ChangeNotifier {
   /// suggested from past meetings before each recording starts.
   bool askBeforeRecord = true;
 
-  /// How each kind of meeting (meetingType) was last set up on this device.
-  /// Not synced: sound source and microphone depend on the device.
-  Map<String, TypeSetup> typeSetups = {};
+  /// Recording setups saved under a name, oldest first. Kept on this device
+  /// only: sound source and microphone depend on it.
+  List<RecordPreset> presets = [];
+
+  /// Id of the set the last recording was started with; empty for none.
+  String lastPreset = '';
 
   /// Ask, before each recording, whether everyone agreed to be recorded.
   bool consentCheck = true;
@@ -294,17 +297,15 @@ class Settings extends ChangeNotifier {
       termMeanings = {};
     }
     try {
-      typeSetups = {
-        for (final e in (jsonDecode(
-          _prefs.getString('typeSetups') ?? '{}',
-        ) as Map).entries)
-          e.key as String: TypeSetup.fromJson(
-            Map<String, dynamic>.from(e.value as Map),
-          ),
-      };
-    } catch (_) {
-      typeSetups = {};
+      presets = [
+        for (final j in jsonDecode(_prefs.getString('presets') ?? '[]') as List)
+          RecordPreset.fromJson(Map<String, dynamic>.from(j as Map)),
+      ];
+    } catch (e) {
+      debugPrint('saved recording setups unreadable: $e');
+      presets = [];
     }
+    lastPreset = _prefs.getString('lastPreset') ?? '';
     analysisMode = _prefs.getString('analysisMode') ?? analysisMode;
     meetingType = _prefs.getString('meetingType') ?? meetingType;
     customTemplate = _prefs.getString('customTemplate') ?? customTemplate;
@@ -420,6 +421,8 @@ class Settings extends ChangeNotifier {
         customTemplate = value;
       case 'emailTo':
         emailTo = value;
+      case 'lastPreset':
+        lastPreset = value;
       case 'micMode':
         micMode = value;
       case 'audioSource':
@@ -497,10 +500,21 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Remembers how meetings of kind [type] are set up.
-  Future<void> rememberTypeSetup(String type, TypeSetup setup) async {
-    typeSetups = {...typeSetups, type: setup};
-    await _prefs.setString('typeSetups', jsonEncode(typeSetups));
+  /// Adds [p], or replaces the set with its id.
+  Future<void> savePreset(RecordPreset p) => _setPresets(
+    presets.any((x) => x.id == p.id)
+        ? [for (final x in presets) x.id == p.id ? p : x]
+        : [...presets, p],
+  );
+
+  Future<void> deletePreset(String id) => _setPresets([
+    for (final x in presets)
+      if (x.id != id) x,
+  ]);
+
+  Future<void> _setPresets(List<RecordPreset> list) async {
+    presets = list;
+    await _prefs.setString('presets', jsonEncode(presets));
     notifyListeners();
   }
 
