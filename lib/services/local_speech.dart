@@ -19,6 +19,7 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import '../languages.dart';
 import '../models.dart';
+import 'lang_guard.dart';
 import 'live_stt.dart';
 import 'stt.dart';
 import 'voice_engine.dart';
@@ -549,12 +550,18 @@ sherpa.VoiceActivityDetector _vad(LocalModel m) => sherpa.VoiceActivityDetector(
   bufferSizeInSeconds: 60,
 );
 
-String _decode(sherpa.OfflineRecognizer rec, Float32List samples) {
+/// Text of one sentence, only in the languages of the meeting.
+String _decode(
+  sherpa.OfflineRecognizer rec,
+  Float32List samples,
+  List<String> langs,
+) {
   final s = rec.createStream();
   try {
     s.acceptWaveform(samples: samples, sampleRate: liveSampleRate);
     rec.decode(s);
-    return cleanLocalText(rec.getResult(s).text);
+    final r = rec.getResult(s);
+    return cleanLocalText(keepSpoken(r.text, langs, heardAs: r.lang));
   } finally {
     s.free();
   }
@@ -593,12 +600,13 @@ List<(double, double, String)> transcribeSamples(
   sherpa.initBindings();
   final rec = _recognizer(m);
   final vad = _vad(m);
+  final langs = spokenParts(m.language);
   final out = <(double, double, String)>[];
   void drain() {
     while (!vad.isEmpty()) {
       final seg = vad.front();
       vad.pop();
-      final text = _decode(rec, seg.samples);
+      final text = _decode(rec, seg.samples, langs);
       if (text.isEmpty) continue;
       final a = seg.start / liveSampleRate;
       out.add((
@@ -756,6 +764,7 @@ void _liveWorker((SendPort, LocalModel) start) {
   const w = 512;
   var buf = Float32List(0);
   var speaking = false;
+  final langs = spokenParts(model.language);
 
   void drain() {
     final now = vad.isDetected();
@@ -766,7 +775,7 @@ void _liveWorker((SendPort, LocalModel) start) {
     while (!vad.isEmpty()) {
       final seg = vad.front();
       vad.pop();
-      final text = _decode(rec, seg.samples);
+      final text = _decode(rec, seg.samples, langs);
       if (text.isEmpty) continue;
       final a = seg.start / liveSampleRate;
       out.send((a, a + seg.samples.length / liveSampleRate, text));

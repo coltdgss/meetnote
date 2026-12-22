@@ -83,10 +83,18 @@ class AssemblyAiStt implements SpeechToText {
 
     onProgress?.call('transcribe');
     final mix = mixParts(language);
-    Map<String, dynamic> request(List<String> terms, {bool limit = true}) => {
+    Map<String, dynamic> request(
+      List<String> terms, {
+      bool limit = true,
+      bool newest = false,
+      bool expect = false,
+    }) => {
       'audio_url': audioUrl,
       // STT-3.7 handles code switching; Universal-2 is the fallback.
-      'speech_models': ['assemblyai-stt-3-7', 'universal-2'],
+      'speech_models': [
+        if (!expect) 'assemblyai-stt-3-7',
+        if (!newest) 'universal-2',
+      ],
       'speaker_labels': true,
       'punctuate': true,
       'format_text': true,
@@ -94,7 +102,10 @@ class AssemblyAiStt implements SpeechToText {
       if (mix.isNotEmpty && limit) 'language_codes': mix,
       if (mix.isNotEmpty && !limit) ...{
         'language_detection': true,
-        'language_detection_options': {'code_switching': true},
+        'language_detection_options': {
+          'code_switching': true,
+          if (expect) 'expected_languages': mix,
+        },
       },
       if (language == 'auto') 'language_detection': true,
       if (language != 'auto' && mix.isEmpty) 'language_code': language,
@@ -102,10 +113,16 @@ class AssemblyAiStt implements SpeechToText {
       if (terms.isNotEmpty) 'keyterms_prompt': terms.take(200).toList(),
     };
     // Tried in order until one is accepted: a mix may be refused as a
-    // language list (Universal-2 takes only English plus one), and the
-    // terms may be refused for a language.
+    // language list (Universal-2 takes only English plus one), so STT-3.7
+    // is asked alone before the languages are left open, and the terms may
+    // be refused for a language.
     final tries = [
       request(keyterms),
+      if (mix.isNotEmpty) request(keyterms, newest: true),
+      if (mix.isNotEmpty && keyterms.isNotEmpty)
+        request(const [], newest: true),
+      // Languages STT-3.7 does not know: the older model, told to expect them.
+      if (mix.isNotEmpty) request(keyterms, limit: false, expect: true),
       if (mix.isNotEmpty) request(keyterms, limit: false),
       if (keyterms.isNotEmpty) request(const [], limit: mix.isEmpty),
     ];
@@ -455,10 +472,12 @@ String geminiSttPrompt(
 }) {
   final spokenLang = languageOf(language);
   final mix = mixParts(language);
+  const only =
+      ' No other language is spoken, apart from names and borrowed words: when speech is too unclear to make out, leave it out instead of writing it in another language.';
   final lang = spokenLang != null
-      ? 'The meeting is in ${spokenLang.spoken}.${spokenLang.sttNote}'
+      ? 'The meeting is in ${spokenLang.spoken}.${spokenLang.sttNote}$only'
       : mix.isNotEmpty
-      ? 'The meeting mixes ${spokenList(mix)}; speakers switch between them, even inside one sentence. Write each word in the language it is spoken in.'
+      ? 'The meeting mixes ${spokenList(mix)}; speakers switch between them, even inside one sentence. Write each word in the language it is spoken in.$only'
             '${mix.map((c) => languageOf(c)!.sttNote).join()}'
       : 'Detect the languages actually spoken; speakers may switch language, even inside one sentence.';
   final vocab = keyterms.isEmpty
