@@ -89,7 +89,7 @@ LiveConnection liveConnectionFor(
   String language = 'auto',
   List<String> terms = const [],
 }) => switch (provider) {
-  'assemblyai' => AssemblyAiLive(key),
+  'assemblyai' => AssemblyAiLive(key, language: language),
   'soniox' => SonioxLive(key, language: language, terms: terms),
   'local' => LocalLive(language),
   _ => GeminiLive(key, language: language),
@@ -839,8 +839,24 @@ class GeminiLive extends _SocketConnection {
 
 /// AssemblyAI streaming v3 with speaker labels (STT-3.7 realtime).
 class AssemblyAiLive extends _SocketConnection {
-  AssemblyAiLive(this.apiKey);
+  AssemblyAiLive(this.apiKey, {this.language = 'auto'});
   final String apiKey;
+  final String language;
+
+  /// Meeting languages the live model can be told to expect (checked
+  /// 22/12/2026).
+  static const _steerable = {
+    'vi', 'ja', 'en', 'ko', 'zh', 'de', 'es', 'pt', 'fr', 'it', 'ru', //
+    'nl', 'tr', 'sv', 'hi', 'ar', 'fa', 'he',
+  };
+
+  /// The chosen languages, so unclear speech is not written in another
+  /// one; none when auto, or when the model does not know one of them.
+  List<String> get _languages {
+    final parts = spokenParts(language);
+    return parts.every(_steerable.contains) ? parts : const [];
+  }
+
   final Map<int, int> _turns = {}; // turn_order -> index in _sent
 
   /// Streaming sessions end after 3 hours.
@@ -851,7 +867,8 @@ class AssemblyAiLive extends _SocketConnection {
   Uri get url => Uri.parse(
     'wss://streaming.assemblyai.com/v3/ws?sample_rate=$liveSampleRate'
     '&encoding=pcm_s16le&speech_model=assemblyai-stt-3-7-realtime'
-    '&speaker_labels=true&format_turns=true',
+    '&speaker_labels=true&format_turns=true'
+    '${_languages.isEmpty ? '' : '&language_codes=${Uri.encodeQueryComponent(jsonEncode(_languages))}'}',
   );
 
   @override
@@ -902,6 +919,11 @@ class SonioxLive extends _SocketConnection {
   final String apiKey;
   final String language;
   final List<String> terms;
+
+  /// The model answered that it cannot be held to the languages: the next
+  /// connection only hints them.
+  @visibleForTesting
+  static bool strictRefused = false;
   final StringBuffer _line = StringBuffer();
   String _speaker = '';
   double _start = 0;
@@ -925,25 +947,28 @@ class SonioxLive extends _SocketConnection {
   @override
   bool get waitsForReady => false;
 
+  /// First message: the key, the sound format and the languages.
+  @visibleForTesting
+  Map<String, dynamic> get config => {
+    'api_key': apiKey,
+    'model': 'stt-rt-v6',
+    'audio_format': 'pcm_s16le',
+    'sample_rate': liveSampleRate,
+    'num_channels': 1,
+    // The chosen language or mix; auto lets Soniox detect any.
+    // Strict: unclear speech is not written in any other language.
+    if (spokenParts(language).isNotEmpty) ...{
+      'language_hints': spokenParts(language),
+      if (!strictRefused) 'language_hints_strict': true,
+    },
+    'enable_speaker_diarization': true,
+    'enable_language_identification': true,
+    'enable_endpoint_detection': true,
+    if (terms.isNotEmpty) 'context': {'terms': terms.take(100).toList()},
+  };
+
   @override
-  void hello(WebSocket ws) {
-    sendText(
-      jsonEncode({
-        'api_key': apiKey,
-        'model': 'stt-rt-v6',
-        'audio_format': 'pcm_s16le',
-        'sample_rate': liveSampleRate,
-        'num_channels': 1,
-        // The chosen language or mix; auto lets Soniox detect any.
-        if (spokenParts(language).isNotEmpty)
-          'language_hints': spokenParts(language),
-        'enable_speaker_diarization': true,
-        'enable_language_identification': true,
-        'enable_endpoint_detection': true,
-        if (terms.isNotEmpty) 'context': {'terms': terms.take(100).toList()},
-      }),
-    );
-  }
+  void hello(WebSocket ws) => sendText(jsonEncode(config));
 
   @override
   void send(Uint8List pcm) => sendBytes(pcm);
@@ -970,6 +995,9 @@ class SonioxLive extends _SocketConnection {
   @override
   void handle(Map<String, dynamic> msg) {
     if (msg['error_code'] != null || msg['error_message'] != null) {
+      if ('${msg['error_message']}'.contains('language_hints_strict')) {
+        strictRefused = true;
+      }
       fail('${msg['error_code'] ?? ''} ${msg['error_message'] ?? ''}');
       return;
     }

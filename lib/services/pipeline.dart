@@ -20,6 +20,7 @@ import 'dictionary.dart';
 import 'keep_alive.dart';
 import 'live_stt.dart';
 import 'local_speech.dart';
+import 'lang_guard.dart';
 import 'learning.dart';
 import 'llm.dart';
 import 'notify.dart';
@@ -287,6 +288,8 @@ class Pipeline extends ChangeNotifier {
             m.segments = await groupByVoice(m.segments, audio.path);
           }
         }
+        // Unclear speech written in a language nobody chose.
+        m.segments = keepSpokenLines(m.segments, sttLang);
         // Mic and device sound recorded together: who spoke at the
         // microphone ("me") and who in the call, from how loud each side
         // was, whatever the recogniser's own labels said.

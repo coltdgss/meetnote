@@ -236,6 +236,8 @@ void main() {
       await MeetingStore.instance.delete(m.id);
     }
     await s.set('uiLang', 'vi');
+    // The fake transcript mixes both: a language nobody chose is left out.
+    await s.setMeetingLang('vi+ja');
     await s.set('sttProvider', 'assemblyai');
     await s.set('llmProvider', 'claude');
     await s.set('analysisMode', 'expert');
