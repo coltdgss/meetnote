@@ -447,6 +447,12 @@ class Usage extends ChangeNotifier {
     await _save();
   }
 
+  /// Whether the month's budget or the credit with [provider] is used up.
+  bool overLimit(String provider, {required bool free}) =>
+      !free &&
+      ((monthlyBudget > 0 && spentThisMonth >= monthlyBudget) ||
+          (creditLeft(provider) ?? 1) <= 0);
+
   /// Throws [UsageLimitException] when processing a meeting now would pass
   /// a limit. [requests] is how many Gemini requests the run needs, [free]
   /// whether the app is in free mode, [providers] the paid providers used.

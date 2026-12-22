@@ -135,6 +135,20 @@ class Settings extends ChangeNotifier {
   /// limits) with a button to the fix.
   bool readyTips = true;
 
+  /// When the choices that habits can also suggest (see
+  /// services/record_habits.dart) were last picked by the user: only
+  /// meetings recorded after that count as a habit.
+  static const _habitKeys = {
+    'meetingLang',
+    'outputLang',
+    'meetingType',
+    'audioSource',
+  };
+  final Map<String, DateTime> _pickedAt = {};
+
+  /// When the user last picked setting [name], if known.
+  DateTime? pickedAt(String name) => _pickedAt[name];
+
   /// Analysis depth: quick, deep or expert.
   String analysisMode = 'deep';
 
@@ -296,6 +310,11 @@ class Settings extends ChangeNotifier {
     } catch (_) {
       termMeanings = {};
     }
+    _pickedAt.clear();
+    for (final k in _habitKeys) {
+      final at = _prefs.getInt('pickedAt_$k');
+      if (at != null) _pickedAt[k] = DateTime.fromMillisecondsSinceEpoch(at);
+    }
     try {
       presets = [
         for (final j in jsonDecode(_prefs.getString('presets') ?? '[]') as List)
@@ -433,7 +452,19 @@ class Settings extends ChangeNotifier {
         throw ArgumentError('Unknown setting $name');
     }
     await _prefs.setString(name, value);
+    if (_habitKeys.contains(name)) {
+      final now = DateTime.now();
+      _pickedAt[name] = now;
+      await _prefs.setInt('pickedAt_$name', now.millisecondsSinceEpoch);
+    }
     notifyListeners();
+  }
+
+  /// The spoken language picked in Settings: the next recording starts in
+  /// it, so the quick switch next to the record button moves to it too.
+  Future<void> setMeetingLang(String value) async {
+    await set('meetingLang', value);
+    await set('quickLang', value);
   }
 
   /// Puts new terms first, drops duplicates (ignoring case) and keeps the
@@ -613,6 +644,13 @@ class Settings extends ChangeNotifier {
       if (hasKey(keyFor(p))) return p;
     }
     return null;
+  }
+
+  /// Whether a limit the user set (budget, credit) is used up for the
+  /// online live service, so it must not be started.
+  bool get liveOverLimit {
+    final p = cloudLive;
+    return p != null && Usage.instance.overLimit(p, free: isFree);
   }
 
   /// Order in which the other analysis providers are tried: the free and

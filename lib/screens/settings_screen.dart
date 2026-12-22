@@ -137,8 +137,8 @@ class _MenuRow extends StatelessWidget {
   }
 }
 
-/// Whether recording will work as set up: the keys the chosen AI needs
-/// are there. Shows what this month (or today, on the free plan) used.
+/// What a recording made now gets: who transcribes it and who writes the
+/// report, or that the report still needs a key. Shows what this month (or today, on the free plan) used.
 class _StatusCard extends StatelessWidget {
   const _StatusCard();
 
@@ -147,16 +147,17 @@ class _StatusCard extends StatelessWidget {
     final s = Settings.instance;
     final u = Usage.instance;
     final theme = Theme.of(context);
-    final ready =
-        s.hasKey(Settings.keyFor(s.effectiveStt)) && s.llmChain.isNotEmpty;
+    // Without a key the app still records and transcribes on the device:
+    // only the AI report is missing.
+    final ready = s.llmChain.isNotEmpty;
+    final onDevice =
+        s.liveStt == 'local' || !s.hasKey(Settings.keyFor(s.effectiveStt));
     final lines = <String>[
-      if (ready)
-        {
-          providerLabel(s.effectiveStt),
-          providerLabel(s.effectiveLlm),
-        }.join(' + ')
-      else
-        t('status_need_key_desc'),
+      {
+        onDevice ? t('on_device') : providerLabel(s.effectiveStt),
+        if (ready) providerLabel(s.effectiveLlm),
+      }.join(' + '),
+      if (!ready) t('status_no_ai'),
       if (ready)
         s.isFree
             ? t('status_free_left').replaceAll('{n}', '${u.freeRequestsLeft}')
@@ -168,13 +169,13 @@ class _StatusCard extends StatelessWidget {
     ];
     final fg = ready
         ? theme.colorScheme.onPrimaryContainer
-        : theme.colorScheme.onErrorContainer;
+        : theme.colorScheme.onSecondaryContainer;
     return Card(
       key: const ValueKey('settings_status'),
       margin: const EdgeInsets.only(bottom: 16),
       color: ready
           ? theme.colorScheme.primaryContainer
-          : theme.colorScheme.errorContainer,
+          : theme.colorScheme.secondaryContainer,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: ready ? null : () => _PageId.ai.open(context),
@@ -183,7 +184,7 @@ class _StatusCard extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                ready ? Icons.check_circle : Icons.key_off_outlined,
+                ready ? Icons.check_circle : Icons.check_circle_outline,
                 size: 32,
                 color: ready ? theme.colorScheme.primary : fg,
               ),
@@ -193,7 +194,7 @@ class _StatusCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      t(ready ? 'status_ready' : 'status_need_key'),
+                      t('status_ready'),
                       style: theme.textTheme.titleMedium?.copyWith(color: fg),
                     ),
                     const SizedBox(height: 2),

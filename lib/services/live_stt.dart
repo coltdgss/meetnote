@@ -49,20 +49,32 @@ enum LiveOff {
   /// On device chosen, but the meeting language has no pack on the phone
   /// and no online service has a key either.
   noPack,
+
+  /// The budget or credit the user set is used up, and there is no pack
+  /// to go on with on the device.
+  limit,
 }
 
 /// The live service a recording uses, or why there is none. [chosen] is the
 /// Settings choice, [packReady] whether the meeting language's on-device
 /// pack is installed, [cloud] the online service that has a key, if any.
 /// On device without the pack falls back to [cloud], so the words still
-/// show while the meeting goes on.
+/// show while the meeting goes on. When a spending limit is reached
+/// ([overLimit]) no online service is started; the device takes over if it
+/// has the pack.
 ({String? provider, LiveOff? off}) chooseLive({
   required String chosen,
   required bool packReady,
   required String? cloud,
+  bool overLimit = false,
 }) {
   if (chosen == 'off') return (provider: null, off: LiveOff.off);
   if (chosen == 'local' && packReady) return (provider: 'local', off: null);
+  if (cloud != null && overLimit) {
+    return packReady
+        ? (provider: 'local', off: null)
+        : (provider: null, off: LiveOff.limit);
+  }
   if (cloud != null) return (provider: cloud, off: null);
   return (
     provider: null,

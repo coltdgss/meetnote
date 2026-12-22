@@ -7,6 +7,7 @@ import '../settings.dart';
 import 'live_stt.dart';
 import 'llm.dart';
 import 'prompts.dart';
+import 'usage.dart';
 import 'verify.dart';
 
 /// Sends one stretch of transcript and returns the parsed [chunkSchema] answer.
@@ -63,6 +64,7 @@ class RollingNotes extends ChangeNotifier {
     String? outputLang,
   }) {
     if (!s.liveNotesOn) return null;
+    if (Usage.instance.overLimit(s.effectiveLlm, free: s.isFree)) return null;
     final ai = Analyzer.fromSettings(s, fast: true);
     final r = RollingNotes(
       lines: () => live.lines,

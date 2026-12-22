@@ -351,13 +351,25 @@ class _TextSetting extends StatefulWidget {
 class _TextSettingState extends State<_TextSetting> {
   late final _c = TextEditingController(text: widget.value);
 
+  /// Typed since the last save: a value that changed elsewhere meanwhile
+  /// (backup, sync) is not overwritten by the old text.
+  bool _typed = false;
+
   @override
   void dispose() {
+    // Android's back button is no tap outside: keep what was typed. After
+    // this frame, since saving redraws the settings behind.
+    final text = _c.text;
+    if (_typed && text != widget.value) {
+      Future.microtask(() => Settings.instance.set(widget.name, text));
+    }
     _c.dispose();
     super.dispose();
   }
 
   void _save() {
+    if (!_typed) return;
+    _typed = false;
     if (_c.text != widget.value) Settings.instance.set(widget.name, _c.text);
   }
 
@@ -368,6 +380,7 @@ class _TextSettingState extends State<_TextSetting> {
       controller: _c,
       maxLines: widget.maxLines,
       autocorrect: false,
+      onChanged: (_) => _typed = true,
       onSubmitted: (_) => _save(),
       onTapOutside: (_) => _save(),
       decoration: InputDecoration(
@@ -412,6 +425,8 @@ class _NumberSettingState extends State<_NumberSetting> {
 
   @override
   void dispose() {
+    // Left with Android's back button: keep what was typed.
+    _save();
     _c.dispose();
     super.dispose();
   }
@@ -420,7 +435,9 @@ class _NumberSettingState extends State<_NumberSetting> {
     final text = _c.text.trim().replaceAll(',', '.');
     if (text == _saved) return;
     _saved = text;
-    widget.onSave(text.isEmpty ? null : double.tryParse(text));
+    final v = text.isEmpty ? null : double.tryParse(text);
+    final onSave = widget.onSave;
+    Future.microtask(() => onSave(v));
   }
 
   @override

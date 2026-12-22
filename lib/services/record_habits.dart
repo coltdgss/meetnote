@@ -145,11 +145,19 @@ class RecordDefaults {
     required this.outputLang,
     required this.source,
     this.projectId,
+    this.typeAt,
+    this.langAt,
+    this.outAt,
+    this.sourceAt,
   });
   final String meetingType;
   final String meetingLang;
   final String outputLang;
   final String source;
+
+  /// When each was picked in Settings, if known. Meetings recorded before
+  /// that say nothing about it any more: the newer choice wins.
+  final DateTime? typeAt, langAt, outAt, sourceAt;
 
   /// The project shown on the home screen.
   final String? projectId;
@@ -189,9 +197,11 @@ Suggested<T> _pick<T>(
   T? Function(PastRecording) field,
   T fallback, {
   bool Function(T)? valid,
+  DateTime? since,
 }) {
   final total = <T, double>{}, bySlot = <T, double>{}, byEvent = <T, double>{};
   for (final p in history) {
+    if (since != null && p.at.isBefore(since)) continue;
     final v = field(p);
     if (v == null || (valid != null && !valid(v))) continue;
     final w = _weigh(p, now, event);
@@ -254,6 +264,7 @@ RecordSuggestion suggestRecordSetup({
       (p) => p.meetingType,
       defaults.meetingType,
       valid: within(meetingTypes),
+      since: defaults.typeAt,
     ),
     meetingLang: _pick(
       history,
@@ -262,6 +273,7 @@ RecordSuggestion suggestRecordSetup({
       (p) => p.meetingLang,
       defaults.meetingLang,
       valid: within(meetingLangs),
+      since: defaults.langAt,
     ),
     outputLang: _pick(
       history,
@@ -270,6 +282,7 @@ RecordSuggestion suggestRecordSetup({
       (p) => p.outputLang,
       defaults.outputLang,
       valid: within(outputLangs),
+      since: defaults.outAt,
     ),
     source: _pick(
       history,
@@ -278,6 +291,7 @@ RecordSuggestion suggestRecordSetup({
       (p) => p.source,
       defaults.source,
       valid: within(sources),
+      since: defaults.sourceAt,
     ),
     project: projectPick,
     title: _title(history, now, ev),

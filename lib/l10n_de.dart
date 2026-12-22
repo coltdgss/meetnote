@@ -383,6 +383,10 @@ const Map<String, String> deStrings = {
   'live_off_off': 'Live-Transkript ist aus, daher erscheint während der Besprechung kein Text. Das Transkript entsteht nach dem Stoppen.',
   'live_off_key': 'Während der Besprechung erscheint kein Text: Live-Transkript braucht einen Gemini-, Soniox- oder AssemblyAI-Schlüssel. Das Transkript entsteht nach dem Stoppen.',
   'live_off_pack': 'Während der Besprechung erscheint kein Text: kein Gerätepaket für {x} und kein Online-Schlüssel. Das Transkript entsteht nach dem Stoppen.',
+  'live_off_limit': 'Während der Besprechung erscheint kein Text: Dein Budget oder Guthaben ist aufgebraucht und für diese Sprache fehlt das Gerätepaket.',
+  'stt_local_first': 'Transkription auf dem Gerät ist an: Besprechungen mit Sprachpaket werden auf dem Gerät transkribiert. Dieser Dienst wird nur ohne Paket verwendet.',
+  'meeting_lang_help': 'Die nächste Aufnahme beginnt in dieser Sprache. Die Taste neben Aufnehmen ändert sie jederzeit.',
+  'quality_live_note': 'Gilt nur ohne Live-Transkript und nur mit Mikrofon. Sonst wird mit 16 kHz aufgenommen.',
   'live_off_fix': 'Für nächstes Mal einschalten',
   'live_stand_in':
       'Kein Gerätepaket für {x}: {p} transkribiert stattdessen live (online).',
@@ -601,9 +605,7 @@ const Map<String, String> deStrings = {
   'page_minutes': 'Protokoll',
   'page_people': 'Personen & Begriffe',
   'status_ready': 'Bereit zur Aufnahme',
-  'status_need_key': 'API-Schlüssel nötig',
-  'status_need_key_desc':
-      'Tippen, um den Schlüssel für Transkript und Zusammenfassung einzugeben.',
+  'status_no_ai': 'Aufnahme und Transkript funktionieren bereits. Tippen, um einen Schlüssel für KI-Berichte hinzuzufügen.',
   'status_free_left': 'Heute noch {n} kostenlose Anfragen',
   'status_month': 'Diesen Monat: {spent}',
   'search_settings': 'Einstellungen suchen',
@@ -714,7 +716,7 @@ const Map<String, String> deStrings = {
   'llm_switched':
       '{x} ist fehlgeschlagen, daher hat die App selbst zu {p} gewechselt.',
   'fast_report': 'Schneller Bericht',
-  'fast_report_desc': 'Schreibt den Bericht in 3 Teilen gleichzeitig und zeigt jeden, sobald er fertig ist. Zusammenfassung, Zeitleiste und Begriffsprüfung nutzen das schnelle Modell; die Logikbewertung behält das Hauptmodell. Der kostenlose Tarif sendet weiterhin eine Anfrage, um das Kontingent zu schonen.',
+  'fast_report_desc': 'Schreibt den Bericht in Teilen und zeigt jeden, sobald er fertig ist. Leichte Aufgaben wie die Begriffsprüfung nutzen das schnelle Modell. Der kostenlose Tarif schreibt die Teile nacheinander und braucht etwa 7 Anfragen pro Besprechung; ausgeschaltet etwa 2.',
   'fast_models': 'Schnelles Modell (leer = Hauptmodell)',
   'part_pending': 'Dieser Teil wird geschrieben…',
   'timings': 'Verarbeitungszeit',

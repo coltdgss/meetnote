@@ -4,6 +4,14 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Các cài đặt ăn khớp với nhau
+- "Ngôn ngữ cuộc họp" trong Cài đặt có tác dụng cho lần ghi sau (nút chuyển nhanh ở màn hình chính đổi theo).
+- Đổi ngôn ngữ báo cáo, loại cuộc họp hoặc nguồn ghi trong Cài đặt thì dùng ngay; thói quen chỉ tính từ các cuộc họp sau lần đổi đó.
+- Chữ đang gõ trong ô cài đặt không mất khi thoát bằng nút Back của Android (API key vẫn phải bấm Lưu).
+- Hết ngân sách hoặc hết lượt miễn phí: bản chép lời làm trên máy vẫn hoàn tất, chỉ báo cáo AI phải chờ. Chép trực tiếp qua mạng không chạy khi đã hết ngân sách hoặc số dư; máy có gói ngôn ngữ thì chép trên máy.
+- Thẻ trạng thái không còn báo thiếu key khi app vẫn ghi và chép lời được trên máy.
+- Từ điển riêng được gửi kèm khi chép trực tiếp bằng Soniox. Thêm ô model nhanh cho OpenRouter và các ghi chú về hãng chép lời, chất lượng âm thanh, số lượt của báo cáo nhanh.
+
 ### Lưu bộ cài đặt ghi âm, chạm một thẻ là xong
 - Màn hình "Chuẩn bị ghi âm" gọn lại: các bộ cài đặt đã lưu hiện thành thẻ, chạm một thẻ là áp dụng hết (loại cuộc họp, ngôn ngữ cuộc họp, ngôn ngữ báo cáo, nguồn ghi, chế độ micro, dự án). Một dòng tóm tắt cho biết sẽ ghi với cài đặt nào.
 - Các mục chi tiết nằm trong nút "Cài đặt chuyên sâu". Chỉnh xong bấm "Lưu thành bộ mới" và đặt tên; bộ đang dùng mà có thay đổi thì có thêm nút "Cập nhật". Nút ⋮ trên thẻ để đổi tên hoặc xoá.

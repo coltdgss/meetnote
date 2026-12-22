@@ -266,9 +266,14 @@ List<Widget> _aiAdvanced(BuildContext context) {
         value: s.sttProvider,
         options: const {'assemblyai': 'AssemblyAI', 'gemini': 'Google Gemini'},
         onChanged: (v) => s.set('sttProvider', v),
-        help: s.sttProvider == 'gemini'
-            ? t('stt_gemini_note')
-            : t('stt_assemblyai_note'),
+        help: [
+          t(
+            s.sttProvider == 'gemini'
+                ? 'stt_gemini_note'
+                : 'stt_assemblyai_note',
+          ),
+          if (s.liveStt == 'local') t('stt_local_first'),
+        ].join('\n'),
       ),
       _Choice(
         label: t('llm_provider'),
@@ -375,6 +380,11 @@ List<Widget> _aiAdvanced(BuildContext context) {
         name: 'openaiFastModel',
         value: s.openaiFastModel,
       ),
+      _TextSetting(
+        label: 'OpenRouter',
+        name: 'openrouterFastModel',
+        value: s.openrouterFastModel,
+      ),
     ],
   ];
 }
@@ -394,7 +404,8 @@ List<Widget> _languageBasic() {
       label: t('meeting_lang'),
       value: s.meetingLang,
       options: meetingLangOptions(also: s.meetingLang),
-      onChanged: (v) => s.set('meetingLang', v),
+      onChanged: s.setMeetingLang,
+      help: t('meeting_lang_help'),
     ),
     const _MixLangTile(),
     _Choice(
@@ -559,6 +570,9 @@ List<Widget> _recordingAdvanced(BuildContext context) {
       value: s.audioQuality,
       options: {'standard': t('quality_standard'), 'high': t('quality_high')},
       onChanged: (v) => s.set('audioQuality', v),
+      help: s.audioQuality == 'high' && s.liveStt != 'off'
+          ? t('quality_live_note')
+          : null,
     ),
     if (isAndroid)
       SwitchListTile(
