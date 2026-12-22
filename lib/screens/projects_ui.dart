@@ -8,6 +8,7 @@ import 'people_screen.dart';
 import 'prep_list_screen.dart';
 import 'project_order_screen.dart';
 import 'sync_screen.dart';
+import 'trash_screen.dart';
 import 'widgets.dart';
 
 /// Asks for a project name. Returns null when cancelled.
@@ -173,7 +174,15 @@ const dockedDrawerWidth = 280.0;
 /// Side menu of the home screen: all meetings, unfiled meetings and the
 /// project tree, with its own add / rename / move / delete actions.
 class ProjectDrawer extends StatefulWidget {
-  const ProjectDrawer({super.key, required this.meetings, this.docked = false});
+  const ProjectDrawer({
+    super.key,
+    required this.meetings,
+    this.docked = false,
+    this.onTrashChanged,
+  });
+
+  /// Called after the trash was open: meetings may be back in the list.
+  final VoidCallback? onTrashChanged;
 
   /// Always shown beside the list (wide computer windows) instead of
   /// sliding over it.
@@ -437,6 +446,19 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const PrepListScreen()),
                   );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: Text(t('trash')),
+                onTap: () async {
+                  final changed = widget.onTrashChanged;
+                  final nav = Navigator.of(context);
+                  _close();
+                  await nav.push(
+                    MaterialPageRoute(builder: (_) => const TrashScreen()),
+                  );
+                  changed?.call();
                 },
               ),
               ListTile(

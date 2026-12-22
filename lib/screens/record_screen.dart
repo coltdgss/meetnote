@@ -915,8 +915,10 @@ class _RecordScreenState extends State<RecordScreen> {
     if (mounted) RecordingHost.instance.end(null);
   }
 
-  /// Ends the recording and deletes it.
+  /// Ends the recording and moves what was recorded to the trash.
   Future<void> _teardown() async {
+    _watch.stop();
+    final live = _live;
     _notes?.close();
     _live?.removeListener(_onLive);
     _live?.cancel();
@@ -926,13 +928,47 @@ class _RecordScreenState extends State<RecordScreen> {
     await _pcmSub?.cancel();
     await _wav?.close().catchError((_) {});
     await _levelsOut?.close();
-    await _rec.cancel();
+    // Stopped, not cancelled: cancelling removes the file.
+    try {
+      await _rec.stop().timeout(const Duration(seconds: 15));
+    } catch (e) {
+      debugPrint('recorder stop failed: $e');
+    }
     _ticker?.cancel();
     _micPoll?.cancel();
     _storageTimer?.cancel();
-    RecordScreen.activeId = null;
     _ampSub?.cancel();
-    if (_meeting != null) await MeetingStore.instance.delete(_meeting!.id);
+    final m = _meeting;
+    if (m != null) {
+      // Ready to be processed, should the user take it back.
+      final secs = _watch.elapsed.inSeconds;
+      m
+        ..durationSec = secs
+        ..status = MeetingStatus.recorded;
+      if (live != null) {
+        m
+          ..segments = List.of(live.lines)
+          ..livePending = true
+          // The last words had not come back yet.
+          ..liveGaps = [
+            ...live.gaps,
+            if (secs > 0)
+              MicGap(
+                start: (secs - 10).clamp(0, secs).toDouble(),
+                end: secs.toDouble(),
+                reason: 'live',
+              ),
+          ];
+      }
+      try {
+        await MeetingStore.instance.save(m);
+        await MeetingStore.instance.trash(m.id);
+      } catch (e) {
+        // It stays in the list, where it can be deleted again.
+        debugPrint('discard failed: $e');
+      }
+    }
+    RecordScreen.activeId = null;
     _meeting = null;
   }
 

@@ -7,6 +7,40 @@ import 'models.dart';
 import 'platform.dart';
 import 'services/safe_file.dart';
 
+/// Days a deleted meeting stays in the trash before it is removed for good.
+const trashDays = 30;
+
+/// A deleted meeting waiting in the trash.
+class TrashEntry {
+  const TrashEntry({
+    required this.id,
+    required this.deletedAt,
+    required this.bySync,
+    required this.meeting,
+    required this.bytes,
+    required this.hasAudio,
+  });
+  final String id;
+  final DateTime deletedAt;
+
+  /// Deleted on another device, and here because of that.
+  final bool bySync;
+
+  /// Null when its meeting.json cannot be read.
+  final Meeting? meeting;
+  final int bytes;
+
+  /// Whether the recording is in the trash too. It is not when it had been
+  /// moved to Drive to free space.
+  final bool hasAudio;
+
+  /// Whole days left before it is removed, at least 1 until it is due.
+  int daysLeft(DateTime now) {
+    final left = const Duration(days: trashDays) - now.difference(deletedAt);
+    return left <= Duration.zero ? 0 : (left.inMinutes / 1440).ceil();
+  }
+}
+
 /// Keeps every meeting as a folder holding meeting.json and the audio file.
 class MeetingStore {
   MeetingStore._();
@@ -177,6 +211,248 @@ class MeetingStore {
     conflicts.remove(id);
   }
 
+  /// Where deleted meetings wait: a hidden folder beside the meetings, so
+  /// it moves with the data folder and is never synced or backed up.
+  Future<Directory> _trashRoot() async =>
+      Directory('${(await root()).path}/.trash');
+
+  static const _trashInfo = 'trash.json';
+
+  static String _nameOf(FileSystemEntity e) =>
+      e.uri.pathSegments.where((p) => p.isNotEmpty).last;
+
+  /// Moves a meeting with its recording to the trash, where it stays
+  /// [trashDays] days. [bySync]: it was deleted on another device. On
+  /// failure the meeting is still in the list and the error is thrown.
+  Future<void> trash(String id, {bool bySync = false, DateTime? at}) async {
+    final from = Directory('${(await root()).path}/$id');
+    _deleted.add(id);
+    _live.remove(id);
+    _cache.remove(id);
+    try {
+      // After a save still being written.
+      await withFileLock('${from.path}/meeting.json', () async {
+        if (!await from.exists()) return;
+        final to = Directory('${(await _trashRoot()).path}/$id');
+        await to.parent.create(recursive: true);
+        // An older copy, from before the meeting came back once.
+        if (await to.exists()) await to.delete(recursive: true);
+        await _moveDir(from, to);
+        await File('${to.path}/$_trashInfo').writeAsString(
+          jsonEncode({
+            'deletedAt': (at ?? DateTime.now()).toUtc().toIso8601String(),
+            if (bySync) 'bySync': true,
+          }),
+          flush: true,
+        );
+      });
+    } catch (_) {
+      _deleted.remove(id);
+      rethrow;
+    }
+  }
+
+  /// Renames a folder. Windows refuses while a file in it is open (a player
+  /// or an antivirus): then it is tried again, and at last copied. [to]
+  /// appears only once complete.
+  Future<void> _moveDir(Directory from, Directory to) async {
+    for (final wait in const [100, 300, 800, 0]) {
+      try {
+        await from.rename(to.path);
+        return;
+      } on FileSystemException {
+        if (wait > 0) await Future.delayed(Duration(milliseconds: wait));
+      }
+    }
+    final part = Directory('${to.path}.part');
+    if (await part.exists()) await part.delete(recursive: true);
+    await part.create(recursive: true);
+    await for (final e in from.list(recursive: true, followLinks: false)) {
+      if (e is! File) continue;
+      final dest = File(
+        '${part.path}/${e.path.substring(from.path.length + 1)}',
+      );
+      await dest.parent.create(recursive: true);
+      await e.copy(dest.path);
+      await dest.setLastModified(await e.lastModified());
+    }
+    await part.rename(to.path);
+    // Without meeting.json it is no longer a meeting; a file still held is
+    // removed by [tidyTrash] later.
+    final json = File('${from.path}/meeting.json');
+    try {
+      if (await json.exists()) await json.delete();
+    } catch (_) {
+      await to.delete(recursive: true);
+      rethrow;
+    }
+    try {
+      await from.delete(recursive: true);
+    } catch (e) {
+      debugPrint('left for later: ${from.path}: $e');
+    }
+  }
+
+  /// Ids in the trash, and whether another device's deletion put them there.
+  Future<Map<String, bool>> trashedIds() async {
+    final r = await _trashRoot();
+    if (!await r.exists()) return {};
+    return {
+      await for (final e in r.list())
+        if (e is Directory && !e.path.endsWith('.part'))
+          _nameOf(e): (await _trashInfoOf(e)).bySync,
+    };
+  }
+
+  Future<({DateTime at, bool bySync})> _trashInfoOf(Directory d) async {
+    final f = File('${d.path}/$_trashInfo');
+    try {
+      final j = jsonDecode(await f.readAsString()) as Map;
+      return (
+        at: DateTime.parse('${j['deletedAt']}'),
+        bySync: j['bySync'] == true,
+      );
+    } catch (_) {
+      // Cut off while being moved here: its days count from now.
+      final now = DateTime.now().toUtc();
+      try {
+        await f.writeAsString(jsonEncode({'deletedAt': now.toIso8601String()}));
+      } catch (_) {}
+      return (at: now, bySync: false);
+    }
+  }
+
+  /// Everything in the trash, last deleted first. A meeting that is also in
+  /// the list (it came back by a sync or a backup) is left out.
+  Future<List<TrashEntry>> trashed() async {
+    final r = await _trashRoot();
+    if (!await r.exists()) return [];
+    final out = <TrashEntry>[];
+    await for (final d in r.list()) {
+      if (d is! Directory || d.path.endsWith('.part')) continue;
+      final id = _nameOf(d);
+      if (await _isLive(id)) continue;
+      final info = await _trashInfoOf(d);
+      Meeting? m;
+      try {
+        m = Meeting.fromJson(
+          jsonDecode(await File('${d.path}/meeting.json').readAsString())
+              as Map<String, dynamic>,
+        );
+      } catch (_) {}
+      var bytes = 0;
+      await for (final f in d.list(recursive: true, followLinks: false)) {
+        if (f is File) bytes += await f.length();
+      }
+      out.add(
+        TrashEntry(
+          id: id,
+          deletedAt: info.at,
+          bySync: info.bySync,
+          meeting: m,
+          bytes: bytes,
+          hasAudio:
+              m != null && await File('${d.path}/${m.audioFile}').exists(),
+        ),
+      );
+    }
+    out.sort((a, b) => b.deletedAt.compareTo(a.deletedAt));
+    return out;
+  }
+
+  Future<bool> _isLive(String id) async =>
+      File('${(await root()).path}/$id/meeting.json').exists();
+
+  /// Puts a meeting back in the list. False when it is not in the trash.
+  Future<bool> restoreFromTrash(String id) async {
+    final from = Directory('${(await _trashRoot()).path}/$id');
+    if (!await from.exists()) return false;
+    restored(id);
+    if (await _isLive(id)) {
+      await _rejoin(id, from);
+      return true;
+    }
+    final to = Directory('${(await root()).path}/$id');
+    // Empty, or a leftover of a move that Windows held up.
+    if (await to.exists()) await to.delete(recursive: true);
+    final info = File('${from.path}/$_trashInfo');
+    if (await info.exists()) await info.delete();
+    await _moveDir(from, to);
+    // Counts as an edit made now: a sync that already knows of the deletion
+    // sends the meeting to Drive again instead of deleting it once more.
+    final json = File('${to.path}/meeting.json');
+    if (await json.exists()) await json.setLastModified(DateTime.now());
+    _cache.remove(id);
+    return true;
+  }
+
+  /// The meeting is back in the list by itself: takes its recording from
+  /// the trash if it came without one, and drops the trashed copy.
+  Future<void> _rejoin(String id, Directory trashed) async {
+    final d = '${(await root()).path}/$id';
+    try {
+      final m = await load(id);
+      if (m == null) return;
+      final here = File('$d/${m.audioFile}');
+      final kept = File('${trashed.path}/${m.audioFile}');
+      if (!await here.exists() && await kept.exists()) {
+        await kept.rename(here.path);
+      }
+      await trashed.delete(recursive: true);
+    } catch (e) {
+      debugPrint('trash: $id not joined: $e');
+    }
+  }
+
+  /// Removes a meeting in the trash for good.
+  Future<void> deleteFromTrash(String id) async {
+    final d = Directory('${(await _trashRoot()).path}/$id');
+    if (await d.exists()) await d.delete(recursive: true);
+  }
+
+  /// Removes what has been in the trash for [trashDays] days.
+  Future<int> purgeTrash({DateTime? now}) async {
+    var n = 0;
+    final r = await _trashRoot();
+    if (!await r.exists()) return 0;
+    await for (final d in r.list()) {
+      if (d is! Directory || d.path.endsWith('.part')) continue;
+      final age = (now ?? DateTime.now()).difference(
+        (await _trashInfoOf(d)).at,
+      );
+      if (age < const Duration(days: trashDays)) continue;
+      try {
+        await d.delete(recursive: true);
+        n++;
+      } catch (e) {
+        debugPrint('trash: ${d.path} not removed: $e');
+      }
+    }
+    return n;
+  }
+
+  /// [purgeTrash], and settles meetings that are in both places. Not while a
+  /// sync runs: a meeting it is downloading looks like a leftover.
+  Future<void> tidyTrash() async {
+    for (final id in (await trashedIds()).keys) {
+      final d = Directory('${(await _trashRoot()).path}/$id');
+      if (await _isLive(id)) {
+        await _rejoin(id, d);
+        continue;
+      }
+      // Files Windows held when the meeting was moved.
+      final left = Directory('${(await root()).path}/$id');
+      if (await left.exists()) {
+        try {
+          await left.delete(recursive: true);
+        } catch (_) {}
+      }
+    }
+    await purgeTrash();
+  }
+
+  /// Deletes for good, for what was never a meeting (a failed start or
+  /// import). A meeting the user deletes goes to the [trash].
   Future<void> delete(String id) async {
     _deleted.add(id);
     _live.remove(id);

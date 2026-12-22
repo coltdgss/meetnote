@@ -137,14 +137,15 @@ List<SyncAction> planSync({
   Set<String> conflicts = const {},
 }) {
   final out = <SyncAction>[];
-  // Deleted on another device but edited here since: the edit wins, and the
-  // meeting's other files (its audio) stay with it.
+  // Deleted on another device but edited or restored from the trash here
+  // since: that wins, and the meeting's other files (its audio) stay with
+  // it. The same when its deletion on Drive was cut off half way.
   final editedHere = {
     for (final e in local.entries)
       if (isMeetingJson(e.key) &&
-          !remote.containsKey(e.key) &&
-          state[e.key] != null &&
-          state[e.key]!.mtime != e.value.mtime)
+          state[e.key]?.mtime != e.value.mtime &&
+          (!remote.containsKey(e.key) ||
+              remote[e.key]!.modifiedTime == state[e.key]?.remoteModified))
         e.key.split('/')[1],
   };
   final paths = {...local.keys, ...remote.keys, ...state.keys}.toList()..sort();
@@ -828,12 +829,13 @@ class SyncService extends ChangeNotifier {
     // free space is not in this one's plan.
     if (state.isEmpty && offloaded.isNotEmpty) await _setOffloaded({});
     final kept = offloaded;
+    final trashed = await MeetingStore.instance.trashedIds();
     final learnedBase = state.containsKey(learnedFile) ? _learnedBase() : null;
     final plan = planSync(
       local: local,
       remote: remote,
       state: state,
-      offloaded: kept,
+      offloaded: await _keptOnDrive(docs, kept, trashed, state.keys),
       busyMeetings: busy,
       conflicts: {
         for (final id in await MeetingStore.instance.conflictIds())
@@ -841,6 +843,13 @@ class SyncService extends ChangeNotifier {
       },
     );
     final work = plan.where((a) => a.op != SyncOp.forget).toList();
+    // Meetings deleted on another device: they go to the trash here, whole.
+    final gone = {
+      for (final a in work)
+        if (a.op == SyncOp.deleteLocal && isMeetingJson(a.path))
+          a.path.split('/')[1],
+    };
+    final toTrash = <String, bool>{};
     var done = 0;
     var learnedChanged = false;
 
@@ -867,6 +876,25 @@ class SyncService extends ChangeNotifier {
       return was != null &&
           was.mtime == st.modified.millisecondsSinceEpoch &&
           was.size == st.size;
+    }
+
+    /// Moves a meeting deleted elsewhere to the trash, once. False when it
+    /// is in use or changed meanwhile: left for the next sync.
+    Future<bool> trashMeeting(String id) async {
+      final before = toTrash[id];
+      if (before != null) return before;
+      for (final p in local.keys) {
+        if (_inMeeting(p, {id}) && !await unchanged(p)) {
+          return toTrash[id] = false;
+        }
+      }
+      try {
+        await MeetingStore.instance.trash(id, bySync: true);
+        return toTrash[id] = true;
+      } on FileSystemException catch (e) {
+        debugPrint('sync: $id not moved to the trash: $e');
+        return toTrash[id] = false;
+      }
     }
 
     Future<void> push(String path, {String? id}) async {
@@ -922,6 +950,14 @@ class SyncService extends ChangeNotifier {
       progress = '$done/${work.length}';
       notifyListeners();
       final path = a.path;
+      if (_inMeeting(path, gone)) {
+        if (a.op == SyncOp.deleteLocal &&
+            await trashMeeting(path.split('/')[1])) {
+          state.remove(path);
+          removed++;
+        }
+        continue;
+      }
       switch (a.op) {
         case SyncOp.upload:
           // Gone from Drive: a new file, since writing to the old one would
@@ -961,6 +997,10 @@ class SyncService extends ChangeNotifier {
         case SyncOp.deleteLocal:
           if (!await unchanged(path)) continue;
           final f = File('${docs.path}/$path');
+          // Its meeting is still there and uses it: the deletion on the
+          // other device is only half done. Kept, so that the recording
+          // goes to the trash with its meeting.
+          if (await _isMeetingAudio(f)) continue;
           if (await f.exists()) await f.delete();
           await _pruneEmptyDirs(docs, f.parent);
           state.remove(path);
@@ -1009,6 +1049,8 @@ class SyncService extends ChangeNotifier {
       }
     }
 
+    await MeetingStore.instance.tidyTrash();
+
     // Folders left empty on Drive (a deleted meeting).
     final live = {for (final p in state.keys) p};
     for (final e in folders.entries) {
@@ -1035,6 +1077,45 @@ class SyncService extends ChangeNotifier {
         await _setLearnedBase(text);
       } catch (_) {}
     }
+  }
+
+  /// Whether [f] is the recording its meeting plays.
+  Future<bool> _isMeetingAudio(File f) async {
+    final json = File('${f.parent.path}/meeting.json');
+    if (!await json.exists()) return false;
+    try {
+      final m = Meeting.fromJson(
+        jsonDecode(await readFileSafely(json)) as Map<String, dynamic>,
+      );
+      return m.audioFile == f.uri.pathSegments.last;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Files missing here that Drive must keep: audio removed to free space,
+  /// as long as its meeting is in the list or the trash, and what is left of
+  /// a meeting in the trash that another device deleted (that device may
+  /// restore it, and removes it when its own trash is emptied).
+  Future<Set<String>> _keptOnDrive(
+    Directory docs,
+    Set<String> offloaded,
+    Map<String, bool> trashed,
+    Iterable<String> known,
+  ) async {
+    final out = <String>{};
+    for (final p in offloaded) {
+      final id = p.split('/')[1];
+      if (trashed.containsKey(id) ||
+          await File('${docs.path}/meetings/$id/meeting.json').exists()) {
+        out.add(p);
+      }
+    }
+    final elsewhere = {
+      for (final e in trashed.entries)
+        if (e.value) e.key,
+    };
+    return out..addAll(known.where((p) => _inMeeting(p, elsewhere)));
   }
 
   Future<void> _pruneEmptyDirs(Directory root, Directory d) async {

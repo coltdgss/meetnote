@@ -80,10 +80,22 @@ class _HomeScreenState extends State<HomeScreen> {
       _applyFilter();
     });
     _reload();
-    // Picks up what another phone added, and backs up this one.
-    SyncService.instance.autoSync();
+    _tidyThenSync();
     LocalBackup.instance.dailyIfDue();
     _offerUpdate();
+  }
+
+  /// Removes what has been in the trash too long, then picks up what another
+  /// phone added, and backs up this one.
+  Future<void> _tidyThenSync() async {
+    try {
+      if (!SyncService.instance.running) {
+        await MeetingStore.instance.tidyTrash();
+      }
+    } catch (e) {
+      debugPrint('trash: $e');
+    }
+    await SyncService.instance.autoSync();
   }
 
   /// Once a day, tells about a newer app on GitHub.
@@ -299,17 +311,47 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     if (ok != true) return;
+    final done = <String>[];
     for (final id in ids) {
-      await MeetingStore.instance.delete(id);
+      try {
+        await MeetingStore.instance.trash(id);
+        done.add(id);
+      } catch (e) {
+        debugPrint('delete $id failed: $e');
+      }
     }
     _endPicking();
     if (!mounted) return;
+    if (done.length < ids.length) {
+      _toast(t('trash_failed'));
+    } else {
+      _offerUndo(done);
+    }
+    await _reload();
+  }
+
+  /// Says that meetings went to the trash, with a way back.
+  void _offerUndo(List<String> ids) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(t('deleted_many').replaceAll('{n}', '${ids.length}')),
+        content: Text(t('trashed_n').replaceAll('{n}', '${ids.length}')),
+        persist: false,
+        action: SnackBarAction(
+          label: t('undo'),
+          onPressed: () async {
+            try {
+              for (final id in ids) {
+                await MeetingStore.instance.restoreFromTrash(id);
+              }
+            } catch (e) {
+              debugPrint('undo delete failed: $e');
+              _toast(t('trash_restore_failed'));
+            }
+            if (mounted) await _reload();
+          },
+        ),
       ),
     );
-    await _reload();
   }
 
   /// The list with a header over each month (ordered by date) or each
@@ -585,9 +627,10 @@ class _HomeScreenState extends State<HomeScreen> {
       RecordingHost.instance.show();
       return;
     }
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => MeetingScreen(meetingId: m.id)));
+    final deleted = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => MeetingScreen(meetingId: m.id)),
+    );
+    if (deleted == true && mounted) _offerUndo([m.id]);
     _reload();
   }
 
@@ -793,7 +836,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final rows = _rows;
     return Scaffold(
       key: _scaffold,
-      drawer: _docked ? null : ProjectDrawer(meetings: _all),
+      drawer: _docked
+          ? null
+          : ProjectDrawer(meetings: _all, onTrashChanged: _reload),
       appBar: _picking
           ? _pickBar()
           : AppBar(
@@ -1015,7 +1060,11 @@ class _HomeScreenState extends State<HomeScreen> {
       ? list
       : Row(
           children: [
-            ProjectDrawer(meetings: _all, docked: true),
+            ProjectDrawer(
+              meetings: _all,
+              docked: true,
+              onTrashChanged: _reload,
+            ),
             const VerticalDivider(width: 1),
             Expanded(child: list),
           ],
