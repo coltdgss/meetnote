@@ -172,8 +172,12 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
   }
 
   /// Keeps a copy of the meeting before an edit called [what].
-  void _remember(String what) =>
-      _history.record(_m!, what, report: Pipeline.instance.reportRun(_m!.id));
+  void _remember(String what) => _history.record(
+    _m!,
+    what,
+    report: Pipeline.instance.reportRun(_m!.id),
+    transcript: Pipeline.instance.transcriptRun(_m!.id),
+  );
 
   /// Says the edit is saved, with an Undo button.
   void _showUndo(String message, {VoidCallback? alsoUndo}) {
@@ -199,6 +203,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
   Future<void> _undo() async {
     final what = _history.lastLabel;
     final report = _history.lastReport;
+    final transcript = _history.lastTranscript;
     final before = _history.undo();
     final cur = _m;
     if (before == null || cur == null) return;
@@ -208,6 +213,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       cur,
       before,
       reportChanged: report != Pipeline.instance.reportRun(cur.id),
+      transcriptChanged: transcript != Pipeline.instance.transcriptRun(cur.id),
     );
     await MeetingStore.instance.save(cur);
     if (!mounted) return;
@@ -1121,7 +1127,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                         message: friendlyError(m.error),
                         onRetry: () => Pipeline.instance.process(
                           m.id,
-                          transcribe: m.segments.isEmpty,
+                          transcribe: m.needsTranscript,
                         ),
                       )
                     else if (m.analysisStale && m.analysis != null)

@@ -19,8 +19,9 @@ import 'widgets.dart' show fmtClock;
 /// "Hôm nay 14:00", "Ngày mai 09:30" or "23/12 14:00".
 String whenLabel(DateTime at, [DateTime? now]) {
   now ??= DateTime.now();
-  final day = DateTime(at.year, at.month, at.day);
-  final today = DateTime(now.year, now.month, now.day);
+  // In UTC, where every day has 24 hours: the day clocks go forward has 23.
+  final day = DateTime.utc(at.year, at.month, at.day);
+  final today = DateTime.utc(now.year, now.month, now.day);
   final diff = day.difference(today).inDays;
   final time = fmtClock(at);
   if (diff == 0) return t('upcoming_today').replaceAll('{time}', time);

@@ -102,6 +102,21 @@ Future<void> _replace(File file, List<int> bytes) async {
 Future<String> readFileSafely(File file) =>
     withFileLock(file.path, () => _retry(() => file.readAsString()));
 
+/// Ending of the copies [keepDamagedCopy] makes, before their time.
+const damagedMark = '.damaged-';
+
+/// Keeps a copy of [file], whose content could not be understood, beside it
+/// before the app goes on without it and later saves over it.
+Future<void> keepDamagedCopy(File file) async {
+  try {
+    await file.copy(
+      '${file.path}$damagedMark${DateTime.now().millisecondsSinceEpoch}',
+    );
+  } catch (e) {
+    debugPrint('no copy kept of damaged ${file.path}: $e');
+  }
+}
+
 Future<T> _retry<T>(Future<T> Function() op) async {
   for (var i = 0; ; i++) {
     try {

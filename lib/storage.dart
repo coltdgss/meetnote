@@ -42,6 +42,10 @@ class MeetingStore {
   /// them must not write it back.
   final Set<String> _deleted = {};
 
+  /// A deleted meeting is back (restored from a backup or by a sync): it is
+  /// saved again like any other.
+  void restored(String id) => _deleted.remove(id);
+
   String newId() => DateTime.now().millisecondsSinceEpoch.toString();
 
   /// Meetings read by [list], with the size and time of the file they

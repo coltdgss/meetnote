@@ -19,6 +19,10 @@ class PrepStore extends ChangeNotifier {
   List<MeetingPrep> preps = [];
   bool _loaded = false;
 
+  /// The file is there but could not be opened, so [preps] is not what it
+  /// holds: it is read again next time, and never saved over.
+  bool _unread = false;
+
   /// Replaced in tests.
   @visibleForTesting
   Future<Directory> Function()? dirOverride;
@@ -65,11 +69,17 @@ class PrepStore extends ChangeNotifier {
           for (final p in jsonDecode(await readFileSafely(f)) as List)
             if (p is Map) MeetingPrep.fromJson(p),
         ];
+      } on FileSystemException catch (e) {
+        debugPrint('preps.json cannot be opened: $e');
+        _unread = true;
+        return preps;
       } catch (e) {
         debugPrint('preps.json unreadable: $e');
+        await keepDamagedCopy(f);
       }
     }
     _loaded = true;
+    _unread = false;
     return preps;
   }
 
@@ -109,6 +119,7 @@ class PrepStore extends ChangeNotifier {
   }
 
   Future<void> _write() async {
+    if (_unread) throw const FileSystemException('not read yet', 'preps.json');
     await writeFileSafely(
       await _file(),
       jsonEncode([for (final p in preps) p.toJson()]),
