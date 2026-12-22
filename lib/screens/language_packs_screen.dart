@@ -90,7 +90,9 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
       action: t('delete'),
       destructive: true,
     );
-    if (ok) await _packs.delete(p);
+    if (!ok) return;
+    await RemovedPacks.set(p.id, removed: true);
+    await _packs.delete(p);
   }
 
   @override

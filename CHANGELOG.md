@@ -4,6 +4,12 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Chép lời trên máy chính xác hơn
+- Họp trộn tiếng Việt với Nhật, Hàn hoặc Trung: gói Dolphin chỉ còn nhận ra câu nào là tiếng gì, rồi gói chuyên tiếng đó chép lại câu ấy (Zipformer cho tiếng Việt, SenseVoice cho Nhật, Hàn, Trung). Đo với câu mẫu Việt – Nhật, số lỗi còn khoảng một nửa. App tự tải thêm hai gói này (khoảng 220 MB) khi có Wi-Fi; trong lúc chưa có thì vẫn chép bằng Dolphin.
+- Tiếng Anh và các tiếng châu Âu dùng gói Parakeet (khoảng 490 MB, tải qua Wi-Fi) thay cho SenseVoice hoặc Whisper base.
+- Máy dưới 6 GB RAM vẫn dùng các gói nhẹ như trước. Gói bạn đã xoá sẽ không tự tải lại để nâng chất lượng.
+- Từ điển riêng, tên người và thuật ngữ đã học được gửi kèm khi chép trực tiếp bằng AssemblyAI và Gemini, và được gói tiếng Việt trên máy ưu tiên khi nghe. Các gói khác trên máy chưa nhận được từ điển.
+
 ### Không còn chép ra ngôn ngữ lạ khi nghe không rõ
 - Đã chọn ngôn ngữ nào (một hay nhiều, bất kỳ ngôn ngữ nào app hỗ trợ) thì bản chép chỉ giữ ngôn ngữ đó. Câu nghe không rõ bị đoán sang ngôn ngữ khác được bỏ ra. Tên riêng và từ tiếng Anh vẫn giữ. Chọn "Tự nhận diện" thì không lọc.
 - Nếu lọc sẽ mất hơn nửa bản chép của dịch vụ đám mây (chọn nhầm ngôn ngữ cuộc họp) thì giữ nguyên tất cả.
