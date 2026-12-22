@@ -604,6 +604,10 @@ const Map<String, List<String>> _strings = {
     'Trong lúc họp không hiện chữ: máy chưa có gói {x} và chưa có khoá dịch vụ mạng. Bản chép lời sẽ có sau khi bấm Dừng.',
     '会議中は文字が出ません。{x} の端末パックもオンラインのキーもありません。停止後に文字起こしします。',
   ],
+  'live_off_limit': ['Trong lúc họp không hiện chữ: đã hết ngân sách hoặc số dư bạn đặt, và máy chưa có gói ngôn ngữ này.', '会議中は文字が出ません。設定した予算または残高を使い切り、この言語の端末パックもありません。'],
+  'stt_local_first': ['Đang bật chép lời trên máy: cuộc họp có gói ngôn ngữ sẽ được chép trên máy. Hãng này chỉ dùng khi máy chưa có gói.', '端末上の文字起こしがオンです。言語パックがある会議は端末で処理し、このサービスはパックがないときだけ使います。'],
+  'meeting_lang_help': ['Lần ghi sau bắt đầu bằng ngôn ngữ này. Nút cạnh nút ghi âm đổi được bất cứ lúc nào.', '次の録音はこの言語で始まります。録音ボタンの横のボタンでいつでも変更できます。'],
+  'quality_live_note': ['Chỉ áp dụng khi không có chép lời trực tiếp và chỉ ghi micro. Các trường hợp khác ghi 16 kHz.', 'リアルタイム文字起こしなしで、マイクのみを録音するときだけ有効です。それ以外は16 kHzで録音します。'],
   'live_off_fix': ['Bật cho lần sau', '次回からオンにする'],
   'live_stand_in': [
     'Máy chưa có gói {x}: dùng {p} (qua mạng) để chép trực tiếp thay.',
@@ -1025,11 +1029,7 @@ const Map<String, List<String>> _strings = {
   'page_minutes': ['Biên bản', '議事録'],
   'page_people': ['Người & từ ngữ', '人と用語'],
   'status_ready': ['Sẵn sàng ghi họp', '録音の準備OK'],
-  'status_need_key': ['Cần thêm API key', 'APIキーが必要です'],
-  'status_need_key_desc': [
-    'Chạm để nhập key cho AI chép lời và tóm tắt.',
-    'タップして文字起こしと要約用のキーを入力。',
-  ],
+  'status_no_ai': ['Ghi và chép lời được ngay. Chạm để thêm key nếu muốn có báo cáo AI.', '録音と文字起こしはすぐ使えます。AIレポートが必要ならタップしてキーを追加。'],
   'status_free_left': ['Còn {n} lượt miễn phí hôm nay', '本日の無料枠 残り{n}回'],
   'status_month': ['Tháng này: {spent}', '今月：{spent}'],
   'search_settings': ['Tìm cài đặt', '設定を検索'],
@@ -1484,10 +1484,7 @@ const Map<String, List<String>> _strings = {
     '{x}がエラーのため、{p}に自動で切り替えました。',
   ],
   'fast_report': ['Báo cáo nhanh', '高速レポート'],
-  'fast_report_desc': [
-    'Chia báo cáo thành 3 phần chạy cùng lúc, phần nào xong hiện trước. Tóm tắt, timeline và rà thuật ngữ dùng model nhanh; đánh giá logic vẫn dùng model chính. Gói miễn phí vẫn gửi 1 yêu cầu để tiết kiệm lượt.',
-    'レポートを3つに分けて同時に作成し、できた部分から表示します。要約・タイムライン・用語確認は高速モデル、論理評価はメインモデルを使います。無料プランは回数節約のため1回のリクエストのままです。',
-  ],
+  'fast_report_desc': ['Viết báo cáo thành nhiều phần, phần nào xong hiện trước. Việc nhẹ như rà thuật ngữ dùng model nhanh. Gói miễn phí chạy lần lượt từng phần, tốn khoảng 7 lượt mỗi cuộc họp; tắt đi thì còn khoảng 2 lượt.', 'レポートを複数の部分に分けて作成し、できた部分から表示します。用語確認などの軽い処理は高速モデルを使います。無料プランでは順番に作成し、1会議で約7回分を使います。オフにすると約2回分です。'],
   'fast_models': [
     'Model nhanh (để trống = dùng model chính)',
     '高速モデル（空欄＝メインモデル）',

@@ -19,6 +19,7 @@ import '../services/speech_gate.dart';
 import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/notify.dart';
+import '../services/prompts.dart';
 import '../services/recorder.dart';
 import '../services/record_habits.dart';
 import '../services/storage_guard.dart';
@@ -151,8 +152,10 @@ class _RecordScreenState extends State<RecordScreen> {
     final live = chooseLive(
       chosen: s.liveStt,
       packReady:
-          s.liveStt == 'local' && await LocalPacks.instance.readyFor(_lang),
+          (s.liveStt == 'local' || s.liveOverLimit) &&
+          await LocalPacks.instance.readyFor(_lang),
       cloud: s.cloudLive,
+      overLimit: s.liveOverLimit,
     );
     final liveProvider = live.provider;
     _liveOff = live.off;
@@ -327,7 +330,14 @@ class _RecordScreenState extends State<RecordScreen> {
           provider == 'local' ? '' : s.key(Settings.keyFor(provider))!,
           // Read at each new session, so a switch takes effect.
           language: _lang,
-          terms: [...s.knownPeople, ...s.learnedTerms].take(100).toList(),
+          terms: sttKeyterms(s.glossary, [
+            ...?m.prep?.listenFor,
+            if (s.autoGlossary) ...[
+              ...s.knownPeople,
+              ...s.learnedFixes.values,
+              ...s.learnedTerms,
+            ],
+          ]),
         ),
       );
       live.addListener(_onLive);
@@ -1374,6 +1384,7 @@ class _LiveOffCard extends StatelessWidget {
       LiveOff.off => t('live_off_off'),
       LiveOff.noKey => t('live_off_key'),
       LiveOff.noPack => t('live_off_pack').replaceAll('{x}', _langName(lang)),
+      LiveOff.limit => t('live_off_limit'),
     };
     return Container(
       margin: const EdgeInsets.only(top: 12),

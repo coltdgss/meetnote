@@ -128,7 +128,7 @@ class Pipeline extends ChangeNotifier {
       final fresh = transcribe || useLive;
       // Without a key for any AI the full transcript is the result: the
       // report (and the AI term pass) wait until a key is entered.
-      final hasAi = s.llmChain.isNotEmpty;
+      var hasAi = s.llmChain.isNotEmpty;
       // Asked for a report again with no key: say what is missing. A run
       // that failed before is simply finished with its transcript.
       if (!hasAi && !newTranscript && m.status != MeetingStatus.error) {
@@ -192,7 +192,7 @@ class Pipeline extends ChangeNotifier {
       }
       // Stop before anything is sent when a limit the user set (or the
       // free daily quota) would be passed.
-      Usage.instance.check(
+      void check({required bool ai}) => Usage.instance.check(
         free: s.isFree,
         newMeeting: newTranscript && resumeJob == null,
         requests:
@@ -201,13 +201,29 @@ class Pipeline extends ChangeNotifier {
                       ? geminiWindows(m.durationSec.toDouble()).length
                       : 1)
                 : 0) +
-            (hasAi && fresh && s.autoGlossary ? 1 : 0) +
-            (hasAi ? (s.splitReport ? reportParts.length + 2 : 1) : 0),
+            (ai && fresh && s.autoGlossary ? 1 : 0) +
+            (ai ? (s.splitReport ? reportParts.length + 2 : 1) : 0),
         providers: {
           if (newTranscript && needsStt && !sttLocal) s.effectiveStt,
-          if (hasAi) s.effectiveLlm,
+          if (ai) s.effectiveLlm,
         },
       );
+      // A transcript that costs nothing (made on the device, or finished
+      // while recording) is completed all the same: only the report waits.
+      UsageLimitException? aiLimit;
+      try {
+        check(ai: hasAi);
+      } on UsageLimitException catch (e) {
+        if (!hasAi ||
+            !newTranscript ||
+            (needsStt && !sttLocal) ||
+            e.code == 'limit_meetings_day') {
+          rethrow;
+        }
+        aiLimit = e;
+        hasAi = false;
+        _plans[id]!.removeWhere((x) => x == 'terms' || x == 'analyze');
+      }
       if (newTranscript) {
         if (resumeJob == null) await Usage.instance.countMeeting();
         _step(id, sttLocal ? 'transcribe' : 'upload');
@@ -309,6 +325,17 @@ class Pipeline extends ChangeNotifier {
         // Lines worth a second listen, after the term pass fixed what it could.
         m.doubts = await _doubts(m, s);
         await store.save(m);
+      }
+      if (aiLimit != null) {
+        // A retry only makes the report, so live use is counted now.
+        if (useLive) {
+          await Usage.instance.recordLive(
+            m.liveStt!,
+            m.durationSec.toDouble(),
+            livePerHour(m.liveStt!),
+          );
+        }
+        throw aiLimit;
       }
       // Which AIs wrote the report, and which failed and were skipped.
       final llmUsed = <String>{};

@@ -56,6 +56,10 @@ RecordSuggestion suggestFor(
       outputLang: s.outputLang,
       source: source,
       projectId: ProjectStore.instance.current,
+      typeAt: s.pickedAt('meetingType'),
+      langAt: s.pickedAt('meetingLang'),
+      outAt: s.pickedAt('outputLang'),
+      sourceAt: s.pickedAt('audioSource'),
     ),
     calendarEvent: calendarEvent,
     meetingTypes: meetingTypes.toSet(),
@@ -191,7 +195,8 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     _title.text = _setup.title;
     // The sheet shows at once; the calendar fills in when it answers.
     unawaited(_lookUpEvent());
-    if (Settings.instance.liveStt == 'local') {
+    if (Settings.instance.liveStt == 'local' ||
+        Settings.instance.liveOverLimit) {
       unawaited(
         LocalPacks.instance.refresh().then((_) {
           if (mounted) setState(() {});
@@ -215,8 +220,9 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     final packReady = pack != null && packs.installed.contains(pack.id);
     final live = chooseLive(
       chosen: s.liveStt,
-      packReady: s.liveStt == 'local' && packReady,
+      packReady: packReady,
       cloud: s.cloudLive,
+      overLimit: s.liveOverLimit,
     );
     final standIn =
         s.liveStt == 'local' &&
@@ -241,6 +247,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
             LiveOff.off => t('live_off_off'),
             LiveOff.noKey => t('live_off_key'),
             LiveOff.noPack => t('live_off_pack').replaceAll('{x}', lang),
+            LiveOff.limit => t('live_off_limit'),
           };
     final wantsPack = s.liveStt == 'local';
     return Padding(
