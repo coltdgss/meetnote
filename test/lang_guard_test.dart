@@ -56,6 +56,13 @@ void main() {
     );
   });
 
+  test('no punctuation is left where words were removed', () {
+    expect(
+      keepSpoken('賛成です。ai cũng thích sản phẩm này nhé cả nhà', const ['vi']),
+      'ai cũng thích sản phẩm này nhé cả nhà',
+    );
+  });
+
   test('only languages that were not chosen count as foreign', () {
     expect(keepSpoken('佢攞出。', const []), '佢攞出。');
     expect(keepSpoken('佢攞出。', const ['vi', 'zh']), '佢攞出。');

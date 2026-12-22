@@ -153,9 +153,13 @@ String keepSpoken(String text, List<String> langs, {String heardAs = ''}) {
   if (wrong == 0) return text;
   if (wrong >= letters * _foreignShare) return '';
   return String.fromCharCodes([
-    for (var i = 0; i < chars.length; i++)
-      if (!foreign[i]) chars[i],
-  ]).replaceAll(RegExp(r'\s+'), ' ').trim();
+        for (var i = 0; i < chars.length; i++)
+          if (!foreign[i]) chars[i],
+      ])
+      .replaceAll(RegExp(r'\s+'), ' ')
+      // Punctuation left over from words removed at the start.
+      .replaceFirst(RegExp(r'^[\s.,;:!?。、，！？]+'), '')
+      .trim();
 }
 
 /// [lines] kept to meeting language [language] with [keepSpoken]. When that
