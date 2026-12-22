@@ -1331,10 +1331,17 @@ class _RecordScreenState extends State<RecordScreen> {
                               onPressed: _meeting == null ? null : _discard,
                               icon: const Icon(Icons.delete_outline),
                             ),
-                            QuickLangSwitch(
-                              current: _lang,
-                              height: 56,
-                              onChanged: _stopping ? null : _switchLang,
+                            // A mix of languages is a long label: it gets
+                            // smaller rather than push Stop off the screen.
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: QuickLangSwitch(
+                                  current: _lang,
+                                  height: 56,
+                                  onChanged: _stopping ? null : _switchLang,
+                                ),
+                              ),
                             ),
                             IconButton.filled(
                               iconSize: 48,

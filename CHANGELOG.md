@@ -7,6 +7,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 ### Không còn chép ra ngôn ngữ lạ khi nghe không rõ
 - Đã chọn ngôn ngữ nào (một hay nhiều, bất kỳ ngôn ngữ nào app hỗ trợ) thì bản chép chỉ giữ ngôn ngữ đó. Câu nghe không rõ bị đoán sang ngôn ngữ khác được bỏ ra. Tên riêng và từ tiếng Anh vẫn giữ. Chọn "Tự nhận diện" thì không lọc.
 - Nếu lọc sẽ mất hơn nửa bản chép của dịch vụ đám mây (chọn nhầm ngôn ngữ cuộc họp) thì giữ nguyên tất cả.
+- Màn hình đang ghi trên điện thoại hẹp: chọn nhiều ngôn ngữ không còn đẩy nút Dừng ra ngoài.
 - Soniox và AssemblyAI được báo chỉ dùng các ngôn ngữ đã chọn, cả khi chép trực tiếp. Gemini được dặn bỏ qua đoạn không nghe rõ thay vì viết sang ngôn ngữ khác.
 
 ### Sửa 12 lỗi logic, 5 lỗi có thể làm mất dữ liệu
