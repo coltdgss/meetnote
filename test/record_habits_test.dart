@@ -235,6 +235,10 @@ void main() {
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     expect(find.text(t('record_setup_title')), findsOneWidget);
+    // The details stay behind one button.
+    expect(find.text(t('type_standup')), findsNothing);
+    await tester.tap(find.text(t('preset_advanced')));
+    await tester.pumpAndSettle();
     expect(find.text(t('type_standup')), findsOneWidget);
     expect(find.text(t('why_time_slot')), findsWidgets);
     // Start is in sight without scrolling.
