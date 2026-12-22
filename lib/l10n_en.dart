@@ -737,6 +737,7 @@ const Map<String, String> enStrings = {
   'storage_stopped': 'What was recorded is kept and being processed. Free up space before the next meeting.',
   'err_timeout': 'The AI took too long to answer. The recording is kept. Tap Retry, use Quick mode or pick another model.',
   'step_compress': 'Compressing the recording…',
+  'exec_report': 'Executive assistant report with an AI app',
   'chat_app': 'Analyse in the ChatGPT / Claude / Gemini app',
   'chat_app_pick': 'Open in which AI?',
   'chat_app_web_hint': 'Transcript and analysis instructions copied. {x} is open in your browser: press Ctrl+V in the chat box and send.',
@@ -750,7 +751,8 @@ const Map<String, String> enStrings = {
   'openrouter_code_hint': 'OpenRouter is open in your browser. After you press Authorize it shows a code: copy it and paste it here.',
   'openrouter_done': 'OpenRouter connected.',
   'openrouter_failed': 'Could not connect OpenRouter: {e}',
-  'chat_app_hint': 'Analysis instructions copied. Pick the ChatGPT, Claude or Gemini app; the transcript file has the instructions too, paste them if needed.',
+  'chat_app_hint':
+      'Pick the Claude, ChatGPT or Gemini app: the prompt is already in the chat box, just send. If the box is empty, paste (the prompt is copied).',
   'draft_summary': 'Draft summary',
   'draft_summary_desc': 'Notes the AI made during the meeting, about every 10 minutes. The full report comes right after you stop recording.',
   'live_notes': 'Notes during the meeting',

@@ -1537,6 +1537,10 @@ const Map<String, List<String>> _strings = {
     'AIの応答に時間がかかりすぎてタイムアウトしました。録音は保存されています。再試行するか、「クイック」モードや別のモデルをお試しください。',
   ],
   'step_compress': ['Đang nén file ghi âm cho nhẹ…', '録音ファイルを圧縮中…'],
+  'exec_report': [
+    'Báo cáo trợ lý giám đốc bằng app AI',
+    'AIアプリで役員向け報告書を作成',
+  ],
   'chat_app': [
     'Phân tích bằng app ChatGPT / Claude / Gemini',
     'ChatGPT / Claude / Gemini アプリで分析',
@@ -1578,8 +1582,8 @@ const Map<String, List<String>> _strings = {
     'OpenRouterに接続できませんでした: {e}',
   ],
   'chat_app_hint': [
-    'Đã chép lời nhắc phân tích. Hãy chọn app ChatGPT, Claude hoặc Gemini. File bản ghi đã kèm sẵn lời nhắc; nếu app không tự phân tích, dán lời nhắc vào ô chat.',
-    '分析の指示をコピーしました。ChatGPT・Claude・Gemini のアプリを選び、ファイルを添付して、必要なら指示を貼り付けてください。',
+    'Chọn app Claude, ChatGPT hoặc Gemini: lời nhắc đã có sẵn trong ô chat, chỉ cần bấm gửi. Nếu ô chat trống thì dán vào (lời nhắc đã được chép).',
+    'Claude・ChatGPT・Gemini のアプリを選んでください。指示はチャット欄に入っているので送信するだけです。空の場合は貼り付けてください（コピー済み）。',
   ],
   'draft_summary': ['Tóm tắt tạm', '暫定要約'],
   'draft_summary_desc': [

@@ -717,6 +717,7 @@ const Map<String, String> zhStrings = {
   'storage_stopped': '已錄的內容已保留並正在處理。下次會議前請釋出空間。',
   'err_timeout': 'AI 回應時間過長。錄音已保留。點重試、使用快速模式或選擇其他模型。',
   'step_compress': '正在壓縮錄音…',
+  'exec_report': '用 AI App 製作主管秘書報告',
   'chat_app': '在 ChatGPT / Claude / Gemini App 中分析',
   'chat_app_pick': '要用哪個 AI 開啟？',
   'chat_app_web_hint': '已複製逐字稿和分析指示。已在瀏覽器開啟 {x}：在聊天框按 Ctrl+V 貼上後送出。',
@@ -731,7 +732,8 @@ const Map<String, String> zhStrings = {
   'openrouter_code_hint': '瀏覽器已開啟 OpenRouter。按 Authorize 後頁面會顯示代碼，請複製並貼到這裡。',
   'openrouter_done': '已連線 OpenRouter。',
   'openrouter_failed': '無法連線 OpenRouter：{e}',
-  'chat_app_hint': '已複製分析指示。選擇 Claude 或 Gemini App；逐字稿檔案中也有指示，必要時請貼上。',
+  'chat_app_hint':
+      '選擇 Claude、ChatGPT 或 Gemini App：指示已填入聊天框，直接送出即可。若聊天框是空的，請貼上（指示已複製）。',
   'draft_summary': '摘要草稿',
   'draft_summary_desc': 'AI 在會議中約每 10 分鐘做的筆記。停止錄音後馬上會產生完整報告。',
   'live_notes': '會議中的筆記',

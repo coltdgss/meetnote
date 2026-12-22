@@ -31,6 +31,7 @@ import '../services/ics.dart';
 import '../services/learning.dart';
 import '../services/pipeline.dart';
 import '../services/prompts.dart';
+import '../services/share_ai.dart';
 import '../services/transcript_edit.dart';
 import '../services/translate.dart';
 import '../services/llm.dart';
@@ -885,6 +886,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
         _email();
       case 'share_ics':
         _shareIcs();
+      case 'exec_report':
+        _shareToChatApp(report: true);
       case 'chat_app':
         _shareToChatApp();
       case 'meeting_type':
@@ -983,6 +986,12 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       Icons.event_available_outlined,
       t('share_ics'),
       enabled: m.analysis != null,
+    ),
+    _menuItem(
+      'exec_report',
+      Icons.assignment_ind_outlined,
+      t('exec_report'),
+      enabled: m.segments.isNotEmpty,
     ),
     _menuItem(
       'chat_app',
