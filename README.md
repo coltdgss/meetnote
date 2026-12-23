@@ -49,6 +49,14 @@ App ghi âm cuộc họp cho điện thoại Android và máy tính Windows. App
 - **Tìm kiếm** trong tiêu đề, tóm tắt, ý chính và bản ghi, không phân biệt dấu tiếng Việt.
 - **Sao lưu và đồng bộ Google Drive** (☰ → *Sao lưu Google Drive*, hoặc trong Cài đặt): đồng bộ hai chiều thẳng với Drive của bạn, không qua máy chủ nào. Chọn thư mục "MeetNote" thấy được trong Drive hoặc vùng ẩn của app. Sao lưu file ghi âm, bản ghi, phân tích, báo cáo report.md, cây dự án, thuật ngữ và những gì app đã học. API key không được sao lưu. Đổi điện thoại: cài app, kết nối cùng tài khoản Google, mọi thứ được tải về.
 
+## Điều khoản & quyền riêng tư
+
+- Điều khoản sử dụng: [Tiếng Việt](assets/legal/terms_vi.md) · [日本語](assets/legal/terms_ja.md) · [English](assets/legal/terms_en.md)
+- Chính sách quyền riêng tư: [Tiếng Việt](assets/legal/privacy_vi.md) · [日本語](assets/legal/privacy_ja.md) · [English](assets/legal/privacy_en.md)
+- Trang công khai (Google Play, màn hình xin quyền Google): https://coltdgss.github.io/meetnote/ — dựng từ assets/legal/ bởi `tool/legal_pages.py`
+- Khai báo Data safety cho Google Play: [docs/PLAY_DATA_SAFETY.md](docs/PLAY_DATA_SAFETY.md)
+- Publisher: GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), 18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam · support@wtemple.app. The English texts prevail.
+
 ## Lấy API key
 
 | Dịch vụ | Dùng cho | Lấy key tại |

@@ -77,6 +77,13 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Các mục chi tiết nằm trong nút "Cài đặt chuyên sâu". Chỉnh xong bấm "Lưu thành bộ mới" và đặt tên; bộ đang dùng mà có thay đổi thì có thêm nút "Cập nhật". Nút ⋮ trên thẻ để đổi tên hoặc xoá.
 - Lần sau mở lên, bộ dùng gần nhất được chọn sẵn, kể cả khi ghi ngay không hỏi. Cuộc họp đã chuẩn bị trước vẫn dùng lựa chọn riêng của nó.
 - Bộ cài đặt lưu riêng trên từng máy, vì nguồn ghi và micro mỗi máy mỗi khác.
+### Điều khoản sử dụng, Chính sách quyền riêng tư, đồng ý lần đầu
+- Lần đầu mở app: màn hình chào với Điều khoản sử dụng và Chính sách quyền riêng tư (tiếng Việt, Nhật, Anh; ngôn ngữ khác hiện bản tiếng Anh), đổi ngôn ngữ ngay tại chỗ, và 4 cam kết phải tick từng cái: đủ 16 tuổi + đồng ý điều khoản; xin phép trước khi ghi, không ghi lén; AI có thể sai; dữ liệu gửi tới AI bằng key của mình, tự trả phí. Chỉ khi tick đủ mới bấm được "Đồng ý và tiếp tục". "Không đồng ý" thì thoát app.
+- Điều khoản có số phiên bản. Phiên bản, thời điểm đồng ý và lịch sử các lần đồng ý được lưu trên máy. Khi điều khoản đổi (tăng `legalVersion` trong lib/legal.dart), app hỏi lại mọi người.
+- Cài đặt → Giới thiệu → "Điều khoản & quyền riêng tư": đọc lại 2 văn bản, hướng dẫn ghi âm hợp pháp, và xem đã đồng ý phiên bản nào, lúc nào.
+- Văn bản nằm ở assets/legal/ và cũng là trang công khai cho Google Play (privacy_en.md). Thay cho bản nháp chính sách cũ (có mục quảng cáo AdMob, app không có).
+- Nhà phát hành ghi bằng tiếng Anh trong mọi văn bản: GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), Hanoi, email support@wtemple.app. App hướng tới khách hàng nước ngoài nên bản tiếng Anh là bản gốc (được ưu tiên khi các bản khác nhau) và là trang mặc định trên web. Dẫn đúng Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP.
+- Trang công khai https://coltdgss.github.io/meetnote/ dựng tự động từ assets/legal/ (tool/legal_pages.py, workflow legal-pages), dùng cho Google Play và màn hình xin quyền Google. Bản nháp khai báo Data safety cho Google Play: docs/PLAY_DATA_SAFETY.md.
 
 ### Cài đặt dạng menu, gọn hơn
 - Màn hình Cài đặt giờ là một menu ngắn: thẻ "Sẵn sàng ghi họp" (hoặc "Cần thêm API key", chạm để nhập) và 7 dòng: AI & tài khoản, Ngôn ngữ, Ghi âm, Biên bản, Người & từ ngữ, Sao lưu & khôi phục, Giới thiệu. Mỗi dòng ghi lựa chọn hiện tại.

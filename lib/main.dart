@@ -19,6 +19,8 @@ import 'services/pipeline.dart';
 import 'services/recorder.dart';
 import 'settings.dart';
 import 'languages.dart';
+import 'legal.dart';
+import 'screens/legal_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -67,6 +69,8 @@ void _onProcessed(PipelineResult r) {
 }
 
 void openMeeting(String id, {bool share = false}) {
+  // Nothing opens over the terms the user still has to accept.
+  if (!legalAccepted()) return;
   navigatorKey.currentState?.push(
     MaterialPageRoute(
       builder: (_) => MeetingScreen(meetingId: id, shareOnOpen: share),
@@ -120,7 +124,11 @@ class MeetNoteApp extends StatelessWidget {
           child: RecordingFrame(child: child ?? const SizedBox()),
         ),
         // Keeps the app alive with the recording notification when minimised.
-        home: isAndroid
+        // The terms of use and privacy policy come first, and again when
+        // they change.
+        home: !legalAccepted()
+            ? const LegalAcceptScreen()
+            : isAndroid
             ? const WithForegroundTask(child: HomeScreen())
             : const HomeScreen(),
       ),
