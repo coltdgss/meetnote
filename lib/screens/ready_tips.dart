@@ -96,6 +96,7 @@ Future<void> runTipAction(
 /// Downloads [p] after checking there is room and, on mobile data, asking
 /// whether to use it now or wait for Wi-Fi. Says when it is ready.
 Future<void> guidedPackDownload(BuildContext context, LocalPack p) async {
+  await RemovedPacks.set(p.id, removed: false);
   final need = packNeedsBytes(p);
   final free = await MicPlatform.freeBytes();
   if (free != null && free < need) {
@@ -214,10 +215,22 @@ Future<LocalPack?> prefetchPackFor(String lang) async {
     await packs.refresh();
   } catch (_) {}
   final p = missingPackFor(lang);
-  if (p == null) return null;
+  if (p == null) {
+    unawaited(_fetchBetter(lang));
+    return null;
+  }
   if (packs.downloading.containsKey(p.id)) return p;
+  if (!await _fetchQuietly(p)) return null;
+  // Waiting for Wi-Fi, this ends at once: the rest comes another time.
+  unawaited(packs.downloaded(p.id).then((_) => _fetchBetter(lang)));
+  return p;
+}
+
+/// Downloads [p] now on Wi-Fi (or when small), otherwise once on Wi-Fi.
+/// False when there is no room for it.
+Future<bool> _fetchQuietly(LocalPack p) async {
   final free = await MicPlatform.freeBytes();
-  if (free != null && free < packNeedsBytes(p)) return null;
+  if (free != null && free < packNeedsBytes(p)) return false;
   var net = <ConnectivityResult>[];
   if (_netKnown) {
     try {
@@ -236,7 +249,40 @@ Future<LocalPack?> prefetchPackFor(String lang) async {
   } else {
     await WifiPackQueue.add(p.id);
   }
-  return p;
+  return true;
+}
+
+/// [lang] can be transcribed on the device already: gets the packs that
+/// make it more accurate, one after the other so room is checked for each.
+/// A pack the user removed is not fetched again.
+Future<void> _fetchBetter(String lang) async {
+  final s = Settings.instance;
+  if (s.liveStt != 'local' && s.hasKey(s.sttKey)) return;
+  final packs = LocalPacks.instance;
+  final removed = await RemovedPacks.ids();
+  for (final p in betterPacksFor(lang, packs.installed)) {
+    if (removed.contains(p.id) || packs.downloading.containsKey(p.id)) continue;
+    await _fetchQuietly(p);
+    await packs.downloaded(p.id);
+  }
+}
+
+/// Packs the user deleted: not fetched again as an improvement, only when
+/// the user downloads them or nothing else can transcribe the language.
+class RemovedPacks {
+  static const _key = 'packsRemoved';
+
+  static Future<Set<String>> ids() async => {
+    ...?(await SharedPreferences.getInstance()).getStringList(_key),
+  };
+
+  static Future<void> set(String id, {required bool removed}) async {
+    final now = await ids();
+    if (removed ? now.add(id) : now.remove(id)) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_key, now.toList());
+    }
+  }
 }
 
 /// Packs the user chose to download once on Wi-Fi. Kept across restarts;

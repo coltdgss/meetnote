@@ -5,7 +5,14 @@ import 'package:meetnote/languages.dart';
 import 'package:meetnote/services/live_stt.dart';
 import 'package:meetnote/services/local_speech.dart';
 
+const _parakeet = 'sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8';
+const _senseVoice = 'sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17';
+const _dolphin = 'sherpa-onnx-dolphin-base-ctc-multi-lang-int8-2025-04-02';
+const _vietnamese = 'sherpa-onnx-zipformer-vi-int8-2025-04-20';
+
 void main() {
+  setUp(() => LocalPacks.ramMb = 7500);
+
   test('every meeting language, auto included, has an on-device pack', () {
     for (final code in [...meetingCodes, 'auto']) {
       expect(localPackFor(code), isNotNull, reason: code);
@@ -13,12 +20,8 @@ void main() {
     expect(localPackFor('vi')!.kind, LocalModelKind.transducer);
     expect(localPackFor('ja')!.kind, LocalModelKind.senseVoice);
     expect(localPackFor('auto')!.id, 'sherpa-onnx-whisper-base');
-    // Suggestions are light packs; a heavy one is used once installed.
-    expect(localPackFor('de')!.heavy, isFalse);
-    expect(
-      localPackFor('de', {'sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8'})!.kind,
-      LocalModelKind.nemoTransducer,
-    );
+    expect(localPackFor('de')!.id, _parakeet);
+    expect(localPackFor('en')!.id, _parakeet);
     expect(
       localPackFor('vi', {'sherpa-onnx-whisper-turbo'})!.id,
       'sherpa-onnx-whisper-turbo',
@@ -27,12 +30,64 @@ void main() {
 
   test('meeting-only languages get a fitting light pack', () {
     expect(localPackFor('th')!.kind, LocalModelKind.dolphin);
-    expect(localPackFor('fr')!.id, 'sherpa-onnx-whisper-base');
-    expect(
-      localPackFor('fr', {'sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8'})!.kind,
-      LocalModelKind.nemoTransducer,
-    );
+    expect(localPackFor('fr')!.id, _parakeet);
     expect(localPackFor('th+en')!.id, 'sherpa-onnx-whisper-base');
+  });
+
+  test('a device short of memory gets lighter packs', () {
+    LocalPacks.ramMb = 3800;
+    expect(localPackFor('fr')!.id, 'sherpa-onnx-whisper-base');
+    expect(localPackFor('en')!.id, _senseVoice);
+    // Installed anyway: used.
+    expect(localPackFor('fr', {_parakeet})!.id, _parakeet);
+    expect(expertPacksFor('vi+ja'), isEmpty);
+    // The system does not say (Windows): taken for enough.
+    LocalPacks.ramMb = null;
+    expect(localPackFor('fr')!.id, _parakeet);
+  });
+
+  test('each side of a mix Dolphin hears has its specialist', () {
+    Map<SpokenScript, String> ids(String lang) =>
+        expertPacksFor(lang).map((k, p) => MapEntry(k, p.id));
+    expect(ids('vi+ja'), {
+      SpokenScript.latin: _vietnamese,
+      SpokenScript.eastAsian: _senseVoice,
+    });
+    expect(ids('vi+th'), {SpokenScript.latin: _vietnamese});
+    // Same letters: the writing does not tell them apart.
+    expect(ids('vi+id'), isEmpty);
+    expect(ids('ja+en'), isEmpty);
+    expect(ids('vi+en'), isEmpty);
+    expect(ids('vi'), isEmpty);
+  });
+
+  test('better packs are fetched only where a weaker one stands in', () {
+    List<String> ids(String lang, Set<String> installed) => [
+      for (final p in betterPacksFor(lang, installed)) p.id,
+    ];
+    expect(ids('vi+ja', {}), isEmpty);
+    expect(ids('vi+ja', {_dolphin}), [_vietnamese, _senseVoice]);
+    expect(ids('vi+ja', {_dolphin, _vietnamese}), [_senseVoice]);
+    expect(ids('en', {_senseVoice}), [_parakeet]);
+    expect(ids('en', {_senseVoice, _parakeet}), isEmpty);
+    expect(ids('ja', {_senseVoice}), isEmpty);
+    expect(ids('fr', {'sherpa-onnx-whisper-turbo'}), isEmpty);
+  });
+
+  test('the writing of a sentence is told apart', () {
+    expect(scriptOf('Người bệnh đã tới Nigeria.'), SpokenScript.latin);
+    expect(scriptOf('来週のミーティングはAWSの件です'), SpokenScript.eastAsian);
+    expect(scriptOf('회의를 시작합니다'), SpokenScript.eastAsian);
+    expect(scriptOf('สวัสดีครับ'), isNull);
+    expect(scriptOf('123, 45'), isNull);
+  });
+
+  test('terms the Vietnamese pack cannot spell are left out', () {
+    final tokens = {...'ABCDEGHIKLMNOPRSTUVXY'.split(''), 'Đ', 'À', '▁'};
+    expect(termsToHear(['Đà  Lạt', 'Đà  Nam', '田中', ' ', 'nam'], tokens), [
+      'ĐÀ NAM',
+      'NAM',
+    ]);
   });
 
   test('a mix goes to a pack that knows all its languages', () {
