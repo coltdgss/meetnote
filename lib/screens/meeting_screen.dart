@@ -1268,110 +1268,132 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
             body: Readable(
               child: SafeArea(
                 top: false,
-                child: Column(
-                  children: [
-                    if (_audioReady)
-                      _PlayerBar(player: _player)
-                    else if (SyncService.instance.isOffloaded(m))
-                      ListTile(
-                        dense: true,
-                        leading: const Icon(Icons.cloud_outlined),
-                        title: Text(t('audio_on_drive')),
-                        trailing: TextButton(
-                          onPressed: _restoreAudio,
-                          child: Text(t('audio_restore')),
-                        ),
-                      ),
-                    if (_other case final other?)
-                      _ConflictBanner(
-                        mine: m,
-                        other: other,
-                        onChoose: running != null ? null : _resolveConflict,
-                      ),
-                    if (running != null)
-                      ListTile(
-                        leading: const CircularProgressIndicator(),
-                        title: Text(t('step_$running')),
-                        // Nothing to wait for here: it goes on in the background.
-                        subtitle: Text(t('processing_background')),
-                      )
-                    else if (m.status == MeetingStatus.error)
-                      _ErrorBanner(
-                        message: friendlyError(m.error),
-                        onRetry: () => Pipeline.instance.process(
-                          m.id,
-                          transcribe: m.needsTranscript,
-                        ),
-                      )
-                    else if (m.analysisStale && m.analysis != null)
-                      Material(
-                        color: Theme.of(context).colorScheme.secondaryContainer,
-                        child: ListTile(
-                          leading: const Icon(Icons.edit_note),
-                          title: Text(t('stale_report')),
-                          trailing: FilledButton(
-                            onPressed: () =>
-                                _chooseModeAndRun(transcribe: false),
-                            child: Text(t('reanalyze')),
+                child: LayoutBuilder(
+                  builder: (context, area) => Column(
+                    children: [
+                      if (_audioReady)
+                        _PlayerBar(player: _player)
+                      else if (SyncService.instance.isOffloaded(m))
+                        ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.cloud_outlined),
+                          title: Text(t('audio_on_drive')),
+                          trailing: TextButton(
+                            onPressed: _restoreAudio,
+                            child: Text(t('audio_restore')),
                           ),
                         ),
-                      )
-                    else if (m.status == MeetingStatus.recorded)
-                      ListTile(
-                        title: Text(
-                          m.error != null
-                              ? friendlyError(m.error)
-                              : t('status_recorded'),
+                      // The bars scroll rather than push the report off a small
+                      // screen, above all while the keyboard is open.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: area.maxHeight / 2,
                         ),
-                        trailing: FilledButton(
-                          onPressed: () => _chooseModeAndRun(transcribe: true),
-                          child: Text(t('process_now')),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (_other case final other?)
+                                _ConflictBanner(
+                                  mine: m,
+                                  other: other,
+                                  onChoose: running != null
+                                      ? null
+                                      : _resolveConflict,
+                                ),
+                              if (running != null)
+                                ListTile(
+                                  leading: const CircularProgressIndicator(),
+                                  title: Text(t('step_$running')),
+                                  // Nothing to wait for here: it goes on in the background.
+                                  subtitle: Text(t('processing_background')),
+                                )
+                              else if (m.status == MeetingStatus.error)
+                                _ErrorBanner(
+                                  message: friendlyError(m.error),
+                                  onRetry: () => Pipeline.instance.process(
+                                    m.id,
+                                    transcribe: m.needsTranscript,
+                                  ),
+                                )
+                              else if (m.analysisStale && m.analysis != null)
+                                Material(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .secondaryContainer,
+                                  child: ListTile(
+                                    leading: const Icon(Icons.edit_note),
+                                    title: Text(t('stale_report')),
+                                    trailing: FilledButton(
+                                      onPressed: () =>
+                                          _chooseModeAndRun(transcribe: false),
+                                      child: Text(t('reanalyze')),
+                                    ),
+                                  ),
+                                )
+                              else if (m.status == MeetingStatus.recorded)
+                                ListTile(
+                                  title: Text(
+                                    m.error != null
+                                        ? friendlyError(m.error)
+                                        : t('status_recorded'),
+                                  ),
+                                  trailing: FilledButton(
+                                    onPressed: () =>
+                                        _chooseModeAndRun(transcribe: true),
+                                    child: Text(t('process_now')),
+                                  ),
+                                ),
+                              if (running == null &&
+                                  m.status == MeetingStatus.done &&
+                                  _questions.isNotEmpty)
+                                _ConfirmBanner(
+                                  count: _questions.length,
+                                  onStart: _confirm,
+                                  onDismiss: _dismissConfirm,
+                                ),
+                              if (silentGaps(m) case final gaps
+                                  when gaps.isNotEmpty)
+                                _MicGapsBanner(gaps: gaps, seek: _seek),
+                            ],
+                          ),
                         ),
                       ),
-                    if (running == null &&
-                        m.status == MeetingStatus.done &&
-                        _questions.isNotEmpty)
-                      _ConfirmBanner(
-                        count: _questions.length,
-                        onStart: _confirm,
-                        onDismiss: _dismissConfirm,
-                      ),
-                    if (silentGaps(m) case final gaps when gaps.isNotEmpty)
-                      _MicGapsBanner(gaps: gaps, seek: _seek),
-                    Expanded(
-                      child: TabBarView(
-                        children: [
-                          _SummaryTab(
-                            m: m,
-                            seek: _seek,
-                            open: _showLine,
-                            tick: _tickTodo,
-                          ),
-                          _LogicTab(
-                            m: m,
-                            seek: _seek,
-                            open: _showLine,
-                            feedback: _feedback,
-                          ),
-                          _TimelineTab(m: m, seek: _seek),
-                          _TranscriptTab(
-                            m: m,
-                            seek: _seek,
-                            renameSpeakers: _renameSpeakers,
-                            changeSpeaker: _changeSpeaker,
-                            edit: _editSegment,
-                            dismiss: _dismissDoubt,
-                            delete: _deleteLine,
-                            merge: (i) => _changeLines(
-                              t('merge_next'),
-                              (m) => mergeWithNext(m, i),
+                      Expanded(
+                        child: TabBarView(
+                          children: [
+                            _SummaryTab(
+                              m: m,
+                              seek: _seek,
+                              open: _showLine,
+                              tick: _tickTodo,
                             ),
-                            split: _splitLine,
-                          ),
-                        ],
+                            _LogicTab(
+                              m: m,
+                              seek: _seek,
+                              open: _showLine,
+                              feedback: _feedback,
+                            ),
+                            _TimelineTab(m: m, seek: _seek),
+                            _TranscriptTab(
+                              m: m,
+                              seek: _seek,
+                              renameSpeakers: _renameSpeakers,
+                              changeSpeaker: _changeSpeaker,
+                              edit: _editSegment,
+                              dismiss: _dismissDoubt,
+                              delete: _deleteLine,
+                              merge: (i) => _changeLines(
+                                t('merge_next'),
+                                (m) => mergeWithNext(m, i),
+                              ),
+                              split: _splitLine,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

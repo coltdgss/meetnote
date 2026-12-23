@@ -157,6 +157,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('small phone, keyboard open: the bars above the report fit', (
+    tester,
+  ) async {
+    window(tester, const Size(320, 640));
+    await tester.runAsync(
+      () => MeetingStore.instance.save(
+        Meeting(
+          id: 'bars',
+          title: 'Zoom',
+          createdAt: DateTime(2026, 12, 22),
+          audioFile: 'audio.wav',
+          status: MeetingStatus.done,
+          soundSource: 'mic',
+          toConfirm: true,
+          analysisStale: true,
+          analysis: {'title': 'Zoom', 'summary': 'S'},
+          micGaps: [MicGap(start: 5, end: 300, reason: 'call')],
+          segments: [Segment(speaker: 'A', text: 'Xin chào', start: 0, end: 9)],
+        ),
+      ),
+    );
+    await open(tester, const MeetingScreen(meetingId: 'bars'));
+    expect(find.byKey(const ValueKey('confirm_banner')), findsOneWidget);
+    expect(find.text(t('stale_report')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    // Correcting a line opens the keyboard.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 330);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    // The rest of the bars is one scroll away, and the report keeps room.
+    expect(tester.getSize(find.byType(TabBarView)).height, greaterThan(40));
+  });
+
   testWidgets('every meeting menu fits a low window', (tester) async {
     window(tester, const Size(1264, 620));
     await open(tester, const MeetingScreen(meetingId: 'd1'));
