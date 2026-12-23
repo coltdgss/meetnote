@@ -28,6 +28,8 @@ import 'memo_screen.dart';
 import 'prep_screen.dart';
 import '../services/export.dart';
 import '../services/ics.dart';
+import '../services/confirm.dart';
+import '../services/follow_up.dart';
 import '../services/learning.dart';
 import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
@@ -39,10 +41,13 @@ import '../services/llm.dart';
 import '../services/usage.dart';
 import '../services/verify.dart';
 import '../settings.dart';
+import '../projects.dart';
+import '../services/project_memory.dart';
 import '../storage.dart';
 import 'dictionary_screen.dart';
 import 'pack_dialog.dart';
 import 'projects_ui.dart';
+import 'quick_confirm.dart';
 import 'record_setup.dart'
     show meetingLangName, meetingLangOptions, pickMeetingLang;
 import 'speakers_screen.dart';
@@ -130,6 +135,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       _m = m;
       _other = other;
     });
+    unawaited(_findQuestions(m));
     if (widget.shareOnOpen &&
         !_sharedOnOpen &&
         (m.analysis != null || m.segments.isNotEmpty)) {
@@ -548,6 +554,91 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(t('feedback_saved'))));
+  }
+
+  /// Questions still to answer about this meeting (see confirmQuestions).
+  List<ConfirmQuestion> _questions = const [];
+
+  Future<void> _findQuestions(Meeting m) async {
+    var found = const <ConfirmQuestion>[];
+    if (m.toConfirm && m.segments.isNotEmpty) {
+      try {
+        await ProjectStore.instance.load();
+        final all = await MeetingStore.instance.list();
+        found = confirmQuestions(
+          m,
+          others: all.where((x) => x.id != m.id),
+          tree: ProjectStore.instance.tree,
+        );
+      } catch (e) {
+        debugPrint('quick questions skipped: $e');
+      }
+    }
+    if (mounted) setState(() => _questions = found);
+  }
+
+  /// The quick questions: taps only, applied together and undoable.
+  Future<void> _confirm() async {
+    final m = _m!;
+    _remember(t('confirm_title'));
+    await _player.pause();
+    if (!mounted) return;
+    final done = await showQuickConfirm(
+      context,
+      m,
+      _questions,
+      play: _audioReady ? _seek : null,
+      stop: _player.pause,
+    );
+    await _player.pause();
+    if (done == null) {
+      _history.discardLast();
+      return;
+    }
+    final r = await applyAnswers(m, done.answers, note: displayTitle(m));
+    if (done.finished) m.toConfirm = false;
+    // The report was written with the old names and words.
+    if (r.names + r.words > 0) transcriptChanged(m);
+    await MeetingStore.instance.save(m);
+    await _load();
+    if (!r.any) {
+      _history.discardLast();
+      return;
+    }
+    _showUndo(
+      [
+        if (r.names > 0) t('confirm_names').replaceAll('{n}', '${r.names}'),
+        if (r.voices > 0) t('confirm_voices').replaceAll('{n}', '${r.voices}'),
+        if (r.words > 0) t('confirm_words').replaceAll('{n}', '${r.words}'),
+        if (r.project) t('confirm_filed'),
+      ].join(' · '),
+      alsoUndo: r.fixes.isEmpty
+          ? null
+          : () {
+              final s = Settings.instance;
+              s.setLearnedFixes(
+                Map.of(s.learnedFixes)
+                  ..removeWhere((k, _) => r.fixes.contains(k)),
+              );
+            },
+    );
+  }
+
+  Future<void> _dismissConfirm() async {
+    final m = _m!;
+    setState(() {
+      m.toConfirm = false;
+      _questions = const [];
+    });
+    await MeetingStore.instance.save(m);
+  }
+
+  /// Ticks a to-do of the report, or takes the tick back.
+  Future<void> _tickTodo(String text, bool done) async {
+    final m = _m!;
+    if (!markTodo(m, text, done)) return;
+    setState(() {});
+    await MeetingStore.instance.save(m);
   }
 
   Future<void> _renameSpeakers() async {
@@ -1177,97 +1268,132 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
             body: Readable(
               child: SafeArea(
                 top: false,
-                child: Column(
-                  children: [
-                    if (_audioReady)
-                      _PlayerBar(player: _player)
-                    else if (SyncService.instance.isOffloaded(m))
-                      ListTile(
-                        dense: true,
-                        leading: const Icon(Icons.cloud_outlined),
-                        title: Text(t('audio_on_drive')),
-                        trailing: TextButton(
-                          onPressed: _restoreAudio,
-                          child: Text(t('audio_restore')),
-                        ),
-                      ),
-                    if (_other case final other?)
-                      _ConflictBanner(
-                        mine: m,
-                        other: other,
-                        onChoose: running != null ? null : _resolveConflict,
-                      ),
-                    if (running != null)
-                      ListTile(
-                        leading: const CircularProgressIndicator(),
-                        title: Text(t('step_$running')),
-                        // Nothing to wait for here: it goes on in the background.
-                        subtitle: Text(t('processing_background')),
-                      )
-                    else if (m.status == MeetingStatus.error)
-                      _ErrorBanner(
-                        message: friendlyError(m.error),
-                        onRetry: () => Pipeline.instance.process(
-                          m.id,
-                          transcribe: m.needsTranscript,
-                        ),
-                      )
-                    else if (m.analysisStale && m.analysis != null)
-                      Material(
-                        color: Theme.of(context).colorScheme.secondaryContainer,
-                        child: ListTile(
-                          leading: const Icon(Icons.edit_note),
-                          title: Text(t('stale_report')),
-                          trailing: FilledButton(
-                            onPressed: () =>
-                                _chooseModeAndRun(transcribe: false),
-                            child: Text(t('reanalyze')),
+                child: LayoutBuilder(
+                  builder: (context, area) => Column(
+                    children: [
+                      if (_audioReady)
+                        _PlayerBar(player: _player)
+                      else if (SyncService.instance.isOffloaded(m))
+                        ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.cloud_outlined),
+                          title: Text(t('audio_on_drive')),
+                          trailing: TextButton(
+                            onPressed: _restoreAudio,
+                            child: Text(t('audio_restore')),
                           ),
                         ),
-                      )
-                    else if (m.status == MeetingStatus.recorded)
-                      ListTile(
-                        title: Text(
-                          m.error != null
-                              ? friendlyError(m.error)
-                              : t('status_recorded'),
+                      // The bars scroll rather than push the report off a small
+                      // screen, above all while the keyboard is open.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: area.maxHeight / 2,
                         ),
-                        trailing: FilledButton(
-                          onPressed: () => _chooseModeAndRun(transcribe: true),
-                          child: Text(t('process_now')),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (_other case final other?)
+                                _ConflictBanner(
+                                  mine: m,
+                                  other: other,
+                                  onChoose: running != null
+                                      ? null
+                                      : _resolveConflict,
+                                ),
+                              if (running != null)
+                                ListTile(
+                                  leading: const CircularProgressIndicator(),
+                                  title: Text(t('step_$running')),
+                                  // Nothing to wait for here: it goes on in the background.
+                                  subtitle: Text(t('processing_background')),
+                                )
+                              else if (m.status == MeetingStatus.error)
+                                _ErrorBanner(
+                                  message: friendlyError(m.error),
+                                  onRetry: () => Pipeline.instance.process(
+                                    m.id,
+                                    transcribe: m.needsTranscript,
+                                  ),
+                                )
+                              else if (m.analysisStale && m.analysis != null)
+                                Material(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .secondaryContainer,
+                                  child: ListTile(
+                                    leading: const Icon(Icons.edit_note),
+                                    title: Text(t('stale_report')),
+                                    trailing: FilledButton(
+                                      onPressed: () =>
+                                          _chooseModeAndRun(transcribe: false),
+                                      child: Text(t('reanalyze')),
+                                    ),
+                                  ),
+                                )
+                              else if (m.status == MeetingStatus.recorded)
+                                ListTile(
+                                  title: Text(
+                                    m.error != null
+                                        ? friendlyError(m.error)
+                                        : t('status_recorded'),
+                                  ),
+                                  trailing: FilledButton(
+                                    onPressed: () =>
+                                        _chooseModeAndRun(transcribe: true),
+                                    child: Text(t('process_now')),
+                                  ),
+                                ),
+                              if (running == null &&
+                                  m.status == MeetingStatus.done &&
+                                  _questions.isNotEmpty)
+                                _ConfirmBanner(
+                                  count: _questions.length,
+                                  onStart: _confirm,
+                                  onDismiss: _dismissConfirm,
+                                ),
+                              if (silentGaps(m) case final gaps
+                                  when gaps.isNotEmpty)
+                                _MicGapsBanner(gaps: gaps, seek: _seek),
+                            ],
+                          ),
                         ),
                       ),
-                    if (silentGaps(m) case final gaps when gaps.isNotEmpty)
-                      _MicGapsBanner(gaps: gaps, seek: _seek),
-                    Expanded(
-                      child: TabBarView(
-                        children: [
-                          _SummaryTab(m: m, seek: _seek, open: _showLine),
-                          _LogicTab(
-                            m: m,
-                            seek: _seek,
-                            open: _showLine,
-                            feedback: _feedback,
-                          ),
-                          _TimelineTab(m: m, seek: _seek),
-                          _TranscriptTab(
-                            m: m,
-                            seek: _seek,
-                            renameSpeakers: _renameSpeakers,
-                            changeSpeaker: _changeSpeaker,
-                            edit: _editSegment,
-                            dismiss: _dismissDoubt,
-                            delete: _deleteLine,
-                            merge: (i) => _changeLines(
-                              t('merge_next'),
-                              (m) => mergeWithNext(m, i),
+                      Expanded(
+                        child: TabBarView(
+                          children: [
+                            _SummaryTab(
+                              m: m,
+                              seek: _seek,
+                              open: _showLine,
+                              tick: _tickTodo,
                             ),
-                            split: _splitLine,
-                          ),
-                        ],
+                            _LogicTab(
+                              m: m,
+                              seek: _seek,
+                              open: _showLine,
+                              feedback: _feedback,
+                            ),
+                            _TimelineTab(m: m, seek: _seek),
+                            _TranscriptTab(
+                              m: m,
+                              seek: _seek,
+                              renameSpeakers: _renameSpeakers,
+                              changeSpeaker: _changeSpeaker,
+                              edit: _editSegment,
+                              dismiss: _dismissDoubt,
+                              delete: _deleteLine,
+                              merge: (i) => _changeLines(
+                                t('merge_next'),
+                                (m) => mergeWithNext(m, i),
+                              ),
+                              split: _splitLine,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

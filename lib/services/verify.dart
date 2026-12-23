@@ -189,6 +189,24 @@ Map<String, dynamic> verifyAnalysis(
     out['action_items'] = checkList(analysis['action_items']);
   }
 
+  // Its texts come from earlier meetings, so only the quotes are checked.
+  if (has('follow_up')) {
+    out['follow_up'] = [
+      for (final raw in objects(analysis['follow_up']))
+        () {
+          final e = Map<String, dynamic>.from(raw as Map);
+          if (e['seg'] == null) return e;
+          final r = locateQuote(segments, e['seg'], '${e['quote'] ?? ''}');
+          e['verified'] = r.verified;
+          if (r.index case final i?) {
+            e['seg'] = i + 1;
+            e['time'] = fmtTime(segments[i].start);
+          }
+          return e;
+        }(),
+    ];
+  }
+
   final summaryUnseen = unseenNumbers('${analysis['summary'] ?? ''}', said);
   if (summaryUnseen.isEmpty) {
     out.remove('summary_unseen');

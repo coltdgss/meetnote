@@ -246,3 +246,50 @@ class _ConflictBanner extends StatelessWidget {
     );
   }
 }
+
+/// A few quick questions make the next meetings better understood: one tap
+/// starts them, the cross puts them away for good.
+class _ConfirmBanner extends StatelessWidget {
+  const _ConfirmBanner({
+    required this.count,
+    required this.onStart,
+    required this.onDismiss,
+  });
+  final int count;
+  final VoidCallback onStart;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.primaryContainer,
+      child: InkWell(
+        key: const ValueKey('confirm_banner'),
+        onTap: onStart,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+          child: Row(
+            children: [
+              Icon(Icons.touch_app_outlined, color: scheme.onPrimaryContainer),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  t('confirm_banner').replaceAll('{n}', '$count'),
+                  style: TextStyle(color: scheme.onPrimaryContainer),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(onPressed: onStart, child: Text(t('confirm_start'))),
+              IconButton(
+                tooltip: t('confirm_dismiss'),
+                icon: const Icon(Icons.close),
+                onPressed: onDismiss,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -19,7 +19,7 @@ import '../services/speech_gate.dart';
 import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/notify.dart';
-import '../services/prompts.dart';
+import '../services/project_memory.dart';
 import '../services/recorder.dart';
 import '../services/record_habits.dart';
 import '../services/storage_guard.dart';
@@ -220,7 +220,10 @@ class _RecordScreenState extends State<RecordScreen> {
       soundSource: source.name,
       prep: setup?.prep,
       consentAt: setup?.consentAt,
-      attendees: setup?.prep?.attendees,
+      attendees: [
+        ...?setup?.prep?.attendees,
+        for (final n in setup?.expected ?? const <String>[]) Attendee(name: n),
+      ],
     );
     // Saved before recording starts, so an interrupted meeting can be recovered.
     await store.save(m);
@@ -342,6 +345,7 @@ class _RecordScreenState extends State<RecordScreen> {
     }
     LiveTranscriber? live;
     if (provider != null) {
+      final memory = await memoryFor(m);
       live = LiveTranscriber(
         provider,
         () => liveConnectionFor(
@@ -349,14 +353,7 @@ class _RecordScreenState extends State<RecordScreen> {
           provider == 'local' ? '' : s.key(Settings.keyFor(provider))!,
           // Read at each new session, so a switch takes effect.
           language: _lang,
-          terms: sttKeyterms(s.glossary, [
-            ...?m.prep?.listenFor,
-            if (s.autoGlossary) ...[
-              ...s.knownPeople,
-              ...s.learnedFixes.values,
-              ...s.learnedTerms,
-            ],
-          ]),
+          terms: hearingTerms(s, m, memory),
         ),
       );
       live.addListener(_onLive);

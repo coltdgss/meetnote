@@ -4,6 +4,7 @@ import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/people.dart';
+import '../services/confirm.dart';
 import '../services/speaker_suggest.dart';
 import '../settings.dart';
 import '../storage.dart';
@@ -175,26 +176,10 @@ class _SpeakersScreenState extends State<SpeakersScreen> {
       for (final e in _names.entries)
         if (e.value.text.trim().isNotEmpty) e.key: e.value.text.trim(),
     };
-    // Two labels with the same name are one person split by mistake:
-    // keep the first label and move the other's lines to it.
-    final keep = <String, String>{};
-    for (final s in _speakers) {
-      final n = names[s.label]?.toLowerCase();
-      if (n == null) continue;
-      final first = keep.putIfAbsent(n, () => s.label);
-      if (first != s.label) {
-        m.segments = [
-          for (final x in m.segments)
-            x.speaker == s.label ? x.withSpeaker(first) : x,
-        ];
-        names.remove(s.label);
-        m.speakerVoice.remove(s.label);
-        m.speakerGuesses.remove(s.label);
-        // A missing print of the kept label can come from the merged one.
-        final print = m.speakerPrints.remove(s.label);
-        if (print != null) m.speakerPrints.putIfAbsent(first, () => print);
-        if (_saveVoice.contains(s.label)) _saveVoice.add(first);
-      }
+    final merged = applySpeakerNames(m, names);
+    for (final e in merged.entries) {
+      names.remove(e.key);
+      if (_saveVoice.contains(e.key)) _saveVoice.add(e.value);
     }
     final store = PeopleStore.instance;
     await store.load();
@@ -208,8 +193,6 @@ class _SpeakersScreenState extends State<SpeakersScreen> {
     for (final label in m.speakerVoice.keys.toList()) {
       if (!names.containsKey(label)) m.speakerVoice.remove(label);
     }
-    m.speakerNames = names;
-    var updated = false;
     // A voice print is biometric data: kept only with the person's
     // agreement, which the user confirms here.
     final toSave = [
@@ -223,22 +206,7 @@ class _SpeakersScreenState extends State<SpeakersScreen> {
         ])) {
       toSave.clear();
     }
-    for (final label in toSave) {
-      final name = names[label];
-      final print = m.speakerPrints[label];
-      if (name == null || print == null) continue;
-      final p = await store.findOrAdd(name);
-      await store.addPrint(
-        p,
-        VoicePrint(
-          embedding: print,
-          source: 'meeting',
-          createdAt: DateTime.now(),
-          note: displayTitle(m),
-        ),
-      );
-      updated = true;
-    }
+    final updated = await keepVoices(m, toSave, note: displayTitle(m)) > 0;
     await MeetingStore.instance.save(m);
     if (Settings.instance.autoGlossary) {
       await Settings.instance.learnPeople(names.values);

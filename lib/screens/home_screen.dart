@@ -1201,6 +1201,27 @@ class _MeetingCard extends StatelessWidget {
                         ],
                       ],
                     ),
+                    if (m.toConfirm &&
+                        m.status == MeetingStatus.done &&
+                        speakers.any((s) => s.name == null)) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.touch_app_outlined,
+                            size: 14,
+                            color: scheme.primary,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              t('confirm_home'),
+                              style: muted?.copyWith(color: scheme.primary),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     // What is being done now, so a meeting being analysed
                     // in the background never looks stuck.
                     if (Pipeline.instance.running[m.id] case final step?) ...[

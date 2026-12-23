@@ -115,9 +115,16 @@ CalendarEvent? matchEvent(
 /// typed.
 void applyEvent(Meeting m, CalendarEvent e) {
   if (m.title.startsWith('#') && e.title.isNotEmpty) m.title = e.title;
-  m.attendees = [
+  final invited = [
     for (final a in e.attendees)
       if (a.name.isNotEmpty || a.email.isNotEmpty) a,
+  ];
+  // People ticked before recording stay, also when nobody is invited.
+  final names = {for (final a in invited) a.name.toLowerCase()};
+  m.attendees = [
+    ...invited,
+    for (final a in m.calendarEvent == null ? m.attendees : const <Attendee>[])
+      if (a.name.isNotEmpty && !names.contains(a.name.toLowerCase())) a,
   ];
   m.calendarEvent = e.title;
 }

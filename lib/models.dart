@@ -363,6 +363,7 @@ class Meeting {
     Map<String, int>? timings,
     this.sttJob,
     this.transcriptPending = false,
+    this.toConfirm = false,
     this.voiced,
   }) : attendees = attendees ?? [],
        timings = timings ?? {},
@@ -390,6 +391,10 @@ class Meeting {
   MeetingStatus status;
   String? error;
   List<Segment> segments;
+
+  /// Processed, and the quick questions about it (who spoke, which word is
+  /// right) were not gone through yet. See confirmQuestions.
+  bool toConfirm;
 
   /// Maps raw speaker labels to names the user typed.
   Map<String, String> speakerNames;
@@ -567,6 +572,7 @@ class Meeting {
     timings = o.timings;
     sttJob = o.sttJob;
     transcriptPending = o.transcriptPending;
+    toConfirm = o.toConfirm;
   }
 
   String speakerName(String raw) => speakerNames[raw] ?? raw;
@@ -615,6 +621,7 @@ class Meeting {
     if (timings.isNotEmpty) 'timings': timings,
     if (sttJob != null) 'sttJob': sttJob,
     if (transcriptPending) 'transcriptPending': true,
+    if (toConfirm) 'toConfirm': true,
     if (voiced != null)
       'voiced': [
         for (final v in voiced!) [v.$1, v.$2],
@@ -701,6 +708,7 @@ class Meeting {
         if (e.value is num) '${e.key}': (e.value as num).toInt(),
     },
     transcriptPending: j['transcriptPending'] == true,
+    toConfirm: j['toConfirm'] == true,
     sttJob: j['sttJob'] is Map
         ? (j['sttJob'] as Map).map((k, v) => MapEntry('$k', '$v'))
         : null,
