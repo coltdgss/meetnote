@@ -13,6 +13,7 @@ import 'dart:isolate';
 
 import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
@@ -58,6 +59,7 @@ class LocalPack {
     required this.files,
     this.moreLanguages = 0,
     this.heavy = false,
+    this.minRamMb = 0,
   });
 
   /// Folder name, and the archive name in sherpa-onnx's asr-models release.
@@ -79,6 +81,10 @@ class LocalPack {
   /// Large or slow: never the first suggestion when a light pack covers
   /// the same languages.
   final bool heavy;
+
+  /// Memory a device needs to run it comfortably. With less, a lighter
+  /// pack is suggested; once installed it is used all the same.
+  final int minRamMb;
   final int downloadBytes;
 
   /// Space it takes once installed.
@@ -112,8 +118,16 @@ const _all = [
   'th', 'id', 'ms', 'tl', 'hi', 'bn', 'ar', 'fa', 'he',
 ];
 
+/// Memory (as the system reports it) of a phone sold with 6 GB.
+const bigPackRamMb = 5000;
+
 /// Packs offered, best first: when several installed packs know a
-/// language, the first one is used. Sizes checked 20/12/2026 (download =
+/// language, the first one is used. The order follows errors measured on
+/// 22/12/2026 (FLEURS, 40 sentences a language, clear / noisy, in %):
+/// English Parakeet 5/12, SenseVoice 8/23, Whisper base 9/51; French 6/31
+/// against 33/115 and Spanish 4/8 against 13/56 for Parakeet and Whisper
+/// base; Vietnamese Zipformer 10/15, Dolphin 24/46; Japanese SenseVoice
+/// 8/15, Dolphin 18/28. Sizes checked 20/12/2026 (download =
 /// archive, disk = the files kept). SenseVoice stays on the 2024-07-17
 /// build: the 2025-09-09 one wrote Japanese test speech as kanji only.
 const localPacks = [
@@ -131,17 +145,6 @@ const localPacks = [
       'joiner': 'joiner-epoch-12-avg-8.int8.onnx',
       'tokens': 'tokens.txt',
     },
-  ),
-  LocalPack(
-    id: 'sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17',
-    name: 'SenseVoice · 日本語, English, 한국어, 中文',
-    kind: LocalModelKind.senseVoice,
-    group: PackGroup.asia,
-    languages: ['ja', 'en', 'ko', 'zh'],
-    moreLanguages: 1,
-    downloadBytes: 163002883,
-    diskMb: 229,
-    files: {'model': 'model.int8.onnx', 'tokens': 'tokens.txt'},
   ),
   LocalPack(
     id: 'sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8',
@@ -162,7 +165,7 @@ const localPacks = [
       'sv',
     ],
     moreLanguages: 14,
-    heavy: true,
+    minRamMb: bigPackRamMb,
     downloadBytes: 488251891,
     diskMb: 672,
     files: {
@@ -171,6 +174,17 @@ const localPacks = [
       'joiner': 'joiner.int8.onnx',
       'tokens': 'tokens.txt',
     },
+  ),
+  LocalPack(
+    id: 'sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17',
+    name: 'SenseVoice · 日本語, English, 한국어, 中文',
+    kind: LocalModelKind.senseVoice,
+    group: PackGroup.asia,
+    languages: ['ja', 'en', 'ko', 'zh'],
+    moreLanguages: 1,
+    downloadBytes: 163002883,
+    diskMb: 229,
+    files: {'model': 'model.int8.onnx', 'tokens': 'tokens.txt'},
   ),
   LocalPack(
     id: 'sherpa-onnx-dolphin-base-ctc-multi-lang-int8-2025-04-02',
@@ -248,17 +262,90 @@ List<LocalPack> localPacksFor(String lang) {
 }
 
 /// The pack for meeting language [lang]: the best one of [installed], or
-/// else the one to suggest downloading (light before heavy).
+/// else the one to suggest downloading.
 LocalPack? localPackFor(String lang, [Set<String> installed = const {}]) {
   final all = localPacksFor(lang);
   for (final p in all) {
     if (installed.contains(p.id)) return p;
   }
-  for (final p in all) {
-    if (!p.heavy) return p;
-  }
-  return all.isEmpty ? null : all.first;
+  return _suggested(all);
 }
+
+/// The first of [packs] that suits this device, neither slow nor too big
+/// for its memory.
+LocalPack? _suggested(List<LocalPack> packs) {
+  final ram = LocalPacks.ramMb;
+  for (final p in packs) {
+    if (!p.heavy && (ram == null || ram >= p.minRamMb)) return p;
+  }
+  return packs.firstOrNull;
+}
+
+/// Writing a sentence comes out in, which tells which specialist pack
+/// should hear it.
+enum SpokenScript { latin, eastAsian }
+
+/// For a mix Dolphin transcribes: the packs that know one side of it much
+/// better, by the writing of that side. Dolphin tells the languages apart
+/// almost without fail, but makes about twice their mistakes, so it only
+/// decides who hears each sentence. Empty for every other meeting
+/// language, and on devices short of memory for three models.
+Map<SpokenScript, LocalPack> expertPacksFor(String lang) {
+  final mix = mixParts(lang);
+  final ram = LocalPacks.ramMb;
+  if (localPacksFor(lang).firstOrNull?.kind != LocalModelKind.dolphin ||
+      (ram != null && ram < bigPackRamMb)) {
+    return const {};
+  }
+  LocalPack of(LocalModelKind kind) =>
+      localPacks.firstWhere((p) => p.kind == kind);
+  return {
+    // Indonesian, Malay and Filipino use the same letters: with one of
+    // them in the mix the writing does not give Vietnamese away.
+    if (mix.contains('vi') && !mix.any(const {'id', 'ms', 'tl'}.contains))
+      SpokenScript.latin: of(LocalModelKind.transducer),
+    if (mix.any(const {'ja', 'ko', 'zh'}.contains))
+      SpokenScript.eastAsian: of(LocalModelKind.senseVoice),
+  };
+}
+
+/// Packs that would make meeting language [lang] more accurate than those
+/// [installed], when it can already be transcribed: the specialists of a
+/// mix, or the best pack where a weaker one stands in. A heavy pack was
+/// the user's own choice and is left at that.
+List<LocalPack> betterPacksFor(String lang, Set<String> installed) {
+  final now = localPackFor(lang, installed);
+  if (now == null || !installed.contains(now.id) || now.heavy) return const [];
+  if (now.kind == LocalModelKind.dolphin && mixParts(lang).isNotEmpty) {
+    return [
+      for (final p in expertPacksFor(lang).values)
+        if (!installed.contains(p.id)) p,
+    ];
+  }
+  final best = _suggested(localPacksFor(lang));
+  return [
+    if (best != null && best != now && !installed.contains(best.id)) best,
+  ];
+}
+
+/// The writing most letters of [text] are in, or null for other scripts
+/// and text without letters.
+SpokenScript? scriptOf(String text) {
+  int count(RegExp r) => r.allMatches(text).length;
+  final latin = count(_latinLetter);
+  // A Chinese character or kana stands for more speech than one letter.
+  final east = count(_eastLetter) * 2;
+  final all = count(_anyLetter);
+  if (all == 0 || latin + east < all) return null;
+  return east > latin ? SpokenScript.eastAsian : SpokenScript.latin;
+}
+
+final _anyLetter = RegExp(r'\p{L}', unicode: true);
+final _latinLetter = RegExp(r'\p{Script=Latin}', unicode: true);
+final _eastLetter = RegExp(
+  r'[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]',
+  unicode: true,
+);
 
 /// Files and settings a recogniser needs; plain data, so it can be sent to
 /// a background isolate.
@@ -268,6 +355,8 @@ class LocalModel {
     required this.files,
     required this.language,
     required this.vad,
+    this.experts = const {},
+    this.terms = const [],
   });
   final LocalModelKind kind;
 
@@ -277,6 +366,22 @@ class LocalModel {
   /// Meeting language code (`auto` lets the model detect it).
   final String language;
   final String vad;
+
+  /// Models that hear a sentence again when it comes out in their writing
+  /// (see [expertPacksFor]).
+  final Map<SpokenScript, LocalModel> experts;
+
+  /// Names and terms to listen for. Only the Vietnamese pack can.
+  final List<String> terms;
+
+  LocalModel withTerms(List<String> terms) => LocalModel(
+    kind: kind,
+    files: files,
+    language: language,
+    vad: vad,
+    experts: {for (final e in experts.entries) e.key: e.value.withTerms(terms)},
+    terms: terms,
+  );
 }
 
 /// Downloads, lists and deletes language packs.
@@ -288,6 +393,20 @@ class LocalPacks extends ChangeNotifier {
   @visibleForTesting
   static Future<Directory> Function() rootDir = () async =>
       Directory('${(await getApplicationSupportDirectory()).path}/asr');
+
+  /// Memory of this device in MB, or null when the system does not say
+  /// (Windows). Tests set it.
+  static int? ramMb = _readRamMb();
+
+  static int? _readRamMb() {
+    try {
+      final m = RegExp(r'MemTotal:\s+(\d+) kB')
+          .firstMatch(File('/proc/meminfo').readAsStringSync());
+      return m == null ? null : int.parse(m[1]!) ~/ 1024;
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Pack id -> 0-1 while it downloads (1 while it unpacks).
   final Map<String, double> downloading = {};
@@ -342,13 +461,64 @@ class LocalPacks extends ChangeNotifier {
   Future<LocalModel?> modelFor(String lang) async {
     final p = await _packFor(lang);
     if (p == null) return null;
+    final mix = mixParts(lang);
+    return _model(
+      p,
+      lang,
+      experts: {
+        if (p.kind == LocalModelKind.dolphin)
+          for (final e in expertPacksFor(lang).entries)
+            if (await _ready(e.value))
+              e.key: await _model(
+                e.value,
+                // Only the languages of the mix this pack knows; it is told
+                // which one when there is just one.
+                mix.where(e.value.languages.contains).join('+'),
+              ),
+      },
+    );
+  }
+
+  Future<LocalModel> _model(
+    LocalPack p,
+    String lang, {
+    Map<SpokenScript, LocalModel> experts = const {},
+  }) async {
     final dir = '${(await _root()).path}/${p.id}';
+    final pieces = p.kind == LocalModelKind.transducer
+        ? await _wordPieces(dir)
+        : null;
     return LocalModel(
       kind: p.kind,
-      files: {for (final e in p.files.entries) e.key: '$dir/${e.value}'},
+      files: {
+        for (final e in p.files.entries) e.key: '$dir/${e.value}',
+        'pieces': ?pieces,
+      },
       language: lang,
       vad: (await _vadFile()).path,
+      experts: experts,
     );
+  }
+
+  /// How the Vietnamese pack cuts words into pieces, needed to listen for
+  /// terms. It comes with the app, because packs were always installed
+  /// without it. Null when it cannot be written: terms are then left out.
+  Future<String?> _wordPieces(String dir) async {
+    final f = File('$dir/pieces.vocab');
+    try {
+      if (!await f.exists()) {
+        final tmp = File('${f.path}.part');
+        await tmp.writeAsString(
+          await rootBundle.loadString('assets/asr/zipformer_vi_bpe.vocab'),
+          flush: true,
+        );
+        await tmp.rename(f.path);
+      }
+      return f.path;
+    } catch (e) {
+      debugPrint('word pieces not written: $e');
+      return null;
+    }
   }
 
   /// Stops a download in progress.
@@ -466,9 +636,70 @@ class LocalPacks extends ChangeNotifier {
   }
 }
 
+/// [terms] as the Vietnamese pack takes them: in capitals, without those
+/// holding a character it has no [tokens] for (the engine refuses these).
+@visibleForTesting
+List<String> termsToHear(List<String> terms, Set<String> tokens) => [
+  for (final t in terms)
+    if (t.trim().toUpperCase().replaceAll(RegExp(r'\s+'), ' ') case final up
+        when up.isNotEmpty &&
+            up.runes.every(
+              (c) => c == 0x20 || tokens.contains(String.fromCharCode(c)),
+            ))
+      up,
+];
+
+/// How strongly terms are preferred. Measured 22/12/2026 on 60 sentences:
+/// at 2 the names right went from 14 to 31 of 118 with fewer errors
+/// overall; at 4 other words started to suffer.
+const _termScore = 2.0;
+
 /// Recogniser for [m]. Call [sherpa.initBindings] first.
 sherpa.OfflineRecognizer _recognizer(LocalModel m) {
   final f = m.files;
+  final pieces = f['pieces'];
+  if (m.kind == LocalModelKind.transducer &&
+      pieces != null &&
+      m.terms.isNotEmpty) {
+    Directory? tmp;
+    try {
+      final tokens = {
+        for (final l in File(f['tokens']!).readAsLinesSync())
+          l.split(' ').first,
+      };
+      final terms = termsToHear(m.terms, tokens);
+      if (terms.isNotEmpty) {
+        tmp = Directory.systemTemp.createTempSync('terms');
+        final file = File('${tmp.path}/terms.txt')
+          ..writeAsStringSync('${terms.join('\n')}\n');
+        return sherpa.OfflineRecognizer(
+          sherpa.OfflineRecognizerConfig(
+            model: sherpa.OfflineModelConfig(
+              transducer: sherpa.OfflineTransducerModelConfig(
+                encoder: f['encoder']!,
+                decoder: f['decoder']!,
+                joiner: f['joiner']!,
+              ),
+              tokens: f['tokens']!,
+              modelingUnit: 'bpe',
+              bpeVocab: pieces,
+              numThreads: 2,
+              debug: false,
+            ),
+            decodingMethod: 'modified_beam_search',
+            hotwordsFile: file.path,
+            hotwordsScore: _termScore,
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('terms left out: $e');
+    } finally {
+      try {
+        tmp?.deleteSync(recursive: true);
+      } catch (_) {}
+    }
+  }
   // Auto and mixes: the model detects the language of each piece.
   final lang = languageOf(m.language) == null ? '' : m.language;
   final model = switch (m.kind) {
@@ -550,18 +781,61 @@ sherpa.VoiceActivityDetector _vad(LocalModel m) => sherpa.VoiceActivityDetector(
   bufferSizeInSeconds: 60,
 );
 
-/// Text of one sentence, only in the languages of the meeting.
-String _decode(
+/// The recognisers of one transcription: the pack's own, and those of the
+/// specialists of a mix, loaded when first needed.
+class _Hearing {
+  _Hearing(this.model) : _main = _recognizer(model);
+  final LocalModel model;
+  final sherpa.OfflineRecognizer _main;
+  final Map<SpokenScript, sherpa.OfflineRecognizer?> _experts = {};
+  late final _langs = spokenParts(model.language);
+
+  /// Text of one sentence, only in the languages of the meeting.
+  String text(Float32List samples) {
+    final first = _decode(_main, samples);
+    final kept = keepSpoken(first.text, _langs, heardAs: first.lang);
+    // A wrong guess stays out: a specialist would make up words for it.
+    if (kept.isEmpty || model.experts.isEmpty) return cleanLocalText(kept);
+    final expert = _expert(scriptOf(kept));
+    if (expert == null) return cleanLocalText(kept);
+    final again = _decode(expert, samples);
+    final better = cleanLocalText(
+      keepSpoken(again.text, _langs, heardAs: again.lang),
+    );
+    return better.isEmpty ? cleanLocalText(kept) : better;
+  }
+
+  sherpa.OfflineRecognizer? _expert(SpokenScript? script) {
+    final m = model.experts[script];
+    if (m == null) return null;
+    return _experts.putIfAbsent(script!, () {
+      try {
+        return _recognizer(m);
+      } catch (e) {
+        debugPrint('specialist pack not loaded: $e');
+        return null;
+      }
+    });
+  }
+
+  void free() {
+    _main.free();
+    for (final r in _experts.values) {
+      r?.free();
+    }
+  }
+}
+
+({String text, String lang}) _decode(
   sherpa.OfflineRecognizer rec,
   Float32List samples,
-  List<String> langs,
 ) {
   final s = rec.createStream();
   try {
     s.acceptWaveform(samples: samples, sampleRate: liveSampleRate);
     rec.decode(s);
     final r = rec.getResult(s);
-    return cleanLocalText(keepSpoken(r.text, langs, heardAs: r.lang));
+    return (text: r.text, lang: r.lang);
   } finally {
     s.free();
   }
@@ -598,15 +872,14 @@ List<(double, double, String)> transcribeSamples(
   double offset = 0,
 }) {
   sherpa.initBindings();
-  final rec = _recognizer(m);
+  final hearing = _Hearing(m);
   final vad = _vad(m);
-  final langs = spokenParts(m.language);
   final out = <(double, double, String)>[];
   void drain() {
     while (!vad.isEmpty()) {
       final seg = vad.front();
       vad.pop();
-      final text = _decode(rec, seg.samples, langs);
+      final text = hearing.text(seg.samples);
       if (text.isEmpty) continue;
       final a = seg.start / liveSampleRate;
       out.add((
@@ -627,7 +900,7 @@ List<(double, double, String)> transcribeSamples(
     drain();
   } finally {
     vad.free();
-    rec.free();
+    hearing.free();
   }
   return out;
 }
@@ -656,7 +929,7 @@ class LocalStt implements SpeechToText {
     var total = durationSec;
     if (total <= 0 && wav) total = (await audio.length() - 44) / 32000;
     if (total <= 0) total = 6 * 3600; // unknown: read until nothing is left
-    final m = model;
+    final m = model.withTerms(keyterms);
     final out = <Segment>[];
     for (var a = 0.0; a < total; a += pieceSec) {
       final b = a + pieceSec;
@@ -677,8 +950,9 @@ class LocalStt implements SpeechToText {
 /// Live transcription on the device: audio goes to a background isolate
 /// that cuts sentences with the VAD and recognises each one.
 class LocalLive extends LiveConnection {
-  LocalLive(this.language);
+  LocalLive(this.language, {this.terms = const []});
   final String language;
+  final List<String> terms;
 
   Isolate? _iso;
   SendPort? _to;
@@ -712,7 +986,10 @@ class LocalLive extends LiveConnection {
           if (!_done.isCompleted) _done.completeError(StateError(error));
       }
     });
-    _iso = await Isolate.spawn(_liveWorker, (from.sendPort, model));
+    _iso = await Isolate.spawn(_liveWorker, (
+      from.sendPort,
+      model.withTerms(terms),
+    ));
     _to = await ready.future;
   }
 
@@ -749,11 +1026,11 @@ class LocalLive extends LiveConnection {
 
 void _liveWorker((SendPort, LocalModel) start) {
   final (out, model) = start;
-  final sherpa.OfflineRecognizer rec;
+  final _Hearing hearing;
   final sherpa.VoiceActivityDetector vad;
   try {
     sherpa.initBindings();
-    rec = _recognizer(model);
+    hearing = _Hearing(model);
     vad = _vad(model);
   } catch (e) {
     out.send('$e');
@@ -764,7 +1041,6 @@ void _liveWorker((SendPort, LocalModel) start) {
   const w = 512;
   var buf = Float32List(0);
   var speaking = false;
-  final langs = spokenParts(model.language);
 
   void drain() {
     final now = vad.isDetected();
@@ -775,7 +1051,7 @@ void _liveWorker((SendPort, LocalModel) start) {
     while (!vad.isEmpty()) {
       final seg = vad.front();
       vad.pop();
-      final text = _decode(rec, seg.samples, langs);
+      final text = hearing.text(seg.samples);
       if (text.isEmpty) continue;
       final a = seg.start / liveSampleRate;
       out.send((a, a + seg.samples.length / liveSampleRate, text));
@@ -798,7 +1074,7 @@ void _liveWorker((SendPort, LocalModel) start) {
       vad.flush();
       drain();
       vad.free();
-      rec.free();
+      hearing.free();
       port.close();
       out.send('ended');
     }

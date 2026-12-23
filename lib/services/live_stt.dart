@@ -89,10 +89,10 @@ LiveConnection liveConnectionFor(
   String language = 'auto',
   List<String> terms = const [],
 }) => switch (provider) {
-  'assemblyai' => AssemblyAiLive(key, language: language),
+  'assemblyai' => AssemblyAiLive(key, language: language, terms: terms),
   'soniox' => SonioxLive(key, language: language, terms: terms),
-  'local' => LocalLive(language),
-  _ => GeminiLive(key, language: language),
+  'local' => LocalLive(language, terms: terms),
+  _ => GeminiLive(key, language: language, terms: terms),
 };
 
 /// One connection to a live transcription service. Opened, fed audio,
@@ -650,9 +650,15 @@ abstract class _SocketConnection extends LiveConnection {
     if (!_ready.isCompleted) _ready.complete();
   }
 
+  /// The server took the connection but ended it before it was ready.
+  void refused() {}
+
   void fail(Object e) {
     if (_ending) cut = true;
-    if (!_ready.isCompleted) _ready.completeError(e);
+    if (!_ready.isCompleted) {
+      refused();
+      _ready.completeError(e);
+    }
     close();
   }
 
@@ -691,6 +697,7 @@ abstract class _SocketConnection extends LiveConnection {
           cut = true;
         }
         if (!_ready.isCompleted) {
+          if (!_closed) refused();
           _ready.completeError(
             'closed ${ws.closeCode ?? ''} ${ws.closeReason ?? ''}'.trim(),
           );
@@ -744,9 +751,15 @@ abstract class _SocketConnection extends LiveConnection {
 /// labels, so every line is "A" until the voices are grouped after the
 /// meeting. Sessions last 10 minutes and are renewed before that.
 class GeminiLive extends _SocketConnection {
-  GeminiLive(this.apiKey, {this.language = 'auto'});
+  GeminiLive(this.apiKey, {this.language = 'auto', this.terms = const []});
   final String apiKey;
   final String language;
+  final List<String> terms;
+
+  /// The session was refused with terms in it: the next one goes without,
+  /// so a list the service does not like never costs the live transcript.
+  @visibleForTesting
+  static bool termsRefused = false;
   static const model = 'gemini-3.5-transcribe-live';
   double _heard = 0; // seconds of audio sent
   double _lineStart = -1;
@@ -761,24 +774,31 @@ class GeminiLive extends _SocketConnection {
     '?key=${Uri.encodeQueryComponent(apiKey)}',
   );
 
+  /// First message: the model, the languages and the terms to listen for.
+  @visibleForTesting
+  Map<String, dynamic> get config => {
+    'setup': {
+      'model': 'models/$model',
+      'generationConfig': {
+        'responseModalities': ['TEXT'],
+      },
+      'inputAudioTranscription': {
+        // One language, every language of a mix, or none for auto.
+        'languageCodes': [
+          for (final c in spokenParts(language)) languageOf(c)!.geminiLive,
+        ],
+        if (terms.isNotEmpty && !termsRefused)
+          'customVocabulary': terms.take(100).toList(),
+      },
+    },
+  };
+
   @override
-  void hello(WebSocket ws) {
-    sendText(
-      jsonEncode({
-        'setup': {
-          'model': 'models/$model',
-          'generationConfig': {
-            'responseModalities': ['TEXT'],
-          },
-          'inputAudioTranscription': {
-            // One language, every language of a mix, or none for auto.
-            'languageCodes': [
-              for (final c in spokenParts(language)) languageOf(c)!.geminiLive,
-            ],
-          },
-        },
-      }),
-    );
+  void hello(WebSocket ws) => sendText(jsonEncode(config));
+
+  @override
+  void refused() {
+    if (terms.isNotEmpty) termsRefused = true;
   }
 
   @override
@@ -839,9 +859,30 @@ class GeminiLive extends _SocketConnection {
 
 /// AssemblyAI streaming v3 with speaker labels (STT-3.7 realtime).
 class AssemblyAiLive extends _SocketConnection {
-  AssemblyAiLive(this.apiKey, {this.language = 'auto'});
+  AssemblyAiLive(this.apiKey, {this.language = 'auto', this.terms = const []});
   final String apiKey;
   final String language;
+  final List<String> terms;
+
+  /// The service answered the terms with an error: the next session goes
+  /// without them.
+  @visibleForTesting
+  static bool termsRefused = false;
+
+  /// Names and terms to listen for, sent once the session is open (in the
+  /// address they could make it too long); null when there are none.
+  @visibleForTesting
+  Map<String, dynamic>? get termsMessage => terms.isEmpty || termsRefused
+      ? null
+      : {
+          'type': 'UpdateConfiguration',
+          // More than 100 is an error.
+          'keyterms_prompt': [
+            for (final t in terms)
+              if (t.length <= 50) t,
+          ].take(100).toList(),
+        };
+  bool _termsSent = false;
 
   /// Meeting languages the live model can be told to expect (checked
   /// 22/12/2026).
@@ -883,9 +924,19 @@ class AssemblyAiLive extends _SocketConnection {
   @override
   void handle(Map<String, dynamic> msg) {
     final type = msg['type'];
-    if (type == 'Begin') ready();
+    if (type == 'Begin') {
+      if (termsMessage case final m?) {
+        sendText(jsonEncode(m));
+        _termsSent = true;
+      }
+      ready();
+    }
     if (type == 'Termination') close();
-    if (msg['error'] != null) fail(msg['error']);
+    if (msg['error'] != null) {
+      // Before any words came back: the terms may be what it refused.
+      if (_termsSent && _turns.isEmpty) termsRefused = true;
+      fail(msg['error']);
+    }
     if (type != 'Turn') return;
     final text = '${msg['transcript'] ?? ''}'.trim();
     final endOfTurn = msg['end_of_turn'] == true;
