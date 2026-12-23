@@ -25,6 +25,8 @@ import 'learning.dart';
 import 'llm.dart';
 import 'notify.dart';
 import 'people.dart';
+import 'follow_up.dart';
+import 'project_memory.dart';
 import 'prompts.dart';
 import 'rolling.dart';
 import 'speech_gate.dart';
@@ -177,6 +179,9 @@ class Pipeline extends ChangeNotifier {
           debugPrint('calendar link failed: $e');
         }
       }
+      // What earlier meetings of the same project tell about this one.
+      final memory = await memoryFor(m);
+      final follow = memory.toFollow;
       _titles[id] = m.title.startsWith('#') ? '' : m.title;
       _plans[id] = [
         if (newTranscript && needsStt) 'transcribe',
@@ -197,6 +202,7 @@ class Pipeline extends ChangeNotifier {
             'details',
             'logic',
             'timeline',
+            'follow_up',
             'analysis',
             'total',
           }.contains(k),
@@ -221,7 +227,8 @@ class Pipeline extends ChangeNotifier {
                       : 1)
                 : 0) +
             (ai && fresh && s.autoGlossary ? 1 : 0) +
-            (ai ? (s.splitReport ? reportParts.length + 2 : 1) : 0),
+            (ai ? (s.splitReport ? reportParts.length + 2 : 1) : 0) +
+            (ai && follow.isNotEmpty ? 1 : 0),
         providers: {
           if (newTranscript && needsStt && !sttLocal) s.effectiveStt,
           if (ai) s.effectiveLlm,
@@ -250,15 +257,15 @@ class Pipeline extends ChangeNotifier {
         m.error = null;
         await store.save(m);
         final sttClock = Stopwatch()..start();
-        final keyterms = sttKeyterms(s.glossary, [
-          ...?m.prep?.listenFor,
-          if (s.autoGlossary) ...[
-            ...s.knownPeople,
-            for (final p in await PeopleStore.instance.load()) p.name,
-            ...s.learnedFixes.values,
-            ...s.learnedTerms,
+        final keyterms = hearingTerms(
+          s,
+          m,
+          memory,
+          savedPeople: [
+            if (s.autoGlossary)
+              for (final p in await PeopleStore.instance.load()) p.name,
           ],
-        ]);
+        );
         final audio = File(await store.audioPath(m));
         if (useLive) {
           m.segments = await _finishLive(m, audio, s, keyterms);
@@ -312,6 +319,7 @@ class Pipeline extends ChangeNotifier {
         m.terms = [];
         m.speakerGuesses = {};
         m.doubts = [];
+        m.toConfirm = true;
         // Fixes the user taught the app in earlier meetings.
         if (s.autoGlossary) {
           m.segments = applyLearnedFixes(m.segments, s.learnedFixes).segments;
@@ -336,7 +344,12 @@ class Pipeline extends ChangeNotifier {
           _timed(
             m,
             'terms',
-            () => _learnTerms(m, Analyzer.fromSettings(s, fast: true), s),
+            () => _learnTerms(
+              m,
+              Analyzer.fromSettings(s, fast: true),
+              s,
+              memory.terms,
+            ),
           ),
       ];
       if (side.isNotEmpty) {
@@ -382,7 +395,11 @@ class Pipeline extends ChangeNotifier {
           m,
           glossary: s.glossary,
           dictNotes: dictNotes,
+          earlier: memory.promptNote(),
+          people: await _peopleNote(m),
         );
+        final ticks = m.analysis?['action_items'];
+        final followed = m.analysis?['follow_up'];
         // The final report reads the whole transcript in one request. Only
         // when it is longer than the model can take is it replaced by notes
         // taken part by part (each part read with the notes before it).
@@ -438,6 +455,8 @@ class Pipeline extends ChangeNotifier {
           _reportRuns[m.id] = reportRun(m.id) + 1;
           useTitle(result);
         }
+        keepTicks(ticks, m);
+        await _followUp(m, s, transcript, useMode, follow, followed);
         m.analysisMode = useMode;
         m.analysisStale = false;
         m.llmProvider = llmUsed.firstOrNull ?? s.effectiveLlm;
@@ -605,6 +624,50 @@ class Pipeline extends ChangeNotifier {
     if (!await run(synthesisPart)) {
       debugPrint('synthesis failed: ${errors.last}');
       errors.clear();
+    }
+  }
+
+  /// Adds what became of the to-dos and decisions of earlier meetings. The
+  /// report is complete without it, so a failure never fails the run.
+  Future<void> _followUp(
+    Meeting m,
+    Settings s,
+    String transcript,
+    String mode,
+    List<EarlierItem> items,
+    Object? before,
+  ) async {
+    final a = m.analysis;
+    if (a == null) return;
+    if (items.isEmpty) {
+      a.remove('follow_up');
+      return;
+    }
+    final clock = Stopwatch()..start();
+    try {
+      final r = await Analyzer.fromSettings(s).requestJson(
+        system: followUpSystem(
+          reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
+        ),
+        user: transcript,
+        task: followUpTask(items),
+        schema: followUpSchema,
+        hint: followUpHint,
+        mode: mode,
+      );
+      m.analysis = verifyAnalysis({
+        ...a,
+        'follow_up': followUpEntries(
+          r['follow_up'],
+          items,
+          m.segments,
+          before: before,
+        ),
+      }, m.segments);
+      m.timings['follow_up'] = clock.elapsedMilliseconds;
+    } catch (e) {
+      debugPrint('follow-up skipped: $e');
+      if (before != null) a['follow_up'] = before;
     }
   }
 
@@ -805,15 +868,25 @@ class Pipeline extends ChangeNotifier {
   /// Finds the meeting's names and terms, fixes clear mishearings of them in
   /// the transcript and remembers them for later recordings. Optional: a
   /// failure here never stops the analysis.
-  Future<void> _learnTerms(Meeting m, Analyzer analyzer, Settings s) async {
+  Future<void> _learnTerms(
+    Meeting m,
+    Analyzer analyzer,
+    Settings s,
+    List<String> known,
+  ) async {
     try {
-      await _termPass(m, analyzer, s);
+      await _termPass(m, analyzer, s, known);
     } catch (e) {
       debugPrint('term pass skipped: $e');
     }
   }
 
-  Future<void> _termPass(Meeting m, Analyzer analyzer, Settings s) async {
+  Future<void> _termPass(
+    Meeting m,
+    Analyzer analyzer,
+    Settings s,
+    List<String> known,
+  ) async {
     var terms = <String>[];
     var guesses = <String, String>{};
     var from = 0;
@@ -842,7 +915,7 @@ class Pipeline extends ChangeNotifier {
                 speakerNames: m.speakerNames,
               );
         final res = await analyzer.extractTerms(
-          '${knownTermsHeader(s, terms)}'
+          '${knownTermsHeader(s, [...terms, ...known])}'
           '${await _dictHints(view, s)}'
           '\n${transcriptForPrompt(view)}',
         );
@@ -874,6 +947,16 @@ class Pipeline extends ChangeNotifier {
       for (final e in guesses.entries)
         if (labels.contains(e.key)) e.key: e.value,
     };
+  }
+
+  /// See [peopleNote]; the report is written without it if need be.
+  Future<String> _peopleNote(Meeting m) async {
+    try {
+      return peopleNote(m, await PeopleStore.instance.load());
+    } catch (e) {
+      debugPrint('people notes skipped: $e');
+      return '';
+    }
   }
 
   /// Speaker sides from the levels kept while recording (see

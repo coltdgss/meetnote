@@ -11,6 +11,7 @@ import '../services/calendar.dart';
 import '../services/live_stt.dart';
 import '../services/local_speech.dart';
 import '../services/prep_store.dart';
+import '../services/project_memory.dart';
 import '../services/prompts.dart';
 import '../services/record_habits.dart';
 import '../services/record_presets.dart';
@@ -23,6 +24,7 @@ import 'meeting_type_picker.dart';
 import 'prep_screen.dart';
 import 'preset_cards.dart';
 import 'ready_tips.dart';
+import 'memory_card.dart';
 import 'projects_ui.dart';
 import 'settings_screen.dart';
 import 'widgets.dart' show DragRow, fmtClock;
@@ -458,6 +460,41 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     return matchEvent(list, now, now.add(const Duration(minutes: 30)))?.title;
   }
 
+  /// What earlier meetings of the chosen project (or of the same recurring
+  /// meeting) tell about this one.
+  ProjectMemory _memory = ProjectMemory.none;
+  String? _memoryKey;
+  List<String> _expected = const [];
+
+  void _recall() {
+    if (!Settings.instance.autoGlossary) return;
+    final title = _title.text.trim();
+    final key = _setup.projectId ?? 'title:$title|$_event';
+    if (key == _memoryKey) return;
+    _memoryKey = key;
+    _expected = const [];
+    final tree = ProjectStore.instance.tree;
+    final id = _setup.projectId;
+    _memory = ProjectMemory.of(
+      id != null
+          ? widget.meetings.where((m) => tree.projectOf(m.id) == id)
+          : earlierInSeries(
+              Meeting(
+                id: '',
+                title: title,
+                createdAt: DateTime.now(),
+                audioFile: '',
+                calendarEvent: _event,
+              ),
+              widget.meetings,
+              tree,
+            ),
+    );
+    if ((_setup.prep?.peopleCount ?? 0) == 0) {
+      _expected = usualPeople(_memory);
+    }
+  }
+
   /// The latest analysed meeting of the chosen project (or of all meetings
   /// when none is chosen), for the open to-dos it left.
   Meeting? _previous() {
@@ -561,6 +598,9 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
   void _start() {
     if (_dontAsk) Settings.instance.setBool('askBeforeRecord', false);
     _setup.title = _title.text.trim();
+    _setup.expected = (_setup.prep?.peopleCount ?? 0) == 0
+        ? _expected
+        : const [];
     final s = Settings.instance;
     unawaited(s.set('lastPreset', _preset?.id ?? ''));
     // The quick switch follows the set's language, also one that is neither
@@ -596,6 +636,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     final tree = ProjectStore.instance.tree;
     final outs = outputLangOptions();
     final sug = _suggestion;
+    _recall();
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -722,6 +763,15 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                               skipPacks: true,
                             ),
                           ),
+                          if (!_memory.isEmpty)
+                            MemoryCard(
+                              // Another project: its own people and to-dos.
+                              key: ValueKey(_memoryKey),
+                              memory: _memory,
+                              askPeople: (_setup.prep?.peopleCount ?? 0) == 0,
+                              onPeople: (v) => _expected = v,
+                              onDone: setTodoDone,
+                            ),
                           if (_setup.prep != null && !_advanced) _prepCard(),
                           ListTile(
                             key: _advancedKey,

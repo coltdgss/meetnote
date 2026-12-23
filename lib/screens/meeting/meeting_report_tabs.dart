@@ -45,6 +45,7 @@ class _TimingsLine extends StatelessWidget {
     'details',
     'logic',
     'timeline',
+    'follow_up',
     'synthesis',
     'analysis',
     'total',
@@ -199,7 +200,15 @@ Widget _points(Iterable<Object?> items, _SummaryTab tab) {
 }
 
 class _SummaryTab extends StatelessWidget {
-  const _SummaryTab({required this.m, required this.seek, required this.open});
+  const _SummaryTab({
+    required this.m,
+    required this.seek,
+    required this.open,
+    required this.tick,
+  });
+
+  /// Marks a to-do done, or open again.
+  final void Function(String text, bool done) tick;
   final Meeting m;
   final void Function(Object?) seek;
   final void Function(Object?) open;
@@ -296,6 +305,11 @@ class _SummaryTab extends StatelessWidget {
         SectionTitle(t('summary'), icon: Icons.notes),
         SelectableText(_s(a['summary'])),
         _Unseen(a['summary_unseen']),
+        if (followUpShown(a).isNotEmpty) ...[
+          SectionTitle(t('follow_up'), icon: Icons.history),
+          for (final e in followUpShown(a))
+            _FollowUpCard(e, seek: seek, open: open, tick: tick),
+        ],
         if (_list(a['topics']).isNotEmpty) ...[
           SectionTitle(t('topics'), icon: Icons.view_agenda_outlined),
           for (final e in _list(a['topics']))
@@ -340,11 +354,23 @@ class _SummaryTab extends StatelessWidget {
         for (final e in actions)
           Card(
             child: ListTile(
-              leading: switch (speakerFor(speakers, _s((e as Map)['owner']))) {
-                final who? => SpeakerAvatar(who, size: 30),
-                null => const Icon(Icons.check_box_outline_blank),
-              },
-              title: SelectableText(_s(e['task'])),
+              leading: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Checkbox(
+                    value: (e as Map)['done'] == true,
+                    onChanged: (v) => tick(_s(e['task']), v == true),
+                  ),
+                  if (speakerFor(speakers, _s(e['owner'])) case final who?)
+                    SpeakerAvatar(who, size: 30),
+                ],
+              ),
+              title: SelectableText(
+                _s(e['task']),
+                style: e['done'] == true
+                    ? const TextStyle(decoration: TextDecoration.lineThrough)
+                    : null,
+              ),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -398,6 +424,83 @@ class _SummaryTab extends StatelessWidget {
         const Center(child: Watermark()),
         const SizedBox(height: 16),
       ],
+    );
+  }
+}
+
+/// A to-do or decision of an earlier meeting and what became of it. To-dos
+/// can be ticked: the tick holds for the meetings after this one too.
+class _FollowUpCard extends StatelessWidget {
+  const _FollowUpCard(
+    this.e, {
+    required this.seek,
+    required this.open,
+    required this.tick,
+  });
+  final Map e;
+  final void Function(Object?) seek;
+  final void Function(Object?) open;
+  final void Function(String text, bool done) tick;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final status = _s(e['status']);
+    final done = status == 'done';
+    return Card(
+      child: ListTile(
+        leading: e['kind'] == 'decision'
+            ? const Padding(
+                padding: EdgeInsets.all(12),
+                child: Icon(Icons.gavel),
+              )
+            : Checkbox(
+                value: done,
+                onChanged: (v) => tick(_s(e['text']), v == true),
+              ),
+        title: SelectableText(
+          _s(e['text']),
+          style: done
+              ? const TextStyle(decoration: TextDecoration.lineThrough)
+              : null,
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              [
+                t('follow_$status'),
+                if (_s(e['note']).isNotEmpty) _s(e['note']),
+              ].join(': '),
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: switch (status) {
+                  'done' || 'confirmed' => scheme.primary,
+                  'changed' => scheme.error,
+                  'open' => scheme.tertiary,
+                  _ => scheme.onSurfaceVariant,
+                },
+              ),
+            ),
+            if (_s(e['owner']).isNotEmpty || _s(e['due']).isNotEmpty)
+              Text(
+                [
+                  if (_s(e['owner']).isNotEmpty)
+                    '${t('owner')}: ${_s(e['owner'])}',
+                  if (_s(e['due']).isNotEmpty) '${t('due')}: ${_s(e['due'])}',
+                ].join(' · '),
+              ),
+            if (_s(e['quote']).isNotEmpty) _Quote(e, open: open),
+          ],
+        ),
+        trailing: _s(e['time']).isEmpty
+            ? null
+            : IconButton(
+                tooltip: _s(e['time']),
+                icon: const Icon(Icons.play_circle_outline),
+                onPressed: () => seek(e['time']),
+              ),
+      ),
     );
   }
 }

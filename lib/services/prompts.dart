@@ -436,6 +436,12 @@ String transcriptForPrompt(
   Meeting m, {
   String glossary = '',
   String dictNotes = '',
+
+  /// Background of the series, see ProjectMemory.promptNote.
+  String earlier = '',
+
+  /// Roles of the people, see peopleNote.
+  String people = '',
 }) {
   final b = StringBuffer();
   if (glossary.trim().isNotEmpty) {
@@ -447,6 +453,8 @@ String transcriptForPrompt(
   if (m.terms.isNotEmpty) {
     b.writeln('Names and terms found in this meeting: ${m.terms.join(', ')}\n');
   }
+  if (earlier.isNotEmpty) b.writeln(earlier);
+  if (people.isNotEmpty) b.writeln(people);
   final prep = m.prep?.promptNote() ?? '';
   if (prep.isNotEmpty) b.writeln(prep);
   b.writeln(
@@ -474,7 +482,7 @@ String transcriptForPrompt(
   if (sides.isNotEmpty) b.writeln(sides);
   if (m.attendees.isNotEmpty && (m.prep?.peopleCount ?? 0) == 0) {
     b.writeln(
-      'Invited (from the calendar event${m.calendarEvent?.isNotEmpty == true ? ' "${m.calendarEvent}"' : ''}): '
+      '${m.calendarEvent?.isNotEmpty == true ? 'Invited (from the calendar event "${m.calendarEvent}")' : 'Expected'}: '
       '${m.attendees.map((a) => a.label).join(', ')}. '
       'Not everyone invited may have spoken.',
     );

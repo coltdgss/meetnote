@@ -4,6 +4,15 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Họp càng nhiều, app càng hiểu: nhớ theo dự án, báo cáo nối tiếp, xác nhận bằng cách chạm
+- **Nhớ theo từng dự án:** người hay họp, từ ngữ và việc còn tồn được rút ra từ các cuộc họp trước của cùng dự án (không có dự án thì theo cùng tên hoặc cùng sự kiện lịch). Màn hình "Chuẩn bị ghi âm" chọn sẵn người hay dự và liệt kê việc còn tồn; chạm để đổi hoặc đánh dấu đã xong.
+- Khi nghe, tên và từ của dự án được ưu tiên trước; tên người và thuật ngữ xếp xen kẽ nên danh sách tên dài không còn đẩy thuật ngữ ra ngoài.
+- **Báo cáo nối tiếp:** mục "So với cuộc họp trước" cho biết việc cũ nào đã xong, việc nào còn treo, quyết định nào đã đổi, kèm câu nói làm căn cứ. Không có câu làm căn cứ thì không ghi là đã xong. Mỗi báo cáo tốn thêm 1 lượt gọi AI khi có việc hoặc quyết định cũ.
+- Việc cần làm trong báo cáo đánh dấu xong được, và không bị nhắc lại ở lần sau.
+- **Xác nhận nhanh sau cuộc họp:** từng câu hỏi một (thuộc dự án nào, giọng của ai, từ nào đúng, từ mới viết đúng chưa), nghe lại được đoạn đó, chạm là tự sang câu kế. Cuối cùng app gợi ý lưu giọng; chỉ lưu khi bạn bấm xác nhận họ đã đồng ý. Có nút Hoàn tác.
+- Vai trò, công ty ghi trong hồ sơ người tham gia được gửi cho AI khi viết báo cáo.
+- Tắt "Tự rút kinh nghiệm" thì app không dùng các cuộc họp trước.
+
 ### Mỗi lần ghi luôn bắt đầu với cả micro và âm thanh máy
 - Áp dụng cho cả Android và Windows, kể cả khi trước đây đã chọn nguồn khác. Muốn chỉ ghi micro hoặc chỉ âm thanh máy thì chọn trong "Cài đặt chuyên sâu" trước khi ghi; lựa chọn đó chỉ dùng cho lần ghi ấy. Bộ cài đặt đã lưu và thói quen không còn đổi nguồn ghi.
 - Android hỏi quyền chia sẻ màn hình mỗi lần ghi, vì đây là cách duy nhất để ghi âm thanh máy. Micro ghi ngay trong lúc chờ trả lời. Từ chối thì app vẫn ghi tiếp bằng micro, và có nút "Ghi âm thanh máy" để bật lại.

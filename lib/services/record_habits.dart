@@ -38,7 +38,11 @@ class RecordSetup {
     this.prepId,
     this.consentAt,
     this.micMode,
+    this.expected = const [],
   });
+
+  /// People ticked before recording as coming, from earlier meetings.
+  List<String> expected;
 
   /// Typed or suggested title; empty lets the app name the meeting.
   String title;

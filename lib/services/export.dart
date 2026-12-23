@@ -1,3 +1,4 @@
+import 'follow_up.dart';
 import 'dart:convert';
 
 import '../brand.dart';
@@ -203,6 +204,14 @@ String _meetingMarkdown(Meeting m) {
       final note = _s((x as Map)['note']);
       return '${point(x)} — ${t('decision_$st')}${note.isEmpty ? '' : ': $note'}';
     }),
+  );
+  section(
+    t('follow_up'),
+    followUpShown(a).map(
+      (e) =>
+          '**${t('follow_${_s(e['status'])}')}** · ${_s(e['text'])}'
+          '${_s(e['note']).isEmpty ? '' : ' — ${_s(e['note'])}'}',
+    ),
   );
   section(
     t('action_items'),

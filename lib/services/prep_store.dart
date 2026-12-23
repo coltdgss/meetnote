@@ -133,7 +133,9 @@ List<String> carryOverFrom(Meeting m) {
   final items = (m.analysis?['action_items'] as List?) ?? const [];
   return [
     for (final a in items)
-      if (a is Map && '${a['task'] ?? ''}'.trim().isNotEmpty)
+      if (a is Map &&
+          a['done'] != true &&
+          '${a['task'] ?? ''}'.trim().isNotEmpty)
         [
           '${a['task']}'.trim(),
           if ('${a['owner'] ?? ''}'.trim().isNotEmpty) '${a['owner']}'.trim(),
