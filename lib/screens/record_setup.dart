@@ -32,19 +32,9 @@ export 'meeting_lang_picker.dart'
 
 /// Suggestions for a recording starting now, from [meetings] already
 /// recorded. [calendarEvent] is the event going on now, if known.
-RecordSuggestion suggestFor(
-  List<Meeting> meetings, {
-  String? calendarEvent,
-  bool systemOk = true,
-}) {
+RecordSuggestion suggestFor(List<Meeting> meetings, {String? calendarEvent}) {
   final s = Settings.instance;
   final tree = ProjectStore.instance.tree;
-  final sources = {
-    SoundSource.mic.name,
-    if (systemOk) ...[SoundSource.system.name, SoundSource.both.name],
-  };
-  var source = s.audioSource;
-  if (!sources.contains(source)) source = SoundSource.mic.name;
   return suggestRecordSetup(
     now: DateTime.now(),
     history: [
@@ -56,12 +46,10 @@ RecordSuggestion suggestFor(
       meetingType: s.meetingType,
       meetingLang: s.meetingLang,
       outputLang: s.outputLang,
-      source: source,
       projectId: ProjectStore.instance.current,
       typeAt: s.pickedAt('meetingType'),
       langAt: s.pickedAt('meetingLang'),
       outAt: s.pickedAt('outputLang'),
-      sourceAt: s.pickedAt('audioSource'),
     ),
     calendarEvent: calendarEvent,
     meetingTypes: meetingTypes.toSet(),
@@ -72,7 +60,6 @@ RecordSuggestion suggestFor(
         if (isMixLang(m.meetingLang)) m.meetingLang!,
     },
     outputLangs: outputLangOptions().keys.toSet(),
-    sources: sources,
     projects: {
       for (final p in tree.projects.values)
         if (!p.deleted) p.id,
@@ -93,10 +80,7 @@ MeetingPrep? applyDuePrep(
   applyPrep(
     setup,
     p,
-    sources: {
-      SoundSource.mic.name,
-      if (systemOk) ...[SoundSource.system.name, SoundSource.both.name],
-    },
+    sources: soundSources(systemOk),
     projects: {
       for (final x in ProjectStore.instance.tree.projects.values)
         if (!x.deleted) x.id,
@@ -104,12 +88,6 @@ MeetingPrep? applyDuePrep(
   );
   return p;
 }
-
-/// Sound sources this device can record.
-Set<String> soundSources(bool systemOk) => {
-  SoundSource.mic.name,
-  if (systemOk) ...[SoundSource.system.name, SoundSource.both.name],
-};
 
 /// Projects a meeting can be filed into.
 Set<String> openProjects() => {
@@ -119,15 +97,11 @@ Set<String> openProjects() => {
 
 /// Fills [setup] with the saved set used last, and returns it. The project
 /// open on the home screen and the quick language switch ([quickLang]) win.
-RecordPreset? applyLastPreset(
-  RecordSetup setup, {
-  required bool systemOk,
-  String? quickLang,
-}) {
+RecordPreset? applyLastPreset(RecordSetup setup, {String? quickLang}) {
   final s = Settings.instance;
   final p = s.presets.where((x) => x.id == s.lastPreset).firstOrNull;
   if (p == null) return null;
-  p.applyTo(setup, sources: soundSources(systemOk), projects: openProjects());
+  p.applyTo(setup, projects: openProjects());
   if (ProjectStore.instance.current case final open?) setup.projectId = open;
   if (quickLang != null) setup.meetingLang = quickLang;
   return p;
@@ -212,8 +186,8 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
   @override
   void initState() {
     super.initState();
-    _suggestion = suggestFor(widget.meetings, systemOk: widget.systemOk);
-    _setup = _suggestion.toSetup();
+    _suggestion = suggestFor(widget.meetings);
+    _setup = _suggestion.toSetup(source: startSource(widget.systemOk));
     if (widget.startLang case final l?) {
       _setup.meetingLang = l;
       _touched.add('lang');
@@ -225,15 +199,10 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
         if (p.meetingLang.isNotEmpty) 'lang',
         if (p.outputLang.isNotEmpty) 'out',
         if (p.meetingType.isNotEmpty) 'type',
-        if (p.source.isNotEmpty) 'source',
         if (p.projectId.isNotEmpty) 'project',
       ]);
     } else {
-      _preset = applyLastPreset(
-        _setup,
-        systemOk: widget.systemOk,
-        quickLang: widget.startLang,
-      );
+      _preset = applyLastPreset(_setup, quickLang: widget.startLang);
       if (_preset != null) _touched.addAll(_presetFields);
     }
     _title.text = _setup.title;
@@ -250,7 +219,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
   }
 
   /// The choices a saved set holds; the calendar must not change them.
-  static const _presetFields = ['type', 'lang', 'out', 'source', 'project'];
+  static const _presetFields = ['type', 'lang', 'out', 'project'];
 
   /// The set whose choices are all in place, if any.
   RecordPreset? get _inUse {
@@ -259,7 +228,6 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
             p.matches(
               _setup,
               micMode: _setup.micMode ?? Settings.instance.micMode,
-              sources: soundSources(widget.systemOk),
               projects: openProjects(),
             )
         ? p
@@ -271,11 +239,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
       // Without a project of its own, the set leaves the suggested one, not
       // the one of a set tapped before.
       _setup.projectId = _suggestion.project.value;
-      p.applyTo(
-        _setup,
-        sources: soundSources(widget.systemOk),
-        projects: openProjects(),
-      );
+      p.applyTo(_setup, projects: openProjects());
       _preset = p;
       _touched.addAll(_presetFields);
     });
@@ -466,20 +430,15 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
       debugPrint('calendar look-up before recording failed: $e');
     }
     if (name == null || name.isEmpty || !mounted) return;
-    final next = suggestFor(
-      widget.meetings,
-      calendarEvent: name,
-      systemOk: widget.systemOk,
-    );
+    final next = suggestFor(widget.meetings, calendarEvent: name);
     setState(() {
       _event = name;
       _suggestion = next;
-      final s = next.toSetup(calendarEvent: name);
+      final s = next.toSetup(source: _setup.source, calendarEvent: name);
       _setup.calendarEvent = name;
       if (!_touched.contains('type')) _setup.meetingType = s.meetingType;
       if (!_touched.contains('lang')) _setup.meetingLang = s.meetingLang;
       if (!_touched.contains('out')) _setup.outputLang = s.outputLang;
-      if (!_touched.contains('source')) _setup.source = s.source;
       if (!_touched.contains('project')) _setup.projectId = s.projectId;
       if (!_touched.contains('title')) _title.text = s.title;
     });
@@ -841,17 +800,13 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                                 icon: Icons.graphic_eq,
                                 label: t('sound_source'),
                                 value: t('source_${_setup.source}'),
-                                why: _why('source', sug.source.reason),
                                 onTap: () async {
                                   final v = await _pick(t('sound_source'), {
                                     for (final x in SoundSource.values)
                                       x.name: t('source_${x.name}'),
                                   }, _setup.source);
                                   if (v == null || !mounted) return;
-                                  setState(() {
-                                    _touched.add('source');
-                                    _setup.source = v;
-                                  });
+                                  setState(() => _setup.source = v);
                                 },
                               ),
                             if (_setup.source != SoundSource.system.name)

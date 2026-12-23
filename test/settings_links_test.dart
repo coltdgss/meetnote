@@ -27,7 +27,6 @@ Future<void> _load([
     'quickLang': 'vi',
     'outputLang': 'vi',
     'meetingType': 'general',
-    'audioSource': 'mic',
     'glossary': '',
     'autoGlossary': false,
     'voiceMatch': false,
@@ -69,25 +68,26 @@ void main() {
     final old = [_past(1), _past(2), _past(3)];
     await s.set('outputLang', 'ja');
     await s.set('meetingType', 'negotiation');
-    await s.set('audioSource', 'both');
     await s.setMeetingLang('en');
     // Kept after the app is opened again.
     await s.load();
-    final r = suggestFor(old).toSetup();
+    final r = suggestFor(old).toSetup(source: 'both');
     expect(r.outputLang, 'ja');
     expect(r.meetingType, 'negotiation');
-    expect(r.source, 'both');
     expect(r.meetingLang, 'en');
     // The home screen records in the quick switch's language.
     expect(s.quickLang, 'en');
     // Meetings recorded after the choice are habits again.
     final later = _past(-1);
-    expect(suggestFor([...old, later]).toSetup().outputLang, 'vi');
+    expect(
+      suggestFor([...old, later]).toSetup(source: 'both').outputLang,
+      'vi',
+    );
   });
 
   test('without a choice in Settings habits still decide', () async {
     await _load({'outputLang': 'ja'});
-    expect(suggestFor([_past(1)]).toSetup().outputLang, 'vi');
+    expect(suggestFor([_past(1)]).toSetup(source: 'both').outputLang, 'vi');
   });
 
   testWidgets('text typed in a setting is kept on system back', (tester) async {

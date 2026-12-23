@@ -741,8 +741,8 @@ const Map<String, List<String>> _strings = {
   ],
   'ask_before_record': ['Hỏi tuỳ chọn trước khi ghi', '録音前に設定を確認'],
   'ask_before_record_desc': [
-    'Trước mỗi lần ghi, hiện loại cuộc họp, ngôn ngữ, nguồn ghi và dự án đã chọn sẵn theo thói quen. Tắt để bấm là ghi ngay với các gợi ý đó.',
-    '録音のたびに、会議の種類・言語・録音する音・プロジェクトを普段の使い方から選んだ状態で表示します。オフにすると、その提案のまますぐ録音します。',
+    'Trước mỗi lần ghi, hiện loại cuộc họp, ngôn ngữ và dự án đã chọn sẵn theo thói quen. Tắt để bấm là ghi ngay với các gợi ý đó.',
+    '録音のたびに、会議の種類・言語・プロジェクトを普段の使い方から選んだ状態で表示します。オフにすると、その提案のまますぐ録音します。',
   ],
   'record_setup_title': ['Chuẩn bị ghi âm', '録音の準備'],
   'record_setup_event': ['Đang có lịch: {e}', '予定あり: {e}'],
@@ -856,21 +856,9 @@ const Map<String, List<String>> _strings = {
   'source_mic': ['Chỉ micro', 'マイクのみ'],
   'source_system': ['Âm thanh máy', '端末の音'],
   'source_both': ['Cả hai', '両方'],
-  'source_mic_desc': [
-    'Họp trực tiếp: chỉ thu giọng trong phòng qua micro.',
-    '対面の会議：マイクで部屋の声だけを録音します。',
-  ],
-  'source_system_desc_win': [
-    'Ghi mọi âm thanh máy tính đang phát ra loa hoặc tai nghe: Zoom, Teams, Slack, Google Meet, lớp học online trên trình duyệt… Không cần cài thêm gì. Giọng của bạn không được ghi.',
-    'PCがスピーカーやヘッドホンに流す音をすべて録音：Zoom、Teams、Slack、Google Meet、ブラウザのオンライン授業など。追加設定は不要。自分の声は録音されません。',
-  ],
   'source_both_desc_win': [
     'Họp online có phát biểu: ghi âm thanh máy (người khác) và micro (bạn) cùng lúc. Nên đeo tai nghe để không bị vọng tiếng.',
     '発言するオンライン会議向け：PCの音（相手）とマイク（自分）を同時に録音。エコーを防ぐためヘッドホン推奨。',
-  ],
-  'source_system_desc_android': [
-    'Ghi âm thanh các app khác đang phát: lớp học, video bài giảng, YouTube, trình duyệt. Android sẽ hỏi "Bắt đầu ghi hoặc truyền" mỗi lần, hãy chọn Toàn bộ màn hình. Lưu ý: Android không cho ghi tiếng cuộc gọi Zoom, Teams, Meet; với cuộc gọi hãy bật loa ngoài và dùng "Cả hai" hoặc "Chỉ micro".',
-    '他のアプリが再生する音を録音：オンライン授業、講義動画、YouTube、ブラウザ。毎回「録画またはキャストを開始」と聞かれるので「画面全体」を選んでください。注意：AndroidではZoom・Teams・Meetの通話音声は録音できません。通話はスピーカーにして「両方」か「マイクのみ」を使ってください。',
   ],
   'source_both_desc_android': [
     'Ghi âm thanh app khác (bài giảng, video) và micro cùng lúc. Tiếng cuộc gọi Zoom, Teams, Meet chỉ được ghi qua micro khi bật loa ngoài.',
@@ -881,8 +869,24 @@ const Map<String, List<String>> _strings = {
     'この端末は端末の音の録音に未対応です（Android 10以上が必要）。',
   ],
   'system_audio_denied': [
-    'Chưa cho phép ghi âm thanh máy. Bấm Thử lại và chọn "Bắt đầu" (Toàn bộ màn hình), hoặc đổi Nguồn ghi sang "Chỉ micro" trong Cài đặt.',
-    '端末の音の録音が許可されませんでした。再試行して「開始」（画面全体）を選ぶか、設定で録音する音を「マイクのみ」に変更してください。',
+    'Chưa cho phép ghi âm thanh máy. Bấm Thử lại và chọn "Bắt đầu" (Toàn bộ màn hình), hoặc quay lại và ghi với "Cả hai" hoặc "Chỉ micro".',
+    '端末の音の録音が許可されませんでした。再試行して「開始」（画面全体）を選ぶか、戻って「両方」か「マイクのみ」で録音してください。',
+  ],
+  'source_always_both': [
+    'Mỗi lần ghi đều bắt đầu với cả micro và âm thanh máy. Muốn chỉ ghi một nguồn: bật "{ask}", rồi mở "{adv}" trước khi bắt đầu. Lựa chọn đó chỉ dùng cho lần ghi ấy.',
+    '録音は毎回、マイクと端末の音の両方で始まります。片方だけ録音するには、「{ask}」をオンにして、開始前に「{adv}」を開いてください。その選択はその録音だけに使われます。',
+  ],
+  'device_sound_off': [
+    'Chỉ đang ghi micro, chưa ghi âm thanh máy.',
+    'マイクのみ録音中です。端末の音は録音していません。',
+  ],
+  'device_sound_lost': [
+    'Âm thanh máy đã ngừng ghi.',
+    '端末の音の録音が止まりました。',
+  ],
+  'device_sound_add': [
+    'Ghi âm thanh máy',
+    '端末の音も録音',
   ],
   'system_audio_failed': [
     'Không ghi được âm thanh máy. Kiểm tra loa/tai nghe đang bật rồi thử lại.',

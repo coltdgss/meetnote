@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../platform.dart';
@@ -28,6 +29,19 @@ enum SoundSource {
   bool get usesSystem => this != mic;
 }
 
+/// Sound sources a device can record; [systemOk]: also its own sound.
+Set<String> soundSources(bool systemOk) => {
+  SoundSource.mic.name,
+  if (systemOk) ...[SoundSource.system.name, SoundSource.both.name],
+};
+
+/// What every recording starts with: microphone and device sound together,
+/// whatever was picked before. One source alone is picked for one recording
+/// at a time. Only a device that cannot record its own sound uses the
+/// microphone alone.
+String startSource(bool systemOk) =>
+    (systemOk ? SoundSource.both : SoundSource.mic).name;
+
 /// Records what the device plays (Zoom, Teams, Slack, a browser...), as
 /// 16 kHz mono 16-bit PCM, through the native channel "meetnote/system_audio":
 /// WASAPI loopback on Windows, playback capture on Android 10+.
@@ -39,6 +53,9 @@ class SystemAudio {
   Timer? _poll;
   StreamController<Uint8List>? _out;
   bool? _supported;
+
+  @visibleForTesting
+  set supportedForTest(bool? v) => _supported = v;
 
   /// Whether this device can record its own sound at all.
   Future<bool> supported() async {
@@ -67,6 +84,17 @@ class SystemAudio {
       } catch (_) {}
     });
     return out.stream;
+  }
+
+  /// Whether device sound is still being captured. Android ends it by itself
+  /// when the user stops sharing, or on some versions locks the screen;
+  /// Windows does not answer, and never does so.
+  Future<bool> capturing() async {
+    try {
+      return await _channel.invokeMethod<bool>('capturing') ?? true;
+    } catch (_) {
+      return true;
+    }
   }
 
   Future<void> stop() async {

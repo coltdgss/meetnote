@@ -651,7 +651,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // Prepared ahead: everything is chosen, so it starts at once.
       await ProjectStore.instance.load();
       final systemOk = await SystemAudio.instance.supported();
-      setup = suggestFor(_all, systemOk: systemOk).toSetup()
+      setup = suggestFor(_all).toSetup(source: startSource(systemOk))
         ..meetingLang = lang;
       applyDuePrep(setup, systemOk: systemOk, prep: prepared);
       if (!mounted) return;
@@ -661,13 +661,13 @@ class _HomeScreenState extends State<HomeScreen> {
     } else {
       await ProjectStore.instance.load();
       final systemOk = await SystemAudio.instance.supported();
-      setup = suggestFor(_all, systemOk: systemOk).toSetup()
+      setup = suggestFor(_all).toSetup(source: startSource(systemOk))
         ..meetingLang = lang;
       // A meeting prepared for now brings its own choices; otherwise the
       // saved set used last does.
       await PrepStore.instance.load();
       if (applyDuePrep(setup, systemOk: systemOk) == null) {
-        applyLastPreset(setup, systemOk: systemOk, quickLang: lang);
+        applyLastPreset(setup, quickLang: lang);
       }
       if (!mounted) return;
     }

@@ -15,7 +15,6 @@ const _defaults = RecordDefaults(
   meetingType: 'general',
   meetingLang: 'auto',
   outputLang: 'vi',
-  source: 'mic',
 );
 
 // Monday 14 Dec 2026, 09:05.
@@ -32,7 +31,6 @@ void main() {
     );
     expect(s.meetingType.value, 'general');
     expect(s.meetingType.reason, HabitReason.setting);
-    expect(s.source.value, 'mic');
     expect(s.project.value, isNull);
     expect(s.title, isNull);
   });
@@ -69,7 +67,6 @@ void main() {
             at: DateTime(2026, 12, 14 - 7 * w, 9),
             title: 'Họp đầu tuần',
             meetingType: 'standup',
-            source: 'both',
           ),
         // Many afternoon meetings this week with the general template.
         for (var d = 1; d <= 5; d++)
@@ -77,14 +74,12 @@ void main() {
             at: DateTime(2026, 12, 14 - d, 15),
             title: '# Cuộc họp',
             meetingType: 'general',
-            source: 'mic',
           ),
       ],
       defaults: _defaults,
     );
     expect(s.meetingType.value, 'standup');
     expect(s.meetingType.reason, HabitReason.timeSlot);
-    expect(s.source.value, 'both');
     expect(s.title?.value, 'Họp đầu tuần');
   });
 
@@ -123,17 +118,14 @@ void main() {
       history: [
         PastRecording(
           at: _now.subtract(const Duration(days: 1)),
-          source: 'both',
           projectId: 'gone',
           meetingType: 'old_template',
         ),
       ],
       defaults: _defaults,
-      sources: const {'mic'},
       projects: const {'p1'},
       meetingTypes: const {'general', 'standup'},
     );
-    expect(s.source.value, 'mic');
     expect(s.project.value, isNull);
     expect(s.meetingType.value, 'general');
   });
@@ -151,7 +143,6 @@ void main() {
         meetingType: 'general',
         meetingLang: 'auto',
         outputLang: 'vi',
-        source: 'mic',
         projectId: 'p2',
       ),
     );
@@ -172,7 +163,6 @@ void main() {
     expect(back.soundSource, 'both');
     final p = PastRecording.of(back, projectId: 'x');
     expect(p.meetingLang, 'ja');
-    expect(p.source, 'both');
     expect(p.projectId, 'x');
   });
 
@@ -205,6 +195,7 @@ void main() {
           status: MeetingStatus.done,
           meetingType: 'standup',
           meetingLang: 'ja',
+          soundSource: 'mic',
         ),
     ];
     RecordSetup? result;
@@ -248,6 +239,8 @@ void main() {
     expect(result!.meetingType, 'standup');
     expect(result!.meetingLang, 'ja');
     expect(result!.title, 'Họp tuần');
+    // Both, although the meetings before used the microphone alone.
+    expect(result!.source, 'both');
     expect(Settings.instance.askBeforeRecord, isTrue);
   });
 }

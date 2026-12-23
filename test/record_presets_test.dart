@@ -17,7 +17,6 @@ const _deal = RecordPreset(
   meetingType: 'negotiation',
   meetingLang: 'ja',
   outputLang: 'vi',
-  source: 'both',
   micMode: 'near',
   projectId: 'p1',
 );
@@ -50,32 +49,25 @@ void main() {
 
   test('a set brings back every choice', () {
     final s = _setup();
-    _deal.applyTo(s, sources: {'mic', 'both'}, projects: {'p1'});
+    _deal.applyTo(s, projects: {'p1'});
     expect(
-      [s.meetingType, s.meetingLang, s.outputLang, s.source, s.micMode],
-      ['negotiation', 'ja', 'vi', 'both', 'near'],
+      [s.meetingType, s.meetingLang, s.outputLang, s.micMode],
+      ['negotiation', 'ja', 'vi', 'near'],
     );
     expect(s.projectId, 'p1');
-    bool same() => _deal.matches(
-      s,
-      micMode: s.micMode!,
-      sources: {'mic', 'both'},
-      projects: {'p1'},
-    );
+    // The sound source is not part of a set.
+    expect(s.source, 'mic');
+    bool same() => _deal.matches(s, micMode: s.micMode!, projects: {'p1'});
     expect(same(), isTrue);
     s.outputLang = 'ja';
     expect(same(), isFalse);
   });
 
-  test('a missing sound source or deleted project is left out', () {
+  test('a deleted project is left out', () {
     final s = _setup();
-    _deal.applyTo(s, sources: {'mic'}, projects: {});
-    expect(s.source, 'mic');
+    _deal.applyTo(s, projects: {});
     expect(s.projectId, 'old');
-    expect(
-      _deal.matches(s, micMode: 'near', sources: {'mic'}, projects: {}),
-      isTrue,
-    );
+    expect(_deal.matches(s, micMode: 'near', projects: {}), isTrue);
   });
 
   test('sets survive a restart; the quick switch keeps its say', () async {
@@ -88,7 +80,7 @@ void main() {
     await s.load();
     expect(s.presets.single.toJson(), _deal.toJson());
     final setup = _setup();
-    expect(applyLastPreset(setup, systemOk: true, quickLang: 'vi')?.id, '1');
+    expect(applyLastPreset(setup, quickLang: 'vi')?.id, '1');
     expect(setup.meetingLang, 'vi');
     expect(setup.meetingType, 'negotiation');
   });
@@ -140,7 +132,7 @@ void main() {
     expect(find.text(t('meeting_type')), findsNothing);
     await tap(find.text(t('preset_new')));
     await choose('meeting_type', t('type_negotiation'));
-    await choose('sound_source', t('source_both'));
+    await choose('sound_source', t('source_mic'));
     await choose('mic_mode', t('mic_near'));
     await tap(find.text(t('preset_save')));
     await tester.enterText(find.byType(TextField).last, 'Khách Nhật');
@@ -149,7 +141,7 @@ void main() {
     expect(find.text(t('meeting_type')), findsNothing);
     expect(find.text('Khách Nhật'), findsOneWidget);
     await tap(find.text(t('record_setup_start')));
-    expect(result!.source, 'both');
+    expect(result!.source, 'mic');
     expect(s.lastPreset, s.presets.single.id);
 
     await s.savePreset(
@@ -159,7 +151,6 @@ void main() {
         meetingType: 'standup',
         meetingLang: 'ja',
         outputLang: 'ja',
-        source: 'mic',
         micMode: 'room',
       ),
     );
@@ -172,11 +163,12 @@ void main() {
         result!.meetingType,
         result!.meetingLang,
         result!.outputLang,
-        result!.source,
         result!.micMode,
       ],
-      ['standup', 'ja', 'ja', 'mic', 'room'],
+      ['standup', 'ja', 'ja', 'room'],
     );
+    // One source was for that recording only: back to both, also with a set.
+    expect(result!.source, 'both');
     expect(s.quickLang, 'ja');
 
     // A set in a third language takes the quick switch along; turning the
@@ -203,9 +195,12 @@ void main() {
     await tap(find.text(t('preset_advanced')));
     final update = t('preset_update').replaceAll('{x}', 'Họp đội');
     expect(find.text(update), findsNothing);
-    await choose('sound_source', t('source_both'));
+    // The sound source is no part of the set.
+    await choose('sound_source', t('source_mic'));
+    expect(find.text(update), findsNothing);
+    await choose('mic_mode', t('mic_near'));
     await tap(find.text(update));
-    expect(s.presets.last.source, 'both');
+    expect(s.presets.last.micMode, 'near');
     expect(s.presets, hasLength(2));
 
     // A name in use is refused; deleting asks first.

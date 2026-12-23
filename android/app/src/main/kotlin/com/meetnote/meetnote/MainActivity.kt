@@ -158,6 +158,7 @@ class MainActivity : FlutterActivity() {
                     "supported" -> result.success(SystemAudio.supported())
                     "start" -> startSystemAudio(result)
                     "read" -> result.success(SystemAudio.drain())
+                    "capturing" -> result.success(SystemAudio.capturing)
                     "stop" -> {
                         stopService(Intent(this, SystemAudioService::class.java))
                         SystemAudio.clear()

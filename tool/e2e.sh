@@ -14,6 +14,8 @@ PKG=com.meetnote.app
   while true; do
     adb shell pm grant $PKG android.permission.RECORD_AUDIO >/dev/null 2>&1
     adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+    # Yes to "start recording or casting?", asked for the device sound.
+    adb shell appops set $PKG PROJECT_MEDIA allow >/dev/null 2>&1
     sleep 1
   done
 ) &

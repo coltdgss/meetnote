@@ -211,7 +211,8 @@ class MeetingPrep {
   /// Summary template (Meeting.meetingType).
   String meetingType;
 
-  /// mic, system or both.
+  /// The one sound source picked for this meeting (mic or system); empty
+  /// records both, like every recording.
   String source;
 
   /// Project to file the meeting into.
@@ -321,7 +322,7 @@ class MeetingPrep {
     if (meetingLang.isNotEmpty) 'meetingLang': meetingLang,
     if (outputLang.isNotEmpty) 'outputLang': outputLang,
     if (meetingType.isNotEmpty) 'meetingType': meetingType,
-    if (source.isNotEmpty) 'source': source,
+    if (source.isNotEmpty) 'onlySource': source,
     if (projectId.isNotEmpty) 'projectId': projectId,
     if (calendarEvent.isNotEmpty) 'calendarEvent': calendarEvent,
     if (usedAt != null) 'usedAt': usedAt!.toIso8601String(),
@@ -358,7 +359,9 @@ class MeetingPrep {
     meetingLang: _s(j['meetingLang']),
     outputLang: _s(j['outputLang']),
     meetingType: _s(j['meetingType']),
-    source: _s(j['source']),
+    // Older versions filled 'source' in from habits, so it says nothing
+    // about what the user wants: not read.
+    source: _s(j['onlySource']),
     projectId: _s(j['projectId']),
     calendarEvent: _s(j['calendarEvent']),
     usedAt: DateTime.tryParse(_s(j['usedAt'])),
