@@ -208,7 +208,6 @@ void main() {
         await open(tester, _setup('both'));
         // Recording, not an error page.
         expect(find.text(t('recording')), findsOneWidget);
-        expect(find.text(source('mic')), findsOneWidget);
         expect(find.text(t('device_sound_off')), findsOneWidget);
         expect(saved().single.soundSource, 'mic');
 
@@ -222,13 +221,29 @@ void main() {
       });
     }
 
+    testWidgets('refused on a small phone with live text: all fits', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await Settings.instance.set('liveStt', 'gemini');
+      await Settings.instance.setKey(ApiKey.gemini, 'k');
+      answer = false;
+      await open(tester, _setup('both'));
+      expect(find.byType(LiveTranscriptView), findsOneWidget);
+      expect(find.text(t('device_sound_off')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await close(tester);
+      await Settings.instance.setKey(ApiKey.gemini, '');
+    });
+
     testWidgets('device sound that ends by itself is told', (tester) async {
       answer = true;
       await open(tester, _setup('both'));
       capturing = false;
       await settle(tester, 1500);
       expect(find.text(t('device_sound_lost')), findsOneWidget);
-      expect(find.text(source('mic')), findsOneWidget);
       // Part of the meeting has it.
       expect(saved().single.soundSource, 'both');
       await close(tester);

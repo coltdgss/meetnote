@@ -1283,16 +1283,19 @@ class _RecordScreenState extends State<RecordScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          '${t('sound_source')}: ${t('source_${_source.name}')}',
-                          style: Theme.of(context).textTheme.labelMedium,
-                        ),
+                        // One line either way: small screens have no room
+                        // to spare above the live text.
                         if ((_deviceOff, _meeting) case (final off?, final m?))
                           _DeviceSoundOff(
                             text: t(off),
                             onAdd: _paused || _stopping || _deviceAsking
                                 ? null
                                 : () => _addDeviceSound(m),
+                          )
+                        else
+                          Text(
+                            '${t('sound_source')}: ${t('source_${_source.name}')}',
+                            style: Theme.of(context).textTheme.labelMedium,
                           ),
                         if (_meeting case final m?)
                           ActionChip(
@@ -1859,22 +1862,35 @@ class _DeviceSoundOff extends StatelessWidget {
   final VoidCallback? onAdd;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    alignment: WrapAlignment.center,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      Text(
-        text,
-        textAlign: TextAlign.center,
-        style: TextStyle(color: Theme.of(context).colorScheme.tertiary),
-      ),
-      TextButton(
-        key: const ValueKey('device_sound_add'),
-        onPressed: onAdd,
-        child: Text(t('device_sound_add')),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.tertiary,
+            ),
+          ),
+        ),
+        TextButton(
+          key: const ValueKey('device_sound_add'),
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, 32),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            textStyle: theme.textTheme.labelMedium,
+          ),
+          onPressed: onAdd,
+          child: Text(t('device_sound_add')),
+        ),
+      ],
+    );
+  }
 }
 
 /// The user said no to Android's "start recording or casting" question.

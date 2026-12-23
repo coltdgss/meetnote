@@ -312,8 +312,12 @@ void main() {
     // Every recording takes the microphone and the device sound (tool/e2e.sh
     // answers Android's "start recording or casting?" ahead).
     _step('The device sound is recorded too.');
-    expect(findText('Nguồn ghi: Cả hai'), findsOneWidget);
+    // Android can take a few tries to open it.
+    for (var i = 0; i < 20 && !await SystemAudio.instance.capturing(); i++) {
+      await pumpFor(tester, const Duration(milliseconds: 500));
+    }
     expect(await SystemAudio.instance.capturing(), isTrue);
+    expect(findText('Nguồn ghi: Cả hai'), findsOneWidget);
 
     // Pause and resume.
     _step('Pause and resume.');

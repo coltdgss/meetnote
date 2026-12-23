@@ -20,6 +20,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.util.Log
 import java.io.ByteArrayOutputStream
 import kotlin.concurrent.thread
 
@@ -49,7 +50,6 @@ class SystemAudioService : Service() {
         startInForeground()
         try {
             begin(code, data!!)
-            SystemAudio.reportStarted(null)
         } catch (e: Exception) {
             SystemAudio.reportStarted(e.toString())
             stopSelf()
@@ -71,7 +71,6 @@ class SystemAudioService : Service() {
         startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
     }
 
-    @SuppressLint("MissingPermission") // RECORD_AUDIO is asked before recording.
     private fun begin(code: Int, data: Intent) {
         val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         val p = mpm.getMediaProjection(code, data)
@@ -82,6 +81,32 @@ class SystemAudioService : Service() {
             }
         }, Handler(Looper.getMainLooper()))
         projection = p
+        capture(p, CAPTURE_TRIES)
+    }
+
+    /**
+     * Opens the capture. Android can refuse it for a moment right after the
+     * user said yes, above all while the microphone is already recording, so
+     * it is tried again a few times before giving up.
+     */
+    private fun capture(p: MediaProjection, tries: Int) {
+        if (projection !== p) return // Stopped while waiting.
+        try {
+            open(p)
+            SystemAudio.reportStarted(null)
+        } catch (e: Exception) {
+            Log.w("MeetNote", "device sound not opened, ${tries - 1} tries left", e)
+            if (tries > 1) {
+                Handler(Looper.getMainLooper()).postDelayed({ capture(p, tries - 1) }, RETRY_MS)
+            } else {
+                SystemAudio.reportStarted(e.toString())
+                stopSelf()
+            }
+        }
+    }
+
+    @SuppressLint("MissingPermission") // RECORD_AUDIO is asked before recording.
+    private fun open(p: MediaProjection) {
         val config = AudioPlaybackCaptureConfiguration.Builder(p)
             .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
             .addMatchingUsage(AudioAttributes.USAGE_GAME)
@@ -139,6 +164,8 @@ class SystemAudioService : Service() {
         const val EXTRA_CODE = "code"
         const val EXTRA_DATA = "data"
         const val RATE = 16000
+        private const val CAPTURE_TRIES = 8
+        private const val RETRY_MS = 400L
         private const val CHANNEL = "system_audio"
         private const val NOTIFICATION_ID = 702
     }
