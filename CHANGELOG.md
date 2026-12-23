@@ -8,6 +8,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Áp dụng cho cả Android và Windows, kể cả khi trước đây đã chọn nguồn khác. Muốn chỉ ghi micro hoặc chỉ âm thanh máy thì chọn trong "Cài đặt chuyên sâu" trước khi ghi; lựa chọn đó chỉ dùng cho lần ghi ấy. Bộ cài đặt đã lưu và thói quen không còn đổi nguồn ghi.
 - Android hỏi quyền chia sẻ màn hình mỗi lần ghi, vì đây là cách duy nhất để ghi âm thanh máy. Micro ghi ngay trong lúc chờ trả lời. Từ chối thì app vẫn ghi tiếp bằng micro, và có nút "Ghi âm thanh máy" để bật lại.
 - Âm thanh máy tự ngừng giữa chừng (bấm dừng chia sẻ, hoặc máy tự ngắt khi khoá màn hình) thì app báo và cho bật lại; micro vẫn ghi.
+- Android đôi khi chưa cho mở âm thanh máy ngay sau khi vừa đồng ý: app tự thử lại vài lần trước khi báo. Dòng báo chỉ ghi micro được thu gọn để không tràn trên màn hình nhỏ.
 
 ### Tắt micro khi họp online không còn bị báo là mất tiếng
 - Ghi "Cả hai" mà micro đang tắt: app vẫn ghi âm thanh máy tính như trước, và màn hình ghi chỉ nhắc nhẹ là micro đang tắt thay cho cảnh báo đỏ. Cảnh báo vẫn hiện khi cuộc gọi hoặc app khác chiếm micro, hoặc khi cả hai phía đều không có tiếng.
