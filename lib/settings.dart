@@ -138,12 +138,7 @@ class Settings extends ChangeNotifier {
   /// When the choices that habits can also suggest (see
   /// services/record_habits.dart) were last picked by the user: only
   /// meetings recorded after that count as a habit.
-  static const _habitKeys = {
-    'meetingLang',
-    'outputLang',
-    'meetingType',
-    'audioSource',
-  };
+  static const _habitKeys = {'meetingLang', 'outputLang', 'meetingType'};
   final Map<String, DateTime> _pickedAt = {};
 
   /// When the user last picked setting [name], if known.
@@ -177,7 +172,7 @@ class Settings extends ChangeNotifier {
   bool askBeforeRecord = true;
 
   /// Recording setups saved under a name, oldest first. Kept on this device
-  /// only: sound source and microphone depend on it.
+  /// only: the microphone mode depends on it.
   List<RecordPreset> presets = [];
 
   /// Id of the set the last recording was started with; empty for none.
@@ -194,17 +189,6 @@ class Settings extends ChangeNotifier {
   /// room (far-field, whole table), far (normal microphone with automatic
   /// gain, voices 3-5 m away) or near (one speaker close by).
   String micMode = recommendedMicMode;
-
-  /// Where recordings take sound from: mic, system (what the device plays,
-  /// for online meetings and classes) or both. On Windows most meetings are
-  /// online, and the other people are only heard through the speakers or
-  /// headphones, so both is the default there.
-  String audioSource = defaultAudioSource;
-
-  static String get defaultAudioSource =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
-      ? 'both'
-      : 'mic';
 
   /// Audio quality: standard (16 kHz, small files) or high (48 kHz).
   String audioQuality = 'standard';
@@ -336,19 +320,6 @@ class Settings extends ChangeNotifier {
     calendarLink = _prefs.getBool('calendarLink') ?? calendarLink;
     voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
     micMode = _prefs.getString('micMode') ?? micMode;
-    audioSource = _prefs.getString('audioSource') ?? defaultAudioSource;
-    // Windows used to record the microphone only unless told otherwise,
-    // which missed everyone else in an online meeting. Once, after the
-    // update, a Windows install moves to both; a later choice is kept.
-    if (defaultAudioSource == 'both' &&
-        audioSource == 'mic' &&
-        _prefs.getBool('audioSourceMigrated') != true) {
-      audioSource = 'both';
-      await _prefs.setString('audioSource', 'both');
-    }
-    if (_prefs.getBool('audioSourceMigrated') != true) {
-      await _prefs.setBool('audioSourceMigrated', true);
-    }
     audioQuality = _prefs.getString('audioQuality') ?? audioQuality;
     useBluetoothMic = _prefs.getBool('useBluetoothMic') ?? useBluetoothMic;
     batteryGuideShown =
@@ -444,8 +415,6 @@ class Settings extends ChangeNotifier {
         lastPreset = value;
       case 'micMode':
         micMode = value;
-      case 'audioSource':
-        audioSource = value;
       case 'audioQuality':
         audioQuality = value;
       default:

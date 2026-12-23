@@ -451,7 +451,7 @@ const Map<String, String> deStrings = {
   'auto_process_desc':
       'Ausschalten, um den Modus vor der Analyse selbst zu wählen.',
   'ask_before_record': 'Vor der Aufnahme fragen',
-  'ask_before_record_desc': 'Zeigt vor jeder Aufnahme Besprechungsart, Sprachen, Tonquelle und Projekt, vorausgefüllt nach deinen Gewohnheiten. Aus: sofort mit diesen Vorschlägen aufnehmen.',
+  'ask_before_record_desc': 'Zeigt vor jeder Aufnahme Besprechungsart, Sprachen und Projekt, vorausgefüllt nach deinen Gewohnheiten. Aus: sofort mit diesen Vorschlägen aufnehmen.',
   'record_setup_title': 'Aufnahme vorbereiten',
   'record_setup_event': 'Termin jetzt: {e}',
   'record_setup_name': 'Name der Besprechung',
@@ -516,14 +516,14 @@ const Map<String, String> deStrings = {
   'source_mic': 'Nur Mikrofon',
   'source_system': 'Geräteton',
   'source_both': 'Beides',
-  'source_mic_desc':
-      'Präsenzbesprechung: nimmt die Stimmen im Raum über das Mikrofon auf.',
-  'source_system_desc_win': 'Nimmt alles auf, was der PC über Lautsprecher oder Kopfhörer abspielt: Zoom, Teams, Slack, Google Meet, Online-Kurse im Browser… Nichts zu installieren. Deine eigene Stimme wird nicht aufgenommen.',
   'source_both_desc_win': 'Online-Besprechung, in der du sprichst: nimmt PC-Ton (die anderen) und Mikrofon (dich) zusammen auf. Nutze Kopfhörer, um Echo zu vermeiden.',
-  'source_system_desc_android': 'Nimmt auf, was andere Apps abspielen: Kurse, Vorlesungsvideos, YouTube, Browser. Android fragt jedes Mal „Aufnahme oder Streaming starten“; wähle Gesamter Bildschirm. Hinweis: Android erlaubt keine Aufnahme von Zoom-, Teams- oder Meet-Anrufen; nutze bei Anrufen den Lautsprecher mit „Beides“ oder „Nur Mikrofon“.',
   'source_both_desc_android': 'Nimmt den Ton anderer Apps (Vorlesungen, Videos) und das Mikrofon zusammen auf. Zoom-, Teams- und Meet-Anrufe werden nur über das Mikrofon bei Lautsprecherbetrieb erfasst.',
   'source_unsupported': 'Dieses Gerät kann seinen eigenen Ton nicht aufnehmen (Android 10 oder neuer nötig).',
-  'system_audio_denied': 'Die Aufnahme des Gerätetons wurde nicht erlaubt. Tippe auf Erneut versuchen und wähle Starten (Gesamter Bildschirm), oder stelle Aufnehmen von in den Einstellungen auf „Nur Mikrofon“.',
+  'system_audio_denied': 'Die Aufnahme des Gerätetons wurde nicht erlaubt. Tippe auf Erneut versuchen und wähle Starten (Gesamter Bildschirm), oder gehe zurück und nimm mit „Beides“ oder „Nur Mikrofon“ auf.',
+  'source_always_both': 'Jede Aufnahme beginnt mit Mikrofon und Geräteton. Nur eines aufnehmen: „{ask}“ eingeschaltet lassen und vor dem Start „{adv}“ öffnen. Die Wahl gilt nur für diese Aufnahme.',
+  'device_sound_off': 'Es wird nur das Mikrofon aufgenommen, ohne Geräteton.',
+  'device_sound_lost': 'Der Geräteton wird nicht mehr aufgenommen.',
+  'device_sound_add': 'Geräteton aufnehmen',
   'system_audio_failed': 'Der Geräteton konnte nicht aufgenommen werden. Prüfe, ob Lautsprecher oder Kopfhörer eingeschaltet sind, und versuche es erneut.',
   'bt_mic': 'Bluetooth-Headset-Mikrofon verwenden',
   'bt_mic_desc':

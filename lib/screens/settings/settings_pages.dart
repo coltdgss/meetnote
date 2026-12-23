@@ -564,15 +564,13 @@ List<Widget> _recordingBasic(BuildContext context) {
 List<Widget> _recordingAdvanced(BuildContext context) {
   final s = Settings.instance;
   return [
-    const _SoundSourceChoice(),
+    const _SoundSourceInfo(),
     _Choice(
       label: t('audio_quality'),
       value: s.audioQuality,
       options: {'standard': t('quality_standard'), 'high': t('quality_high')},
       onChanged: (v) => s.set('audioQuality', v),
-      help: s.audioQuality == 'high' && s.liveStt != 'off'
-          ? t('quality_live_note')
-          : null,
+      help: s.audioQuality == 'high' ? t('quality_live_note') : null,
     ),
     if (isAndroid)
       SwitchListTile(

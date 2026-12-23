@@ -38,6 +38,8 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  # Replaced by a fake microphone in tests.
+  record_platform_interface: ^2.2.0
   integration_test:
     sdk: flutter
 

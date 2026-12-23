@@ -86,6 +86,22 @@ class _RecordScreenState extends State<RecordScreen> {
   RollingNotes? _notes;
   WavWriter? _wav;
   SoundSource _source = SoundSource.mic;
+
+  /// The sources chosen for this recording. [_source] is what is recorded
+  /// now: the microphone alone while the device sound of both is missing.
+  SoundSource _wanted = SoundSource.mic;
+
+  /// Set while the device sound asked for is not recorded, saying why:
+  /// it never started (device_sound_off) or ended by itself
+  /// (device_sound_lost).
+  String? _deviceOff;
+
+  /// Android's question, or the start of the capture, is not answered yet.
+  bool _deviceAsking = false;
+
+  /// Goes up when a recording ends, so a late answer is not taken for the
+  /// next one.
+  int _round = 0;
   final _mixer = PcmMixer();
 
   /// Mic and device sound together: turns down the microphone's echo of
@@ -162,12 +178,13 @@ class _RecordScreenState extends State<RecordScreen> {
     _liveOff = live.off;
     _liveStandIn =
         s.liveStt == 'local' && liveProvider != null && liveProvider != 'local';
-    var source = SoundSource.parse(setup?.source ?? s.audioSource);
     _systemOk = await SystemAudio.instance.supported();
+    var source = SoundSource.parse(setup?.source ?? startSource(_systemOk));
     if (source.usesSystem && !_systemOk) {
       source = SoundSource.mic;
     }
-    _source = source;
+    _source = _wanted = source;
+    _deviceOff = null;
     // Live transcription and device sound both need the raw sound, which
     // is written to a WAV file as it comes.
     final raw = liveProvider != null || source.usesSystem;
@@ -288,6 +305,7 @@ class _RecordScreenState extends State<RecordScreen> {
       if (_micHint.callHelper) MeetingRecorder.callHelper = true;
       _watchMicStream();
       _watchQuietVoices();
+      await _watchDeviceSound();
     });
     if (!raw) {
       _ampSub = _rec.amplitude().listen((a) => _onLevel(a.current));
@@ -382,21 +400,26 @@ class _RecordScreenState extends State<RecordScreen> {
       }
     }
 
-    if (_source.usesSystem) {
+    if (_source == SoundSource.system) {
       // On Android this asks "start recording or casting?" first.
       final sys = await SystemAudio.instance.start().timeout(
         const Duration(minutes: 2),
       );
       if (sys == null) throw _SystemAudioDenied();
-      _mixer.clear();
-      _sysSub = sys.listen((pcm) {
-        if (!_paused && !_stopping) _mixer.addSystem(pcm);
-      });
+      _listenDevice(sys);
+    } else if (_source == SoundSource.both && !isAndroid) {
+      await _addDeviceSound(m);
     }
     if (_source.usesMic) {
       // Auto: every recording starts unprocessed (best for recognition)
-      // and moves to far mode only if voices turn out too quiet.
-      final mode = _micModeNow = _micSetting == 'auto' ? 'room' : _micSetting;
+      // and moves to far mode only if voices turn out too quiet. A phone
+      // without live text cannot tell, so it starts in far mode, as it does
+      // when recording to a compressed file.
+      final mode = _micModeNow = _micSetting != 'auto'
+          ? _micSetting
+          : isAndroid && provider == null
+          ? 'far'
+          : 'room';
       final stream = await _rec
           .startStream(
             micMode: mode,
@@ -407,6 +430,12 @@ class _RecordScreenState extends State<RecordScreen> {
           .timeout(const Duration(seconds: 15));
       _emit = emit;
       _listenMic(stream);
+      // Android asks "start recording or casting?": the microphone already
+      // records meanwhile, so nothing said is lost, and a no only leaves the
+      // device sound out.
+      if (_source == SoundSource.both && isAndroid) {
+        unawaited(_addDeviceSound(m));
+      }
     } else {
       // No microphone to set the pace: a clock takes the device sound
       // in real time, with silence where nothing played.
@@ -423,6 +452,70 @@ class _RecordScreenState extends State<RecordScreen> {
         if (_paused || _stopping) return;
         emit(pcm, null);
       });
+    }
+  }
+
+  void _listenDevice(Stream<Uint8List> sys) {
+    _mixer.clear();
+    _sysSub = sys.listen((pcm) {
+      if (!_paused && !_stopping) _mixer.addSystem(pcm);
+    });
+  }
+
+  /// Adds the device sound to the recording of [m]. When it is refused or
+  /// fails, the recording goes on with the microphone alone and the screen
+  /// offers to try again.
+  Future<void> _addDeviceSound(Meeting m) async {
+    if (_deviceAsking) return;
+    final round = _round;
+    _deviceAsking = true;
+    Stream<Uint8List>? sys;
+    try {
+      sys = await SystemAudio.instance.start();
+    } catch (e) {
+      debugPrint('device sound failed to start: $e');
+    }
+    _deviceAsking = false;
+    if (!mounted || _stopping || round != _round) {
+      // Answered after the recording ended.
+      if (sys != null) await SystemAudio.instance.stop();
+      return;
+    }
+    if (sys == null) {
+      _deviceOff ??= 'device_sound_off';
+      if (_wanted == SoundSource.both) _source = SoundSource.mic;
+    } else {
+      _deviceOff = null;
+      _source = _wanted;
+      _listenDevice(sys);
+    }
+    // Once some device sound was recorded, the meeting keeps saying so.
+    if (_deviceOff != 'device_sound_lost') m.soundSource = _source.name;
+    setState(() {});
+    await MeetingStore.instance
+        .save(m)
+        .catchError((Object e) => debugPrint('save failed: $e'));
+  }
+
+  /// Once a second: Android can end the device sound by itself, e.g. when
+  /// the user taps "stop sharing" or, on some versions, locks the screen.
+  Future<void> _watchDeviceSound() async {
+    final sub = _sysSub;
+    if (sub == null || _deviceAsking || _stopping || !_source.usesSystem) {
+      return;
+    }
+    if (await SystemAudio.instance.capturing()) return;
+    if (!mounted || _stopping || _sysSub != sub) return;
+    _sysSub = null;
+    await sub.cancel();
+    await SystemAudio.instance.stop();
+    if (!mounted || _stopping) return;
+    setState(() {
+      _deviceOff = 'device_sound_lost';
+      if (_wanted == SoundSource.both) _source = SoundSource.mic;
+    });
+    if (!_alerting) {
+      await _rec.notify(title: t('recording'), text: t('device_sound_lost'));
     }
   }
 
@@ -464,7 +557,8 @@ class _RecordScreenState extends State<RecordScreen> {
           // down never reads as a lost microphone.
           emit(r.mixed, pcmDb(pcm), micPart: r.mic, sysPart: r.system);
         } else {
-          emit(pcm, pcmDb(pcm));
+          // Kept apart too, for when device sound joins or has left.
+          emit(pcm, pcmDb(pcm), micPart: pcm);
         }
       },
       onError: (Object e) => debugPrint('microphone stream error: $e'),
@@ -926,6 +1020,7 @@ class _RecordScreenState extends State<RecordScreen> {
 
   /// Ends the recording and moves what was recorded to the trash.
   Future<void> _teardown() async {
+    _round++;
     _watch.stop();
     final live = _live;
     _notes?.close();
@@ -1004,7 +1099,6 @@ class _RecordScreenState extends State<RecordScreen> {
       );
       if (ok != true || !mounted) return;
     }
-    await Settings.instance.set('audioSource', SoundSource.both.name);
     _setup?.source = SoundSource.both.name;
     await _teardown();
     _watch
@@ -1044,7 +1138,9 @@ class _RecordScreenState extends State<RecordScreen> {
         // On a phone the microphone is the only way to hear a call, and a
         // quiet room is normal; on a computer the meeting is usually online.
         if (isAndroid || !_quiet.quiet) return null;
-        return t(_systemOk ? 'quiet_mic_only_win' : 'quiet_mic');
+        return t(
+          _systemOk && _deviceOff == null ? 'quiet_mic_only_win' : 'quiet_mic',
+        );
       case SoundSource.both:
         // A meeting in the room has no device sound: warn only when
         // nothing at all is heard.
@@ -1191,6 +1287,13 @@ class _RecordScreenState extends State<RecordScreen> {
                           '${t('sound_source')}: ${t('source_${_source.name}')}',
                           style: Theme.of(context).textTheme.labelMedium,
                         ),
+                        if ((_deviceOff, _meeting) case (final off?, final m?))
+                          _DeviceSoundOff(
+                            text: t(off),
+                            onAdd: _paused || _stopping || _deviceAsking
+                                ? null
+                                : () => _addDeviceSound(m),
+                          ),
                         if (_meeting case final m?)
                           ActionChip(
                             avatar: const Icon(
@@ -1248,6 +1351,7 @@ class _RecordScreenState extends State<RecordScreen> {
                                 ),
                                 if (_source == SoundSource.mic &&
                                     _systemOk &&
+                                    _deviceOff == null &&
                                     !isAndroid)
                                   Align(
                                     alignment: Alignment.centerRight,
@@ -1744,6 +1848,33 @@ class LiveTranscriptView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Says the recording goes on without the device's sound, with a button to
+/// add it.
+class _DeviceSoundOff extends StatelessWidget {
+  const _DeviceSoundOff({required this.text, required this.onAdd});
+
+  final String text;
+  final VoidCallback? onAdd;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.center,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      Text(
+        text,
+        textAlign: TextAlign.center,
+        style: TextStyle(color: Theme.of(context).colorScheme.tertiary),
+      ),
+      TextButton(
+        key: const ValueKey('device_sound_add'),
+        onPressed: onAdd,
+        child: Text(t('device_sound_add')),
+      ),
+    ],
+  );
 }
 
 /// The user said no to Android's "start recording or casting" question.

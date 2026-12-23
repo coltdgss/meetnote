@@ -78,7 +78,6 @@ class PastRecording {
     this.meetingType,
     this.meetingLang,
     this.outputLang,
-    this.source,
     this.projectId,
     this.calendarEvent,
   });
@@ -89,7 +88,6 @@ class PastRecording {
     meetingType: m.meetingType,
     meetingLang: m.meetingLang,
     outputLang: m.outputLang,
-    source: m.soundSource,
     projectId: projectId,
     calendarEvent: m.calendarEvent,
   );
@@ -99,7 +97,6 @@ class PastRecording {
   final String? meetingType;
   final String? meetingLang;
   final String? outputLang;
-  final String? source;
   final String? projectId;
   final String? calendarEvent;
 }
@@ -110,7 +107,6 @@ class RecordSuggestion {
     required this.meetingType,
     required this.meetingLang,
     required this.outputLang,
-    required this.source,
     required this.project,
     this.title,
   });
@@ -118,7 +114,6 @@ class RecordSuggestion {
   final Suggested<String> meetingType;
   final Suggested<String> meetingLang;
   final Suggested<String> outputLang;
-  final Suggested<String> source;
 
   /// Suggested project; its value is null for "no project".
   final Suggested<String?> project;
@@ -126,15 +121,17 @@ class RecordSuggestion {
   /// A title worth filling in (calendar event or a recurring meeting).
   final Suggested<String>? title;
 
-  RecordSetup toSetup({String? calendarEvent}) => RecordSetup(
-    title: title?.value ?? '',
-    meetingType: meetingType.value,
-    meetingLang: meetingLang.value,
-    outputLang: outputLang.value,
-    source: source.value,
-    projectId: project.value,
-    calendarEvent: calendarEvent,
-  );
+  /// [source] is never a habit: see startSource.
+  RecordSetup toSetup({required String source, String? calendarEvent}) =>
+      RecordSetup(
+        title: title?.value ?? '',
+        meetingType: meetingType.value,
+        meetingLang: meetingLang.value,
+        outputLang: outputLang.value,
+        source: source,
+        projectId: project.value,
+        calendarEvent: calendarEvent,
+      );
 }
 
 /// Default values (from Settings) used for anything history cannot tell.
@@ -143,21 +140,18 @@ class RecordDefaults {
     required this.meetingType,
     required this.meetingLang,
     required this.outputLang,
-    required this.source,
     this.projectId,
     this.typeAt,
     this.langAt,
     this.outAt,
-    this.sourceAt,
   });
   final String meetingType;
   final String meetingLang;
   final String outputLang;
-  final String source;
 
   /// When each was picked in Settings, if known. Meetings recorded before
   /// that say nothing about it any more: the newer choice wins.
-  final DateTime? typeAt, langAt, outAt, sourceAt;
+  final DateTime? typeAt, langAt, outAt;
 
   /// The project shown on the home screen.
   final String? projectId;
@@ -230,7 +224,6 @@ RecordSuggestion suggestRecordSetup({
   Set<String>? meetingTypes,
   Set<String>? meetingLangs,
   Set<String>? outputLangs,
-  Set<String>? sources,
   Set<String>? projects,
 }) {
   final ev = calendarEvent?.trim();
@@ -283,15 +276,6 @@ RecordSuggestion suggestRecordSetup({
       defaults.outputLang,
       valid: within(outputLangs),
       since: defaults.outAt,
-    ),
-    source: _pick(
-      history,
-      now,
-      ev,
-      (p) => p.source,
-      defaults.source,
-      valid: within(sources),
-      since: defaults.sourceAt,
     ),
     project: projectPick,
     title: _title(history, now, ev),

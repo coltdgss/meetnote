@@ -20,6 +20,7 @@ import 'package:meetnote/main.dart';
 import 'package:meetnote/services/http_util.dart';
 import 'package:meetnote/services/speech_gate.dart';
 import 'package:meetnote/services/voice_engine.dart';
+import 'package:meetnote/services/system_audio.dart';
 import 'package:meetnote/settings.dart';
 import 'package:meetnote/storage.dart';
 
@@ -307,6 +308,12 @@ void main() {
       ),
       timeout: const Duration(seconds: 30),
     );
+
+    // Every recording takes the microphone and the device sound (tool/e2e.sh
+    // answers Android's "start recording or casting?" ahead).
+    _step('The device sound is recorded too.');
+    expect(findText('Nguồn ghi: Cả hai'), findsOneWidget);
+    expect(await SystemAudio.instance.capturing(), isTrue);
 
     // Pause and resume.
     _step('Pause and resume.');

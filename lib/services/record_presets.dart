@@ -1,7 +1,8 @@
 import 'record_habits.dart';
 
 /// A recording setup the user saved under a name, shown as a card before
-/// recording: one tap brings every choice back.
+/// recording: one tap brings every choice back. The sound source is not part
+/// of it: every recording starts with both (see startSource).
 class RecordPreset {
   const RecordPreset({
     required this.id,
@@ -9,7 +10,6 @@ class RecordPreset {
     required this.meetingType,
     required this.meetingLang,
     required this.outputLang,
-    required this.source,
     required this.micMode,
     this.projectId,
   });
@@ -27,7 +27,6 @@ class RecordPreset {
     meetingType: setup.meetingType,
     meetingLang: setup.meetingLang,
     outputLang: setup.outputLang,
-    source: setup.source,
     micMode: micMode,
     projectId: setup.projectId,
   );
@@ -38,7 +37,6 @@ class RecordPreset {
     meetingType: j['type'] as String,
     meetingLang: j['lang'] as String,
     outputLang: j['out'] as String,
-    source: j['source'] as String,
     micMode: j['mic'] as String,
     projectId: j['project'] as String?,
   );
@@ -48,7 +46,6 @@ class RecordPreset {
   final String meetingType;
   final String meetingLang;
   final String outputLang;
-  final String source;
   final String micMode;
 
   /// Null when the set does not say; the meeting then goes where it would
@@ -61,7 +58,6 @@ class RecordPreset {
     meetingType: meetingType,
     meetingLang: meetingLang,
     outputLang: outputLang,
-    source: source,
     micMode: micMode,
     projectId: projectId,
   );
@@ -72,24 +68,17 @@ class RecordPreset {
     'type': meetingType,
     'lang': meetingLang,
     'out': outputLang,
-    'source': source,
     'mic': micMode,
     if (projectId != null) 'project': projectId,
   };
 
-  /// Puts every choice into [setup]. A sound source this device cannot
-  /// record or a deleted project is left as it was.
-  void applyTo(
-    RecordSetup setup, {
-    required Set<String> sources,
-    required Set<String> projects,
-  }) {
+  /// Puts every choice into [setup]. A deleted project is left as it was.
+  void applyTo(RecordSetup setup, {required Set<String> projects}) {
     setup
       ..meetingType = meetingType
       ..meetingLang = meetingLang
       ..outputLang = outputLang
       ..micMode = micMode;
-    if (sources.contains(source)) setup.source = source;
     if (projects.contains(projectId)) setup.projectId = projectId;
   }
 
@@ -98,13 +87,11 @@ class RecordPreset {
   bool matches(
     RecordSetup setup, {
     required String micMode,
-    required Set<String> sources,
     required Set<String> projects,
   }) =>
       setup.meetingType == meetingType &&
       setup.meetingLang == meetingLang &&
       setup.outputLang == outputLang &&
       micMode == this.micMode &&
-      (setup.source == source || !sources.contains(source)) &&
       (setup.projectId == projectId || !projects.contains(projectId));
 }

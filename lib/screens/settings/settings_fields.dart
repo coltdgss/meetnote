@@ -458,33 +458,30 @@ class _NumberSettingState extends State<_NumberSetting> {
   );
 }
 
-/// Microphone, device sound (online meetings and classes) or both. Hidden
-/// choices stay hidden on devices that cannot record their own sound.
-class _SoundSourceChoice extends StatelessWidget {
-  const _SoundSourceChoice();
+/// Says that every recording takes both the microphone and the device's
+/// sound, and where to pick one alone. Not a setting: that choice is made
+/// again for each recording.
+class _SoundSourceInfo extends StatelessWidget {
+  const _SoundSourceInfo();
 
   @override
   Widget build(BuildContext context) => FutureBuilder<bool>(
     future: SystemAudio.instance.supported(),
     builder: (context, snap) {
-      if (!snap.hasData) return const SizedBox.shrink();
-      final s = Settings.instance;
-      final ok = snap.data ?? false;
-      final source = ok ? s.audioSource : 'mic';
-      final where = isAndroid ? 'android' : 'win';
-      return _Choice(
-        label: t('sound_source'),
-        value: source,
-        options: {
-          'mic': t('source_mic'),
-          if (ok) ...{'system': t('source_system'), 'both': t('source_both')},
-        },
-        onChanged: (v) => s.set('audioSource', v),
-        help: !ok
-            ? t('source_unsupported')
-            : source == 'mic'
-            ? t('source_mic_desc')
-            : t('source_${source}_desc_$where'),
+      final ok = snap.data;
+      if (ok == null) return const SizedBox.shrink();
+      final how = t('source_always_both')
+          .replaceAll('{ask}', t('ask_before_record'))
+          .replaceAll('{adv}', t('preset_advanced'));
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.graphic_eq),
+        title: Text('${t('sound_source')}: ${t('source_${startSource(ok)}')}'),
+        subtitle: Text(
+          ok
+              ? '$how\n${t('source_both_desc_${isAndroid ? 'android' : 'win'}')}'
+              : t('source_unsupported'),
+        ),
       );
     },
   );

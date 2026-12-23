@@ -68,6 +68,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
   bool get _isNew => widget.initial == null;
 
+  /// Both, unless one source was picked for this meeting.
+  SoundSource get _source =>
+      _p.source.isEmpty ? SoundSource.both : SoundSource.parse(_p.source);
+
   @override
   void initState() {
     super.initState();
@@ -76,7 +80,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         MeetingPrep(startAt: nextSlot(DateTime.now()));
     _name.text = _p.name;
     if (!_isNew) {
-      _touched.addAll(['lang', 'out', 'type', 'source', 'project']);
+      _touched.addAll(['lang', 'out', 'type', 'project']);
     }
     unawaited(_load());
   }
@@ -112,8 +116,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final s = suggestFor(
       _meetings,
       calendarEvent: _p.calendarEvent.isEmpty ? null : _p.calendarEvent,
-      systemOk: _systemOk,
-    ).toSetup();
+    ).toSetup(source: startSource(_systemOk));
     if (!_touched.contains('lang') || _p.meetingLang.isEmpty) {
       _p.meetingLang = s.meetingLang;
     }
@@ -122,9 +125,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     }
     if (!_touched.contains('type') || _p.meetingType.isEmpty) {
       _p.meetingType = s.meetingType;
-    }
-    if (!_touched.contains('source') || _p.source.isEmpty) {
-      _p.source = s.source;
     }
     if (!_touched.contains('project') && s.projectId != null) {
       _p.projectId = s.projectId!;
@@ -471,17 +471,17 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 _Choice(
                   icon: Icons.graphic_eq,
                   label: t('sound_source'),
-                  value: t('source_${_p.source.isEmpty ? 'mic' : _p.source}'),
+                  value: t('source_${_source.name}'),
                   onTap: () async {
                     final v = await pickChoice(context, t('sound_source'), {
                       for (final x in SoundSource.values)
                         x.name: t('source_${x.name}'),
-                    }, _p.source);
+                    }, _source.name);
                     if (v == null || !mounted) return;
-                    setState(() {
-                      _touched.add('source');
-                      _p.source = v;
-                    });
+                    // Both is what every recording starts with.
+                    setState(
+                      () => _p.source = v == SoundSource.both.name ? '' : v,
+                    );
                   },
                 ),
               _Choice(

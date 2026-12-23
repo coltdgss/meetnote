@@ -1,55 +1,245 @@
-import 'package:flutter/foundation.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide KeepAlive;
+import 'package:meetnote/l10n.dart';
+import 'package:meetnote/models.dart';
+import 'package:meetnote/projects.dart';
+import 'package:meetnote/screens/record_screen.dart';
+import 'package:meetnote/screens/record_setup.dart';
+import 'package:meetnote/services/keep_alive.dart';
+import 'package:meetnote/services/record_habits.dart';
+import 'package:meetnote/services/record_presets.dart';
+import 'package:meetnote/services/system_audio.dart';
 import 'package:meetnote/settings.dart';
+import 'package:meetnote/storage.dart';
+import 'package:record_platform_interface/record_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Every recording starts with the microphone and the device sound; when the
+/// device sound is refused, the microphone goes on alone.
+
+/// A microphone that sends what the test gives it.
+class _FakeMic extends RecordPlatform {
+  final sound = StreamController<Uint8List>.broadcast();
+
+  @override
+  Future<void> create(String recorderId) async {}
+  @override
+  Future<bool> hasPermission(String recorderId, {bool request = true}) async =>
+      true;
+  @override
+  Future<Stream<Uint8List>> startStream(
+    String recorderId,
+    RecordConfig config,
+  ) async => sound.stream;
+  @override
+  Stream<RecordState> onStateChanged(String recorderId) => const Stream.empty();
+  @override
+  Future<bool> isRecording(String recorderId) async => false;
+  @override
+  Future<String?> stop(String recorderId) async => null;
+  @override
+  Future<void> cancel(String recorderId) async {}
+  @override
+  Future<void> dispose(String recorderId) async {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+RecordSetup _setup(String source) => RecordSetup(
+  meetingType: 'general',
+  meetingLang: 'vi',
+  outputLang: 'vi',
+  source: source,
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  const deviceSound = MethodChannel('meetnote/system_audio');
 
-  setUp(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
-          (call) async => null,
-        );
-  });
-  tearDown(() => debugDefaultTargetPlatformOverride = null);
-
-  Future<String> sourceAfterLoad(
-    Map<String, Object> prefs,
-    TargetPlatform platform,
-  ) async {
-    debugDefaultTargetPlatformOverride = platform;
-    SharedPreferences.setMockInitialValues(prefs);
+  Future<void> load([Map<String, Object> prefs = const {}]) async {
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
+      (call) async => null,
+    );
+    SharedPreferences.setMockInitialValues({
+      'uiLang': 'vi',
+      'liveStt': 'off',
+      ...prefs,
+    });
     await Settings.instance.load();
-    return Settings.instance.audioSource;
   }
 
-  test('Windows records both by default', () async {
-    expect(await sourceAfterLoad({}, TargetPlatform.windows), 'both');
-    expect(await sourceAfterLoad({}, TargetPlatform.android), 'mic');
+  test('both, unless the device cannot record its own sound', () {
+    expect(startSource(true), 'both');
+    expect(startSource(false), 'mic');
   });
 
-  test(
-    'an older Windows install on microphone only moves to both once',
-    () async {
-      expect(
-        await sourceAfterLoad({'audioSource': 'mic'}, TargetPlatform.windows),
-        'both',
-      );
-      // Chosen again after the update: kept.
-      expect(
-        await sourceAfterLoad({
-          'audioSource': 'mic',
-          'audioSourceMigrated': true,
-        }, TargetPlatform.windows),
-        'mic',
-      );
-      expect(
-        await sourceAfterLoad({'audioSource': 'mic'}, TargetPlatform.android),
-        'mic',
-      );
-    },
-  );
+  test('a source chosen in an older version no longer counts', () async {
+    await load({
+      'audioSource': 'mic',
+      'audioSourceMigrated': true,
+      'presets':
+          '[{"id":"1","name":"A","type":"general","lang":"vi","out":"vi",'
+          '"source":"mic","mic":"far"}]',
+      'lastPreset': '1',
+    });
+    final past = Meeting(
+      id: 'a',
+      title: '# x',
+      createdAt: DateTime.now().subtract(const Duration(days: 1)),
+      audioFile: 'a.wav',
+      status: MeetingStatus.done,
+      soundSource: 'mic',
+    );
+    final setup = suggestFor([past]).toSetup(source: startSource(true));
+    // Saved sets from before still load, without their source.
+    expect(applyLastPreset(setup)?.name, 'A');
+    expect(Settings.instance.presets.single, isA<RecordPreset>());
+    final prep = MeetingPrep.fromJson({'id': 'p', 'source': 'mic'});
+    applyDuePrep(setup, prep: prep);
+    expect(setup.source, 'both');
+  });
+
+  test('one source picked for a prepared meeting is kept for it', () {
+    final prep = MeetingPrep.fromJson(
+      (MeetingPrep(id: 'p')..source = 'system').toJson(),
+    );
+    final setup = _setup('both');
+    applyDuePrep(setup, prep: prep);
+    expect(setup.source, 'system');
+  });
+
+  group('recording screen', () {
+    late Directory dir;
+
+    /// What the device answers to "record the device sound?".
+    late Object answer;
+    late bool capturing;
+
+    setUp(() async {
+      dir = Directory.systemTemp.createTempSync('mn_src');
+      await load({'batteryGuideShown': true});
+      MeetingStore.instance.useRoot(dir);
+      ProjectStore.instance.dirOverride = dir;
+      await ProjectStore.instance.load(force: true);
+      RecordPlatform.instance = _FakeMic();
+      // Its queue belongs to the test it was made in.
+      KeepAlive.instance = KeepAlive(NoServiceBackend());
+      SystemAudio.instance.supportedForTest = true;
+      capturing = true;
+      messenger.setMockMethodCallHandler(deviceSound, (call) async {
+        switch (call.method) {
+          case 'start':
+            if (answer is Exception) throw answer;
+            return answer;
+          case 'capturing':
+            return capturing;
+          case 'read':
+            return Uint8List(3200);
+        }
+        return null;
+      });
+    });
+    tearDown(() {
+      messenger.setMockMethodCallHandler(deviceSound, null);
+      SystemAudio.instance.supportedForTest = null;
+      RecordScreen.activeId = null;
+      dir.deleteSync(recursive: true);
+    });
+
+    /// Lets timers and real files move on.
+    Future<void> settle(WidgetTester tester, [int ms = 400]) async {
+      for (var i = 0; i < ms ~/ 100; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    /// The meetings on disk.
+    List<Meeting> saved() => [
+      for (final f in dir.listSync(recursive: true).whereType<File>())
+        if (f.path.endsWith('meeting.json'))
+          Meeting.fromJson(
+            Map<String, dynamic>.from(jsonDecode(f.readAsStringSync()) as Map),
+          ),
+    ];
+
+    String source(String s) => '${t('sound_source')}: ${t('source_$s')}';
+
+    Future<void> open(WidgetTester tester, RecordSetup? setup) async {
+      await tester.pumpWidget(MaterialApp(home: RecordScreen(setup: setup)));
+      // Until it records or says why not.
+      for (var i = 0; i < 60; i++) {
+        await settle(tester, 100);
+        if (find.text('0:00').evaluate().isEmpty) break;
+      }
+    }
+
+    Future<void> close(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester);
+    }
+
+    testWidgets('without any choice both are recorded', (tester) async {
+      answer = true;
+      await open(tester, null);
+      expect(find.text(source('both')), findsOneWidget);
+      expect(find.byKey(const ValueKey('device_sound_add')), findsNothing);
+      expect(saved().single.soundSource, 'both');
+      await close(tester);
+    });
+
+    for (final (name, no) in [
+      ('refused', false as Object),
+      ('failing', PlatformException(code: 'system_audio')),
+    ]) {
+      testWidgets('device sound $name: the microphone goes on, and it can be '
+          'added later', (tester) async {
+        answer = no;
+        await open(tester, _setup('both'));
+        // Recording, not an error page.
+        expect(find.text(t('recording')), findsOneWidget);
+        expect(find.text(source('mic')), findsOneWidget);
+        expect(find.text(t('device_sound_off')), findsOneWidget);
+        expect(saved().single.soundSource, 'mic');
+
+        answer = true;
+        await tester.tap(find.byKey(const ValueKey('device_sound_add')));
+        await settle(tester, 1500);
+        expect(find.text(source('both')), findsOneWidget);
+        expect(find.text(t('device_sound_off')), findsNothing);
+        expect(saved().single.soundSource, 'both');
+        await close(tester);
+      });
+    }
+
+    testWidgets('device sound that ends by itself is told', (tester) async {
+      answer = true;
+      await open(tester, _setup('both'));
+      capturing = false;
+      await settle(tester, 1500);
+      expect(find.text(t('device_sound_lost')), findsOneWidget);
+      expect(find.text(source('mic')), findsOneWidget);
+      // Part of the meeting has it.
+      expect(saved().single.soundSource, 'both');
+      await close(tester);
+    });
+
+    testWidgets('device sound alone, refused, starts nothing', (tester) async {
+      answer = false;
+      await open(tester, _setup('system'));
+      expect(find.text(t('system_audio_denied')), findsOneWidget);
+      expect(saved(), isEmpty);
+      await close(tester);
+    });
+  });
 }

@@ -107,6 +107,7 @@ class SystemAudioService : Service() {
         record = r
         r.startRecording()
         running = true
+        SystemAudio.capturing = true
         thread(name = "system-audio") {
             val buf = ByteArray(RATE * 2 / 10) // 100 ms
             while (running) {
@@ -119,6 +120,7 @@ class SystemAudioService : Service() {
 
     override fun onDestroy() {
         running = false
+        SystemAudio.capturing = false
         record?.let {
             try {
                 it.stop()
@@ -147,6 +149,9 @@ object SystemAudio {
     private const val MAX = 16000 * 2 * 30 // 30 s if nobody reads
     private val buffer = ByteArrayOutputStream()
     private val main = Handler(Looper.getMainLooper())
+
+    /** Whether device sound is being captured; Android can end it by itself. */
+    @Volatile var capturing = false
 
     /** Called once when capture starts (null) or fails (the reason). */
     @Volatile var onStarted: ((String?) -> Unit)? = null

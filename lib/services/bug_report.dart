@@ -44,7 +44,7 @@ Future<String> buildBugReport({List<Meeting>? meetings}) async {
       'openai ${s.openaiFastModel}, fastReport ${s.fastReport}',
     )
     ..writeln(
-      'mic: ${s.micMode}, quality ${s.audioQuality}, source ${s.audioSource}, '
+      'mic: ${s.micMode}, quality ${s.audioQuality}, '
       'bluetooth ${s.useBluetoothMic}',
     )
     ..writeln(

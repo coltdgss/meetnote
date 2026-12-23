@@ -452,7 +452,7 @@ const Map<String, String> ptStrings = {
   'auto_process_desc':
       'Desative para escolher o modo você mesmo antes da análise.',
   'ask_before_record': 'Perguntar antes de gravar',
-  'ask_before_record_desc': 'Antes de cada gravação, mostra tipo de reunião, idiomas, fonte de som e projeto, já escolhidos pelos seus hábitos. Desative para gravar na hora com essas sugestões.',
+  'ask_before_record_desc': 'Antes de cada gravação, mostra tipo de reunião, idiomas e projeto, já escolhidos pelos seus hábitos. Desative para gravar na hora com essas sugestões.',
   'record_setup_title': 'Preparar gravação',
   'record_setup_event': 'Evento agora: {e}',
   'record_setup_name': 'Nome da reunião',
@@ -519,14 +519,14 @@ const Map<String, String> ptStrings = {
   'source_mic': 'Só microfone',
   'source_system': 'Som do aparelho',
   'source_both': 'Ambos',
-  'source_mic_desc':
-      'Reunião presencial: grava as vozes da sala pelo microfone.',
-  'source_system_desc_win': 'Grava tudo o que o PC toca nos alto-falantes ou fones: Zoom, Teams, Slack, Google Meet, aulas online no navegador… Nada para instalar. A sua própria voz não é gravada.',
   'source_both_desc_win': 'Reunião online em que você fala: grava juntos o som do PC (os outros) e o microfone (você). Use fones para evitar eco.',
-  'source_system_desc_android': 'Grava o que outros apps tocam: aulas, vídeos de palestras, YouTube, navegadores. O Android pergunta "Iniciar gravação ou transmissão" toda vez; escolha Tela inteira. Atenção: o Android não permite gravar o áudio de chamadas do Zoom, Teams ou Meet; nas chamadas, use o viva-voz com "Ambos" ou "Só microfone".',
   'source_both_desc_android': 'Grava juntos o som de outros apps (palestras, vídeos) e o microfone. O áudio de chamadas do Zoom, Teams e Meet só é captado pelo microfone no viva-voz.',
   'source_unsupported': 'Este aparelho não consegue gravar o próprio som (precisa do Android 10 ou mais recente).',
-  'system_audio_denied': 'A gravação do som do aparelho não foi permitida. Toque em Tentar de novo e escolha Iniciar (Tela inteira), ou mude Gravar de para "Só microfone" nas Configurações.',
+  'system_audio_denied': 'A gravação do som do aparelho não foi permitida. Toque em Tentar de novo e escolha Iniciar (Tela inteira), ou volte e grave com "Ambos" ou "Só microfone".',
+  'source_always_both': 'Cada gravação começa com o microfone e o som do aparelho. Para gravar só um: deixe "{ask}" ativado e abra "{adv}" antes de começar. A escolha vale só para essa gravação.',
+  'device_sound_off': 'Gravando só o microfone, sem o som do aparelho.',
+  'device_sound_lost': 'O som do aparelho parou de ser gravado.',
+  'device_sound_add': 'Gravar o som do aparelho',
   'system_audio_failed': 'Não foi possível gravar o som do aparelho. Verifique se os alto-falantes ou fones estão ligados e tente de novo.',
   'bt_mic': 'Usar o microfone do fone Bluetooth',
   'bt_mic_desc':
