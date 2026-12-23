@@ -253,6 +253,8 @@ const Map<String, String> deStrings = {
   'gap_call': 'Telefonat',
   'gap_silenced': 'andere App nutzte das Mikrofon',
   'gap_no_signal': 'kein Mikrofonsignal',
+  'gap_no_sound': 'kein Ton',
+  'mic_muted_ok': 'Das Mikrofon ist aus oder stumm. Der Computerton wird weiter aufgenommen. Schalte das Mikrofon ein, um auch deine Stimme aufzunehmen.',
   'stale_report': 'Das Transkript wurde nach der Analyse bearbeitet. Analysiere neu, um den Bericht zu aktualisieren.',
   'cited_line': 'Im Transkript zitierte Zeile',
   'unseen_numbers': 'Zahlen, die nicht im Transkript stehen',

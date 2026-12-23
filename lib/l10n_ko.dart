@@ -249,6 +249,8 @@ const Map<String, String> koStrings = {
   'gap_call': '전화 통화',
   'gap_silenced': '다른 앱이 마이크 사용',
   'gap_no_signal': '마이크 신호 없음',
+  'gap_no_sound': '소리 없음',
+  'mic_muted_ok': '마이크가 꺼져 있거나 소리가 없습니다. 컴퓨터 소리는 계속 녹음됩니다. 내 목소리도 녹음하려면 마이크를 켜세요.',
   'stale_report': '분석 후 녹취록이 수정되었습니다. 보고서를 업데이트하려면 다시 분석하세요.',
   'cited_line': '녹취록에서 인용한 줄',
   'unseen_numbers': '녹취록에 없는 숫자',

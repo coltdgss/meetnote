@@ -250,6 +250,8 @@ const Map<String, String> esStrings = {
   'gap_call': 'llamada telefónica',
   'gap_silenced': 'otra app usó el micrófono',
   'gap_no_signal': 'sin señal del micrófono',
+  'gap_no_sound': 'sin sonido',
+  'mic_muted_ok': 'El micrófono está apagado o en silencio. El sonido del ordenador se sigue grabando. Actívalo para grabar también tu voz.',
   'stale_report': 'La transcripción se editó después del análisis. Vuelve a analizar para actualizar el informe.',
   'cited_line': 'Línea citada de la transcripción',
   'unseen_numbers': 'Cifras que no están en la transcripción',

@@ -4,6 +4,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Tắt micro khi họp online không còn bị báo là mất tiếng
+- Ghi "Cả hai" mà micro đang tắt: app vẫn ghi âm thanh máy tính như trước, và màn hình ghi chỉ nhắc nhẹ là micro đang tắt thay cho cảnh báo đỏ. Cảnh báo vẫn hiện khi cuộc gọi hoặc app khác chiếm micro, hoặc khi cả hai phía đều không có tiếng.
+- Trong cuộc họp, "Đoạn không ghi được tiếng" chỉ còn những đoạn từ 1 phút trở lên mà cả micro và máy tính đều im. Áp dụng cho cả cuộc họp đã ghi.
+- Dải này gọn trong một dòng, bấm để xem từng đoạn, không còn che báo cáo và bản ghi.
+
 ### Thùng rác: khôi phục được cuộc họp đã xoá trong 30 ngày
 - Cuộc họp bị xoá, và bản ghi bị huỷ giữa chừng, được chuyển vào Thùng rác trên máy cùng file ghi âm. Sau 30 ngày app tự xoá hẳn.
 - Mở menu ☰ → *Thùng rác* để xem, khôi phục, xoá hẳn từng cuộc họp hoặc dọn sạch. Ngay sau khi xoá có nút *Hoàn tác*.

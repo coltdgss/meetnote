@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/services/mic_watch.dart';
+import 'package:meetnote/services/system_audio.dart';
 
 void main() {
   test('quiet room is not a gap', () {
@@ -99,6 +100,95 @@ void main() {
     expect(s.quiet, isFalse);
     s.add(21.2, db: -30, systemDb: -25);
     expect(s.systemQuiet, isFalse);
+  });
+
+  Meeting recorded(
+    String? source,
+    List<MicGap> gaps, {
+    List<(double, double)>? voiced,
+    List<Segment>? segments,
+  }) => Meeting(
+    id: 'x',
+    title: 't',
+    createdAt: DateTime(2026),
+    audioFile: 'audio.wav',
+    soundSource: source,
+    micGaps: gaps,
+    voiced: voiced,
+    segments: segments,
+  );
+  List<(double, double, String)> shown(Meeting m) => [
+    for (final g in silentGaps(m)) (g.start, g.end, g.reason),
+  ];
+
+  test('a muted microphone loses nothing while the meeting is heard', () {
+    // Muted for ten minutes; the call pauses now and then, then ends.
+    final gaps = [
+      MicGap(start: 1, end: 300, reason: 'no_signal'),
+      MicGap(start: 300, end: 600, reason: 'no_signal'),
+    ];
+    final voiced = [for (var t = 0.0; t < 400; t += 10) (t, t + 6)];
+    expect(shown(recorded('both', gaps, voiced: voiced)), [
+      (396.0, 600.0, 'no_sound'),
+    ]);
+    // Without levels, the transcript shows where something was heard.
+    expect(
+      shown(
+        recorded(
+          'both',
+          gaps,
+          segments: [
+            for (final v in voiced)
+              Segment(speaker: 'A', text: 'x', start: v.$1, end: v.$2),
+          ],
+        ),
+      ),
+      [(396.0, 600.0, 'no_sound')],
+    );
+  });
+
+  test('neither side heard: one gap, also across two microphone gaps', () {
+    final gaps = [
+      MicGap(start: 0, end: 40, reason: 'no_signal'),
+      MicGap(start: 41, end: 80, reason: 'no_signal'),
+    ];
+    expect(shown(recorded('both', gaps, voiced: [])), [
+      (0.0, 80.0, 'no_sound'),
+    ]);
+  });
+
+  test('a call or another app taking the microphone is still shown', () {
+    final gaps = [
+      MicGap(start: 5, end: 20, reason: 'call'),
+      MicGap(start: 30, end: 40, reason: 'silenced'),
+    ];
+    expect(shown(recorded('both', gaps, voiced: [(0, 60)])), [
+      (5.0, 20.0, 'call'),
+      (30.0, 40.0, 'silenced'),
+    ]);
+  });
+
+  test('microphone only: every gap is shown, near ones as one', () {
+    final gaps = [
+      MicGap(start: 5, end: 9, reason: 'no_signal'),
+      MicGap(start: 10, end: 20, reason: 'no_signal'),
+      MicGap(start: 50, end: 55, reason: 'no_signal'),
+    ];
+    for (final source in ['mic', null]) {
+      expect(shown(recorded(source, gaps, voiced: [(0, 60)])), [
+        (5.0, 20.0, 'no_signal'),
+        (50.0, 55.0, 'no_signal'),
+      ]);
+    }
+  });
+
+  test('muted in an online meeting is no reason to warn', () {
+    bool muted(SoundSource s, String reason, bool quiet) =>
+        mutedInMeeting(s, reason: reason, systemQuiet: quiet);
+    expect(muted(SoundSource.both, 'no_signal', false), isTrue);
+    expect(muted(SoundSource.both, 'no_signal', true), isFalse);
+    expect(muted(SoundSource.both, 'call', false), isFalse);
+    expect(muted(SoundSource.mic, 'no_signal', false), isFalse);
   });
 
   test('restart after a pause starts counting again', () {

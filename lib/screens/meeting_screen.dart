@@ -29,6 +29,7 @@ import 'prep_screen.dart';
 import '../services/export.dart';
 import '../services/ics.dart';
 import '../services/learning.dart';
+import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/prompts.dart';
 import '../services/share_ai.dart';
@@ -1236,8 +1237,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                           child: Text(t('process_now')),
                         ),
                       ),
-                    if (m.micGaps.isNotEmpty)
-                      _MicGapsBanner(gaps: m.micGaps, seek: _seek),
+                    if (silentGaps(m) case final gaps when gaps.isNotEmpty)
+                      _MicGapsBanner(gaps: gaps, seek: _seek),
                     Expanded(
                       child: TabBarView(
                         children: [
