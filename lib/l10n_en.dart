@@ -254,6 +254,8 @@ const Map<String, String> enStrings = {
   'gap_call': 'phone call',
   'gap_silenced': 'another app used the mic',
   'gap_no_signal': 'no microphone signal',
+  'gap_no_sound': 'no sound',
+  'mic_muted_ok': "The microphone is off or silent. The computer's sound is still being recorded. Turn the microphone on to record your own voice too.",
   'stale_report': 'The transcript was edited after the analysis. Analyse again to update the report.',
   'cited_line': 'Line quoted in the transcript',
   'unseen_numbers': 'Numbers not in the transcript',

@@ -708,10 +708,19 @@ class _RecordScreenState extends State<RecordScreen> {
     });
   }
 
+  /// The microphone is off, but the online meeting is being recorded.
+  bool get _micMuted =>
+      _silence.alerting &&
+      mutedInMeeting(
+        _source,
+        reason: _silence.reason,
+        systemQuiet: _quiet.systemQuiet,
+      );
+
   /// Warns on screen and in the notification while the microphone is dead,
   /// since the screen is often off during a meeting.
   void _updateAlert() {
-    final on = _silence.alerting;
+    final on = _silence.alerting && !_micMuted;
     if (on == _alerting) return;
     _alerting = on;
     _rec.notify(
@@ -1024,7 +1033,12 @@ class _RecordScreenState extends State<RecordScreen> {
 
   /// What to tell the user when the recording hears nothing, or null.
   String? _quietHint() {
-    if (_meeting == null || _paused || _stopping || _alerting) return null;
+    if (_meeting == null || _paused || _stopping) return null;
+    // The lost microphone is told below, unless nothing at all is heard.
+    if (_alerting &&
+        (_source != SoundSource.both || _silence.reason != 'no_signal')) {
+      return null;
+    }
     switch (_source) {
       case SoundSource.mic:
         // On a phone the microphone is the only way to hear a call, and a
@@ -1292,6 +1306,26 @@ class _RecordScreenState extends State<RecordScreen> {
                                 ),
                               ],
                             ),
+                          )
+                        else if (!_paused && _micMuted)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.mic_off,
+                                size: 18,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  t('mic_muted_ok'),
+                                  style: TextStyle(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
                           )
                         else if (isAndroid &&
                             !_paused &&

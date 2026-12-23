@@ -87,36 +87,78 @@ class _PlayerBar extends StatelessWidget {
   }
 }
 
-/// Tells the user which parts of the meeting were not recorded because the
-/// microphone was taken away, e.g. by a phone call.
-class _MicGapsBanner extends StatelessWidget {
+/// Tells the user which parts of the meeting were recorded without sound,
+/// e.g. because a phone call took the microphone. One line until opened, and
+/// never tall enough to push the report off the screen.
+class _MicGapsBanner extends StatefulWidget {
   const _MicGapsBanner({required this.gaps, required this.seek});
   final List<MicGap> gaps;
   final Future<void> Function(Object?) seek;
 
   @override
+  State<_MicGapsBanner> createState() => _MicGapsBannerState();
+}
+
+class _MicGapsBannerState extends State<_MicGapsBanner> {
+  bool _open = false;
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      color: scheme.errorContainer,
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      child: Wrap(
-        spacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
+    final gaps = widget.gaps;
+    // A quiet meeting is only worth a note; a microphone taken away is not.
+    final lost = gaps.any((g) => g.reason != 'no_sound');
+    final color = lost ? scheme.onErrorContainer : scheme.onSurfaceVariant;
+    final total = gaps.fold<double>(0, (a, g) => a + g.end - g.start);
+    return Material(
+      color: lost ? scheme.errorContainer : scheme.surfaceContainerHigh,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.mic_off, size: 18, color: scheme.onErrorContainer),
-          Text(
-            t('mic_gaps_title'),
-            style: TextStyle(color: scheme.onErrorContainer),
-          ),
-          for (final g in gaps)
-            ActionChip(
-              visualDensity: VisualDensity.compact,
-              label: Text(
-                '${fmtTime(g.start)}–${fmtTime(g.end)} · ${t('gap_${g.reason}')}',
+          InkWell(
+            key: const ValueKey('mic_gaps'),
+            onTap: () => setState(() => _open = !_open),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: Row(
+                children: [
+                  Icon(Icons.mic_off, size: 18, color: color),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${t('mic_gaps_title')} ${gaps.length} (${fmtTime(total)})',
+                      style: TextStyle(color: color),
+                    ),
+                  ),
+                  Icon(
+                    _open ? Icons.expand_less : Icons.expand_more,
+                    color: color,
+                  ),
+                ],
               ),
-              onPressed: () => seek(g.start),
+            ),
+          ),
+          if (_open)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 120),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final g in gaps)
+                      ActionChip(
+                        visualDensity: VisualDensity.compact,
+                        label: Text(
+                          '${fmtTime(g.start)}–${fmtTime(g.end)} · ${t('gap_${g.reason}')}',
+                        ),
+                        onPressed: () => widget.seek(g.start),
+                      ),
+                  ],
+                ),
+              ),
             ),
         ],
       ),

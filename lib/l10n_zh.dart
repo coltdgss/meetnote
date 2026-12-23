@@ -251,6 +251,8 @@ const Map<String, String> zhStrings = {
   'gap_call': '電話通話',
   'gap_silenced': '其他 App 使用麥克風',
   'gap_no_signal': '沒有麥克風訊號',
+  'gap_no_sound': '沒有聲音',
+  'mic_muted_ok': '麥克風已關閉或沒有聲音。電腦的聲音仍在錄製。若要錄下自己的聲音，請開啟麥克風。',
   'stale_report': '分析後逐字稿已被修改。請重新分析以更新報告。',
   'cited_line': '逐字稿中引用的那一行',
   'unseen_numbers': '逐字稿中沒有的數字',

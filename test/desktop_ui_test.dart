@@ -128,6 +128,35 @@ void main() {
     expect(find.text(t('record')), findsOneWidget);
   });
 
+  testWidgets('many silent parts never hide the report', (tester) async {
+    window(tester, const Size(1264, 660));
+    await tester.runAsync(
+      () => MeetingStore.instance.save(
+        Meeting(
+          id: 'gaps',
+          title: 'Zoom',
+          createdAt: DateTime(2026, 12, 22),
+          audioFile: 'audio.wav',
+          status: MeetingStatus.done,
+          soundSource: 'mic',
+          micGaps: [
+            for (var i = 0; i < 150; i++)
+              MicGap(start: i * 18, end: i * 18 + 10, reason: 'no_signal'),
+          ],
+          segments: [Segment(speaker: 'A', text: 'Xin chào', start: 0, end: 2)],
+        ),
+      ),
+    );
+    await open(tester, const MeetingScreen(meetingId: 'gaps'));
+    double tabs() => tester.getSize(find.byType(TabBarView)).height;
+    expect(tabs(), greaterThan(350));
+    await tester.tap(find.byKey(const ValueKey('mic_gaps')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ActionChip), findsWidgets);
+    expect(tabs(), greaterThan(250));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('every meeting menu fits a low window', (tester) async {
     window(tester, const Size(1264, 620));
     await open(tester, const MeetingScreen(meetingId: 'd1'));

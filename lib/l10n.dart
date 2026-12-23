@@ -133,6 +133,11 @@ const Map<String, List<String>> _strings = {
   'gap_call': ['cuộc gọi', '通話'],
   'gap_silenced': ['app khác dùng micro', '他アプリが使用'],
   'gap_no_signal': ['mất tín hiệu micro', 'マイク信号なし'],
+  'gap_no_sound': ['không có tiếng', '音声なし'],
+  'mic_muted_ok': [
+    'Micro đang tắt hoặc không có tiếng. App vẫn ghi âm thanh máy tính. Bật lại micro khi bạn muốn ghi cả giọng mình.',
+    'マイクがオフか、音が入っていません。PCの音は録音中です。自分の声も録音するにはマイクをオンにしてください。',
+  ],
   'keep_screen': ['Có thể tắt màn hình, app vẫn ghi âm.', '画面を消しても録音は続きます。'],
   'status_recorded': ['Chưa xử lý', '未処理'],
   'status_transcribing': ['Đang nhận diện giọng nói', '文字起こし中'],

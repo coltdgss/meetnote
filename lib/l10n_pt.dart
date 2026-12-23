@@ -253,6 +253,8 @@ const Map<String, String> ptStrings = {
   'gap_call': 'chamada telefônica',
   'gap_silenced': 'outro app usou o microfone',
   'gap_no_signal': 'sem sinal do microfone',
+  'gap_no_sound': 'sem som',
+  'mic_muted_ok': 'O microfone está desligado ou mudo. O som do computador continua sendo gravado. Ligue o microfone para gravar também a sua voz.',
   'stale_report': 'A transcrição foi editada depois da análise. Analise de novo para atualizar o relatório.',
   'cited_line': 'Linha citada na transcrição',
   'unseen_numbers': 'Números que não estão na transcrição',

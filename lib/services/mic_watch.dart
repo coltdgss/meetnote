@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../edition.dart';
 import '../models.dart';
+import 'system_audio.dart';
 
 /// Finds stretches of dead microphone input from the level readings.
 ///
@@ -62,6 +63,67 @@ class SilenceWatch {
     _sawCall = false;
     _sawSilenced = false;
   }
+}
+
+/// Whether a microphone that hears nothing is no reason to warn: in an online
+/// meeting people keep it muted until they speak, and the meeting itself is
+/// recorded from the device. A call or another app taking the microphone
+/// ([reason]) still is one, and so is a device that is silent too.
+bool mutedInMeeting(
+  SoundSource source, {
+  required String reason,
+  required bool systemQuiet,
+}) => source == SoundSource.both && reason == 'no_signal' && !systemQuiet;
+
+/// The parts of [m] to show as recorded without sound.
+///
+/// [Meeting.micGaps] says when the microphone alone was dead. With device
+/// sound recorded too, a muted microphone loses nothing while the meeting is
+/// heard, so only long stretches where neither side had sound are left
+/// (reason no_sound). Gaps a moment apart are shown as one.
+List<MicGap> silentGaps(Meeting m, {double join = 2, double minSec = 60}) {
+  final both = m.soundSource == SoundSource.both.name;
+  // Without the levels, the transcript tells where something was heard.
+  final heard = m.voiced ?? [for (final s in m.segments) (s.start, s.end)];
+  final parts = <MicGap>[];
+  for (final g in m.micGaps) {
+    if (!both || g.reason != 'no_signal') {
+      parts.add(g);
+      continue;
+    }
+    var from = g.start;
+    void silent(double to) {
+      if (to > from) {
+        parts.add(MicGap(start: from, end: to, reason: 'no_sound'));
+      }
+    }
+
+    for (final (a, b) in heard) {
+      if (b <= from) continue;
+      if (a >= g.end) break;
+      silent(a);
+      from = b;
+    }
+    silent(g.end);
+  }
+  final out = <MicGap>[];
+  for (final g in parts) {
+    final last = out.lastOrNull;
+    if (last != null &&
+        last.reason == g.reason &&
+        g.start - last.end <= join &&
+        // Sound between two quiet moments is not a gap, however short.
+        (g.reason != 'no_sound' ||
+            !heard.any((h) => h.$1 < g.start && h.$2 > last.end))) {
+      out.last = MicGap(start: last.start, end: g.end, reason: g.reason);
+    } else {
+      out.add(g);
+    }
+  }
+  return [
+    for (final g in out)
+      if (g.reason != 'no_sound' || g.end - g.start >= minSec) g,
+  ];
 }
 
 /// Notices a recording that hears nothing useful, so the screen can say so
