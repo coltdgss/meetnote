@@ -1,0 +1,78 @@
+# Meet Note server (commercial edition)
+
+Holds the AI key, checks Google Play subscriptions, counts AI minutes and gives T-HUB its numbers. Cloudflare Worker + D1. It stores no meeting text, name, email or IP address.
+
+**Status: built and tested on a local simulator. Not deployed. No real Claude or Google Play request has been made yet.** Cloudflare is a proposal; the Owner has not chosen the vendor or the prices.
+
+```
+npm ci
+npm run check   # types
+npm test        # tests on a local D1
+npm run build   # bundles without deploying
+```
+
+## Turning it on (Owner)
+
+Each step creates an account, spends money or publishes, so none is done by AI.
+
+1. **Claude key.** In the Claude Console create a workspace "Meet Note", set a monthly spend limit, and create a key. Claude Opus 5.6 needs 30-day data retention; the privacy policy says so.
+2. **Cloudflare.** `npx wrangler login`, then `npx wrangler d1 create meetnote`, put the id in `wrangler.toml`, then `npx wrangler d1 migrations apply meetnote --remote`.
+3. **Secrets** (typed at the prompt, never in a file):
+
+   | `npx wrangler secret put …` | What it is |
+   |---|---|
+   | `ANTHROPIC_API_KEY` | key of step 1 |
+   | `HUB_OWNER_TOKEN` | long random text; the Owner's key for T-HUB |
+   | `HUB_AUTO_TOKEN` | another one; may only read, lower limits and switch off |
+   | `GOOGLE_SERVICE_ACCOUNT` | JSON key of step 5 |
+   | `RTDN_SECRET` | another random text, used in step 6 |
+
+4. **Deploy** with `npx wrangler deploy`, then add the custom domain `meetnote.wtemple.app` to the Worker. The app is built with `--dart-define=MEETNOTE_API=https://…`; that address is the default. This also publishes the legal pages in `public/`, so have a lawyer read them first.
+5. **Google Play.** Create the app `com.gsslabs.meetnote`; subscription `meetnote_pro` with base plans `monthly` and `yearly` and, if wanted, a free-trial offer on each. Create a service account in Google Cloud, enable the Google Play Android Developer API, and give it "View financial data" and "Manage orders and subscriptions" for this app only.
+6. **Play notifications.** Create a Pub/Sub topic with a push subscription to `https://…/v1/rtdn?key=<RTDN_SECRET>` and enter the topic under Monetization setup. Without it, renewals and cancellations are noticed when the app next asks.
+7. **Try it** with a Play license tester on internal testing: buy, cancel, restore, let the card fail.
+
+Until step 1 is done, AI requests answer `ai_not_configured`; recording and transcription in the app are not affected.
+
+## Limits that protect the money
+
+All are settings, changed without a new app version (`src/config.ts` has the starting values, which are proposals):
+
+| Setting | Start | Stops |
+|---|---|---|
+| `free_minutes` / `free_cost_usd` | 90 once / $2 | one free install |
+| `pro_minutes` / `pro_cost_usd` | 600 a month / $6 | one subscriber |
+| `daily_free_cost_usd` | $5 | all free users together, per day |
+| `daily_cost_usd` | $20 | everyone together, per day |
+| `register_per_ip` | 10 a day | mass registration |
+
+Reinstalling gives a new free allowance, because the app has no account. The daily cap for free users limits what that can cost.
+
+`daily_cost_usd` also stops paying customers. Raise it as subscribers grow: at $6 each a month, $20 a day covers about 100 heavy subscribers.
+
+## T-HUB contract
+
+All calls send `Authorization: Bearer <HUB_OWNER_TOKEN or HUB_AUTO_TOKEN>`. T-HUB calls this server from its own backend, so the key never reaches a browser.
+
+**`GET /v1/hub/metrics?from=YYYY-MM-DD&to=YYYY-MM-DD`** (default: last 30 days, UTC)
+
+```json
+{
+  "gic_version": 1, "app_code": "A001", "generated_at": "…", "from": "…", "to": "…",
+  "days": {"2027-01-10": {"gss_core_action.meeting_processed": 12}},
+  "subscriptions": [{"state": "active", "trial": 0, "auto_renew": 1, "n": 40}],
+  "renewing": [{"period": "monthly", "currency": "USD", "n": 30, "price_micros": 299700000}],
+  "today": {"ai_cost_usd": 3.2, "ai_cost_cap_usd": 20},
+  "health": {"ai_key": true, "play_access": true, "play_notifications": true},
+  "settings": {"ai_enabled": true}
+}
+```
+
+- `days` holds daily totals named as in gss-core `events.yaml`, plus the server's own counters. App events cover only users who turned on "Share anonymous usage counts", so read them as a share, not as all users.
+- `renewing` is list price before Google's fee and tax. Money received comes from the Play financial reports.
+
+**`PATCH /v1/hub/settings`** with any of the settings, for example `{"ai_free_enabled": false}`; answers the full settings. With the automation key a number may only go down and a switch only off; anything else answers 403 `owner_only`. This is the one-way rule of T-HUB.
+
+**`GET /v1/hub/audit`**: the last 200 changes: when, which key (owner or auto), old and new value.
+
+Suggested T-HUB alarms: `today.ai_cost_usd` above 80% of the cap; any `health` value false; `in_grace_period` or `on_hold` above 5% of subscribers.

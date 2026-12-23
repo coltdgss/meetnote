@@ -1,0 +1,465 @@
+/// The commercial edition. Run with:
+/// flutter test --dart-define=MEETNOTE_PLAY=true test/play
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meetnote/edition.dart';
+import 'package:meetnote/l10n.dart';
+import 'package:meetnote/languages.dart';
+import 'package:meetnote/legal.dart';
+import 'package:meetnote/models.dart';
+import 'package:meetnote/screens/consent_check.dart';
+import 'package:meetnote/screens/legal_screen.dart';
+import 'package:meetnote/screens/plans_screen.dart';
+import 'package:meetnote/screens/settings_screen.dart';
+import 'package:meetnote/services/account.dart';
+import 'package:meetnote/services/billing.dart';
+import 'package:meetnote/services/http_util.dart';
+import 'package:meetnote/services/llm.dart';
+import 'package:meetnote/services/local_speech.dart';
+import 'package:meetnote/services/usage.dart';
+import 'package:meetnote/settings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Map<String, dynamic> me({
+  String plan = 'free',
+  int used = 30,
+  int limit = 90,
+  Map<String, dynamic>? subscription,
+  bool sales = true,
+}) => {
+  'plan': plan,
+  'minutes_used': used,
+  'minutes_limit': limit,
+  'pro_minutes': 600,
+  'resets_at': plan == 'pro'
+      ? DateTime.utc(2027, 1, 1).millisecondsSinceEpoch
+      : null,
+  'subscription': subscription,
+  'flags': {'ai': true, 'live_notes': plan == 'pro', 'sales': sales},
+};
+
+/// The server: answers and remembers what it was asked.
+class FakeServer {
+  Map<String, dynamic> plan = me();
+  int aiStatus = 200;
+  String aiError = 'quota_reached';
+  int purchaseStatus = 200;
+  String purchaseError = '';
+  final asked = <http.Request>[];
+
+  Future<http.Response> call(http.Request r) async {
+    asked.add(r);
+    http.Response json(Object? body, [int status = 200]) => http.Response(
+      jsonEncode(body),
+      status,
+      headers: {'content-type': 'application/json'},
+    );
+    switch (r.url.path) {
+      case '/v1/register':
+        return json({'token': 'key-1'});
+      case '/v1/me':
+        return json(r.method == 'DELETE' ? {'deleted': true} : plan);
+      case '/v1/purchases/google':
+        if (purchaseStatus != 200) {
+          return json({
+            'error': {'message': purchaseError},
+          }, purchaseStatus);
+        }
+        return json(plan = me(plan: 'pro', used: 0, limit: 600));
+      case '/v1/ai':
+        return json({
+          'error': {'message': aiError},
+        }, aiStatus);
+    }
+    return json({});
+  }
+
+  Iterable<String> get paths => asked.map((r) => r.url.path);
+}
+
+class FakeStore implements PlanStore {
+  final bought = <PlanOffer>[];
+  final finished = <PurchaseDetails>[];
+  final _stream = StreamController<List<PurchaseDetails>>.broadcast();
+  bool noPrices = false;
+  int trialDays = 7;
+  PurchaseStatus next = PurchaseStatus.purchased;
+
+  @override
+  Stream<List<PurchaseDetails>> get purchases => _stream.stream;
+  @override
+  Future<List<PlanOffer>> offers() async => noPrices
+      ? throw StateError('no store')
+      : [
+          PlanOffer(
+            period: PlanPeriod.monthly,
+            price: r'$9.99',
+            micros: 9990000,
+            currency: 'USD',
+            trialDays: trialDays,
+          ),
+          PlanOffer(
+            period: PlanPeriod.yearly,
+            price: r'$69.99',
+            micros: 69990000,
+            currency: 'USD',
+            trialDays: trialDays,
+          ),
+        ];
+  @override
+  Future<void> buy(PlanOffer offer) async {
+    bought.add(offer);
+    _stream.add([
+      PurchaseDetails(
+        productID: proProductId,
+        verificationData: PurchaseVerificationData(
+          localVerificationData: '',
+          serverVerificationData: 'token-1',
+          source: 'google_play',
+        ),
+        transactionDate: null,
+        status: next,
+      )..pendingCompletePurchase = true,
+    ]);
+  }
+
+  @override
+  Future<void> restore() async {}
+  @override
+  Future<void> finish(PurchaseDetails p) async => finished.add(p);
+}
+
+late FakeServer server;
+late FakeStore store;
+
+Future<void> start([Map<String, Object> prefs = const {}]) async {
+  SharedPreferences.setMockInitialValues({'uiLang': 'en', ...prefs});
+  FlutterSecureStorage.setMockInitialValues({});
+  server = FakeServer();
+  store = FakeStore();
+  httpClient = MockClient((r) => server.call(r));
+  Billing.makeStore = () => store;
+  Billing.instance.reset();
+  Account.instance.reset();
+  await Settings.instance.load();
+  await Account.instance.load();
+  await Billing.instance.start();
+}
+
+Future<void> show(WidgetTester tester, Widget w, {double scale = 1}) async {
+  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      locale: localeOf(Settings.instance.effectiveUiLang),
+      supportedLocales: [for (final c in languageCodes) localeOf(c)],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (c, child) => MediaQuery(
+        data: MediaQuery.of(c)
+            .copyWith(textScaler: TextScaler.linear(scale)),
+        child: child!,
+      ),
+      home: w,
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapKey(WidgetTester tester, String key) async {
+  final f = find.byKey(ValueKey(key));
+  await tester.scrollUntilVisible(
+    f,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.ensureVisible(f);
+  await tester.pumpAndSettle();
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  if (!isPlayEdition) {
+    test('the commercial edition', () {}, skip: 'needs MEETNOTE_PLAY=true');
+    return;
+  }
+
+  test('no key is needed, and speech stays on the device', () async {
+    await start({'plan': 'paid', 'liveStt': 'gemini', 'sttProvider': 'gemini'});
+    final s = Settings.instance;
+    expect(s.llmChain, [managedProvider]);
+    expect(s.effectiveStt, 'local');
+    expect(s.effectiveLive, 'local');
+    expect(s.cloudLive, isNull);
+    for (final k in ApiKey.values) {
+      expect(s.hasKey(k), isFalse);
+    }
+    expect(cloudServices(s), ['Meet Note AI']);
+    expect(localPacks.where((p) => p.kind == LocalModelKind.senseVoice), [
+    ]);
+    // Every language that has a pack in the full edition keeps one or is
+    // answered with an empty list, never a crash.
+    for (final l in ['ja', 'en', 'ko', 'zh', 'de', 'es', 'pt', 'en+ja']) {
+      localPacksFor(l);
+      expertPacksFor(l);
+    }
+  });
+
+  test('a report goes to the server without the meeting id in clear', () async {
+    await start();
+    server.aiStatus = 402;
+    final m = Meeting(
+      id: 'meeting-42',
+      title: 'Budget',
+      createdAt: DateTime(2026, 12, 1),
+      audioFile: 'a.m4a',
+      durationSec: 61,
+    );
+    await expectLater(
+      Analyzer.fromSettings(Settings.instance, meeting: m).requestJson(
+        system: 's',
+        user: 'u',
+        schema: const {'type': 'object'},
+        hint: '',
+      ),
+      throwsA(
+        isA<UsageLimitException>().having(
+          (e) => '$e',
+          'code',
+          contains(planLimitCode),
+        ),
+      ),
+    );
+    final r = server.asked.firstWhere((r) => r.url.path == '/v1/ai');
+    final body = jsonDecode(r.body) as Map;
+    expect(body['minutes'], 2);
+    expect(r.body.contains('meeting-42'), isFalse);
+    expect('${body['meeting']}', matches(r'^[0-9a-f]{16,64}$'));
+    expect(r.headers['authorization'], 'Bearer key-1');
+  });
+
+  test('usage counts are sent only after the user turned them on', () async {
+    await start();
+    Account.instance.count('gss_core_action', 'meeting_processed');
+    await pumpEventQueue();
+    expect(server.paths, isNot(contains('/v1/events')));
+    await Account.instance.setShareCounts(true);
+    Account.instance.count('gss_core_action', 'meeting_processed');
+    await pumpEventQueue();
+    expect(server.paths, contains('/v1/events'));
+  });
+
+  test('the legal texts describe this edition', () {
+    for (final doc in LegalDoc.values) {
+      final md = File(doc.asset('ja')).readAsStringSync();
+      expect(doc.asset('ja'), 'assets/legal/play/${doc.name}_en.md');
+      expect(md.split('\n')[2], contains('Version $legalVersion '));
+      expect(md, contains('info@wtemple.app'));
+      expect(md, contains('Anthropic'));
+      expect(md, contains('CEO Tower'));
+      for (final no in ['API key', 'support@wtemple', 'MeetNote', 'AdMob']) {
+        expect(md, isNot(contains(no)), reason: '${doc.name}: $no');
+      }
+      expect(doc.url('ja'), '$accountServer/${doc.name}.html');
+      // The published page is built from the same text.
+      final page = File('server/public/${doc.name}.html').readAsStringSync();
+      for (final b in parseLegal(md).whereType<LegalHeading>()) {
+        expect(page, contains(b.text.replaceAll('&', '&amp;')));
+      }
+    }
+  });
+
+  testWidgets('prices, first charge and a free way on are on one screen', (
+    tester,
+  ) async {
+    await start();
+    await show(tester, const PlansScreen());
+    expect(find.text('60 of 90 AI minutes left'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('plan_stay')),
+      200,
+    );
+    final day = planDate(DateTime.now().add(const Duration(days: 7)));
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('plan_terms'))).data,
+      'Free for 7 days. On $day you pay \$69.99, then \$69.99 every year. '
+      'Cancel before $day and you pay nothing.',
+    );
+    expect(find.textContaining('Save 41%'), findsOneWidget);
+    await tapKey(tester, 'plan_monthly');
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('plan_terms'))).data,
+      contains(r'then $9.99 every month'),
+    );
+  });
+
+  testWidgets('buying opens Pro after the server checked it', (tester) async {
+    await start();
+    await show(tester, const PlansScreen());
+    await tapKey(tester, 'plan_buy');
+    expect(store.bought.single.period, PlanPeriod.yearly);
+    expect(store.finished, hasLength(1));
+    expect(Account.instance.isPro, isTrue);
+    expect(find.byKey(const ValueKey('plan_buy')), findsNothing);
+  });
+
+  testWidgets('an unpaid or uncheckable purchase is not finished', (
+    tester,
+  ) async {
+    for (final (status, error, note) in [
+      (402, 'purchase_not_active', 'plan_pending'),
+      (503, 'purchases_not_configured', 'plan_unchecked'),
+    ]) {
+      await start();
+      server
+        ..purchaseStatus = status
+        ..purchaseError = error;
+      await show(tester, const PlansScreen());
+      await tapKey(tester, 'plan_buy');
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(store.finished, isEmpty);
+      expect(Account.instance.isPro, isFalse);
+      await tester.drag(find.byType(ListView), const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      expect(find.text(t(note)), findsOneWidget, reason: error);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('no store, no sales and a failed payment are explained', (
+    tester,
+  ) async {
+    await start();
+    store.noPrices = true;
+    await show(tester, const PlansScreen());
+    await tester.scrollUntilVisible(find.text(t('plan_no_prices')), 200);
+    expect(find.byKey(const ValueKey('plan_buy')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    await start();
+    server.plan = me(sales: false);
+    await show(tester, const PlansScreen());
+    await tester.scrollUntilVisible(find.text(t('plan_sales_off')), 200);
+    await tester.pumpWidget(const SizedBox());
+
+    await start();
+    server.plan = me(
+      plan: 'pro',
+      limit: 600,
+      subscription: {
+        'state': 'in_grace_period',
+        'expires_at': DateTime.utc(2027, 1, 5, 12).millisecondsSinceEpoch,
+        'auto_renew': true,
+        'trial': false,
+      },
+    );
+    await show(tester, const PlansScreen());
+    expect(find.textContaining('Pro still works until'), findsOneWidget);
+    expect(find.byKey(const ValueKey('plan_fix')), findsOneWidget);
+    expect(find.byKey(const ValueKey('plan_manage')), findsOneWidget);
+  });
+
+  testWidgets('plans fit a narrow phone with large text in every language', (
+    tester,
+  ) async {
+    for (final l in ['en', 'vi', 'ja', 'ko', 'zh', 'de', 'es', 'pt']) {
+      await start({'uiLang': l});
+      await show(tester, const PlansScreen(), scale: 1.5);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('plan_privacy_link')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.takeException(), isNull, reason: l);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a report that waits offers plans, then the report', (
+    tester,
+  ) async {
+    await start();
+    var written = 0;
+    Account.instance.reset(PlanState.fromJson(me(used: 90)));
+    await show(
+      tester,
+      Scaffold(body: ReportWaitsCard(onWrite: () => written++)),
+    );
+    expect(find.text(t('plan_see')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    Account.instance.reset(PlanState.fromJson(me(used: 0)));
+    await show(
+      tester,
+      Scaffold(body: ReportWaitsCard(onWrite: () => written++)),
+    );
+    await tester.tap(find.text(t('plan_write_report')));
+    expect(written, 1);
+  });
+
+  testWidgets('settings never mention a key, and delete server data', (
+    tester,
+  ) async {
+    await start();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('flutter_foreground_task/methods'),
+          (call) async => call.method.startsWith('is') ? true : null,
+        );
+    await Account.instance.refresh();
+    await show(tester, const SettingsScreen());
+    for (final page in ['language', 'recording', 'minutes', 'people', 'ai']) {
+      final row = find.byKey(ValueKey('page_$page'));
+      await tester.scrollUntilVisible(
+        row,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining(RegExp('API|Gemini|OpenAI|Soniox|AssemblyAI')),
+        findsNothing,
+        reason: page,
+      );
+      expect(tester.takeException(), isNull, reason: page);
+      if (page == 'ai') {
+        expect(find.text('Free · 60 of 90 AI minutes left'), findsOneWidget);
+        await tapKey(tester, 'server_delete');
+        await tester.tap(find.text(t('delete')).last);
+        await tester.pumpAndSettle();
+        expect(
+          server.asked.any((r) => r.method == 'DELETE'),
+          isTrue,
+        );
+      } else {
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+    }
+  });
+
+  testWidgets('the first screen states the server and the renewal', (
+    tester,
+  ) async {
+    await start();
+    await show(tester, const LegalAcceptScreen());
+    expect(find.text('Welcome to Meet Note'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

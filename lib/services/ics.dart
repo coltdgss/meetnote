@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../brand.dart';
 import '../models.dart';
 
 /// Action items that have a clear due date, as all-day events in one
@@ -30,7 +31,7 @@ String? actionItemsIcs(Meeting m, {DateTime? now}) {
       ..write(
         _fold('SUMMARY:${_text(owner.isEmpty ? task : '$task ($owner)')}'),
       )
-      ..write(_fold('DESCRIPTION:${_text('MeetNote: $title')}'))
+      ..write(_fold('DESCRIPTION:${_text('${Brand.name}: $title')}'))
       ..write('END:VEVENT\r\n');
   }
   if (n == 0) return null;

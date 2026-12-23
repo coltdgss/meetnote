@@ -1,5 +1,7 @@
 # Google Play "Data safety" form – MeetNote
 
+**The Google Play edition now has its own server and subscription: use [PLAY_STORE_COMMERCIAL.md](PLAY_STORE_COMMERCIAL.md). This file describes the edition with the user's own API keys.**
+
 Draft of 21 December 2026, matching the code on `main` and the `play` flavor (`com.meetnote.play`). Publisher: GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), 18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam · support@wtemple.app. Drafted with AI: the publisher (ideally with a lawyer) should check it before submitting.
 
 The app is released for customers outside Vietnam. All store and console entries are in English; the English legal texts prevail.

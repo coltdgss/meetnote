@@ -6,6 +6,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import '../brand.dart';
 import '../models.dart';
 import '../platform.dart';
 import 'app_log.dart';
@@ -83,7 +84,7 @@ Future<String> buildTranscriptReport(
   bool withText = false,
 }) async {
   final b = StringBuffer()
-    ..writeln('MeetNote transcript report')
+    ..writeln('${Brand.name} transcript report')
     ..writeln('meeting: ${m.id} ${m.createdAt.toIso8601String()}')
     ..writeln('problem: $problem')
     ..writeln('note: ${note.trim().isEmpty ? '-' : redactSecrets(note.trim())}')

@@ -77,6 +77,8 @@ String friendlyError(String? e) {
   final pack = RegExp(r'(stt_pack_wifi|stt_pack_failed)\|(.+)').firstMatch(e);
   if (pack != null) return t(pack[1]!).replaceAll('{x}', pack[2]!.trim());
   for (final k in [
+    'limit_plan',
+    'limit_service',
     'missing_stt_key',
     'missing_llm_key',
     'no_speech',

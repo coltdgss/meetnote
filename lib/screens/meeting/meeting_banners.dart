@@ -21,7 +21,13 @@ class _ErrorBanner extends StatelessWidget {
               style: TextStyle(color: scheme.onErrorContainer),
             ),
           ),
-          TextButton(onPressed: onRetry, child: Text(t('retry'))),
+          if (isPlayEdition && Account.instance.outOfMinutes)
+            TextButton(
+              onPressed: () => openPlans(context, 'quota'),
+              child: Text(t('plan_see')),
+            )
+          else
+            TextButton(onPressed: onRetry, child: Text(t('retry'))),
         ],
       ),
     );

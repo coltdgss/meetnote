@@ -3,7 +3,10 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../edition.dart';
+import '../models.dart';
 import '../settings.dart';
+import 'account.dart';
 import 'gemini.dart';
 import 'http_util.dart';
 import 'prompts.dart';
@@ -114,7 +117,19 @@ abstract class Analyzer {
   /// credit, wrong key, quota, overloaded) does not stop the meeting.
   /// [fast] picks the faster model for lighter jobs
   /// (see [Settings.fastModelFor]).
-  static FallbackAnalyzer fromSettings(Settings s, {bool fast = false}) {
+  ///
+  /// The commercial edition has one provider, our own server, which picks
+  /// the model; [meeting] tells it which meeting the minutes belong to.
+  static FallbackAnalyzer fromSettings(
+    Settings s, {
+    bool fast = false,
+    Meeting? meeting,
+  }) {
+    if (isPlayEdition) {
+      return FallbackAnalyzer([
+        (managedProvider, ManagedAnalyzer(fast: fast, meeting: meeting)),
+      ]);
+    }
     final chain = <(String, Analyzer)>[
       for (final p in s.llmChain)
         (
@@ -349,21 +364,62 @@ class ClaudeAnalyzer extends Analyzer {
       'input_tokens',
       'output_tokens',
     );
-    final stop = res['stop_reason'];
-    if (stop == 'refusal') {
-      throw ApiException(
-        provider,
-        'The model declined to process this transcript',
-      );
-    }
-    if (stop == 'max_tokens') {
-      throw ApiException(provider, 'The answer was cut off (max_tokens)');
-    }
-    final text = ((res['content'] as List?) ?? [])
-        .where((b) => (b as Map)['type'] == 'text')
-        .map((b) => (b as Map)['text'] as String)
-        .join();
-    return extractJsonObject(provider, text);
+    return claudeAnswer(provider, res);
+  }
+}
+
+/// The JSON object in a finished Claude message, or why there is none.
+Map<String, dynamic> claudeAnswer(String provider, Map<String, dynamic> res) {
+  final stop = res['stop_reason'];
+  if (stop == 'refusal') {
+    throw ApiException(
+      provider,
+      'The model declined to process this transcript',
+    );
+  }
+  if (stop == 'max_tokens') {
+    throw ApiException(provider, 'The answer was cut off (max_tokens)');
+  }
+  final text = ((res['content'] as List?) ?? [])
+      .where((b) => (b as Map)['type'] == 'text')
+      .map((b) => (b as Map)['text'] as String)
+      .join();
+  return extractJsonObject(provider, text);
+}
+
+/// Meet Note's own server (commercial edition): it holds the AI key, picks
+/// the model and counts the minutes. The answer streams back in Claude's
+/// own event format.
+class ManagedAnalyzer extends Analyzer {
+  ManagedAnalyzer({this.fast = false, this.meeting});
+  final bool fast;
+  final Meeting? meeting;
+
+  @override
+  Future<Map<String, dynamic>> requestJson({
+    required String system,
+    required String user,
+    required Map<String, dynamic> schema,
+    required String hint,
+    String mode = 'deep',
+    String? task,
+    int? maxTokens,
+  }) async {
+    final label = providerLabel(managedProvider);
+    final res = await Account.instance.ai({
+      'system': system,
+      'user': user,
+      'task': ?task,
+      'schema': schema,
+      'mode': mode,
+      'fast': fast,
+      'max_tokens': maxTokens ?? modeBudget(mode).maxTokens,
+      if (meeting case final m?) ...{
+        'meeting': meetingKey(m.id),
+        'minutes': (m.durationSec / 60).ceil(),
+      },
+    });
+    return claudeAnswer(label, res);
   }
 }
 

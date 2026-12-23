@@ -1,3 +1,4 @@
+import 'edition.dart';
 import 'l10n_de.dart';
 import 'l10n_en.dart';
 import 'l10n_es.dart';
@@ -9,7 +10,20 @@ import 'settings.dart';
 /// Interface strings. Vietnamese and Japanese live here; every other
 /// language has its own file (l10n_en.dart, l10n_ko.dart, ...). A key
 /// missing in another language falls back to English, then Vietnamese.
+///
+/// The commercial edition words some strings differently (no API keys, a
+/// plan): those have a second key ending in `_play`.
 String t(String key) {
+  if (!isPlayEdition) return _t(key);
+  final own = '${key}_play';
+  return _t(_strings.containsKey(own) ? own : key)
+      .replaceAll(_plainName, 'Meet Note');
+}
+
+/// The app's name in running text, not in the name of a folder.
+final _plainName = RegExp(r'(?<![/"“«「『])MeetNote');
+
+String _t(String key) {
   final lang = _docLang ?? Settings.instance.effectiveUiLang;
   if (lang == 'both') {
     final vi = _strings[key]?[0], ja = _strings[key]?[1];
@@ -2289,4 +2303,75 @@ const Map<String, List<String>> _strings = {
   'confirm_right': ['Tiếp tục', '次へ'],
   'confirm_voice': ['Lưu giọng để lần sau tự nhận ra?', '次回の自動識別のために声を保存しますか？'],
   'confirm_voice_ok': ['Họ đã đồng ý, lưu giọng', '本人の同意あり・保存'],
+  'plan_page': ['Gói & phút AI', 'プランと AI 分数'],
+  'plan_name_free': ['Miễn phí', '無料'],
+  'plan_name_pro': ['Pro', 'Pro'],
+  'plan_left': ['Còn {n}/{m} phút AI', 'AI 残り {n} / {m} 分'],
+  'plan_resets': ['Có phút mới vào {d}', '{d} に更新'],
+  'plan_minute_help': ['1 phút họp dùng 1 phút AI. Mỗi cuộc họp chỉ tính một lần, dù làm lại báo cáo bao nhiêu lần.', '会議 1 分で AI 1 分を使います。レポートを何度作り直しても、1 つの会議は一度だけ数えます。'],
+  'plan_offline': ['Chưa kết nối được tới Meet Note. Ghi âm và chép lời trên máy vẫn dùng được.', '現在 Meet Note に接続できません。録音と端末上の文字起こしは使えます。'],
+  'plan_row_record': ['Ghi âm và chép lời trên máy', '録音と端末上の文字起こし'],
+  'plan_row_ai': ['Báo cáo, dịch và hỏi đáp AI', 'AI レポート・翻訳・質問'],
+  'plan_row_live': ['Ghi chú AI ngay khi đang họp', '録音中の AI メモ'],
+  'plan_row_devices': ['Số máy', '端末数'],
+  'plan_unlimited': ['Không giới hạn', '無制限'],
+  'plan_once_min': ['{n} phút dùng thử', 'お試し {n} 分'],
+  'plan_month_min': ['{n} phút mỗi tháng', '毎月 {n} 分'],
+  'plan_monthly': ['Theo tháng', '月払い'],
+  'plan_yearly': ['Theo năm', '年払い'],
+  'plan_a_month': ['{p} mỗi tháng', '{p} / 月'],
+  'plan_a_year': ['{p} mỗi năm', '{p} / 年'],
+  'plan_save': ['Rẻ hơn {n}%', '{n}% お得'],
+  'plan_trial_month': ['Miễn phí {n} ngày. Đến {d} trả {p}, sau đó {p} mỗi tháng. Hủy trước {d} thì không mất tiền.', '{n} 日間無料。{d} に {p}、以後毎月 {p} のお支払いです。{d} より前に解約すれば料金はかかりません。'],
+  'plan_trial_year': ['Miễn phí {n} ngày. Đến {d} trả {p}, sau đó {p} mỗi năm. Hủy trước {d} thì không mất tiền.', '{n} 日間無料。{d} に {p}、以後毎年 {p} のお支払いです。{d} より前に解約すれば料金はかかりません。'],
+  'plan_pay_month': ['Hôm nay trả {p}, sau đó {p} mỗi tháng.', '本日 {p}、以後毎月 {p} のお支払いです。'],
+  'plan_pay_year': ['Hôm nay trả {p}, sau đó {p} mỗi năm.', '本日 {p}、以後毎年 {p} のお支払いです。'],
+  'plan_renew_note': ['Tự gia hạn cho tới khi bạn hủy trong Google Play. Hủy rồi vẫn dùng Pro tới hết thời gian đã trả.', 'Google Play で解約するまで自動更新されます。解約後も、支払い済みの期間が終わるまで Pro を使えます。'],
+  'plan_start_trial': ['Bắt đầu {n} ngày miễn phí', '{n} 日間の無料体験を始める'],
+  'plan_subscribe': ['Đăng ký', '登録する'],
+  'plan_stay_free': ['Dùng tiếp gói miễn phí', '無料のまま使う'],
+  'plan_restore': ['Khôi phục gói đã mua', '購入を復元'],
+  'plan_manage': ['Quản lý hoặc hủy trong Google Play', 'Google Play で管理・解約'],
+  'plan_fix_payment': ['Cập nhật thanh toán', '支払い方法を更新'],
+  'plan_sub_renews': ['Tự gia hạn ngày {d}', '{d} に更新'],
+  'plan_sub_trial': ['Dùng thử miễn phí tới {d}, sau đó tính theo giá đã hiện', '{d} まで無料体験。その後は表示された料金で更新'],
+  'plan_sub_ends': ['Đã hủy. Pro dùng được tới {d}', '解約済み。Pro は {d} まで使えます'],
+  'plan_sub_grace': ['Google Play chưa thu được tiền. Pro vẫn dùng được tới {d}.', 'Google Play でお支払いができませんでした。Pro は {d} まで使えます。'],
+  'plan_sub_hold': ['Pro đang tạm dừng vì chưa thanh toán được. Cập nhật trong Google Play để dùng lại.', 'お支払いができなかったため Pro は停止中です。Google Play で更新すると再開します。'],
+  'plan_ok': ['Đã mở Pro. Cảm ơn bạn!', 'Pro が有効になりました。ありがとうございます！'],
+  'plan_pending': ['Đang chờ thanh toán. Pro tự mở khi Google Play xác nhận.', 'お支払いの確認待ちです。Google Play で確認されると自動で Pro になります。'],
+  'plan_nothing': ['Tài khoản Google này chưa có gói Meet Note.', 'この Google アカウントに Meet Note の定期購入はありません。'],
+  'plan_unchecked': ['Chưa kiểm tra được giao dịch. App tự thử lại ở lần mở sau.', '購入をまだ確認できていません。次にアプリを開いたときに再確認します。'],
+  'plan_failed': ['Giao dịch chưa hoàn tất. Google Play cho biết có trừ tiền hay không.', '購入は完了していません。請求の有無は Google Play で確認できます。'],
+  'plan_no_prices': ['Google Play chưa hiện được giá.', '現在 Google Play の価格を取得できません。'],
+  'plan_sales_off': ['Tạm ngừng nhận đăng ký mới. Gói đang dùng vẫn chạy bình thường.', '新規登録は一時停止中です。ご利用中のプランはそのまま使えます。'],
+  'plan_see': ['Xem các gói', 'プランを見る'],
+  'plan_wait_title': ['Bản chép lời đã xong', '文字起こしができました'],
+  'plan_wait_body': ['Đọc ở thẻ Bản ghi. Báo cáo AI cần thêm phút AI.', '「文字起こし」タブで読めます。AI レポートには AI 分数の追加が必要です。'],
+  'plan_wait_ready': ['Đã có phút AI để viết báo cáo.', 'AI レポートを作成できます。'],
+  'plan_write_report': ['Viết báo cáo', 'レポートを作成'],
+  'limit_plan': ['Hết phút AI. Bản ghi âm và chép lời vẫn an toàn; có phút AI là viết được báo cáo.', 'AI 分数が残っていません。録音と文字起こしは保存されています。分数が戻ればレポートを作成できます。'],
+  'limit_service': ['Meet Note AI đang tạm dừng. Bản ghi âm và chép lời vẫn an toàn. Vui lòng thử lại sau.', 'Meet Note AI は一時停止中です。録音と文字起こしは保存されています。後でもう一度お試しください。'],
+  'tip_plan_out': ['Hết phút AI', 'AI 分数が残っていません'],
+  'tip_plan_out_desc': ['Ghi âm và chép lời vẫn dùng được. Báo cáo chờ tới khi có phút AI.', '録音と文字起こしは使えます。レポートは AI 分数が戻るまで待ちます。'],
+  'share_counts': ['Gửi số đếm sử dụng ẩn danh', '匿名の利用回数を共有'],
+  'share_counts_desc': ['Giúp chúng tôi biết tính năng nào được dùng. Chỉ có tổng số, không có gì từ cuộc họp. Mặc định tắt.', 'どの機能が使われているかの把握に役立ちます。合計回数のみで、会議の内容は含みません。初期設定はオフです。'],
+  'server_delete': ['Xóa dữ liệu của tôi trên máy chủ', 'サーバー上のデータを削除'],
+  'server_delete_desc': ['Mã ẩn danh của bản cài này và số phút đã đếm. Cuộc họp nằm trên máy và vẫn còn.', 'このインストールの匿名キーと分数の記録です。会議は端末内にあり、そのまま残ります。'],
+  'server_delete_ask': ['Xóa dữ liệu máy chủ của bản cài này? Việc này không hủy gói đăng ký; hãy hủy trong Google Play.', 'このインストールのサーバーデータを削除しますか？定期購入は解約されません。Google Play で解約してください。'],
+  'server_deleted': ['Đã xóa dữ liệu trên máy chủ.', 'サーバーのデータを削除しました。'],
+  'contact_us': ['Liên hệ', 'お問い合わせ'],
+  'legal_welcome_play': ['Chào mừng bạn đến với Meet Note', 'Meet Note へようこそ'],
+  'legal_intro_first_play': ['Trước khi bắt đầu, hãy đọc Điều khoản sử dụng và Chính sách quyền riêng tư rồi xác nhận từng mục. Ghi âm và chép lời ở trên máy của bạn. Khi làm báo cáo AI, phần chữ (không bao giờ là âm thanh) đi qua máy chủ của chúng tôi tới nhà cung cấp AI.', '始める前に利用規約とプライバシーポリシーを読み、以下の各項目を確認してください。録音と文字起こしは端末内で行われます。AI レポートでは文字データ（音声は送りません）が当社サーバーを経由して AI 事業者に送られます。'],
+  'legal_ok_4_play': ['Tôi hiểu rằng khi làm báo cáo AI, phần chép lời và thông tin cuộc họp được gửi qua máy chủ Meet Note tới nhà cung cấp AI ở nước ngoài, và gói đăng ký tự gia hạn cho tới khi tôi hủy trong Google Play.', 'AI レポート作成時に、文字起こしと会議情報が Meet Note のサーバーを経由して国外の AI 事業者に送られること、定期購入は Google Play で解約するまで更新されることを理解しました。'],
+  'legal_decline_body_play': ['Meet Note cần bạn đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư. Bạn có thể quay lại đọc, hoặc thoát app. Chưa có dữ liệu cuộc họp nào được gửi đi.', 'Meet Note の利用には利用規約とプライバシーポリシーへの同意が必要です。戻って読み直すか、アプリを終了できます。会議データは送信されていません。'],
+  'legal_4_t_play': ['Phần chữ được gửi tới dịch vụ AI', '文字データは AI サービスに送られます'],
+  'legal_4_b_play': ['Chép lời chạy trên máy này. Khi viết báo cáo, app gửi phần chữ, không gửi âm thanh, qua máy chủ của chúng tôi tới nhà cung cấp AI ở nước ngoài. Hãy nói rõ có dùng AI khi xin phép.', '文字起こしはこの端末で行います。レポート作成時は音声ではなく文字データを、当社サーバー経由で国外の AI 事業者に送ります。同意を得る際に AI の利用も伝えてください。'],
+  'live_off_pack_play': ['Không hiện chữ trong lúc họp: chưa có gói {x} trên máy. Bản chép lời có sau khi bấm Dừng.', '会議中は文字が表示されません：{x} の端末用パックがまだありません。停止後に文字起こしします。'],
+  'stt_pack_wifi_play': ['Cần gói ngôn ngữ {x} để chép lời trên máy. Gói tự tải khi có Wi-Fi rồi chép tiếp.', 'この端末で文字起こしするには {x} の言語パックが必要です。Wi-Fi でダウンロード後に続行します。'],
+  'missing_stt_key_play': ['Chưa có gói ngôn ngữ nào trên máy chép được cuộc họp này. Chọn ngôn ngữ khác hoặc tải gói ở Cài đặt > Ghi âm.', 'この会議を文字起こしできる言語パックが端末にありません。会議の言語を変えるか、設定 > 録音 からパックを入手してください。'],
+  'live_notes_desc_play': ['AI đọc theo khoảng 10 phút một lần và soạn ghi chú, nên báo cáo có sớm hơn sau cuộc họp. Có trong gói Pro.', '約 10 分ごとに AI が内容を読み下書きするので、会議後のレポートが早くできます。Pro に含まれます。'],
+  'mode_quick_desc_play': ['Tóm tắt ngắn và vài luận điểm chính. Nhanh nhất.', '短い要約と主な論点。最も速い。'],
+  'mode_expert_desc_play': ['Mức chuyên gia: kiểm bằng chứng, lập luận và phản biện, giả định ẩn, rủi ro, khuyến nghị. Chậm hơn.', '専門レベル：根拠・論理・反論、隠れた前提、リスク、提案まで確認。時間がかかります。'],
+  'ready_tips_desc_play': ['Báo khi thiếu gói ngôn ngữ, dung lượng, mạng hoặc phút AI, kèm nút để xử lý. "Để sau" ẩn mẹo một ngày.', '言語パック、空き容量、ネットワーク、AI 分数が足りないときに、解決ボタン付きで知らせます。「後で」は 1 日非表示にします。'],
 };

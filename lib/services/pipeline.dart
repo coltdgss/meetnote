@@ -12,7 +12,9 @@ import '../screens/ready_tips.dart' show prefetchPackFor;
 import '../screens/widgets.dart' show errorKind, friendlyError;
 import 'calendar.dart';
 import 'channel_split.dart';
+import '../edition.dart';
 import '../settings.dart';
+import 'account.dart';
 import '../storage.dart';
 import 'compress.dart';
 import 'condense.dart';
@@ -144,6 +146,18 @@ class Pipeline extends ChangeNotifier {
       // Without a key for any AI the full transcript is the result: the
       // report (and the AI term pass) wait until a key is entered.
       var hasAi = s.llmChain.isNotEmpty;
+      // Commercial edition with no AI minutes left: the same, the report
+      // waits until there are some. A meeting that has a report was
+      // counted already and can always be analysed again.
+      if (hasAi && isPlayEdition && m.analysis == null) {
+        await Account.instance.refreshIfOld();
+        if (Account.instance.outOfMinutes) {
+          if (!newTranscript && m.status != MeetingStatus.error) {
+            throw UsageLimitException(planLimitCode);
+          }
+          hasAi = false;
+        }
+      }
       // Asked for a report again with no key: say what is missing. A run
       // that failed before is simply finished with its transcript.
       if (!hasAi && !newTranscript && m.status != MeetingStatus.error) {
@@ -346,7 +360,7 @@ class Pipeline extends ChangeNotifier {
             'terms',
             () => _learnTerms(
               m,
-              Analyzer.fromSettings(s, fast: true),
+              Analyzer.fromSettings(s, fast: true, meeting: m),
               s,
               memory.terms,
             ),
@@ -410,7 +424,7 @@ class Pipeline extends ChangeNotifier {
           final header = at > 0 ? transcript.substring(0, at) : '';
           transcript = await condenseTranscript(
             m,
-            Analyzer.fromSettings(s, fast: true),
+            Analyzer.fromSettings(s, fast: true, meeting: m),
             limit: limit,
             header: header,
           );
@@ -434,7 +448,7 @@ class Pipeline extends ChangeNotifier {
           );
         } else {
           final clock = Stopwatch()..start();
-          final ai = Analyzer.fromSettings(s);
+          final ai = Analyzer.fromSettings(s, meeting: m);
           final result = await ai.analyze(
             system: system,
             transcript: transcript,
@@ -569,7 +583,7 @@ class Pipeline extends ChangeNotifier {
     Future<bool> run(ReportPart part) async {
       final clock = Stopwatch()..start();
       try {
-        final ai = Analyzer.fromSettings(s, fast: part.fast);
+        final ai = Analyzer.fromSettings(s, fast: part.fast, meeting: m);
         final r = await ai.analyze(
           system: system,
           transcript: transcript,
@@ -645,7 +659,7 @@ class Pipeline extends ChangeNotifier {
     }
     final clock = Stopwatch()..start();
     try {
-      final r = await Analyzer.fromSettings(s).requestJson(
+      final r = await Analyzer.fromSettings(s, meeting: m).requestJson(
         system: followUpSystem(
           reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
         ),

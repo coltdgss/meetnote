@@ -1,0 +1,304 @@
+/// The commercial edition's link to Meet Note's own server: an anonymous
+/// key for this install, the plan and the AI minutes left, purchases to
+/// verify, and the AI requests themselves. The server never gets audio,
+/// and keeps no meeting text (see server/README.md). The full edition
+/// never uses any of this.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'http_util.dart';
+import 'llm.dart' show assembleClaudeStream;
+import 'usage.dart';
+
+/// Where the server runs. Set when building; the default is the address
+/// planned for release.
+const accountServer = String.fromEnvironment(
+  'MEETNOTE_API',
+  defaultValue: 'https://meetnote.wtemple.app',
+);
+
+/// Provider id of the server's AI, next to 'claude', 'gemini'...
+const managedProvider = 'meetnote';
+
+/// [UsageLimitException] codes: no AI minutes left; AI paused for all.
+const planLimitCode = 'limit_plan';
+const serviceLimitCode = 'limit_service';
+
+/// The meeting's name towards the server: says nothing about it.
+String meetingKey(String id) =>
+    sha256.convert(utf8.encode('meetnote:$id')).toString().substring(0, 32);
+
+/// The subscription as Google Play reports it.
+class Subscription {
+  const Subscription({
+    required this.state,
+    required this.expiresAt,
+    required this.autoRenew,
+    required this.trial,
+  });
+
+  /// active, in_grace_period, on_hold, paused, canceled, expired, pending.
+  final String state;
+  final DateTime expiresAt;
+  final bool autoRenew;
+  final bool trial;
+}
+
+/// The plan and what is left of it, as the server last said.
+class PlanState {
+  const PlanState({
+    required this.pro,
+    required this.limit,
+    required this.used,
+    required this.proMinutes,
+    this.resetsAt,
+    this.subscription,
+    this.aiOn = true,
+    this.liveNotes = false,
+    this.sales = true,
+  });
+
+  final bool pro;
+
+  /// AI minutes: in all (free) or this month (Pro), and used so far.
+  final int limit;
+  final int used;
+
+  /// What Pro includes a month, for the plans screen.
+  final int proMinutes;
+  final DateTime? resetsAt;
+  final Subscription? subscription;
+  final bool aiOn;
+  final bool liveNotes;
+  final bool sales;
+
+  int get left => (limit - used).clamp(0, limit);
+
+  static PlanState fromJson(Map<String, dynamic> j) {
+    DateTime? at(Object? v) =>
+        v is num ? DateTime.fromMillisecondsSinceEpoch(v.toInt()) : null;
+    final sub = j['subscription'];
+    final flags = j['flags'] as Map? ?? const {};
+    return PlanState(
+      pro: j['plan'] == 'pro',
+      limit: (j['minutes_limit'] as num).toInt(),
+      used: (j['minutes_used'] as num).toInt(),
+      proMinutes: (j['pro_minutes'] as num).toInt(),
+      resetsAt: at(j['resets_at']),
+      subscription: sub is Map
+          ? Subscription(
+              state: '${sub['state']}',
+              expiresAt: at(sub['expires_at']) ?? DateTime(1970),
+              autoRenew: sub['auto_renew'] == true,
+              trial: sub['trial'] == true,
+            )
+          : null,
+      aiOn: flags['ai'] != false,
+      liveNotes: flags['live_notes'] == true,
+      sales: flags['sales'] != false,
+    );
+  }
+}
+
+class Account extends ChangeNotifier {
+  Account._();
+  static final Account instance = Account._();
+
+  static const _wait = Duration(seconds: 20);
+  static const _tokenKey = 'account_token';
+  static const _stateKey = 'account_state';
+
+  final _secure = const FlutterSecureStorage();
+  SharedPreferences? _prefs;
+  String? _token;
+  Future<String>? _registering;
+  DateTime? _asked;
+
+  /// The last known plan; null before the first contact with the server.
+  PlanState? state;
+
+  bool get isPro => state?.pro ?? false;
+  bool get outOfMinutes {
+    final s = state;
+    return s != null && s.left <= 0;
+  }
+
+  /// Reads what was kept, then asks the server without holding up the app.
+  Future<void> load() async {
+    _prefs = await SharedPreferences.getInstance();
+    final kept = _prefs!.getString(_stateKey);
+    if (kept != null) {
+      try {
+        state = PlanState.fromJson(jsonDecode(kept) as Map<String, dynamic>);
+      } catch (_) {
+        // Written by another version: the server is asked anyway.
+      }
+    }
+  }
+
+  Uri _url(String path) => Uri.parse('$accountServer/v1/$path');
+
+  Future<String> _key() async {
+    if (_token != null) return _token!;
+    try {
+      _token = await _secure.read(key: _tokenKey);
+    } catch (e) {
+      debugPrint('account key unreadable: $e');
+    }
+    if (_token != null) return _token!;
+    // Requests made at the same time share one registration.
+    return _registering ??= _register().whenComplete(() => _registering = null);
+  }
+
+  Future<String> _register() async {
+    final r = await httpClient.post(_url('register')).timeout(_wait);
+    final token = decodeJson(_label, r)['token'] as String;
+    await _secure.write(key: _tokenKey, value: token);
+    return _token = token;
+  }
+
+  String get _label => providerLabel(managedProvider);
+
+  /// Runs [call] with this install's key; a key the server no longer knows
+  /// is replaced once.
+  Future<T> _authed<T>(Future<T> Function(Map<String, String> auth) call) async {
+    try {
+      return await call({'authorization': 'Bearer ${await _key()}'});
+    } on ApiException catch (e) {
+      if (e.status != 401) rethrow;
+      _token = null;
+      await _secure.delete(key: _tokenKey);
+      return call({'authorization': 'Bearer ${await _key()}'});
+    }
+  }
+
+  Future<PlanState> _keep(http.Response r) async {
+    final j = decodeJson(_label, r);
+    final s = PlanState.fromJson(j);
+    state = s;
+    _asked = DateTime.now();
+    await _prefs?.setString(_stateKey, jsonEncode(j));
+    notifyListeners();
+    return s;
+  }
+
+  /// Asks the server for the plan. Throws when it cannot be reached.
+  Future<PlanState> refresh() => _authed(
+    (auth) async =>
+        _keep(await httpClient.get(_url('me'), headers: auth).timeout(_wait)),
+  );
+
+  /// The same without failing, and only when the last answer is old.
+  Future<void> refreshIfOld([Duration age = const Duration(minutes: 5)]) async {
+    final at = _asked;
+    if (at != null && DateTime.now().difference(at) < age) return;
+    try {
+      await refresh();
+    } catch (e) {
+      debugPrint('plan not refreshed: $e');
+    }
+  }
+
+  /// Has the server check a Google Play purchase and link it to this
+  /// install. Throws when Play does not confirm it.
+  Future<PlanState> verifyPurchase(String token) => _authed(
+    (auth) async => _keep(
+      await httpClient
+          .post(
+            _url('purchases/google'),
+            headers: {...auth, 'content-type': 'application/json'},
+            body: jsonEncode({'token': token}),
+          )
+          .timeout(_wait),
+    ),
+  );
+
+  /// Deletes this install's key and counts on the server. The next use
+  /// starts afresh; a subscription comes back with "Restore purchase".
+  Future<void> deleteData() async {
+    await _authed((auth) async {
+      final r = await httpClient
+          .delete(_url('me'), headers: auth)
+          .timeout(_wait);
+      decodeJson(_label, r);
+    });
+    _token = null;
+    state = null;
+    _asked = null;
+    await _secure.delete(key: _tokenKey);
+    await _prefs?.remove(_stateKey);
+    notifyListeners();
+  }
+
+  /// One AI request; the finished message in Claude's format.
+  Future<Map<String, dynamic>> ai(Map<String, dynamic> body) async {
+    try {
+      final r = await _authed(
+        (auth) => postJsonStreamed(
+          _label,
+          _url('ai'),
+          auth,
+          body,
+          assemble: assembleClaudeStream,
+        ),
+      );
+      _asked = null; // Minutes were used: the next look asks again.
+      return r;
+    } on ApiException catch (e) {
+      if (e.status == 402) {
+        _asked = null;
+        unawaited(refreshIfOld());
+        throw UsageLimitException(planLimitCode);
+      }
+      if (e.message.contains('daily_cap') || e.message.contains('ai_paused')) {
+        throw UsageLimitException(serviceLimitCode);
+      }
+      rethrow;
+    }
+  }
+
+  /// Whether the user lets the app count which features are used. Off
+  /// until they turn it on.
+  bool get shareCounts => _prefs?.getBool('shareCounts') ?? false;
+  Future<void> setShareCounts(bool v) async {
+    await _prefs?.setBool('shareCounts', v);
+    notifyListeners();
+  }
+
+  /// Adds one to a total on the server (see gss-core events.yaml): only the
+  /// name goes, never what was in a meeting. Lost when offline.
+  void count(String name, [String key = '']) {
+    if (!shareCounts) return;
+    unawaited(
+      _authed((auth) async {
+        await httpClient
+            .post(
+              _url('events'),
+              headers: {...auth, 'content-type': 'application/json'},
+              body: jsonEncode({
+                'events': [
+                  {'name': name, if (key.isNotEmpty) 'key': key},
+                ],
+              }),
+            )
+            .timeout(_wait);
+      }).catchError((Object e) => debugPrint('count not sent: $e')),
+    );
+  }
+
+  @visibleForTesting
+  void reset([PlanState? s]) {
+    _token = null;
+    _asked = null;
+    state = s;
+    notifyListeners();
+  }
+}

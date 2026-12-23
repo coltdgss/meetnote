@@ -10,15 +10,23 @@
 /// [legalVersion], update the version line at the top of every file and
 /// write what changed in the 'legal_changed' string: the app then asks
 /// everyone to accept again before going on.
+///
+/// The commercial edition has its own texts in assets/legal/play/ (a
+/// server, a subscription), in English only, published by its server.
 library;
 
+import 'edition.dart';
+import 'services/account.dart';
 import 'settings.dart';
 
 /// Version of the terms of use and privacy policy in assets/legal/.
 const legalVersion = 1;
 
-/// Where the legal pages are published (GitHub Pages).
-const legalSite = 'https://coltdgss.github.io/meetnote';
+/// Where the legal pages are published: GitHub Pages, or the server of the
+/// commercial edition.
+const legalSite = isPlayEdition
+    ? accountServer
+    : 'https://coltdgss.github.io/meetnote';
 
 /// The legal documents the app shows.
 enum LegalDoc {
@@ -28,6 +36,7 @@ enum LegalDoc {
   /// The asset in [lang] (an interface language code), English when that
   /// language has no translation.
   String asset(String lang) {
+    if (isPlayEdition) return 'assets/legal/play/${name}_en.md';
     final code = switch (lang) {
       'vi' || 'both' => 'vi',
       'ja' => 'ja',

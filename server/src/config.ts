@@ -1,0 +1,88 @@
+/// Everything that can be changed without a new app version. T-HUB edits
+/// these through /v1/hub/settings; the values here are the starting point.
+
+export interface Env {
+  DB: D1Database;
+  ASSETS?: Fetcher;
+  PLAY_PACKAGE: string;
+  ANTHROPIC_API_KEY?: string;
+  /** Google service account JSON with access to the Play app. */
+  GOOGLE_SERVICE_ACCOUNT?: string;
+  /** Shared secret in the Pub/Sub push address. */
+  RTDN_SECRET?: string;
+  /** Owner's key: may change every setting. */
+  HUB_OWNER_TOKEN?: string;
+  /** Key for automation: may only read, lower limits and switch off. */
+  HUB_AUTO_TOKEN?: string;
+}
+
+export const APP_CODE = 'A001';
+
+export type Plan = 'free' | 'pro';
+
+/** Play product id -> plan. */
+export const PRODUCTS: Record<string, Plan> = { meetnote_pro: 'pro' };
+
+export const MAX_DEVICES = 5;
+
+/** USD per million tokens: input, cache write, cache read, output. */
+export const PRICES: Record<string, [number, number, number, number]> = {
+  'claude-opus-5-6': [4, 5, 0.2, 20],
+  'claude-sonnet-5-6': [2, 2.5, 0.1, 10],
+};
+
+/** Models that take the server-side fallback after a refusal. */
+export const FALLBACK_MODELS = new Set(Object.keys(PRICES));
+
+export interface Settings {
+  /** AI for everyone, or only for customers who do not pay. */
+  ai_enabled: boolean;
+  ai_free_enabled: boolean;
+  /** Whether the app offers the subscription. */
+  sales_enabled: boolean;
+  /** Draft notes while recording; costs extra AI per hour. */
+  live_notes_free: boolean;
+  live_notes_pro: boolean;
+  /** Free: minutes of meetings with AI, once per install. */
+  free_minutes: number;
+  /** Pro: minutes of meetings with AI, each calendar month (UTC). */
+  pro_minutes: number;
+  /** AI cost allowed per customer in the same span, in USD. */
+  free_cost_usd: number;
+  pro_cost_usd: number;
+  /** AI cost allowed per day for everyone together, in USD. */
+  daily_cost_usd: number;
+  daily_free_cost_usd: number;
+  /** New installs one address may register in a day. */
+  register_per_ip: number;
+  model_report: string;
+  model_fast: string;
+}
+
+export const DEFAULTS: Settings = {
+  ai_enabled: true,
+  ai_free_enabled: true,
+  sales_enabled: true,
+  live_notes_free: false,
+  live_notes_pro: true,
+  free_minutes: 90,
+  pro_minutes: 600,
+  free_cost_usd: 2,
+  pro_cost_usd: 6,
+  daily_cost_usd: 20,
+  daily_free_cost_usd: 5,
+  register_per_ip: 10,
+  model_report: 'claude-opus-5-6',
+  model_fast: 'claude-sonnet-5-6',
+};
+
+export async function loadSettings(db: D1Database): Promise<Settings> {
+  const rows = await db
+    .prepare('SELECT key, value FROM settings')
+    .all<{ key: string; value: string }>();
+  const out: Record<string, unknown> = { ...DEFAULTS };
+  for (const r of rows.results) {
+    if (r.key in DEFAULTS) out[r.key] = JSON.parse(r.value);
+  }
+  return out as unknown as Settings;
+}

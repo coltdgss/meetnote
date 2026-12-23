@@ -4,6 +4,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'edition.dart';
 import 'l10n.dart';
 import 'models.dart';
 import 'platform.dart';
@@ -11,14 +12,21 @@ import 'platform.dart';
 class Brand {
   Brand._();
 
-  static const name = 'MeetNote';
-  static const owner = 'coltdgss';
+  /// The commercial edition carries the company's name and contact; the
+  /// full edition its author's.
+  static const name = isPlayEdition ? 'Meet Note' : 'MeetNote';
+  static const owner = isPlayEdition ? 'G-SS CO.,LTD' : 'coltdgss';
   static const watermark = '©$owner';
 
   /// Developer credit shown under the watermark.
   static const developer = 'Nguyễn Văn Trung';
   static const developerEmail = 'decode9.0525@gmail.com';
-  static const credit = 'Phát triển bởi $developer / Email: $developerEmail';
+  static const credit = isPlayEdition
+      ? supportEmail
+      : 'Phát triển bởi $developer / Email: $developerEmail';
+
+  /// The one public address for every G-SS Labs app.
+  static const supportEmail = 'info@wtemple.app';
 
   // The main brand colours follow the owner's feng shui (Canh Ngọ 1990,
   // Lộ Bàng Thổ): Hỏa colours (purple, red, orange) feed Thổ, and Thổ

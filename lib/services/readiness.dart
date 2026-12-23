@@ -28,6 +28,9 @@ enum TipAction {
 
   /// Switch live transcription to on device.
   useOffline,
+
+  /// The plans (commercial edition).
+  openPlans,
 }
 
 /// One thing missing, in plain words, with the way to fix it.
@@ -85,6 +88,7 @@ class ReadyState {
     this.creditOut = const [],
     this.chosenLlm = '',
     this.failing = const {},
+    this.planOut = false,
   });
 
   /// Live transcription choice: local, gemini, assemblyai, soniox or off.
@@ -125,6 +129,9 @@ class ReadyState {
 
   /// AIs that just failed for a lasting reason (key, credit, quota).
   final Set<String> failing;
+
+  /// No AI minutes left in the plan (commercial edition).
+  final bool planOut;
 }
 
 /// Space a pack needs while it downloads and unpacks: the archive, the
@@ -282,6 +289,17 @@ List<ReadyTip> readyTips(ReadyState s) {
         actionLabel: t('tip_add_key'),
         second: TipAction.useOffline,
         secondLabel: t('tip_use_offline'),
+      ),
+    );
+  }
+  if (s.planOut) {
+    out.add(
+      ReadyTip(
+        id: 'plan_out',
+        title: t('tip_plan_out'),
+        body: t('tip_plan_out_desc'),
+        action: TipAction.openPlans,
+        actionLabel: t('plan_see'),
       ),
     );
   }

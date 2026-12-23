@@ -62,7 +62,7 @@ List<String> cloudServices(Settings s) {
   final ids = <String>{
     if (s.liveStt != 'local') ...[?s.effectiveLive, s.effectiveStt],
     s.effectiveLlm,
-  };
+  }..remove('local');
   return [for (final p in ids) providerLabel(p)];
 }
 

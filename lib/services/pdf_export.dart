@@ -8,6 +8,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../brand.dart';
+
 /// Font files for one PDF: a main font with its bold, and fallbacks for
 /// scripts the main font lacks (Japanese, Korean, Chinese). Kept as bytes so
 /// the PDF can be laid out on another isolate.
@@ -115,7 +117,7 @@ Future<Uint8List> markdownToPdf(
     boldItalic: bold,
     fontFallback: [for (final f in fonts.fallback) ttf(f)],
   );
-  final doc = pw.Document(title: title, creator: 'MeetNote', theme: theme);
+  final doc = pw.Document(title: title, creator: Brand.name, theme: theme);
   final blocks = <pw.Widget>[];
   for (final raw in const LineSplitter().convert(markdown)) {
     final line = raw.trimRight();

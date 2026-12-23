@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/bug_report.dart';
@@ -135,7 +136,7 @@ class _ReportSheetState extends State<_ReportSheet> {
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(tmp.path)],
-          subject: 'MeetNote transcript report',
+          subject: '${Brand.name} transcript report',
         ),
       );
     } catch (e) {

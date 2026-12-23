@@ -4,6 +4,11 @@ App ghi âm cuộc họp cho điện thoại Android và máy tính Windows. App
 
 会議を録音し、ベトナム語・日本語（混在も可）を話者分離付きで文字起こしし、要約・論理評価・タイムラインを作成する Android / Windows アプリです。各自の API キーを使います。
 
+## Hai bản
+
+- **Bản đầy đủ** (`com.meetnote.app`, Windows): dùng API key của chính bạn, không có máy chủ. Phần dưới đây mô tả bản này.
+- **Bản thương mại** (`com.gsslabs.meetnote`, chưa phát hành, không bán ở Việt Nam): không cần API key, có máy chủ và gói thuê bao. Xem [server/README.md](server/README.md) và [docs/PLAY_STORE_COMMERCIAL.md](docs/PLAY_STORE_COMMERCIAL.md). Phép thử riêng: `flutter test --dart-define=MEETNOTE_PLAY=true test/play`.
+
 ## Tính năng
 
 - **Ghi âm chạy nền:** app vẫn ghi khi tắt màn hình nhờ thông báo thường trực. Có tạm dừng, tiếp tục và huỷ.
@@ -131,7 +136,7 @@ flutter pub get
 flutter test
 flutter run --flavor full                       # cần Android SDK
 flutter build apk --release --flavor full       # bản GitHub (com.meetnote.app)
-flutter build appbundle --release --flavor play # bản Google Play (com.meetnote.play)
+flutter build appbundle --release --flavor play # bản Google Play (com.gsslabs.meetnote, thương mại)
 ```
 
 Bản `play` (xem `lib/edition.dart`) không có từ điển Nhật–Việt, không tự kiểm tra

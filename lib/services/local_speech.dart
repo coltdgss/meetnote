@@ -18,6 +18,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
+import '../edition.dart';
 import '../languages.dart';
 import '../models.dart';
 import 'lang_guard.dart';
@@ -130,7 +131,7 @@ const bigPackRamMb = 5000;
 /// 8/15, Dolphin 18/28. Sizes checked 20/12/2026 (download =
 /// archive, disk = the files kept). SenseVoice stays on the 2024-07-17
 /// build: the 2025-09-09 one wrote Japanese test speech as kanji only.
-const localPacks = [
+const _everyPack = [
   LocalPack(
     id: 'sherpa-onnx-zipformer-vi-int8-2025-04-20',
     name: 'Zipformer · Tiếng Việt',
@@ -245,6 +246,20 @@ const localPacks = [
   ),
 ];
 
+/// Whether the owner cleared SenseVoice for sale. Its licence (FunASR
+/// Model License 1.1) names no price or trade limit but says "for reference
+/// and learning purposes only", and the makers have not yet confirmed
+/// commercial use, so the commercial edition leaves it out until then.
+const senseVoiceCleared = bool.fromEnvironment('MEETNOTE_SENSEVOICE');
+
+/// The packs of this edition.
+final List<LocalPack> localPacks = isPlayEdition && !senseVoiceCleared
+    ? [
+        for (final p in _everyPack)
+          if (p.kind != LocalModelKind.senseVoice) p,
+      ]
+    : _everyPack;
+
 /// Packs that transcribe meeting language [lang], best first. A mix takes
 /// the packs that know all its languages, then those that detect any
 /// language.
@@ -297,15 +312,15 @@ Map<SpokenScript, LocalPack> expertPacksFor(String lang) {
       (ram != null && ram < bigPackRamMb)) {
     return const {};
   }
-  LocalPack of(LocalModelKind kind) =>
-      localPacks.firstWhere((p) => p.kind == kind);
+  LocalPack? of(LocalModelKind kind) =>
+      localPacks.where((p) => p.kind == kind).firstOrNull;
   return {
     // Indonesian, Malay and Filipino use the same letters: with one of
     // them in the mix the writing does not give Vietnamese away.
     if (mix.contains('vi') && !mix.any(const {'id', 'ms', 'tl'}.contains))
-      SpokenScript.latin: of(LocalModelKind.transducer),
+      SpokenScript.latin: ?of(LocalModelKind.transducer),
     if (mix.any(const {'ja', 'ko', 'zh'}.contains))
-      SpokenScript.eastAsian: of(LocalModelKind.senseVoice),
+      SpokenScript.eastAsian: ?of(LocalModelKind.senseVoice),
   };
 }
 

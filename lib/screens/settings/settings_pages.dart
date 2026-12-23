@@ -16,7 +16,7 @@ enum _PageId {
   final IconData icon;
 
   String get title => switch (this) {
-    ai => t('page_ai'),
+    ai => t(isPlayEdition ? 'plan_page' : 'page_ai'),
     language => t('grp_language'),
     recording => t('recording_section'),
     minutes => t('page_minutes'),
@@ -39,6 +39,7 @@ enum _PageId {
     final s = Settings.instance;
     switch (this) {
       case ai:
+        if (isPlayEdition) return planSummary();
         return [
           if (s.isFree) t('plan_free_short'),
           {
@@ -91,7 +92,7 @@ enum _PageId {
   };
 
   List<Widget> basic(BuildContext context) => switch (this) {
-    ai => _aiBasic(context),
+    ai => isPlayEdition ? planSettings(context) : _aiBasic(context),
     language => _languageBasic(),
     recording => _recordingBasic(context),
     minutes => _minutesBasic(),
@@ -101,7 +102,7 @@ enum _PageId {
   };
 
   List<Widget> advanced(BuildContext context) => switch (this) {
-    ai => _aiAdvanced(context),
+    ai => isPlayEdition ? const [] : _aiAdvanced(context),
     recording => _recordingAdvanced(context),
     minutes => _minutesAdvanced(),
     people => _peopleAdvanced(),
@@ -116,25 +117,29 @@ List<_SearchEntry> _searchIndex() {
       (label: label, page: page, advanced: advanced);
   final basicKeys = _neededProviders(s);
   return [
-    e(t('plan'), _PageId.ai),
-    if (!s.isFree) e(t('preset_pick'), _PageId.ai),
-    e(t('cost_section'), _PageId.ai),
-    for (final p in _keyProviders)
-      e(
-        t('api_key_for').replaceAll('{p}', providerLabel(p)),
-        _PageId.ai,
-        !basicKeys.contains(p),
-      ),
-    if (!s.isFree) ...[
-      e(t('stt_provider'), _PageId.ai, true),
-      e(t('llm_provider'), _PageId.ai, true),
-      e(t('llm_auto_switch'), _PageId.ai, true),
-      e(t('monthly_budget'), _PageId.ai, true),
-    ] else
-      e(t('free_limit'), _PageId.ai, true),
-    e(t('daily_meetings'), _PageId.ai, true),
-    e(t('models'), _PageId.ai, true),
-    e(t('fast_report'), _PageId.ai, true),
+    if (isPlayEdition)
+      e(t('plan_page'), _PageId.ai)
+    else ...[
+      e(t('plan'), _PageId.ai),
+      if (!s.isFree) e(t('preset_pick'), _PageId.ai),
+      e(t('cost_section'), _PageId.ai),
+      for (final p in _keyProviders)
+        e(
+          t('api_key_for').replaceAll('{p}', providerLabel(p)),
+          _PageId.ai,
+          !basicKeys.contains(p),
+        ),
+      if (!s.isFree) ...[
+        e(t('stt_provider'), _PageId.ai, true),
+        e(t('llm_provider'), _PageId.ai, true),
+        e(t('llm_auto_switch'), _PageId.ai, true),
+        e(t('monthly_budget'), _PageId.ai, true),
+      ] else
+        e(t('free_limit'), _PageId.ai, true),
+      e(t('daily_meetings'), _PageId.ai, true),
+      e(t('models'), _PageId.ai, true),
+      e(t('fast_report'), _PageId.ai, true),
+    ],
     e(t('ui_lang'), _PageId.language),
     e(t('meeting_lang'), _PageId.language),
     e(t('quick_lang_a'), _PageId.language),
@@ -161,7 +166,7 @@ List<_SearchEntry> _searchIndex() {
     e(t('custom_template'), _PageId.minutes, true),
     e(t('people'), _PageId.people),
     e(t('glossary_hint'), _PageId.people),
-    e(t('dictionary'), _PageId.people),
+    if (!isPlayEdition) e(t('dictionary'), _PageId.people),
     e(t('voice_model'), _PageId.people, true),
     e(t('auto_glossary'), _PageId.people, true),
     e(t('learned_terms'), _PageId.people, true),
@@ -526,8 +531,8 @@ List<Widget> _recordingBasic(BuildContext context) {
       options: {
         'off': t('live_off'),
         'local': t('live_local'),
-        'gemini': 'Google Gemini',
-        if (!s.isFree) ...{'assemblyai': 'AssemblyAI', 'soniox': 'Soniox'},
+        if (!isPlayEdition) 'gemini': 'Google Gemini',
+        if (!isPlayEdition && !s.isFree) ...{'assemblyai': 'AssemblyAI', 'soniox': 'Soniox'},
       },
       onChanged: (v) => s.set('liveStt', v),
       help: s.liveStt == 'off'

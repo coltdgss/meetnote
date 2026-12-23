@@ -10,10 +10,12 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../brand.dart';
+import '../edition.dart';
 import '../l10n.dart';
 import '../languages.dart';
 import '../models.dart';
 import '../platform.dart';
+import '../services/account.dart';
 import '../services/docx.dart';
 import '../services/edit_history.dart';
 import '../services/sync.dart';
@@ -46,6 +48,7 @@ import '../services/project_memory.dart';
 import '../storage.dart';
 import 'dictionary_screen.dart';
 import 'pack_dialog.dart';
+import 'plans_screen.dart';
 import 'projects_ui.dart';
 import 'quick_confirm.dart';
 import 'record_setup.dart'

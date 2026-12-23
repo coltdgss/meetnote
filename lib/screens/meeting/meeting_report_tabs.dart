@@ -3,6 +3,20 @@ part of '../meeting_screen.dart';
 /// What a report tab shows before it has content: a progress note while a
 /// fast report is still writing this part, otherwise "no summary yet".
 Widget _empty([Meeting? m]) {
+  if (isPlayEdition &&
+      m != null &&
+      m.analysis == null &&
+      m.segments.isNotEmpty &&
+      m.status == MeetingStatus.done &&
+      !Pipeline.instance.isRunning(m.id)) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ReportWaitsCard(onWrite: () => Pipeline.instance.process(m.id)),
+      ),
+    );
+  }
   final writing = m != null && Pipeline.instance.running[m.id] == 'analyze';
   return Padding(
     padding: const EdgeInsets.all(24),

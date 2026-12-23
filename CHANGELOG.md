@@ -4,6 +4,14 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Bản thương mại Meet Note (`com.gsslabs.meetnote`, chưa phát hành)
+- Khách không phải nhập API key. Phần AI chạy qua máy chủ riêng (`server/`), tính bằng phút AI: gói Free có một lượng dùng thử, gói Pro có phút mới mỗi tháng. Ghi âm và chép lời chạy trên máy, không giới hạn.
+- Màn "Plan & AI minutes": phút còn lại, so sánh hai gói, giá theo năm hoặc tháng, ngày và số tiền bị trừ lần đầu, khôi phục gói đã mua, hủy qua Google Play. Hết phút thì bản chép lời vẫn xem được, báo cáo viết sau khi có phút.
+- Điều khoản, Chính sách quyền riêng tư và trang Hỗ trợ riêng bằng tiếng Anh (`assets/legal/play`), là bản nháp cần luật sư đọc.
+- Bản này tạm bỏ mô hình giọng nói SenseVoice vì chưa rõ có được dùng để bán hay không; tiếng Nhật, Hàn, Trung dùng mô hình khác.
+- T-HUB đọc số liệu và đổi giới hạn qua `/v1/hub`; khai báo app ở `gss-app.yaml`.
+- Bản đầy đủ (APK, Windows) không đổi cách dùng.
+
 ### Họp càng nhiều, app càng hiểu: nhớ theo dự án, báo cáo nối tiếp, xác nhận bằng cách chạm
 - **Nhớ theo từng dự án:** người hay họp, từ ngữ và việc còn tồn được rút ra từ các cuộc họp trước của cùng dự án (không có dự án thì theo cùng tên hoặc cùng sự kiện lịch). Màn hình "Chuẩn bị ghi âm" chọn sẵn người hay dự và liệt kê việc còn tồn; chạm để đổi hoặc đánh dấu đã xong.
 - Khi nghe, tên và từ của dự án được ưu tiên trước; tên người và thuật ngữ xếp xen kẽ nên danh sách tên dài không còn đẩy thuật ngữ ra ngoài.

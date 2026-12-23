@@ -137,14 +137,16 @@ class _LegalAcceptScreenState extends State<LegalAcceptScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                child: Row(
+                child: OverflowBar(
+                  alignment: MainAxisAlignment.spaceBetween,
+                  overflowAlignment: OverflowBarAlignment.end,
+                  overflowSpacing: 8,
                   children: [
                     TextButton(
                       key: const ValueKey('legal_decline'),
                       onPressed: _saving ? null : _decline,
                       child: Text(t('legal_decline')),
                     ),
-                    const Spacer(),
                     FilledButton(
                       key: const ValueKey('legal_accept'),
                       onPressed: _all && !_saving ? _accept : null,

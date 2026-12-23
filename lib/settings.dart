@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'edition.dart';
+import 'services/account.dart';
 import 'services/record_presets.dart';
 import 'services/usage.dart';
 import 'languages.dart';
@@ -47,7 +49,7 @@ class Settings extends ChangeNotifier {
   final Map<ApiKey, String> _keys = {};
 
   /// Interface language chosen in Settings: system or a code in [uiLangs].
-  String uiLang = 'vi';
+  String uiLang = isPlayEdition ? 'system' : 'vi';
 
   /// Languages the interface is translated into.
   static final uiLangs = languageCodes;
@@ -82,7 +84,7 @@ class Settings extends ChangeNotifier {
 
   /// Language of the report: a code in [languageCodes] or both
   /// (Vietnamese + Japanese).
-  String outputLang = 'vi';
+  String outputLang = isPlayEdition ? 'meeting' : 'vi';
 
   /// free: only Gemini on a free AI Studio key. paid: any provider, with
   /// spending limits. Until the user picks one, it follows the keys: a key
@@ -250,6 +252,14 @@ class Settings extends ChangeNotifier {
       // Written on a new install too, so auto stays auto there.
       await _prefs.setString('mixLang', mixLang);
     }
+    // Customers abroad start with the phone's own language and English.
+    if (isPlayEdition && !_prefs.containsKey('quickLangA')) {
+      final own = PlatformDispatcher.instance.locale.languageCode;
+      quickLangA = languageOf(own) == null ? 'en' : own;
+      quickLangB = quickLangA == 'en' ? 'es' : 'en';
+      quickLang = quickLangA;
+      if (mix == null) mixLang = '$quickLangA+$quickLangB';
+    }
     quickLangA = _prefs.getString('quickLangA') ?? quickLangA;
     quickLangB = _prefs.getString('quickLangB') ?? quickLangB;
     quickLang = _prefs.getString('quickLang') ?? quickLang;
@@ -353,8 +363,9 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
-  String? key(ApiKey k) => _keys[k];
-  bool hasKey(ApiKey k) => (_keys[k] ?? '').isNotEmpty;
+  /// The commercial edition uses no keys of the user's.
+  String? key(ApiKey k) => isPlayEdition ? null : _keys[k];
+  bool hasKey(ApiKey k) => (key(k) ?? '').isNotEmpty;
 
   Future<void> setKey(ApiKey k, String value) async {
     final v = value.trim();
@@ -601,11 +612,14 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool get isFree => plan == 'free';
+  /// Whether the user's own free Gemini key does everything (never in the
+  /// commercial edition, where [Account] holds the plan).
+  bool get isFree => !isPlayEdition && plan == 'free';
 
   /// Speech-to-text provider actually used: Gemini in free mode; otherwise
   /// the chosen one, or the other one when only its key was entered.
   String get effectiveStt {
+    if (isPlayEdition) return 'local';
     if (isFree) return 'gemini';
     if (hasKey(keyFor(sttProvider))) return sttProvider;
     for (final p in const ['assemblyai', 'gemini']) {
@@ -621,7 +635,7 @@ class Settings extends ChangeNotifier {
   /// is installed is checked when recording starts.
   String? get effectiveLive {
     if (liveStt == 'off') return null;
-    if (liveStt == 'local') return 'local';
+    if (liveStt == 'local' || isPlayEdition) return 'local';
     return cloudLive;
   }
 
@@ -660,6 +674,7 @@ class Settings extends ChangeNotifier {
   /// [llmAutoSwitch]) every other one that has a key. Free mode only has
   /// Gemini.
   List<String> get llmChain {
+    if (isPlayEdition) return const [managedProvider];
     if (isFree) return [if (hasKey(ApiKey.gemini)) 'gemini'];
     final withKey = <String>{
       for (final p in [llmProvider, ...llmOrder])
@@ -706,7 +721,13 @@ class Settings extends ChangeNotifier {
 
   /// Whether notes are made while recording: on the paid plan only, since
   /// they take about 6 requests an hour, and only with an analysis key.
-  bool get liveNotesOn => liveNotes && !isFree && llmChain.isNotEmpty;
+  bool get liveNotesOn =>
+      liveNotes &&
+      !isFree &&
+      llmChain.isNotEmpty &&
+      (!isPlayEdition ||
+          ((Account.instance.state?.liveNotes ?? false) &&
+              !Account.instance.outOfMinutes));
 
   /// Whether the report is written in parts (big picture, parts, final
   /// pass). On the free plan the parts run one by one (see Pipeline).

@@ -1,0 +1,39 @@
+# Google Play declarations – Meet Note, commercial edition
+
+Draft of 23 December 2026 for `com.gsslabs.meetnote`, matching this code. It replaces `PLAY_DATA_SAFETY.md` for this edition (that file describes an edition without a server). Drafted with AI: the publisher, ideally with a lawyer, checks it before submitting.
+
+## 1. Data safety form
+
+- **Does your app collect or share any of the required user data types?** Yes.
+- **Is all user data encrypted in transit?** Yes.
+- **Can users request deletion?** Yes: Settings, "Plan & AI minutes", "Delete my data on the server", or info@wtemple.app.
+- **Accounts:** the app has no account creation. It registers a random installation key by itself.
+
+| Data type | Collected | Shared | Optional | Purpose | Ephemeral |
+|---|---|---|---|---|---|
+| App activity > Other user-generated content (transcripts, notes, reports) | Yes | No (service provider) | Yes | App functionality | No: the AI provider may keep it up to 30 days, or longer when flagged |
+| Personal info > Name (participants entered or taken from the calendar) | Yes | No | Yes | App functionality | No |
+| Calendar > Calendar events (title, invitees) | Yes | No | Yes | App functionality | No |
+| Financial info > Purchase history (subscription status) | Yes | No | Yes | App functionality | No |
+| Device or other IDs (random installation number) | Yes | No | No | App functionality, fraud prevention | No |
+| App activity > App interactions (anonymous totals) | Yes | No | Yes, off by default | Analytics | No |
+| Files and docs, voice recordings (Google Drive backup the user turns on) | Yes | No | Yes | App functionality | No |
+| Location, contacts, messages, photos, health, browsing | No | No | – | – | – |
+
+Audio is transcribed on the device and is never sent to our server. Voice prints never leave the device except in the user's own backup.
+
+"Shared: No" rests on Google's exception for service providers that process data on the developer's behalf (Anthropic, Cloudflare). Accept their data processing terms before submitting.
+
+## 2. Other declarations
+
+- **Privacy policy:** https://meetnote.wtemple.app/privacy.html, once the server is deployed.
+- **Ads:** no. **Target audience:** 18 and over.
+- **AI-generated content:** the app writes reports with AI. A report can be flagged by writing to info@wtemple.app; add an in-app link if review asks for one.
+- **Foreground service** types `microphone`, `mediaProjection`, `dataSync`: attach a short video for each.
+- **Countries:** exclude Vietnam.
+- **Subscription** `meetnote_pro`: base plan ids must be exactly `monthly` and `yearly`. The app shows only a free trial followed by one price; an introductory price is ignored.
+
+## 3. Store text that must be true
+
+- Say "on-device transcription". Do not say "nothing leaves your device" or "works fully offline": reports need our server.
+- Say that Pro renews until cancelled.

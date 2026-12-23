@@ -38,6 +38,8 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      # The commercial edition: plans, purchases, no API keys.
+      - run: flutter test --dart-define=MEETNOTE_PLAY=true test/play
 
       # Fixed release key, so new APKs install over old ones and keep data.
       # The keystore is stored encrypted (AES-256) in android/app/release.jks.enc
@@ -110,16 +112,19 @@ jobs:
           mv build/app/outputs/flutter-apk/app-arm64-v8a-full-release.apk meetnote.apk
           mv build/app/outputs/flutter-apk/app-armeabi-v7a-full-release.apk meetnote-32bit.apk
 
-      # Google Play edition (com.meetnote.play): an app bundle without the
+      # Google Play edition (com.gsslabs.meetnote): an app bundle without the
       # dictionary, signed with the same upload key. Upload meetnote-play.aab
       # in Play Console; Play re-signs it with its own app signing key.
       - name: Build Google Play bundle
+        env:
+          MEETNOTE_API: ${{ vars.MEETNOTE_API }}
         run: |
           rm -f assets/dict/dict.db assets/dict/dict_version.txt
           flutter build appbundle --release --flavor play \
             --build-number=${{ github.run_number }} \
             --dart-define=MEETNOTE_BUILD=${{ github.run_number }} \
-            --dart-define=MEETNOTE_COMMIT=${{ github.sha }}
+            --dart-define=MEETNOTE_COMMIT=${{ github.sha }} \
+            --dart-define=MEETNOTE_API="${MEETNOTE_API:-https://meetnote.wtemple.app}"
           mv build/app/outputs/bundle/playRelease/app-play-release.aab meetnote-play.aab
           ls -la meetnote-play.aab
 

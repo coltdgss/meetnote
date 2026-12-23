@@ -1,0 +1,218 @@
+import { type Env, MAX_DEVICES, type Plan, type Settings } from './config';
+import { acknowledge, type Fetch, fetchSubscription } from './google';
+import { allow, count, dayOf, HttpError, monthOf, nextMonth, randomHex, sha256 } from './util';
+
+export interface Purchase {
+  id: string;
+  token: string;
+  product: string;
+  plan: Plan;
+  state: string;
+  expires_at: number;
+  auto_renew: number;
+  trial: number;
+}
+
+export interface Account {
+  device: string;
+  plan: Plan;
+  /** Who the usage is counted for. */
+  owner: string;
+  period: string;
+  purchase?: Purchase;
+}
+
+/** An anonymous key for one install: no email, no name, no phone id. */
+export async function register(env: Env, s: Settings, now: number, ip: string): Promise<string> {
+  const who = await sha256(`${dayOf(now)}|${ip}|${env.HUB_OWNER_TOKEN ?? ''}`);
+  if (!(await allow(env.DB, now, `reg:${who}`, s.register_per_ip))) {
+    throw new HttpError(429, 'too_many_installs');
+  }
+  const id = randomHex(12);
+  const secret = randomHex(24);
+  await env.DB.batch([
+    env.DB
+      .prepare('INSERT INTO devices(id,secret_hash,created_day,last_day) VALUES(?,?,?,?)')
+      .bind(id, await sha256(secret), dayOf(now), dayOf(now)),
+    count(env.DB, now, 'installs'),
+    count(env.DB, now, 'active'),
+  ]);
+  return `${id}.${secret}`;
+}
+
+/** States in which Play says the customer keeps access. */
+const ENTITLED = new Set(['active', 'in_grace_period', 'canceled']);
+
+export const entitled = (p: Purchase, now: number): boolean =>
+  ENTITLED.has(p.state) && p.expires_at > now;
+
+export async function authenticate(
+  env: Env,
+  http: Fetch,
+  now: number,
+  req: Request,
+): Promise<Account> {
+  const m = /^Bearer ([0-9a-f]{24})\.([0-9a-f]{48})$/.exec(req.headers.get('authorization') ?? '');
+  if (!m) throw new HttpError(401, 'unauthorized');
+  const [, id, secret] = m as unknown as [string, string, string];
+  const d = await env.DB
+    .prepare('SELECT secret_hash, last_day, purchase_id FROM devices WHERE id=?')
+    .bind(id)
+    .first<{ secret_hash: string; last_day: string; purchase_id: string | null }>();
+  if (!d || d.secret_hash !== (await sha256(secret))) throw new HttpError(401, 'unauthorized');
+  const today = dayOf(now);
+  if (d.last_day !== today) {
+    await env.DB.batch([
+      env.DB.prepare('UPDATE devices SET last_day=? WHERE id=?').bind(today, id),
+      count(env.DB, now, 'active'),
+    ]);
+  }
+  let p = d.purchase_id
+    ? await env.DB.prepare('SELECT * FROM purchases WHERE id=?').bind(d.purchase_id).first<Purchase>()
+    : null;
+  // Past its end by our copy: it may have renewed since, so ask Play, at
+  // most a few times an hour.
+  if (p && !entitled(p, now) && !['expired', 'pending_purchase_canceled'].includes(p.state)) {
+    const hour = Math.floor(now / 3.6e6);
+    if (await allow(env.DB, now, `chk:${hour}:${p.id}`, 6)) {
+      try {
+        p = await savePurchase(env, http, now, p.token);
+      } catch (e) {
+        if (!(e instanceof HttpError)) throw e;
+      }
+    }
+  }
+  const paid = p !== null && entitled(p, now);
+  return {
+    device: id,
+    plan: paid ? p!.plan : 'free',
+    owner: paid ? `p:${p!.id}` : `d:${id}`,
+    period: paid ? monthOf(now) : 'once',
+    purchase: p ?? undefined,
+  };
+}
+
+/** Asks Play about [token] and keeps the answer. */
+export async function savePurchase(
+  env: Env,
+  http: Fetch,
+  now: number,
+  token: string,
+): Promise<Purchase> {
+  const sub = await fetchSubscription(env, http, now, token);
+  const known =
+    (await env.DB.prepare('SELECT id FROM purchases WHERE token=?').bind(token).first<{ id: string }>()) ??
+    (sub.linkedToken
+      ? await env.DB
+          .prepare('SELECT id FROM purchases WHERE token=?')
+          .bind(sub.linkedToken)
+          .first<{ id: string }>()
+      : null);
+  const id = known?.id ?? (await sha256(token));
+  const row = {
+    id,
+    token,
+    product: sub.product,
+    plan: sub.plan,
+    state: sub.state,
+    expires_at: sub.expiresAt,
+    auto_renew: sub.autoRenew ? 1 : 0,
+    trial: sub.trial ? 1 : 0,
+  };
+  await env.DB
+    .prepare(
+      `INSERT INTO purchases(id,token,product,plan,state,expires_at,auto_renew,trial,test,currency,price_micros,period,checked_at)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT(id) DO UPDATE SET token=excluded.token, product=excluded.product, plan=excluded.plan,
+         state=excluded.state, expires_at=excluded.expires_at, auto_renew=excluded.auto_renew,
+         trial=excluded.trial, test=excluded.test, currency=excluded.currency,
+         price_micros=excluded.price_micros, period=excluded.period, checked_at=excluded.checked_at`,
+    )
+    .bind(
+      id,
+      token,
+      row.product,
+      row.plan,
+      row.state,
+      row.expires_at,
+      row.auto_renew,
+      row.trial,
+      sub.test ? 1 : 0,
+      sub.currency ?? null,
+      sub.priceMicros ?? null,
+      sub.period ?? null,
+      now,
+    )
+    .run();
+  if (!sub.acknowledged && entitled(row, now)) {
+    await acknowledge(env, http, now, sub.product, token);
+  }
+  return row;
+}
+
+/** Links this install to a purchase; the longest linked one gives way. */
+export async function claimPurchase(
+  env: Env,
+  http: Fetch,
+  now: number,
+  device: string,
+  token: string,
+): Promise<Purchase> {
+  const p = await savePurchase(env, http, now, token);
+  if (!entitled(p, now)) throw new HttpError(402, 'purchase_not_active', { state: p.state });
+  await env.DB.batch([
+    env.DB
+      .prepare('UPDATE devices SET purchase_id=?, linked_at=? WHERE id=?')
+      .bind(p.id, now, device),
+    env.DB
+      .prepare(
+        `UPDATE devices SET purchase_id=NULL WHERE purchase_id=?1 AND id NOT IN
+         (SELECT id FROM devices WHERE purchase_id=?1 ORDER BY linked_at DESC, id=?2 DESC LIMIT ?3)`,
+      )
+      .bind(p.id, device, MAX_DEVICES),
+    count(env.DB, now, 'purchase_verified', p.product),
+  ]);
+  return p;
+}
+
+export async function me(env: Env, s: Settings, now: number, a: Account) {
+  const u = await env.DB
+    .prepare('SELECT minutes, cost_micros FROM usage WHERE owner=? AND period=?')
+    .bind(a.owner, a.period)
+    .first<{ minutes: number; cost_micros: number }>();
+  const minutes = a.plan === 'pro' ? s.pro_minutes : s.free_minutes;
+  const cost = (a.plan === 'pro' ? s.pro_cost_usd : s.free_cost_usd) * 1e6;
+  const used = Math.min(u?.minutes ?? 0, minutes);
+  return {
+    plan: a.plan,
+    minutes_limit: minutes,
+    minutes_used: (u?.cost_micros ?? 0) >= cost ? minutes : used,
+    resets_at: a.plan === 'pro' ? nextMonth(now) : null,
+    pro_minutes: s.pro_minutes,
+    subscription: a.purchase
+      ? {
+          product: a.purchase.product,
+          state: a.purchase.state,
+          expires_at: a.purchase.expires_at,
+          auto_renew: a.purchase.auto_renew === 1,
+          trial: a.purchase.trial === 1,
+        }
+      : null,
+    flags: {
+      ai: s.ai_enabled && (a.plan === 'pro' || s.ai_free_enabled),
+      live_notes: a.plan === 'pro' ? s.live_notes_pro : s.live_notes_free,
+      sales: s.sales_enabled,
+    },
+  };
+}
+
+/** Everything kept about this install goes. The purchase record stays, as
+ *  the proof of payment, but no longer points to any install. */
+export async function forget(env: Env, a: Account): Promise<void> {
+  const own = `d:${a.device}`;
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM usage WHERE owner=?').bind(own),
+    env.DB.prepare('DELETE FROM meetings WHERE owner=?').bind(own),
+    env.DB.prepare('DELETE FROM devices WHERE id=?').bind(a.device),
+  ]);
+}

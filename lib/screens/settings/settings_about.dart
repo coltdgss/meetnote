@@ -144,7 +144,7 @@ class _BugReportButtonState extends State<_BugReportButton> {
       );
       await tmp.writeAsString(text, flush: true);
       await SharePlus.instance.share(
-        ShareParams(files: [XFile(tmp.path)], subject: 'MeetNote bug report'),
+        ShareParams(files: [XFile(tmp.path)], subject: '${Brand.name} bug report'),
       );
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('$e')));

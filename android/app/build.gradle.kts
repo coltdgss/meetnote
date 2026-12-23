@@ -39,16 +39,19 @@ android {
 
     // Two editions. "full" is the APK published on GitHub (same id as before,
     // so it installs over existing copies). "play" is the Google Play build:
-    // its own id, no dictionary, no GitHub update check (see lib/edition.dart)
+    // its own id and a server with a subscription instead of the
+    // user's API keys (lib/services/account.dart), no dictionary, no GitHub update check (see lib/edition.dart)
     // and no REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (src/play/AndroidManifest.xml).
     flavorDimensions += "edition"
     productFlavors {
         create("full") {
             dimension = "edition"
+            manifestPlaceholders["appLabel"] = "MeetNote"
         }
         create("play") {
             dimension = "edition"
-            applicationId = "com.meetnote.play"
+            applicationId = "com.gsslabs.meetnote"
+            manifestPlaceholders["appLabel"] = "Meet Note"
         }
     }
 

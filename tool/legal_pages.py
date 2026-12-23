@@ -1,6 +1,6 @@
 """Builds the public legal pages from assets/legal/*.md.
 
-Usage: python3 tool/legal_pages.py <out_dir>
+Usage: python3 tool/legal_pages.py [--play] <out_dir>
 
 The texts use the small Markdown subset that lib/legal.dart reads:
 `#`/`##` headings, `- ` bullets, paragraphs and **bold**. Bare https://
@@ -10,6 +10,9 @@ https://coltdgss.github.io/meetnote/):
   index.html                 links to every document
   privacy.html, terms.html   English (the text that prevails)
   privacy-vi.html, ...       Vietnamese and Japanese translations
+
+With --play: the commercial edition's texts (assets/legal/play, English
+only) and its support page, written to server/public for its own server.
 """
 
 import html
@@ -20,6 +23,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LANGS = [('en', 'English'), ('vi', 'Tiếng Việt'), ('ja', '日本語')]
 DOCS = ['privacy', 'terms']
+NAME = 'MeetNote'
+SOURCE = ROOT / 'assets' / 'legal'
 PUBLISHER = 'GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD)'
 
 CSS = """
@@ -98,7 +103,7 @@ def shell(lang: str, title: str, nav: str, content: str) -> str:
 <body>
 <nav>{nav}</nav>
 {content}
-<footer>MeetNote · {PUBLISHER}</footer>
+<footer>{NAME} · {PUBLISHER}</footer>
 </body>
 </html>
 """
@@ -109,7 +114,7 @@ def build(out: pathlib.Path) -> None:
     titles: dict[tuple[str, str], str] = {}
     for doc in DOCS:
         for lang, _ in LANGS:
-            md = (ROOT / 'assets' / 'legal' / f'{doc}_{lang}.md').read_text(
+            md = (SOURCE / f'{doc}_{lang}.md').read_text(
                 encoding='utf-8'
             )
             title, content = body(md)
@@ -120,7 +125,9 @@ def build(out: pathlib.Path) -> None:
                 else f'<a href="{page_name(doc, code)}">{label}</a>'
                 for code, label in LANGS
             )
-            nav += ' · <a href="./">MeetNote</a>'
+            if len(LANGS) == 1:
+                nav = ''
+            nav += f' <a href="./">{NAME}</a>'
             (out / page_name(doc, lang)).write_text(
                 shell(lang, title, nav, content), encoding='utf-8'
             )
@@ -132,16 +139,23 @@ def build(out: pathlib.Path) -> None:
         )
         rows.append(f'<li><b>{label}</b>: {links}</li>')
     index = (
-        '<h1>MeetNote</h1>\n<p class="meta">'
+        f'<h1>{NAME}</h1>\n<p class="meta">'
         f'{PUBLISHER}</p>\n<ul>' + ''.join(rows) + '</ul>'
     )
     (out / 'index.html').write_text(
-        shell('en', 'MeetNote – Legal', '', index), encoding='utf-8'
+        shell('en', f'{NAME} – Legal', '', index), encoding='utf-8'
     )
     (out / '.nojekyll').write_text('', encoding='utf-8')
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2:
-        sys.exit('usage: legal_pages.py <out_dir>')
-    build(pathlib.Path(sys.argv[1]))
+    args = sys.argv[1:]
+    if '--play' in args:
+        args.remove('--play')
+        NAME = 'Meet Note'
+        SOURCE = SOURCE / 'play'
+        LANGS = LANGS[:1]
+        DOCS = [*DOCS, 'support']
+    if len(args) != 1:
+        sys.exit('usage: legal_pages.py [--play] <out_dir>')
+    build(pathlib.Path(args[0]))

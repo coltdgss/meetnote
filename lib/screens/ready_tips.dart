@@ -10,8 +10,10 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../edition.dart';
 import '../l10n.dart';
 import '../main.dart' show messengerKey;
+import '../services/account.dart';
 import '../services/llm.dart';
 import '../services/local_speech.dart';
 import '../services/mic_watch.dart';
@@ -19,6 +21,7 @@ import '../services/readiness.dart';
 import '../services/usage.dart';
 import '../settings.dart';
 import 'language_packs_screen.dart';
+import 'plans_screen.dart';
 import 'settings_screen.dart';
 
 /// Where the app can tell whether the phone is online (and tests are not).
@@ -62,6 +65,7 @@ Future<ReadyState> gatherReadyState({List<String>? langs}) async {
         if ((u.creditLeft(p) ?? 1) <= 0) p,
     ],
     chosenLlm: chosen,
+    planOut: isPlayEdition && Account.instance.outOfMinutes,
     failing: {
       for (final e in FallbackAnalyzer.failedAt.entries)
         if (now.difference(e.value) < FallbackAnalyzer.penalty) e.key,
@@ -85,6 +89,8 @@ Future<void> runTipAction(
       await MicPlatform.openStorage();
     case TipAction.openAi:
       openSettingsPage(context, 'ai');
+    case TipAction.openPlans:
+      await openPlans(context, 'ready');
     case TipAction.useOffline:
       await Settings.instance.set('liveStt', 'local');
       messengerKey.currentState?.showSnackBar(
