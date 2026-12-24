@@ -25,6 +25,14 @@ CREATE TABLE purchases (
   currency TEXT,
   price_micros INTEGER,
   period TEXT,
+  -- For statistics: when the trial and the first paid period began, when
+  -- and why it was cancelled, and the billing country. Times in ms.
+  trial_at INTEGER,
+  paid_at INTEGER,
+  cancel_at INTEGER,
+  cancel_by TEXT,
+  cancel_reason TEXT,
+  country TEXT,
   checked_at INTEGER NOT NULL
 );
 
@@ -61,6 +69,18 @@ CREATE TABLE daily (
   key TEXT NOT NULL DEFAULT '',
   n INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (day, name, key)
+);
+
+-- How many customers are in each habit group (src/habits.ts). Counts of
+-- at least 10 people, one night per week; no install or purchase number.
+CREATE TABLE habits (
+  day TEXT NOT NULL,
+  start_week TEXT NOT NULL,
+  plan TEXT NOT NULL,
+  country TEXT NOT NULL,
+  habit TEXT NOT NULL,
+  n INTEGER NOT NULL,
+  PRIMARY KEY (day, start_week, plan, country, habit)
 );
 
 -- AI content that customers reported. Not linked to an install.

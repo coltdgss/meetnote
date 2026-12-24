@@ -66,6 +66,7 @@ All calls send `Authorization: Bearer <HUB_OWNER_TOKEN or HUB_AUTO_TOKEN>`. T-HU
   "days": {"2027-01-10": {"gss_core_action.meeting_processed": 12}},
   "subscriptions": [{"state": "active", "trial": 0, "auto_renew": 1, "n": 40}],
   "renewing": [{"period": "monthly", "currency": "USD", "n": 30, "price_micros": 299700000}],
+  "habits": [{"day": "2027-03-14", "start_week": "2027-01-04", "plan": "monthly", "country": "*", "habit": "steady", "n": 14}],
   "today": {"ai_cost_usd": 3.2, "ai_cost_cap_usd": 20},
   "health": {"ai_key": true, "play_access": true, "play_notifications": true},
   "settings": {"ai_enabled": true}
@@ -74,6 +75,19 @@ All calls send `Authorization: Bearer <HUB_OWNER_TOKEN or HUB_AUTO_TOKEN>`. T-HU
 
 - `days` holds daily totals named as in gss-core `events.yaml`, plus the server's own counters. App events cover only users who turned on "Share anonymous usage counts", so read them as a share, not as all users.
 - `renewing` is list price before Google's fee and tax. Money received comes from the Play financial reports.
+- `habits` counts subscribers, trial included, by the week they started (its Monday), plan, billing country and habit. It is worked out every night, and each week keeps only its latest night. The first match wins:
+
+  | `habit` | Who |
+  |---|---|
+  | `gone` | cancelled, or no meeting for more than 60 days |
+  | `new` | started at most 7 days ago |
+  | `cooling` | no meeting for more than 14 days and for more than twice their own usual pause |
+  | `steady` | a meeting in at least 3 of the last 4 weeks |
+  | `light` | everybody else |
+
+  The thresholds are proposals. "Meeting" means one processed with AI: somebody who only records and transcribes looks silent.
+- No `habits` row has fewer than 10 people. Smaller groups are joined before anything is stored, giving up the country first, then the plan, the week (a month as `2027-01`, then all) and last the habit. `*` means "the others put together", not a total: each person is in exactly one row, so add rows up for totals. With fewer than 10 subscribers in all there are no rows.
+- The start of the trial, the first payment, the cancellation (date, by whom, Google Play's survey choice) and the country are kept per subscription in `purchases` and are not sent to T-HUB. A failed payment is `cancel_by = 'system'`.
 
 **`PATCH /v1/hub/settings`** with any of the settings, for example `{"ai_trial_enabled": false}`; answers the full settings. With the automation key a number may only go down and a switch only off; anything else answers 403 `owner_only`. This is the one-way rule of T-HUB.
 

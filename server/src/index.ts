@@ -2,6 +2,7 @@ import { authenticate, claimPurchase, forget, me, register, savePurchase } from 
 import { handleAi } from './ai';
 import { type Env, loadSettings } from './config';
 import type { Fetch } from './google';
+import { saveHabits } from './habits';
 import { auditLog, changeSettings, hubRole, metrics } from './hub';
 import { listReports, REPORT_DAYS, saveReport } from './reports';
 import { allow, count, dayOf, HttpError, json, readJson, sameSecret } from './util';
@@ -127,6 +128,12 @@ async function notified(req: Request, env: Env, http: Fetch, now: number, url: U
 
 /** Once a day: drop what is no longer needed, re-check what should have renewed. */
 export async function nightly(env: Env, http: Fetch, now: number): Promise<void> {
+  // Before the meetings it counts are deleted, which happens in any case.
+  try {
+    await saveHabits(env.DB, now);
+  } catch (e) {
+    console.error('habits', e instanceof Error ? e.message : 'error');
+  }
   const ago = (days: number) => dayOf(now - days * 86_400_000);
   await env.DB.batch([
     env.DB.prepare('DELETE FROM rate WHERE day<?').bind(dayOf(now)),
@@ -147,7 +154,9 @@ export async function nightly(env: Env, http: Fetch, now: number): Promise<void>
     } catch (e) {
       if (!(e instanceof HttpError)) throw e;
       if (e.status === 402) {
-        await env.DB.prepare("UPDATE purchases SET state='expired' WHERE token=?").bind(token).run();
+        await env.DB.prepare(
+          "UPDATE purchases SET state='expired', cancel_at=COALESCE(cancel_at,expires_at) WHERE token=?",
+        ).bind(token).run();
       }
     }
   }

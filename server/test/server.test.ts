@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
 import { costMicros, UsageReader } from '../src/ai';
 import { DEFAULTS, type Env } from '../src/config';
+import { type Cell, joinSmall } from '../src/habits';
 import { handle, nightly } from '../src/index';
 
 let platform: { dispose(): Promise<void> };
@@ -120,7 +121,7 @@ beforeEach(async () => {
   play = {};
   calls = [];
   aiAnswer = () => new Response(sse(), { headers: { 'content-type': 'text/event-stream' } });
-  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports']) {
+  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports', 'habits']) {
     await env.DB.prepare(`DELETE FROM ${t}`).run();
   }
 });
@@ -454,4 +455,144 @@ it('cleans up at night and closes subscriptions Play no longer knows', async () 
   now += 400 * 864e5;
   await nightly(env, http, now);
   expect((await env.DB.prepare('SELECT COUNT(*) n FROM devices').first<any>()).n).toBe(0);
+});
+
+describe('subscription history', () => {
+  const row = () => env.DB.prepare('SELECT * FROM purchases').first<any>();
+  const iso = (ms: number) => new Date(ms).toISOString();
+  const rtdn = (token: string) =>
+    call('POST', '/v1/rtdn?key=rtdn', undefined, { message: { data: btoa(JSON.stringify({ subscriptionNotification: { purchaseToken: token } })) } });
+  const user = (at: number, survey: object) => ({
+    subscriptionState: 'SUBSCRIPTION_STATE_CANCELED',
+    canceledStateContext: { userInitiatedCancellation: { cancelTime: iso(at), cancelSurveyResult: survey } },
+  });
+
+  it('keeps when the trial and the first payment began, and the country', async () => {
+    const start = now;
+    const base = { startTime: iso(start), regionCode: 'JP' };
+    const t = await join();
+    play.tok1234567 = sub(base, { offerPhase: { freeTrial: {} }, expiryTime: iso(start + 7 * 864e5) });
+    await call('POST', '/v1/purchases/google', t, { token: 'tok1234567' });
+    expect(await row()).toMatchObject({ trial_at: start, paid_at: null, cancel_at: null, country: 'JP' });
+    now = start + 7 * 864e5 + 3.6e6;
+    play.tok1234567 = sub(base);
+    await rtdn('tok1234567');
+    now += 31 * 864e5;
+    await rtdn('tok1234567');
+    expect(await row()).toMatchObject({ trial_at: start, paid_at: start + 7 * 864e5 });
+  });
+  it('does not take a failing first payment for a payment', async () => {
+    await member({ trial: true });
+    const states = ['IN_GRACE_PERIOD', 'ON_HOLD', 'EXPIRED'];
+    for (const s of states) {
+      now += 8 * 864e5;
+      play.tok1234567 = sub({ subscriptionState: `SUBSCRIPTION_STATE_${s}`, ...(s === 'EXPIRED' ? { canceledStateContext: { systemInitiatedCancellation: {} } } : {}) });
+      await rtdn('tok1234567');
+      expect((await row()).paid_at).toBeNull();
+    }
+    expect(await row()).toMatchObject({ cancel_by: 'system', cancel_reason: null });
+    expect((await row()).cancel_at).toBeGreaterThan(0);
+    play.tok1234567 = sub();
+    await rtdn('tok1234567');
+    expect(await row()).toMatchObject({ paid_at: now, cancel_at: null, cancel_by: null });
+  });
+  it('keeps the survey choice but never what the customer typed', async () => {
+    await member();
+    play.tok1234567 = sub(user(now - 5000, { reason: 'CANCEL_SURVEY_REASON_OTHERS', reasonUserInput: 'MY-WORDS' }));
+    await rtdn('tok1234567');
+    expect(await row()).toMatchObject({ cancel_at: now - 5000, cancel_by: 'user', cancel_reason: 'others' });
+    expect(JSON.stringify(await row())).not.toContain('MY-WORDS');
+  });
+  it('is not confused by late news about a replaced purchase', async () => {
+    const t = await member();
+    play.tok7654321 = sub({ linkedPurchaseToken: 'tok1234567' });
+    await call('POST', '/v1/purchases/google', t, { token: 'tok7654321' });
+    const gone = { subscriptionState: 'SUBSCRIPTION_STATE_EXPIRED', canceledStateContext: { replacementCancellation: {} } };
+    play.tok1234567 = sub(gone);
+    play.tokunknown = sub(gone);
+    for (const token of ['tok1234567', 'tokunknown']) expect((await rtdn(token)).status).toBe(200);
+    const { results } = await env.DB.prepare('SELECT token, state FROM purchases').all();
+    expect(results).toEqual([{ token: 'tok7654321', state: 'active' }]);
+  });
+});
+
+describe('habit groups', () => {
+  const D = 864e5;
+  const cell = (over: Partial<Cell>): Cell => ({ start_week: '2027-01-04', plan: 'monthly', country: 'US', habit: 'steady', n: 1, ...over });
+  const total = (cells: Cell[]) => cells.reduce((n, c) => n + c.n, 0);
+  /** [n] subscribers who started [age] days ago and met on those days ago. */
+  async function people(n: number, name: string, age: number, met: number[], over: Record<string, unknown> = {}) {
+    const p = { state: 'active', cancel_at: null, test: 0, ...over };
+    for (let i = 0; i < n; i++) {
+      const id = `${name}${i}`;
+      await env.DB.batch([
+        env.DB
+          .prepare(
+            `INSERT INTO purchases(id,token,product,plan,state,expires_at,auto_renew,trial,test,period,checked_at,trial_at,cancel_at,country)
+             VALUES(?1,?1,'meetnote_pro','pro',?2,?3,1,0,?4,'monthly',0,?5,?6,'US')`,
+          )
+          .bind(id, p.state, now + 30 * D, p.test, now - age * D, p.cancel_at),
+        ...met.map((d) =>
+          env.DB.prepare('INSERT INTO meetings VALUES(?,?,30,?)').bind(`p:${id}`, `m${d}`, new Date(now - d * D).toISOString().slice(0, 10)),
+        ),
+      ]);
+    }
+  }
+  const rows = async () => (await call('GET', '/v1/hub/metrics', 'auto-key')).data.habits as (Cell & { day: string })[];
+
+  it('joins small groups and counts everybody once', () => {
+    const many = [cell({ n: 12 }), cell({ country: 'JP', n: 6 }), cell({ country: 'GB', n: 5 }), cell({ habit: 'gone', n: 3 })];
+    const out = joinSmall(many);
+    expect(out).toContainEqual(cell({ n: 12 }));
+    expect(total(out)).toBe(26);
+    expect(out.every((c) => c.n >= 10)).toBe(true);
+    expect(joinSmall([cell({ n: 9 })])).toEqual([]);
+    expect(joinSmall([])).toEqual([]);
+    // Pseudo-random mixes: nobody lost, nobody in a small group.
+    for (let seed = 1; seed < 60; seed++) {
+      let x = seed;
+      const r = (k: number) => (x = (x * 48271) % 2147483647) % k;
+      const mix = Array.from({ length: 1 + r(40) }, () =>
+        cell({ start_week: ['2027-01-04', '2027-01-11', '2027-02-01'][r(3)], country: ['US', 'JP', 'DE'][r(3)], habit: ['new', 'light', 'gone'][r(3)], n: 1 + r(12) }),
+      );
+      const joined = joinSmall(mix);
+      expect(joined.every((c) => c.n >= 10)).toBe(true);
+      expect(total(joined)).toBe(total(mix) >= 10 ? total(mix) : 0);
+    }
+  });
+  it('sorts subscribers by their own rhythm', async () => {
+    await people(10, 'new', 7, []);
+    await people(11, 'steady', 50, [1, 8, 15]);
+    await people(12, 'light', 50, [3, 20]);
+    await people(13, 'cooling', 50, [16, 18, 20]);
+    // Once a month is this customer's habit: 20 quiet days mean nothing.
+    await people(14, 'monthly', 85, [20, 50, 80]);
+    await people(15, 'silent', 85, [61, 70]);
+    await people(16, 'left', 50, [1, 8, 15], { cancel_at: now - D });
+    await people(17, 'never', 50, []);
+    await people(20, 'tester', 50, [1], { test: 1 });
+    await nightly(env, http, now);
+    const by: Record<string, number> = {};
+    for (const c of await rows()) by[c.habit] = (by[c.habit] ?? 0) + c.n;
+    expect(by).toEqual({ new: 10, steady: 11, light: 26, cooling: 30, gone: 31 });
+    expect((await rows())[0]).toMatchObject({ day: '2027-01-10', plan: 'monthly', country: 'US' });
+    const kept = JSON.stringify((await env.DB.prepare('SELECT * FROM habits').all()).results);
+    for (const s of ['steady0', 'left0', 'p:']) expect(kept).not.toContain(s);
+  });
+  it('stores nothing about fewer than 10 people, and one night per week', async () => {
+    await people(9, 'a', 50, [1]);
+    await nightly(env, http, now);
+    expect(await rows()).toEqual([]);
+    await people(1, 'b', 50, [1]);
+    // Sunday 10 January, then Monday to Wednesday of the next week.
+    for (let i = 0; i < 4; i++, now += D) await nightly(env, http, now);
+    expect([...new Set((await rows()).map((c) => c.day))]).toEqual(['2027-01-10', '2027-01-13']);
+    expect(total(await rows())).toBe(20);
+  });
+  it('counts before the old meetings are deleted', async () => {
+    await people(10, 'a', 120, [91]);
+    await nightly(env, http, now);
+    expect(await rows()).toMatchObject([{ habit: 'gone', n: 10 }]);
+    expect((await env.DB.prepare('SELECT COUNT(*) n FROM meetings').first<any>()).n).toBe(0);
+  });
 });

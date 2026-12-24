@@ -19,6 +19,18 @@ export interface PlaySub {
   currency?: string;
   priceMicros?: number;
   period?: string;
+  startedAt?: number;
+  /** Billing country when the subscription was granted. */
+  country?: string;
+  cancel?: Cancel;
+}
+
+export interface Cancel {
+  by: 'user' | 'system' | 'developer' | 'replaced' | null;
+  /** Only known when the customer cancelled. */
+  at?: number;
+  /** The choice in Play's survey; what they typed is not read. */
+  reason?: string;
 }
 
 const b64url = (data: Uint8Array | string): string => {
@@ -96,6 +108,14 @@ export async function fetchSubscription(
     acknowledgementState?: string;
     linkedPurchaseToken?: string;
     testPurchase?: object;
+    startTime?: string;
+    regionCode?: string;
+    canceledStateContext?: {
+      userInitiatedCancellation?: { cancelTime?: string; cancelSurveyResult?: { reason?: string } };
+      systemInitiatedCancellation?: object;
+      developerInitiatedCancellation?: object;
+      replacementCancellation?: object;
+    };
     lineItems?: {
       productId: string;
       expiryTime?: string;
@@ -110,11 +130,15 @@ export async function fetchSubscription(
   const item = p.lineItems?.find((i) => PRODUCTS[i.productId]);
   const plan = item && PRODUCTS[item.productId];
   if (!item || !plan) throw new HttpError(402, 'unknown_product');
+  const state = (p.subscriptionState ?? '').replace('SUBSCRIPTION_STATE_', '').toLowerCase();
+  const c = p.canceledStateContext;
+  const user = c?.userInitiatedCancellation;
+  const survey = user?.cancelSurveyResult?.reason?.replace('CANCEL_SURVEY_REASON_', '').toLowerCase();
   const price = item.autoRenewingPlan?.recurringPrice;
   return {
     product: item.productId,
     plan,
-    state: (p.subscriptionState ?? '').replace('SUBSCRIPTION_STATE_', '').toLowerCase(),
+    state,
     expiresAt: item.expiryTime ? Date.parse(item.expiryTime) : 0,
     autoRenew: item.autoRenewingPlan?.autoRenewEnabled === true,
     trial: item.offerPhase?.freeTrial !== undefined,
@@ -124,6 +148,24 @@ export async function fetchSubscription(
     currency: price?.currencyCode,
     priceMicros: price ? Number(price.units ?? 0) * 1e6 + Math.round((price.nanos ?? 0) / 1000) : undefined,
     period: item.offerDetails?.basePlanId,
+    startedAt: p.startTime ? Date.parse(p.startTime) : undefined,
+    country: p.regionCode,
+    cancel:
+      state === 'canceled' || state === 'expired'
+        ? {
+            by: user
+              ? 'user'
+              : c?.systemInitiatedCancellation
+                ? 'system'
+                : c?.developerInitiatedCancellation
+                  ? 'developer'
+                  : c?.replacementCancellation
+                    ? 'replaced'
+                    : null,
+            at: user?.cancelTime ? Date.parse(user.cancelTime) : undefined,
+            reason: survey === 'unspecified' ? undefined : survey,
+          }
+        : undefined,
   };
 }
 

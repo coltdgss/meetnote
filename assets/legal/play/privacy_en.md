@@ -46,7 +46,8 @@ If you do not want any text to leave the device, use only recording and on-devic
 
 - A random installation number, a one-way hash of its key, the day it was made and the day it was last used.
 - AI minutes, number of requests and AI cost used per period. For each meeting: a scrambled number, its length and the day, so the same meeting is not counted twice.
-- If you subscribe: the Google Play purchase token, product, status, start of the next period, price and currency. We do not receive your name, email or card details from this.
+- If you subscribe: the Google Play purchase token, product, status, start of the next period, price and currency; when the trial and the first paid period began; the billing country Google Play gives us; and, if it ends, the date, whether you, the payment system or we ended it, and the reason you pick in Google Play's list (not what you type there). We do not receive your name, email or card details from this.
+- Statistics about subscribers: every night our server uses the subscription records and the days on which meetings were processed to count how many subscribers use the app often, less often or no longer, by starting week, plan and country. We store only the counts, for groups of at least 10 people, not which group you are in. We use them to improve the app and plan our business, not to make decisions about you.
 - Daily totals for the whole service, such as the number of reports. If you turn on "Share anonymous usage counts", your app adds to those totals. They cannot be traced to a person or an installation.
 - If you use "Report AI content": the reason you pick, whether it was a report or an answer, the day, your note, and the AI text if you choose to include it. We store it under a random report number, not with your installation number. We read these reports to improve the AI's instructions and filters. Please leave out names and other private details that are not needed.
 
@@ -71,6 +72,7 @@ To stop abuse we use your IP address for a moment to limit how many installation
 ## 8. Legal bases (where the GDPR or similar laws apply)
 
 - Providing the AI features and your subscription: performing our contract with you.
+- Statistics about subscribers: our legitimate interest in understanding how the app is used and improving it. You may object by writing to us.
 - Preventing abuse, controlling cost and acting on reports of AI content: our legitimate interest in keeping the service running and safe.
 - Anonymous usage counts: your consent, which you can withdraw in Settings.
 - Records of sales: legal obligations.
@@ -87,6 +89,7 @@ We are in Vietnam, and Anthropic and Cloudflare are based in the United States, 
 - Meeting counters on our server: 90 days. Installation records: 13 months after the last use.
 - Reports of AI content: 180 days.
 - Subscription records: while the subscription runs and as long as tax and accounting law requires.
+- Statistics about subscribers (counts of groups, without any installation or purchase number): no fixed limit.
 - Messages you send us: as long as needed to answer, at most 2 years.
 
 ## 11. Deleting your data

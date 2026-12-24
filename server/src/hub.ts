@@ -21,7 +21,7 @@ export async function metrics(env: Env, now: number, url: URL) {
   const from = url.searchParams.get('from') ?? dayOf(now - 29 * DAY);
   if (!day.test(from) || !day.test(to) || from > to) throw new HttpError(400, 'bad_range');
   const db = env.DB;
-  const [rows, subs, price, spend, settings] = await Promise.all([
+  const [rows, subs, price, habits, spend, settings] = await Promise.all([
     db
       .prepare('SELECT day, name, key, n FROM daily WHERE day BETWEEN ? AND ? ORDER BY day, name, key')
       .bind(from, to)
@@ -42,6 +42,14 @@ export async function metrics(env: Env, now: number, url: URL) {
       )
       .bind(now)
       .all(),
+    // Already joined into groups of at least 10 people (habits.ts).
+    db
+      .prepare(
+        `SELECT day, start_week, plan, country, habit, n FROM habits
+         WHERE day BETWEEN ? AND ? ORDER BY day, start_week, plan, country, habit`,
+      )
+      .bind(from, to)
+      .all(),
     db
       .prepare('SELECT COALESCE(SUM(cost_micros),0) AS n FROM spend WHERE day=?')
       .bind(dayOf(now))
@@ -61,6 +69,7 @@ export async function metrics(env: Env, now: number, url: URL) {
     days,
     subscriptions: subs.results,
     renewing: price.results,
+    habits: habits.results,
     today: {
       ai_cost_usd: (spend?.n ?? 0) / 1e6,
       ai_cost_cap_usd: settings.daily_cost_usd,

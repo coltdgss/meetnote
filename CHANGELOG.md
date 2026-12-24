@@ -21,6 +21,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Luôn hỏi mọi người đã đồng ý ghi âm chưa trước mỗi lần ghi. Câu mẫu để đọc nói rõ: chép thành chữ trên máy, phần chữ được gửi tới dịch vụ AI trực tuyến để viết báo cáo (bản nháp, chờ luật sư). Có trang ghi nguồn các mô hình giọng nói. Báo cáo họp 1-1 và phỏng vấn không chấm điểm hay nhận xét con người.
 - Điều khoản, Chính sách quyền riêng tư và trang Hỗ trợ riêng bằng tiếng Anh (`assets/legal/play`), là bản nháp cần luật sư đọc.
 - Bản này tạm bỏ mô hình giọng nói SenseVoice vì chưa rõ có được dùng để bán hay không; tiếng Nhật, Hàn, Trung dùng mô hình khác.
+- Máy chủ ghi thêm ngày bắt đầu thử, ngày trả tiền đầu tiên, ngày và lý do hủy, nước thanh toán (từ Google Play), và mỗi đêm đếm số khách theo nhóm thói quen cho T-HUB. Chỉ lưu số đếm của nhóm từ 10 người, không lưu nhóm của từng người.
 - T-HUB đọc số liệu và đổi giới hạn qua `/v1/hub`; khai báo app ở `gss-app.yaml`.
 - Bản đầy đủ (APK, Windows) không đổi cách dùng.
 

@@ -1,5 +1,5 @@
 import { type Env, MAX_DEVICES, type Plan, type Settings } from './config';
-import { acknowledge, type Fetch, fetchSubscription } from './google';
+import { acknowledge, type Fetch, fetchSubscription, type PlaySub } from './google';
 import { allow, count, dayOf, HttpError, monthOf, nextMonth, randomHex, sha256 } from './util';
 
 export interface Purchase {
@@ -97,6 +97,26 @@ export async function authenticate(
   };
 }
 
+interface Known {
+  id: string;
+  trial: number;
+  state: string;
+  expires_at: number;
+  trial_at: number | null;
+  paid_at: number | null;
+  cancel_at: number | null;
+}
+
+/** When the first paid period began, as closely as Play lets us tell. */
+function firstPaid(sub: PlaySub, known: Known | null, now: number): number | null {
+  if (known?.paid_at) return known.paid_at;
+  const failing = known?.state === 'in_grace_period' || known?.state === 'on_hold';
+  if (sub.trial || !(sub.state === 'active' || (sub.state === 'canceled' && !failing))) return null;
+  if (!known?.trial_at) return sub.startedAt ?? now;
+  // Paid when the trial ended, unless the payment had to be tried again.
+  return failing ? now : Math.min(known.expires_at, now);
+}
+
 /** Asks Play about [token] and keeps the answer. */
 export async function savePurchase(
   env: Env,
@@ -105,18 +125,18 @@ export async function savePurchase(
   token: string,
 ): Promise<Purchase> {
   const sub = await fetchSubscription(env, http, now, token);
-  const known =
-    (await env.DB
-      .prepare('SELECT id, trial FROM purchases WHERE token=?')
-      .bind(token)
-      .first<{ id: string; trial: number }>()) ??
-    (sub.linkedToken
-      ? await env.DB
-          .prepare('SELECT id, trial FROM purchases WHERE token=?')
-          .bind(sub.linkedToken)
-          .first<{ id: string; trial: number }>()
-      : null);
+  const find = (where: string, value: string) =>
+    env.DB
+      .prepare(`SELECT id, trial, state, expires_at, trial_at, paid_at, cancel_at FROM purchases WHERE ${where}=?`)
+      .bind(value)
+      .first<Known>();
+  const known = (await find('token', token)) ?? (sub.linkedToken ? await find('token', sub.linkedToken) : null);
   const id = known?.id ?? (await sha256(token));
+  // Play still reports on a token after a newer one took its place: that
+  // must not overwrite the newer one, nor count as another customer.
+  if (!known && (sub.cancel?.by === 'replaced' || (await find('id', id)))) {
+    throw new HttpError(402, 'purchase_replaced');
+  }
   // The first payment after a trial failed: still nothing paid.
   const unpaid = sub.trial || (sub.state === 'in_grace_period' && known?.trial === 1);
   const row = {
@@ -131,12 +151,16 @@ export async function savePurchase(
   };
   await env.DB
     .prepare(
-      `INSERT INTO purchases(id,token,product,plan,state,expires_at,auto_renew,trial,test,currency,price_micros,period,checked_at)
-       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+      `INSERT INTO purchases(id,token,product,plan,state,expires_at,auto_renew,trial,test,currency,price_micros,period,checked_at,
+         trial_at,paid_at,cancel_at,cancel_by,cancel_reason,country)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
        ON CONFLICT(id) DO UPDATE SET token=excluded.token, product=excluded.product, plan=excluded.plan,
          state=excluded.state, expires_at=excluded.expires_at, auto_renew=excluded.auto_renew,
          trial=excluded.trial, test=excluded.test, currency=excluded.currency,
-         price_micros=excluded.price_micros, period=excluded.period, checked_at=excluded.checked_at`,
+         price_micros=excluded.price_micros, period=excluded.period, checked_at=excluded.checked_at,
+         trial_at=excluded.trial_at, paid_at=excluded.paid_at, cancel_at=excluded.cancel_at,
+         cancel_by=excluded.cancel_by, cancel_reason=excluded.cancel_reason,
+         country=COALESCE(excluded.country,country)`,
     )
     .bind(
       id,
@@ -152,6 +176,12 @@ export async function savePurchase(
       sub.priceMicros ?? null,
       sub.period ?? null,
       now,
+      known?.trial_at ?? (sub.trial ? (sub.startedAt ?? now) : null),
+      firstPaid(sub, known, now),
+      sub.cancel ? (sub.cancel.at ?? known?.cancel_at ?? Math.min(sub.expiresAt, now)) : null,
+      sub.cancel?.by ?? null,
+      sub.cancel?.reason ?? null,
+      sub.country ?? null,
     )
     .run();
   if (!sub.acknowledged && entitled(row, now)) {

@@ -15,13 +15,16 @@ Draft of 24 December 2026 for `com.gsslabs.meetnote`, matching this code. It rep
 | App activity > Other user-generated content (a report of AI content: reason, note, AI text the user includes) | Yes | No | Yes | App functionality, fraud prevention, security and compliance | No: 180 days |
 | Personal info > Name (participants entered or taken from the calendar) | Yes | No | Yes | App functionality | No |
 | Calendar > Calendar events (title, invitees) | Yes | No | Yes | App functionality | No |
-| Financial info > Purchase history (subscription status) | Yes | No | Yes | App functionality | No |
+| Financial info > Purchase history (subscription status, trial and payment start, cancellation date and survey choice, billing country) | Yes | No | Yes | App functionality, analytics | No |
 | Device or other IDs (random installation number) | Yes | No | No | App functionality, fraud prevention | No |
+| App activity > App interactions (per meeting processed with AI: scrambled number, length, day) | Yes | No | Yes | App functionality, analytics | No: 90 days |
 | App activity > App interactions (anonymous totals) | Yes | No | Yes, off by default | Analytics | No |
 | Files and docs, voice recordings (Google Drive backup the user turns on) | Yes | No | Yes | App functionality | No |
 | Location, contacts, messages, photos, health, browsing | No | No | – | – | – |
 
 Audio is transcribed on the device and is never sent to our server. The app makes no voice prints and has no guide to recording calls.
+
+Google asks to declare data that carries no name but still belongs to one install or purchase, so the meeting counter and the purchase history are declared for analytics too: the server turns them into counts of how often subscribers use the app. The counts themselves cover at least 10 people. The billing country comes from Google Play, not from the device's position or IP address, so it is listed under purchase history and not as approximate location. The form does not mention this case: have the lawyer confirm it.
 
 "Shared: No" rests on Google's exception for service providers that process data on the developer's behalf (Anthropic, Cloudflare). Accept their data processing terms before submitting.
 
