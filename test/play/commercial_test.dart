@@ -14,6 +14,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meetnote/brand.dart';
 import 'package:meetnote/edition.dart';
 import 'package:meetnote/l10n.dart';
 import 'package:meetnote/languages.dart';
@@ -169,8 +170,7 @@ Future<void> show(WidgetTester tester, Widget w, {double scale = 1}) async {
       supportedLocales: [for (final c in languageCodes) localeOf(c)],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder: (c, child) => MediaQuery(
-        data: MediaQuery.of(c)
-            .copyWith(textScaler: TextScaler.linear(scale)),
+        data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
         child: child!,
       ),
       home: w,
@@ -200,6 +200,21 @@ void main() {
     return;
   }
 
+  test('the logo in the app and the Android icon have the same colours', () {
+    final bars = File('branding/play/icon-foreground.svg').readAsStringSync();
+    final android = File(
+      'android/app/src/play/res/drawable/ic_launcher_background.xml',
+    ).readAsStringSync();
+    String hex(Color c) =>
+        '#${c.toARGB32().toRadixString(16).substring(2).toUpperCase()}';
+    expect(
+      RegExp('<rect.*fill="(#[0-9A-F]{6})"').allMatches(bars).map((m) => m[1]),
+      Brand.bars.map(hex),
+    );
+    expect(android, contains('startColor="${hex(Brand.gradientStart)}"'));
+    expect(android, contains('endColor="${hex(Brand.gradientEnd)}"'));
+  });
+
   test('no key is needed, and speech stays on the device', () async {
     await start({'plan': 'paid', 'liveStt': 'gemini', 'sttProvider': 'gemini'});
     final s = Settings.instance;
@@ -211,8 +226,7 @@ void main() {
       expect(s.hasKey(k), isFalse);
     }
     expect(cloudServices(s), ['Meet Note AI']);
-    expect(localPacks.where((p) => p.kind == LocalModelKind.senseVoice), [
-    ]);
+    expect(localPacks.where((p) => p.kind == LocalModelKind.senseVoice), []);
     // Every language that has a pack in the full edition keeps one or is
     // answered with an empty list, never a crash.
     for (final l in ['ja', 'en', 'ko', 'zh', 'de', 'es', 'pt', 'en+ja']) {
@@ -451,10 +465,7 @@ void main() {
         await tapKey(tester, 'server_delete');
         await tester.tap(find.text(t('delete')).last);
         await tester.pumpAndSettle();
-        expect(
-          server.asked.any((r) => r.method == 'DELETE'),
-          isTrue,
-        );
+        expect(server.asked.any((r) => r.method == 'DELETE'), isTrue);
       } else {
         await tester.pageBack();
         await tester.pumpAndSettle();

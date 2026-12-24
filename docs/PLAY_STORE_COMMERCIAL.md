@@ -38,3 +38,19 @@ Audio is transcribed on the device and is never sent to our server. The app make
 
 - Say "on-device transcription". Do not say "nothing leaves your device" or "works fully offline": reports need our server.
 - Say that Pro renews until cancelled.
+
+## 4. Store images to redo before release
+
+The images of 10 December 2026 (Drive folder `04_store`) were made for the edition with the user's own AI key. Checked by eye on 24 December 2026:
+
+| Image | Old logo | Says something untrue of this edition |
+|---|---|---|
+| Feature graphic | Yes | "stay on your device": reports go through our server |
+| Screenshot 2, EN and JA | No | "identified on your phone": the app no longer recognises voices |
+| Screenshot 4, EN and JA | No | "No Meet Note server. Your own AI key", voice samples |
+| Screenshot 5, EN and JA | Yes, small | No |
+| Screenshot 1, EN and JA | No | The director's report tab is missing |
+| Screenshot 3, EN and JA | No | No; only its sound wave has the old colours |
+| Brand pack | Yes | Its messages: own key, no subscription |
+
+Store icon: `branding/play/icon-full.svg` without rounded corners, 512 x 512; Google Play rounds them itself.
