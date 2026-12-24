@@ -171,7 +171,7 @@ describe('AI gateway', () => {
     expect([next.status, next.data.error]).toEqual([402, 'quota_reached']);
     now += 8 * 864e5;
     play.tok1234567 = sub();
-    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_limit: 600, minutes_used: 0 });
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_limit: 450, minutes_used: 0 });
     expect((await call('POST', '/v1/ai', t, ask({ meeting: 'b'.repeat(32) }))).status).toBe(200);
   });
   it('keeps the trial limit while the first payment is failing', async () => {
@@ -301,7 +301,7 @@ describe('purchases', () => {
     const t = await join();
     play.tok1234567 = sub();
     const { data } = await buy(t, 'tok1234567');
-    expect(data).toMatchObject({ plan: 'pro', minutes_limit: 600, subscription: { state: 'active', auto_renew: true } });
+    expect(data).toMatchObject({ plan: 'pro', minutes_limit: 450, subscription: { state: 'active', auto_renew: true } });
     expect(data.resets_at).toBe(Date.UTC(2027, 1, 1));
     expect(calls.some((c) => c.url.includes(':acknowledge'))).toBe(true);
   });

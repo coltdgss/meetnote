@@ -43,7 +43,7 @@ Map<String, dynamic> me({
   'plan': plan,
   'minutes_used': used,
   'minutes_limit': limit,
-  'pro_minutes': 600,
+  'pro_minutes': 450,
   'trial_minutes': 120,
   'resets_at': plan == 'pro'
       ? DateTime.utc(2027, 1, 1).millisecondsSinceEpoch
@@ -79,7 +79,7 @@ class FakeServer {
             'error': {'message': purchaseError},
           }, purchaseStatus);
         }
-        return json(plan = me(plan: 'pro', used: 0, limit: 600));
+        return json(plan = me(plan: 'pro', used: 0, limit: 450));
       case '/v1/ai':
         return json({
           'error': {'message': aiError},
@@ -396,7 +396,7 @@ void main() {
     await start();
     server.plan = me(
       plan: 'pro',
-      limit: 600,
+      limit: 450,
       subscription: {
         'state': 'in_grace_period',
         'expires_at': DateTime.utc(2027, 1, 5, 12).millisecondsSinceEpoch,

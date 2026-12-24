@@ -41,7 +41,7 @@ All are settings, changed without a new app version (`src/config.ts` has the sta
 | Setting | Start | Stops |
 |---|---|---|
 | `trial_minutes` / `trial_cost_usd` | 120 in all / $2 | one subscriber in the 7-day free trial |
-| `pro_minutes` / `pro_cost_usd` | 600 a month / $4.5 | one subscriber |
+| `pro_minutes` / `pro_cost_usd` | 450 a month / $4.5 | one subscriber |
 | `daily_trial_cost_usd` | $5 | everyone in the free trial together, per day |
 | `daily_cost_usd` | $20 | everyone together, per day |
 | `register_per_ip` | 10 a day | mass registration |

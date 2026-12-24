@@ -19,6 +19,7 @@ import 'services/app_log.dart';
 import 'services/notify.dart';
 import 'services/pipeline.dart';
 import 'services/recorder.dart';
+import 'services/reminders.dart';
 import 'settings.dart';
 import 'languages.dart';
 import 'legal.dart';
@@ -100,6 +101,7 @@ Future<void> bootstrap() async {
   unawaited(WifiPackQueue.start());
   // Before the app's pages, so back on the recording screen hides it.
   RecordingHost.instance.attach();
+  unawaited(Reminders.instance.attach());
   Pipeline.instance.finished.listen(_onProcessed);
 }
 

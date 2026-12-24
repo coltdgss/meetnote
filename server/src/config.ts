@@ -65,7 +65,7 @@ export const DEFAULTS: Settings = {
   sales_enabled: true,
   live_notes: true,
   trial_minutes: 120,
-  pro_minutes: 600,
+  pro_minutes: 450,
   trial_cost_usd: 2,
   pro_cost_usd: 4.5,
   daily_cost_usd: 20,

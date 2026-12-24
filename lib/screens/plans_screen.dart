@@ -20,6 +20,7 @@ import '../legal.dart';
 import '../platform.dart';
 import '../services/account.dart';
 import '../services/billing.dart';
+import '../services/reminders.dart';
 import '../settings.dart';
 import 'legal_screen.dart';
 import 'widgets.dart';
@@ -43,9 +44,10 @@ String planSummary() {
   return '${t('plan_name_pro')} · ${_left(s)}';
 }
 
-String _left(PlanState s) => t('plan_left')
-    .replaceAll('{n}', '${s.left}')
-    .replaceAll('{m}', '${s.limit}');
+String _left(PlanState s) =>
+    t('plan_left')
+        .replaceAll('{n}', '${s.left}')
+        .replaceAll('{m}', '${s.limit}');
 
 /// Where Google Play lets the customer cancel or fix the payment.
 final _playSubscriptions = Uri.parse(
@@ -223,9 +225,7 @@ class _PlansScreenState extends State<PlansScreen> {
         const SizedBox(height: 16),
         FilledButton(
           key: const ValueKey('plan_buy'),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-          ),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           onPressed: _busy ? null : () => _buy(picked),
           child: Text(
             picked.trialDays > 0
@@ -475,11 +475,7 @@ class _Compare extends StatelessWidget {
         ),
         for (final (what, free, pro) in rows)
           TableRow(
-            children: [
-              cell(what),
-              cell(free, end: true),
-              cell(pro, end: true),
-            ],
+            children: [cell(what), cell(free, end: true), cell(pro, end: true)],
           ),
       ],
     );
@@ -617,6 +613,17 @@ List<Widget> planSettings(BuildContext context) => [
       subtitle: Text(t('share_counts_desc')),
       value: Account.instance.shareCounts,
       onChanged: Account.instance.setShareCounts,
+    ),
+  ),
+  ListenableBuilder(
+    listenable: Reminders.instance,
+    builder: (context, _) => SwitchListTile(
+      key: const ValueKey('habit_reminders'),
+      contentPadding: EdgeInsets.zero,
+      title: Text(t('rem_setting')),
+      subtitle: Text(t('rem_setting_desc')),
+      value: Reminders.instance.on,
+      onChanged: Reminders.instance.setOn,
     ),
   ),
   ListTile(

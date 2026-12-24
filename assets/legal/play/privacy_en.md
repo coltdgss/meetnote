@@ -66,7 +66,7 @@ To stop abuse we use your IP address for a moment to limit how many installation
 - **Microphone:** to record meetings.
 - **Screen / system audio capture:** only when you choose to record the sound playing on the device.
 - **Calendar:** read-only, as above.
-- **Notifications and foreground service:** to keep recording and to tell you when results are ready.
+- **Notifications and foreground service:** to keep recording, to tell you when results are ready and, unless you turn it off, to remind you when a regular meeting time passes or after a long break. The app works out these reminders on your device from the dates of your recordings and sends nothing about them to us.
 - **Google Play billing:** to buy and restore a subscription.
 
 ## 8. Legal bases (where the GDPR or similar laws apply)
