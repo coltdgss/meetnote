@@ -719,12 +719,22 @@ describe('extra minutes', () => {
     play['pack-token-1'] = pack();
     await buyPack(t);
     await call('POST', '/v1/ai', t, meeting('a', 100));
-    await env.DB.prepare("UPDATE usage SET cost_micros=4500000 WHERE period<>'pack'").run();
+    await env.DB.prepare("UPDATE usage SET cost_micros=3000000 WHERE period<>'pack'").run();
     expect((await call('POST', '/v1/ai', t, meeting('b', 40))).status).toBe(200);
     expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_used: 450, extra_minutes: 260 });
     // Not counted against the month as well.
     const m = await env.DB.prepare("SELECT minutes FROM usage WHERE period<>'pack'").first<{ minutes: number }>();
     expect(m!.minutes).toBe(100);
+  });
+  it('shows no minutes when the cost left is too small for a report', async () => {
+    const t = await member();
+    await call('POST', '/v1/ai', t, meeting('a', 100));
+    const at = async (usd: number) => {
+      await env.DB.prepare('UPDATE usage SET cost_micros=?').bind(usd * 1e6).run();
+      return (await call('GET', '/v1/me', t)).data.minutes_used;
+    };
+    expect(await at(2.8)).toBe(100);
+    expect(await at(2.9)).toBe(450);
   });
   it('gives the minutes back when the AI fails', async () => {
     const t = await member();

@@ -41,7 +41,7 @@ All are settings, changed without a new app version (`src/config.ts` has the sta
 | Setting | Start | Stops |
 |---|---|---|
 | `trial_minutes` / `trial_cost_usd` | 120 in all / $2 | one subscriber in the 7-day free trial |
-| `pro_minutes` / `pro_cost_usd` | 450 a month / $4.5 | one subscriber |
+| `pro_minutes` / `pro_cost_usd` | 450 a month / $3 | one subscriber |
 | `pack_minutes` / `pack_cost_usd` | 300 / $3 | one pack of extra minutes, as bought |
 | `daily_trial_cost_usd` | $5 | everyone in the free trial together, per day |
 | `daily_cost_usd` | $20 | everyone together, per day |
@@ -69,7 +69,9 @@ ANTHROPIC_API_KEY=... REPORT_LANG=vi server/compare/run.sh
 
 It runs this server on the computer with a pretend subscription and has the app's own code write the report of each meeting in `compare/meetings/` twice, with the switch off and on. Two files come out in `compare/out/`: `compare.html` shows the reports side by side as A and B, drawn by lot, and `answer-key.md` tells which is which, with the measured cost, waiting time, parts written again and what the app's check found. Read the key after choosing. The four meetings are made up, about 85 minutes in all, one of them an hour long; the planned costs put a run at about 1.2 USD. `FAKE=1` tries the tools without a key; its costs and reports mean nothing.
 
-`daily_cost_usd` also stops paying customers. Raise it as subscribers grow: at $4.5 each a month, $20 a day covers about 130 heavy subscribers.
+`daily_cost_usd` also stops paying customers. Raise it as subscribers grow: at $3 each a month, $20 a day covers about 200 heavy subscribers.
+
+**Before sales open:** 450 minutes must fit in $3, so a meeting hour may cost at most $0.40. The estimate is $0.57 with one model (about 315 minutes) and $0.27 with `report_mix`. Measure both with `compare/`, then switch `report_mix` on if the Owner finds the reports no worse. If not, the Owner decides again on the minutes or the limit: the app and the store may not promise 450 minutes that the limit cuts short. A pack has its own limit (`pack_cost_usd`), kept apart from this one.
 
 ## T-HUB contract
 

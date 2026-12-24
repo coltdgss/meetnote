@@ -243,11 +243,14 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
   const pro = a.plan === 'pro';
   const { minutes, cost } = limits(s, a);
   const used = Math.min(u?.minutes ?? 0, minutes);
+  // The last few cents are not enough for a report, so nothing is left then:
+  // the app must not show minutes that would be refused.
+  const spent = (u?.cost_micros ?? 0) >= cost * 0.95 * 1e6;
   const extra = await packsLeft(env.DB, now, a);
   return {
     plan: a.plan,
     minutes_limit: minutes,
-    minutes_used: (u?.cost_micros ?? 0) >= cost * 1e6 ? minutes : used,
+    minutes_used: spent ? minutes : used,
     resets_at: pro && !a.trial ? nextMonth(now) : null,
     pro_minutes: s.pro_minutes,
     trial_minutes: s.trial_minutes,

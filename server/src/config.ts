@@ -110,7 +110,7 @@ export const DEFAULTS: Settings = {
   pack_minutes: 300,
   pack_cost_usd: 3,
   trial_cost_usd: 2,
-  pro_cost_usd: 4.5,
+  pro_cost_usd: 3,
   daily_cost_usd: 20,
   daily_trial_cost_usd: 5,
   register_per_ip: 10,

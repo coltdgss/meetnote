@@ -42,6 +42,7 @@ Google asks to declare data that carries no name but still belongs to one instal
 
 - Say "on-device transcription". Do not say "nothing leaves your device" or "works fully offline": reports need our server.
 - Say that Pro renews until cancelled.
+- "450 AI minutes a month" is true only while a meeting hour costs at most $0.40 of AI (limit $3 per customer). Do not open sales before this is measured: see "Before sales open" in `server/README.md`.
 
 ## 4. Store images
 
