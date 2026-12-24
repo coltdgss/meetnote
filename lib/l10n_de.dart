@@ -446,6 +446,7 @@ const Map<String, String> deStrings = {
   'pack_for_dolphin': 'Besprechungen in Asien, auch Vietnamesisch + Japanisch gemischt. Sehr leicht, 40 asiatische Sprachen (Thai, Indonesisch, Hindi, Arabisch…), kein Englisch.',
   'pack_for_parakeet': 'Besprechungen in Europa und Amerika: Englisch, Französisch, Deutsch, Spanisch, Portugiesisch, Italienisch, Russisch… Sehr genau, mit Satzzeichen; großes Paket.',
   'pack_for_parakeet_ja': 'Besprechungen auf Japanisch: genauer als SenseVoice bei Namen und schnellem Sprechen; großes Paket.',
+  'pack_for_nano': 'Besprechungen mit wechselnden Sprachen, auch mitten im Satz: das genaueste Paket bei deutlichem Vietnamesisch, Japanisch und Englisch; kennt 13 Sprachen. Für PCs ab 8 GB Arbeitsspeicher. Von Cohere Labs, Lizenz Apache 2.0.',
   'pack_for_whisper_base': 'Mehrsprachige Besprechungen oder Sprachen ohne eigenes Paket, auf jedem Handy. Erkennt die Sprache selbst; mittlere Genauigkeit.',
   'pack_for_whisper_turbo': 'Hohe Genauigkeit in jeder Sprache (99), für starke Handys. Etwa 1 GB, langsamer.',
   'pack_for_omni': 'Seltene Sprachen (1.600). Ohne Satzzeichen, ungenauer als die Pakete oben.',

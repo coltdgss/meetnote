@@ -10,6 +10,7 @@ const _parakeet = 'sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8';
 const _senseVoice = 'sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17';
 const _parakeetJa = 'sherpa-onnx-nemo-parakeet-tdt_ctc-0.6b-ja-35000-int8';
 const _dolphin = 'sherpa-onnx-dolphin-base-ctc-multi-lang-int8-2025-04-02';
+const _nano = 'sherpa-onnx-cohere-transcribe-2.0-nano-int8';
 const _vietnamese = 'sherpa-onnx-zipformer-vi-int8-2025-04-20';
 
 void main() {
@@ -158,6 +159,51 @@ void main() {
     );
   });
 
+  group('Cohere Transcribe 2 Nano', () {
+    setUp(() => LocalPacks.onWindows = true);
+    tearDown(() => LocalPacks.onWindows = false);
+
+    test('is offered on Windows only and never suggested', () {
+      expect(offeredPacks.map((p) => p.id), contains(_nano));
+      for (final code in [...meetingCodes, 'vi+ja', 'vi+en', 'auto']) {
+        expect(localPackFor(code)!.id, isNot(_nano), reason: code);
+      }
+      LocalPacks.onWindows = false;
+      expect(offeredPacks.map((p) => p.id), isNot(contains(_nano)));
+      expect(localPacksFor('vi').map((p) => p.id), isNot(contains(_nano)));
+    });
+
+    test('goes before the other packs once installed', () {
+      final all = {for (final p in localPacks) p.id};
+      for (final code in ['vi', 'ja', 'en', 'vi+ja', 'vi+en', 'vi+ja+en']) {
+        expect(localPackFor(code, all)!.id, _nano, reason: code);
+        expect(betterPacksFor(code, {_nano}), isEmpty, reason: code);
+      }
+      // Languages it does not know stay with the packs that do.
+      expect(localPackFor('th', all)!.kind, LocalModelKind.dolphin);
+      expect(localPackFor('vi+th', all)!.kind, LocalModelKind.dolphin);
+      expect(localPackFor('auto', all)!.kind, LocalModelKind.whisper);
+      // Deleted again: back to what was there.
+      expect(localPackFor('vi+en', all.difference({_nano}))!.id, _vietnamese);
+    });
+
+    test('short lines it doubts are left out, longer ones kept', () {
+      expect(madeUp(.4, 1.5), isTrue);
+      expect(madeUp(.4, 8), isFalse);
+      expect(madeUp(.6, 1.5), isFalse);
+    });
+
+    test('capitals stay in a sentence without other Latin letters', () {
+      expect(cleanLocalText('AI蓬莱の研究所', allCaps: false), 'AI蓬莱の研究所');
+    });
+
+    test('two languages in one sentence are told from a borrowed word', () {
+      expect(inTwoScripts('dạ vâng ạ はいありがとうございます'), isTrue);
+      expect(inTwoScripts('LMSについて話したいと思います'), isFalse);
+      expect(inTwoScripts('Về phần này thì tôi xin nói'), isFalse);
+    });
+  });
+
   test('every region has packs, and each pack says who it is for', () {
     for (final g in PackGroup.values) {
       expect(localPacks.any((p) => p.group == g), isTrue, reason: g.name);
@@ -176,7 +222,7 @@ void main() {
             LocalModelKind.dolphin ||
             LocalModelKind.omnilingual:
           expect(p.files.keys, contains('model'));
-        case LocalModelKind.whisper:
+        case LocalModelKind.whisper || LocalModelKind.cohereNano:
           expect(p.files.keys, containsAll(['encoder', 'decoder']));
       }
       expect(p.url, endsWith('${p.id}.tar.bz2'));

@@ -4,6 +4,13 @@ import 'package:flutter/foundation.dart';
 /// the licence list Flutter gathers from packages. CC BY 4.0 (Parakeet)
 /// asks for the author, the licence and a note of what was changed.
 const _credits = {
+  'Cohere Transcribe 2.0 Nano':
+      'By Cohere Labs. Licensed under the Apache License 2.0: '
+      'https://www.apache.org/licenses/LICENSE-2.0\n\n'
+      'Source: https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano'
+      '\n\n'
+      'Changed: converted to ONNX and quantised to 8 bits by the '
+      'sherpa-onnx project.',
   'NVIDIA Parakeet TDT 0.6B v3':
       'By NVIDIA. Licensed under Creative Commons Attribution 4.0 '
       'International (CC BY 4.0): '

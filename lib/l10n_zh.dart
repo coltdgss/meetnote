@@ -442,6 +442,7 @@ const Map<String, String> zhStrings = {
   'pack_for_dolphin': '亞洲會議，越日混用也可以。非常輕巧，支援 40 種亞洲語言（泰語、印尼語、印地語、阿拉伯語…），不含英語。',
   'pack_for_parakeet': '歐美會議：英、法、德、西、葡、義、俄語等。非常準確，有標點；檔案較大。',
   'pack_for_parakeet_ja': '日語會議：人名與快速說話比 SenseVoice 更準確；檔案較大。',
+  'pack_for_nano': '適合會中切換語言的會議，連同一句話內切換也行：越南語、日語、英語說話清楚時最準確的語言包，支援 13 種語言。適用於 8 GB 以上記憶體的電腦。由 Cohere Labs 製作，Apache 2.0 授權。',
   'pack_for_whisper_base': '多語言會議或沒有專用語言包的語言，一般手機也可用。自動辨識語言，準確度中等。',
   'pack_for_whisper_turbo': '任何語言都需要高準確度時（99 種），適合高階手機。約 1 GB，轉寫較慢。',
   'pack_for_omni': '少數語言（1,600 種）。沒有標點，準確度低於上面的語言包。',

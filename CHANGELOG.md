@@ -4,6 +4,12 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Gói nghe mới cho Windows: Cohere Transcribe 2 Nano (tùy chọn)
+- Trong Gói ngôn ngữ trên Windows có thêm gói này (tải khoảng 516 MB, chiếm 955 MB trên ổ cứng, cần RAM từ 8 GB). Chạy ngay trên máy, không gửi gì lên mạng. App không tự tải: bạn chọn thì mới dùng, xóa đi là app quay lại các gói cũ.
+- Gói này tự nhận ra tiếng Việt, Nhật, Anh, kể cả khi đổi giữa câu. Đo với câu đọc rõ: khoảng 4 lỗi trên 100 từ tiếng Việt, 3 lỗi trên 100 chữ tiếng Nhật, 5 lỗi trên 100 từ tiếng Anh.
+- Nghe được cả người nói nhỏ hoặc ngồi xa. Câu app không chắc được đánh dấu; câu rất ngắn mà app gần như chỉ đoán thì bỏ.
+- Danh sách thuật ngữ chưa giúp được gói này lúc nghe.
+
 ### Nâng cấp lấy từ bản thương mại
 Vẫn dùng API key của bạn. Không có phần gói cước, máy chủ hay đăng ký.
 - **Báo cáo trình giám đốc ngay trong app:** tab "Báo cáo" của mỗi cuộc họp có kết luận chính, bảng việc cần quyết định, nội dung đã thống nhất, rủi ro và hướng xử lý, bảng việc tiếp theo, điểm cần nghe lại (chạm giờ để nghe). Xuất Word và PDF có bảng thật. Con số không có trong bản chép lời được đánh dấu. Gói trả phí: tự viết cùng lúc với biên bản, thêm 1 lượt gọi AI mỗi cuộc họp. Gói miễn phí: bấm "Viết báo cáo này" khi cần. Cuộc họp cũ cũng viết thêm được.

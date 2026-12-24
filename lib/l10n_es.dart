@@ -439,6 +439,7 @@ const Map<String, String> esStrings = {
   'pack_for_dolphin': 'Reuniones en Asia, también vietnamita + japonés mezclados. Muy ligero, 40 idiomas asiáticos (tailandés, indonesio, hindi, árabe…), sin inglés.',
   'pack_for_parakeet': 'Reuniones en Europa y América: inglés, francés, alemán, español, portugués, italiano, ruso… Muy preciso, con puntuación; paquete grande.',
   'pack_for_parakeet_ja': 'Reuniones en japonés: más preciso que SenseVoice con nombres y habla rápida; paquete grande.',
+  'pack_for_nano': 'Reuniones que cambian de idioma, incluso en una misma frase: el paquete más preciso con voz clara en vietnamita, japonés e inglés; conoce 13 idiomas. Para un PC con 8 GB de memoria o más. De Cohere Labs, licencia Apache 2.0.',
   'pack_for_whisper_base': 'Reuniones en varios idiomas o en un idioma sin paquete propio, en cualquier móvil. Detecta el idioma solo; precisión media.',
   'pack_for_whisper_turbo': 'Alta precisión en cualquier idioma (99), para móviles potentes. Unos 1 GB, más lento.',
   'pack_for_omni': 'Idiomas poco comunes (1.600). Sin puntuación, menos preciso que los paquetes de arriba.',
