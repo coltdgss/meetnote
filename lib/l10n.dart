@@ -408,6 +408,7 @@ const Map<String, List<String>> _strings = {
   'ui_lang': ['Ngôn ngữ giao diện', '表示言語'],
   'meeting_lang': ['Ngôn ngữ cuộc họp', '会議の言語'],
   'lang_auto': ['Tự động nhận diện', '自動判定'],
+  'lang_other': ['Ngôn ngữ khác…', 'ほかの言語…'],
   'lang_mix': ['Trộn: {x}', '混在: {x}'],
   'lang_mix_other': ['Trộn các ngôn ngữ khác…', 'ほかの言語を混在で選ぶ…'],
   'lang_mix_title': ['Ngôn ngữ nói trong cuộc họp', '会議で話される言語'],
@@ -585,8 +586,8 @@ const Map<String, List<String>> _strings = {
   'quick_lang_a': ['Ngôn ngữ chuyển nhanh 1', 'クイック切替の言語 1'],
   'quick_lang_b': ['Ngôn ngữ chuyển nhanh 2', 'クイック切替の言語 2'],
   'quick_lang_help': [
-    'Nút cạnh nút ghi âm chuyển qua lại giữa 2 ngôn ngữ này chỉ với 1 lần bấm, cả trước và trong khi ghi.',
-    '録音ボタンの横のボタンで、録音前も録音中もこの2つの言語をワンタップで切り替えられます。',
+    'Nút cạnh nút ghi âm chuyển qua lại giữa 2 ngôn ngữ này chỉ với 1 lần bấm, cả trước và trong khi ghi. Đang ghi còn chuyển được sang song ngữ.',
+    '録音ボタンの横のボタンで、録音前も録音中もこの2つの言語をワンタップで切り替えられます。録音中は2言語の混在にも切り替えられます。',
   ],
   'quick_lang_tip': ['Bấm để đổi ngôn ngữ nói', 'タップで話す言語を切り替え'],
   'quick_lang_switched': ['Từ đây nhận diện bằng {lang}', 'ここから{lang}で認識します'],

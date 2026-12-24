@@ -4,6 +4,12 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Đang họp vẫn chuyển được sang song ngữ
+- Màn hình đang ghi có thêm lựa chọn song ngữ cạnh hai ngôn ngữ chuyển nhanh, ví dụ "VI | JA | VI+JA". Chạm một lần là từ lúc đó app nghe cả hai ngôn ngữ, kể cả khi đổi giữa câu; chạm lại một ngôn ngữ để quay về.
+- Nút mũi tên bên cạnh mở danh sách đầy đủ: chọn ngôn ngữ khác, hoặc tự chọn các ngôn ngữ để trộn.
+- Chép lời trên máy: thiếu gói cho cặp ngôn ngữ vừa chọn thì app tự tải khi có Wi-Fi. Đoạn chưa nghe được trong lúc chờ sẽ được chép sau buổi họp.
+- Sửa lỗi: đổi ngôn ngữ giữa chừng khi chép trực tiếp bằng AssemblyAI không có tác dụng.
+
 ### Họp càng nhiều, app càng hiểu: nhớ theo dự án, báo cáo nối tiếp, xác nhận bằng cách chạm
 - **Nhớ theo từng dự án:** người hay họp, từ ngữ và việc còn tồn được rút ra từ các cuộc họp trước của cùng dự án (không có dự án thì theo cùng tên hoặc cùng sự kiện lịch). Màn hình "Chuẩn bị ghi âm" chọn sẵn người hay dự và liệt kê việc còn tồn; chạm để đổi hoặc đánh dấu đã xong.
 - Khi nghe, tên và từ của dự án được ưu tiên trước; tên người và thuật ngữ xếp xen kẽ nên danh sách tên dài không còn đẩy thuật ngữ ra ngoài.

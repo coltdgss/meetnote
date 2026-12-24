@@ -90,9 +90,15 @@ Future<String?> pickMeetingLang(
     },
   );
   if (v != _pickMix || !context.mounted) return v;
+  // Ticked to begin with: the mix last chosen, unless the meeting is in a
+  // language outside it, which then only needs its second one.
+  final mix = Settings.instance.mixLang;
   return pickMixLangs(
     context,
-    isMixLang(current) ? current : Settings.instance.mixLang,
+    isMixLang(current) ||
+            (languageOf(current) != null && !mixParts(mix).contains(current))
+        ? current
+        : mix,
   );
 }
 
@@ -100,7 +106,7 @@ Future<String?> pickMeetingLang(
 /// from [initial]. The mix chosen is remembered and offered first next
 /// time. Returns null when cancelled.
 Future<String?> pickMixLangs(BuildContext context, String initial) async {
-  final picked = {...mixParts(initial)};
+  final picked = {...spokenParts(initial)};
   final v = await showDialog<String>(
     context: context,
     builder: (c) => StatefulBuilder(

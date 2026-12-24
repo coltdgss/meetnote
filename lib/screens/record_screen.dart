@@ -32,6 +32,7 @@ import 'call_guide.dart';
 import 'language_packs_screen.dart';
 import 'settings_screen.dart';
 import 'meeting_lang_picker.dart';
+import 'ready_tips.dart';
 import 'recording_host.dart';
 import 'widgets.dart';
 
@@ -44,6 +45,16 @@ class RecordScreen extends StatefulWidget {
 
   /// Id of the meeting being recorded right now, if any.
   static String? activeId;
+
+  /// Makes the live connections in tests, in place of [liveConnectionFor].
+  @visibleForTesting
+  static LiveConnection Function(
+    String provider,
+    String key, {
+    String language,
+    List<String> terms,
+  })?
+  connectForTest;
 
   @override
   State<RecordScreen> createState() => _RecordScreenState();
@@ -348,7 +359,7 @@ class _RecordScreenState extends State<RecordScreen> {
       final memory = await memoryFor(m);
       live = LiveTranscriber(
         provider,
-        () => liveConnectionFor(
+        () => (RecordScreen.connectForTest ?? liveConnectionFor)(
           provider,
           provider == 'local' ? '' : s.key(Settings.keyFor(provider))!,
           // Read at each new session, so a switch takes effect.
@@ -889,9 +900,12 @@ class _RecordScreenState extends State<RecordScreen> {
           !await LocalPacks.instance.readyFor(lang)) {
         note = t('quick_lang_no_pack').replaceAll('{lang}', name);
       }
-      // AssemblyAI hears every language in one session.
-      if (live.provider != 'assemblyai') live.renew();
+      // Every provider is held to the languages its session began with.
+      live.renew();
     }
+    // The pack a new language or mix needs is fetched by itself; live text
+    // goes on with it once it is there.
+    unawaited(prefetchPackFor(lang));
     MeetingStore.instance
         .save(m)
         .catchError((Object e) => debugPrint('save failed: $e'));
@@ -902,6 +916,24 @@ class _RecordScreenState extends State<RecordScreen> {
         SnackBar(duration: const Duration(seconds: 2), content: Text(note)),
       );
   }
+
+  /// Any other language or mix, for the rest of the recording.
+  Future<void> _pickLang() async {
+    final v = await pickMeetingLang(context, t('meeting_lang'), _lang);
+    if (v != null && mounted) await _switchLang(v);
+  }
+
+  /// Many languages make a wide switch: it gets smaller rather than push
+  /// Stop off the screen.
+  Widget _langSwitch() => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: LiveLangSwitch(
+      current: _lang,
+      started: _meeting?.meetingLang ?? _lang,
+      onChanged: _stopping ? null : _switchLang,
+      onMore: _stopping ? null : _pickLang,
+    ),
+  );
 
   /// Closes the recording that [_stop] left running, once the screen is gone.
   Future<void>? _finishing;
@@ -1523,6 +1555,11 @@ class _RecordScreenState extends State<RecordScreen> {
                       ],
                       controls: [
                         const SizedBox(height: 12),
+                        // On a phone the languages need a row of their own.
+                        if (!wide) ...[
+                          _langSwitch(),
+                          const SizedBox(height: 12),
+                        ],
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
@@ -1532,18 +1569,7 @@ class _RecordScreenState extends State<RecordScreen> {
                               onPressed: _meeting == null ? null : _discard,
                               icon: const Icon(Icons.delete_outline),
                             ),
-                            // A mix of languages is a long label: it gets
-                            // smaller rather than push Stop off the screen.
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: QuickLangSwitch(
-                                  current: _lang,
-                                  height: 56,
-                                  onChanged: _stopping ? null : _switchLang,
-                                ),
-                              ),
-                            ),
+                            if (wide) Flexible(child: _langSwitch()),
                             IconButton.filled(
                               iconSize: 48,
                               tooltip: _paused ? t('resume') : t('pause'),

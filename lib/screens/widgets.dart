@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../languages.dart';
 import '../models.dart';
 import '../services/http_util.dart';
 import '../services/pipeline.dart';
@@ -332,6 +333,115 @@ class QuickLangSwitch extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The spoken language while recording: every choice is one tap, the two
+/// quick-switch languages, the one the meeting [started] in, and a mix of
+/// languages ([Settings.mixFor]). The last button opens all the others.
+class LiveLangSwitch extends StatelessWidget {
+  const LiveLangSwitch({
+    super.key,
+    required this.current,
+    required this.started,
+    required this.onChanged,
+    required this.onMore,
+    this.height = 48,
+  });
+
+  /// Language in use.
+  final String current;
+  final String started;
+
+  /// Null while it cannot be changed.
+  final ValueChanged<String>? onChanged;
+  final VoidCallback? onMore;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Settings.instance;
+    final scheme = Theme.of(context).colorScheme;
+    final all = {
+      s.quickLangA,
+      s.quickLangB,
+      started,
+      current,
+      s.mixFor(current),
+    };
+    final shown = [...all.where((c) => !isMixLang(c)), ...all.where(isMixLang)];
+    Widget part({
+      required Key key,
+      required String label,
+      required VoidCallback? onTap,
+      required Widget child,
+      bool? selected,
+    }) => Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Tooltip(
+        message: label,
+        child: InkWell(
+          key: key,
+          onTap: onTap,
+          customBorder: const StadiumBorder(),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            alignment: Alignment.center,
+            constraints: const BoxConstraints(minWidth: 48),
+            margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: ShapeDecoration(
+              shape: const StadiumBorder(),
+              color: selected == true ? scheme.primary : Colors.transparent,
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+    return Material(
+      color: scheme.surfaceContainerHigh,
+      shape: StadiumBorder(side: BorderSide(color: scheme.outlineVariant)),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        height: height,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final code in shown)
+              part(
+                key: ValueKey('live-lang-$code'),
+                label: '${t('meeting_lang')}: ${meetingLangName(code)}',
+                selected: code == current,
+                onTap: onChanged == null ? null : () => onChanged!(code),
+                child: Text(
+                  quickLangLabel(code),
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: code == current
+                        ? scheme.onPrimary
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            part(
+              key: const ValueKey('live-lang-more'),
+              label: t('lang_other'),
+              onTap: onMore,
+              child: Icon(
+                Icons.expand_more,
+                size: 20,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
       ),
     );
