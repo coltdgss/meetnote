@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:record/record.dart';
 
 import '../brand.dart';
+import '../edition.dart';
 import '../l10n.dart';
 import '../services/mic_watch.dart';
 import '../services/people.dart';
@@ -60,7 +61,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                     MediaQuery.paddingOf(context).bottom + 96,
                   ),
                   children: [
-                    const VoiceModelCard(),
+                    if (voicePrintsAllowed) const VoiceModelCard(),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
                       child: Text(
@@ -73,25 +74,30 @@ class _PeopleScreenState extends State<PeopleScreen> {
                         child: ListTile(
                           leading: PersonAvatar(id: p.id, name: p.name),
                           title: Text(p.name),
-                          subtitle: Text(
-                            [
-                              if (p.note.isNotEmpty) p.note,
-                              p.embeddings.isEmpty
-                                  ? t('no_voice')
-                                  : t('voice_count').replaceAll(
-                                      '{n}',
-                                      '${p.embeddings.length}',
-                                    ),
-                            ].join(' · '),
-                          ),
-                          trailing: Icon(
-                            p.embeddings.isEmpty
-                                ? Icons.mic_none
-                                : Icons.graphic_eq,
-                            color: p.embeddings.isEmpty
-                                ? Theme.of(context).colorScheme.outline
-                                : Theme.of(context).colorScheme.primary,
-                          ),
+                          subtitle: voicePrintsAllowed || p.note.isNotEmpty
+                              ? Text(
+                                  [
+                                    if (p.note.isNotEmpty) p.note,
+                                    if (voicePrintsAllowed)
+                                      p.embeddings.isEmpty
+                                          ? t('no_voice')
+                                          : t('voice_count').replaceAll(
+                                              '{n}',
+                                              '${p.embeddings.length}',
+                                            ),
+                                  ].join(' · '),
+                                )
+                              : null,
+                          trailing: !voicePrintsAllowed
+                              ? null
+                              : Icon(
+                                  p.embeddings.isEmpty
+                                      ? Icons.mic_none
+                                      : Icons.graphic_eq,
+                                  color: p.embeddings.isEmpty
+                                      ? Theme.of(context).colorScheme.outline
+                                      : Theme.of(context).colorScheme.primary,
+                                ),
                           onTap: () => openPerson(context, p),
                         ),
                       ),
@@ -403,54 +409,56 @@ class _PersonScreenState extends State<PersonScreen> {
                   decoration: InputDecoration(labelText: t('person_note')),
                   onEditingComplete: _saveFields,
                 ),
-                SectionTitle(t('voice_samples'), icon: Icons.graphic_eq),
-                if (p.prints.isEmpty)
-                  Text(t('no_voice'), style: theme.textTheme.bodySmall),
-                for (final v in p.prints.reversed)
-                  if (!_removing.contains(v))
-                    Card(
-                      child: ListTile(
-                        leading: Icon(
-                          v.source == 'sample'
-                              ? Icons.mic
-                              : Icons.groups_outlined,
-                        ),
-                        title: Text(
-                          v.source == 'sample'
-                              ? t('sample_from_app')
-                              : '${t('sample_from_meeting')}: ${v.note}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(fmtDate(v.createdAt)),
-                        trailing: IconButton(
-                          tooltip: t('delete'),
-                          icon: const Icon(Icons.close),
-                          onPressed: () => _removeSample(p, v),
+                if (voicePrintsAllowed) ...[
+                  SectionTitle(t('voice_samples'), icon: Icons.graphic_eq),
+                  if (p.prints.isEmpty)
+                    Text(t('no_voice'), style: theme.textTheme.bodySmall),
+                  for (final v in p.prints.reversed)
+                    if (!_removing.contains(v))
+                      Card(
+                        child: ListTile(
+                          leading: Icon(
+                            v.source == 'sample'
+                                ? Icons.mic
+                                : Icons.groups_outlined,
+                          ),
+                          title: Text(
+                            v.source == 'sample'
+                                ? t('sample_from_app')
+                                : '${t('sample_from_meeting')}: ${v.note}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(fmtDate(v.createdAt)),
+                          trailing: IconButton(
+                            tooltip: t('delete'),
+                            icon: const Icon(Icons.close),
+                            onPressed: () => _removeSample(p, v),
+                          ),
                         ),
                       ),
-                    ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: _busy ? null : _record,
-                  icon: _busy
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.mic),
-                  label: Text(t('record_sample')),
-                ),
-                if (p.prints.length < 2)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      t('sample_more_hint'),
-                      style: theme.textTheme.bodySmall,
-                    ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: _busy ? null : _record,
+                    icon: _busy
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.mic),
+                    label: Text(t('record_sample')),
                   ),
-                const SizedBox(height: 12),
-                const VoiceModelCard(),
+                  if (p.prints.length < 2)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        t('sample_more_hint'),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  const VoiceModelCard(),
+                ],
               ],
             ),
           ),

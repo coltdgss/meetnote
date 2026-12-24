@@ -163,6 +163,24 @@ const Map<String, List<String>> _strings = {
   'step_terms': ['Đang rà thuật ngữ và tên riêng…', '用語・固有名詞を確認中…'],
   'step_analyze': ['Đang phân tích logic & tổng hợp…', '論理分析と要約中…'],
   'tab_exec': ['Báo cáo', '報告書'],
+  'people_hint_play': [
+    'Lưu những người hay họp cùng bạn, kèm vai trò hoặc công ty. App gợi ý tên khi bạn đặt tên người nói, và AI dùng ghi chú này khi viết báo cáo.',
+    'よく会議をする人を、役割や会社とともに保存します。話者に名前を付けるときに候補として表示され、AIが報告書を書くときにも使われます。',
+  ],
+  'voice_where_play': [
+    'Lưu tên, vai trò và công ty của người hay họp cùng bạn.',
+    'よく会議をする人の名前、役割、会社を保存します。',
+  ],
+  'adv_people_play': ['Những gì app đã tự học', 'アプリが学んだ内容'],
+  'delete_person_confirm_play': ['Xoá người này?', 'この人を削除しますか？'],
+  'local_backup_desc_play': [
+    'Gói mọi cuộc họp (ghi âm, bản ghi, phân tích, báo cáo), dự án, người tham gia, thuật ngữ thành một file .zip. Lưu vào thư mục Download/MeetNote, hoặc chia sẻ sang thẻ nhớ, USB, máy tính. Khôi phục được trên máy này hoặc máy mới.',
+    'すべての会議（録音、文字起こし、分析、報告書）、プロジェクト、参加者、用語集を1つの.zipファイルにまとめます。Download/MeetNoteに保存するか、SDカード、USBメモリ、パソコンに送れます。この端末でも新しい端末でも復元できます。',
+  ],
+  'score_note': [
+    'Điểm này chấm nội dung thảo luận, không chấm con người. Không dùng để đánh giá nhân viên hay ứng viên.',
+    'この点数は議論の内容に対するもので、人の評価ではありません。従業員や応募者の評価には使わないでください。',
+  ],
   'exec_report_play': ['Gửi báo cáo trình giám đốc', '役員向け報告書を送る'],
   'time_exec': ['Báo cáo trình giám đốc', '役員向け報告書'],
   'exec_date': ['Ngày họp', '会議日'],

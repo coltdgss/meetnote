@@ -99,6 +99,23 @@ class _About extends StatelessWidget {
                     style: theme.textTheme.bodySmall,
                   ),
                   if (!isPlayEdition) const _UpdateButton(),
+                  if (isPlayEdition)
+                    TextButton.icon(
+                      key: const ValueKey('licenses'),
+                      onPressed: () {
+                        addModelCredits();
+                        showLicensePage(
+                          context: context,
+                          applicationName: Brand.name,
+                          applicationVersion: versionLabel(),
+                        );
+                      },
+                      icon: const Icon(Icons.copyright),
+                      label: Text(
+                        MaterialLocalizations.of(context)
+                            .viewLicensesButtonLabel,
+                      ),
+                    ),
                   const _BugReportButton(),
                 ],
               ),
@@ -144,7 +161,10 @@ class _BugReportButtonState extends State<_BugReportButton> {
       );
       await tmp.writeAsString(text, flush: true);
       await SharePlus.instance.share(
-        ShareParams(files: [XFile(tmp.path)], subject: '${Brand.name} bug report'),
+        ShareParams(
+          files: [XFile(tmp.path)],
+          subject: '${Brand.name} bug report',
+        ),
       );
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('$e')));

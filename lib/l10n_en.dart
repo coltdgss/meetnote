@@ -38,6 +38,13 @@ const Map<String, String> enStrings = {
   'step_terms': 'Checking terms and names…',
   'step_analyze': 'Analysing logic & summarising…',
   'tab_exec': 'Report',
+  'people_hint_play': 'Save the people you often meet with, and their role or company. The app suggests them when you name speakers, and the AI uses the note when it writes the report.',
+  'voice_where_play':
+      'Save the name, role and company of people you often meet with.',
+  'adv_people_play': 'What the app has learned',
+  'delete_person_confirm_play': 'Delete this person?',
+  'local_backup_desc_play': 'Packs every meeting (audio, transcript, analysis, report), projects, people and the glossary into one .zip file. Save it to Download/MeetNote, or send it to an SD card, USB drive or computer. It restores on this phone or a new one.',
+  'score_note': 'This scores the discussion, not the people. Do not use it to rate employees or candidates.',
   'exec_report_play': 'Send the executive report',
   'time_exec': 'Executive report',
   'exec_date': 'Meeting date',

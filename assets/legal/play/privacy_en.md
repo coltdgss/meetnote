@@ -1,12 +1,12 @@
 # Meet Note Privacy Policy
 
-Version 1 · Last updated 23 December 2026
+Version 1 · Last updated 24 December 2026
 
 Meet Note ("the app") records meetings, turns speech into text on your device and writes reports with AI. It is published by GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), "we" below. This policy covers the edition of the app sold on Google Play and the server behind it.
 
 ## 1. Summary
 
-- Recordings, transcripts, reports and voice prints are stored on your device. Speech becomes text on your device: we never receive audio.
+- Recordings, transcripts and reports are stored on your device. Speech becomes text on your device: we never receive audio.
 - When you ask for a report, a translation or an answer, the text needed for it goes through our server to our AI provider. Our server passes it on and does not store it.
 - You need no account. The app uses a random key made for each installation, and we do not ask for your name or email.
 - There are no ads and no tracking, and we do not sell personal data. Anonymous usage counts are sent only if you turn them on.
@@ -21,7 +21,7 @@ Meet Note ("the app") records meetings, turns speech into text on your device an
 
 - Audio recordings, transcripts, reports, summaries, memos, translations and notes.
 - Meeting preparation: names, roles and organisations, agenda, goals and documents you add.
-- People you save, voice samples, and the voice prints computed from them on the device to recognise speakers. A voice print is biometric data. The app asks you to confirm that the person agreed, and it never leaves the device except in a backup you make.
+- People you save: name, and the role or organisation you add. The app does not make voice prints and does not recognise people by their voice.
 - When you confirmed that participants agreed to be recorded, and when you accepted the terms.
 - Glossary, corrections, projects, search history and settings.
 - A technical log for bug reports.
@@ -36,7 +36,7 @@ When you make a report, a translation or notes during recording, or ask a questi
 - meeting details you entered or allowed: title, participants' names, roles and organisations, agenda and notes, the calendar event title and invitees, and glossary terms;
 - your instruction and the language of the answer.
 
-It does not send audio, voice samples or voice prints.
+It does not send audio.
 
 Our server passes this to **Anthropic, PBC** (United States), which runs the Claude AI models, and returns the answer. We do not write the text or the answer to our database or logs. Anthropic normally deletes inputs and outputs within 30 days. It may keep them longer to enforce its usage policy (up to 2 years for content its safety systems flag) or where the law requires. See https://www.anthropic.com/legal/privacy and https://privacy.claude.com
 
@@ -55,7 +55,7 @@ To stop abuse we use your IP address for a moment to limit how many installation
 
 - **Google Drive backup (optional):** copies your meetings to your own Drive, limited to files the app created and its hidden app folder (scopes drive.file and drive.appdata). We cannot see your Drive.
 - **Calendar (optional):** the app reads events on your device to name a meeting and list its attendees. The title and invitees are included in the text of section 4 when you make a report.
-- **Downloads:** language packs and the speaker model are downloaded from GitHub, which receives your IP address and standard request data.
+- **Downloads:** language packs are downloaded from GitHub, which receives your IP address and standard request data.
 - **Google user data:** Meet Note's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements (https://developers.google.com/terms/api-services-user-data-policy). It is not used for advertising, not sold and not used to train AI models.
 - **Sharing and bug reports:** go only to the app or person you choose, when you choose. A bug report contains no audio, transcript or meeting title unless you add them.
 
@@ -74,7 +74,7 @@ To stop abuse we use your IP address for a moment to limit how many installation
 - Anonymous usage counts: your consent, which you can withdraw in Settings.
 - Records of sales: legal obligations.
 
-For the people recorded in your meetings, you choose the legal basis. Voice prints need explicit consent.
+For the people recorded in your meetings, you choose the legal basis.
 
 ## 9. Transfers to other countries
 

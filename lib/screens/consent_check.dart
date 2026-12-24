@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../edition.dart';
 import '../l10n.dart';
 import '../services/record_habits.dart';
 import '../services/usage.dart';
@@ -82,7 +83,7 @@ Future<bool> confirmRecordingConsent(
     setup.consentAt ??= DateTime.now();
     return true;
   }
-  if (!s.consentCheck && !confidential) return true;
+  if (!isPlayEdition && !s.consentCheck && !confidential) return true;
   final ok = await showDialog<bool>(
     context: context,
     builder: (_) => ConsentDialog(
@@ -203,7 +204,8 @@ class _ConsentDialogState extends State<ConsentDialog> {
                 ),
               ),
             ],
-            if (widget.askConsent)
+            // The commercial edition asks every time.
+            if (widget.askConsent && !isPlayEdition)
               CheckboxListTile(
                 key: const ValueKey('consent_dont_ask'),
                 contentPadding: EdgeInsets.zero,
@@ -281,6 +283,12 @@ void openLegalGuide(BuildContext context) =>
 /// Number of points in the legal guide (keys legal_1_t/legal_1_b ...).
 const legalPoints = 8;
 
+/// The points shown: the one on voice prints only where the app makes them.
+final legalGuidePoints = [
+  for (var i = 1; i <= legalPoints; i++)
+    if (i != 6 || voicePrintsAllowed) i,
+];
+
 /// What to do to record meetings lawfully: consent, personal data, AI
 /// services, voice prints, keeping and sharing, AI mistakes, other
 /// countries. General guidance, not legal advice.
@@ -301,7 +309,7 @@ class LegalGuideScreen extends StatelessWidget {
             children: [
               Text(t('legal_intro'), style: theme.textTheme.bodyLarge),
               const SizedBox(height: 12),
-              for (var i = 1; i <= legalPoints; i++)
+              for (final (n, i) in legalGuidePoints.indexed)
                 Card(
                   margin: const EdgeInsets.only(bottom: 10),
                   child: Padding(
@@ -313,7 +321,7 @@ class LegalGuideScreen extends StatelessWidget {
                           radius: 14,
                           backgroundColor: scheme.primaryContainer,
                           child: Text(
-                            '$i',
+                            '${n + 1}',
                             style: TextStyle(
                               color: scheme.onPrimaryContainer,
                               fontWeight: FontWeight.w600,

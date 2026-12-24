@@ -1,6 +1,6 @@
 # Google Play declarations – Meet Note, commercial edition
 
-Draft of 23 December 2026 for `com.gsslabs.meetnote`, matching this code. It replaces `PLAY_DATA_SAFETY.md` for this edition (that file describes an edition without a server). Drafted with AI: the publisher, ideally with a lawyer, checks it before submitting.
+Draft of 24 December 2026 for `com.gsslabs.meetnote`, matching this code. It replaces `PLAY_DATA_SAFETY.md` for this edition (that file describes an edition without a server). Drafted with AI: the publisher, ideally with a lawyer, checks it before submitting.
 
 ## 1. Data safety form
 
@@ -20,7 +20,7 @@ Draft of 23 December 2026 for `com.gsslabs.meetnote`, matching this code. It rep
 | Files and docs, voice recordings (Google Drive backup the user turns on) | Yes | No | Yes | App functionality | No |
 | Location, contacts, messages, photos, health, browsing | No | No | – | – | – |
 
-Audio is transcribed on the device and is never sent to our server. Voice prints never leave the device except in the user's own backup.
+Audio is transcribed on the device and is never sent to our server. The app makes no voice prints and has no guide to recording calls.
 
 "Shared: No" rests on Google's exception for service providers that process data on the developer's behalf (Anthropic, Cloudflare). Accept their data processing terms before submitting.
 

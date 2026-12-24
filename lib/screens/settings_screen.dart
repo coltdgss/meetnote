@@ -1,4 +1,5 @@
 import '../services/bug_report.dart';
+import '../services/model_credits.dart';
 
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';

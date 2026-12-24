@@ -252,13 +252,22 @@ const _everyPack = [
 /// commercial use, so the commercial edition leaves it out until then.
 const senseVoiceCleared = bool.fromEnvironment('MEETNOTE_SENSEVOICE');
 
+/// Whether the Vietnamese Zipformer was cleared for sale. No licence was
+/// found for the model or its 70,000 hours of training speech, so the
+/// commercial edition leaves it out and Dolphin transcribes Vietnamese.
+const zipformerViCleared = bool.fromEnvironment('MEETNOTE_ZIPFORMER_VI');
+
 /// The packs of this edition.
-final List<LocalPack> localPacks = isPlayEdition && !senseVoiceCleared
-    ? [
-        for (final p in _everyPack)
-          if (p.kind != LocalModelKind.senseVoice) p,
-      ]
-    : _everyPack;
+final List<LocalPack> localPacks = [
+  for (final p in _everyPack)
+    if (!isPlayEdition ||
+        switch (p.kind) {
+          LocalModelKind.senseVoice => senseVoiceCleared,
+          LocalModelKind.transducer => zipformerViCleared,
+          _ => true,
+        })
+      p,
+];
 
 /// Packs that transcribe meeting language [lang], best first. A mix takes
 /// the packs that know all its languages, then those that detect any

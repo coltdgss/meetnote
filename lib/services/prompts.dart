@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../edition.dart';
 import '../models.dart';
 import '../languages.dart';
 
@@ -313,8 +314,18 @@ String meetingTypeRule(String type, {String custom = ''}) {
         'from the user for what to focus on and how to lay out the summary, '
         'key points and action items, as long as they fit the JSON fields:\n$c';
   }
-  return _typeRules[type] ?? '';
+  return (isPlayEdition ? _playTypeRules[type] : null) ??
+      _typeRules[type] ??
+      '';
 }
+
+/// Meeting types the commercial edition words differently: it reports what
+/// was said and never rates an employee or a job candidate or infers their
+/// health, which European AI and labour law treat as high risk.
+const _playTypeRules = {
+  'one_on_one': 'MEETING TYPE: one-on-one (manager and team member). Focus on feedback given and received, workload, goals and career growth, problems raised and the support promised. action_items: commitments each side made. Write with tact. Do not rate either person, and do not infer or comment on their health, wellbeing or emotions; health matters somebody mentions stay out of the report unless they are part of an agreed action.',
+  'interview': 'MEETING TYPE: interview. Report the questions asked and the answers given, with the facts and examples the candidate named, and what is still to be checked. Do not rate or rank the candidate and do not recommend for or against hiring: people decide that. In the logic evaluation judge only whether questions were answered, not the person.',
+};
 
 /// What to look for in each kind of meeting.
 const _typeRules = {

@@ -189,7 +189,7 @@ class Settings extends ChangeNotifier {
   DateTime? legalAcceptedAt;
 
   /// Recognise saved people by their voice after transcription.
-  bool voiceMatch = true;
+  bool voiceMatch = voicePrintsAllowed;
 
   /// Microphone mode: far (the default), auto (chosen for each recording
   /// from what it hears),
@@ -337,7 +337,8 @@ class Settings extends ChangeNotifier {
       _prefs.getString('legalAcceptedAt') ?? '',
     );
     calendarLink = _prefs.getBool('calendarLink') ?? calendarLink;
-    voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
+    voiceMatch =
+        voicePrintsAllowed && (_prefs.getBool('voiceMatch') ?? voiceMatch);
     micMode = _prefs.getString('micMode') ?? micMode;
     audioQuality = _prefs.getString('audioQuality') ?? audioQuality;
     useBluetoothMic = _prefs.getBool('useBluetoothMic') ?? useBluetoothMic;

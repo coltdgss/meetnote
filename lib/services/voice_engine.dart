@@ -13,6 +13,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
+import '../edition.dart';
 import 'voice_match.dart';
 
 /// 3D-Speaker CAM++ (Chinese + English training data, works on any language
@@ -99,13 +100,14 @@ class VoiceEngine extends ChangeNotifier {
   }
 
   Future<bool> ready() async {
+    if (!voicePrintsAllowed) return false;
     final f = await modelFile();
     return await f.exists() && await f.length() == voiceModelBytes;
   }
 
   /// Downloads the model (about 28 MB) once.
   Future<void> download() async {
-    if (downloading != null) return;
+    if (!voicePrintsAllowed || downloading != null) return;
     downloading = 0;
     notifyListeners();
     final f = await modelFile();

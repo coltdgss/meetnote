@@ -1,6 +1,6 @@
 # Meet Note Terms of Use
 
-Version 1 · Last updated 23 December 2026
+Version 1 · Last updated 24 December 2026
 
 These terms are an agreement between you and GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), the publisher of Meet Note ("we"). By pressing "Agree" when the app first opens, or by using the app, you accept these terms and the Privacy Policy. If you do not agree, do not use the app. If you use the app for an organisation, you confirm you may accept these terms for it.
 
@@ -19,7 +19,6 @@ Recording laws differ by country and state. In many places (for example several 
 - you will tell all participants, including people on a call or online meeting, that the meeting is recorded and processed by AI, and get their consent where the law requires it, before you start;
 - you will stop recording, or not record, if someone does not agree;
 - you will not record conversations you are not part of, or record secretly, or where recording is forbidden (for example courts, some workplaces, government or military sites);
-- you will keep a voice print of a person only with that person's explicit consent;
 - you will handle recordings, transcripts and reports as personal data: keep them safe, share them only with people who should have them, and delete them when no longer needed;
 - you will respect confidentiality duties, contracts and non-disclosure agreements that cover a meeting before sending it to an online service.
 
@@ -28,7 +27,7 @@ The consent reminders, sample announcements and legal guide in the app are help,
 ## 4. Things you must not do
 
 - Use the app for covert surveillance, stalking, harassment, blackmail or any unlawful purpose.
-- Identify people by their voice without their consent, or use the app to infer emotions of employees or students.
+- Use recordings made with the app to identify people by their voice, or use the app to rate employees or students or to infer their emotions.
 - Use the app to break the terms of the AI providers or other services it connects to.
 - Send content you have no right to send, or that is illegal.
 - Interfere with the app, other people's devices or the services the app uses.
@@ -61,7 +60,7 @@ Recordings, transcripts and reports you create belong to you or to the people en
 
 ## 10. Platform limits
 
-Android, Windows and phone makers can stop the microphone or background work, for example during calls, when the battery saver acts or when another app takes the microphone. Call recording features depend on the device and may not capture the other side. The app tries to warn you, but we do not guarantee that every meeting is recorded completely.
+Android, Windows and phone makers can stop the microphone or background work, for example during calls, when the battery saver acts or when another app takes the microphone. The app is not a call recorder: during a call Android gives the microphone to the call, and that part is not recorded. The app tries to warn you, but we do not guarantee that every meeting is recorded completely.
 
 ## 11. Disclaimer of warranties
 

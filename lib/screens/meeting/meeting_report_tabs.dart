@@ -570,6 +570,13 @@ class _LogicTab extends StatelessWidget {
                 LinearProgressIndicator(value: score / 10, minHeight: 8),
                 const SizedBox(height: 12),
                 SelectableText(_s(logic['overall'])),
+                if (isPlayEdition) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    t('score_note'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
                 if (m.analysis?['verification'] is Map) ...[
                   const SizedBox(height: 8),
                   _VerificationLine(m.analysis!['verification'] as Map),
