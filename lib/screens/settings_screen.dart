@@ -33,6 +33,7 @@ import 'dictionary_screen.dart';
 import 'language_packs_screen.dart';
 import 'meeting_lang_picker.dart';
 import 'people_screen.dart';
+import 'ready_tips.dart';
 import 'sync_screen.dart';
 import 'widgets.dart';
 import '../search.dart';
@@ -428,19 +429,15 @@ class _SettingsSearch extends SearchDelegate<void> {
 
 typedef _SearchEntry = ({String label, _PageId page, bool advanced});
 
-/// Saves the two quick-switch languages. Picking the language already in
-/// the other slot swaps the two. The language the next recording starts in
-/// stays one of them.
-Future<void> _setQuickLangs(String a, String b) async {
+/// Puts [value] in place [slot] of the quick-switch languages (empty: the
+/// third is not used). Picking a language already in another place swaps
+/// the two.
+Future<void> _setQuickLang(int slot, String value) async {
   final s = Settings.instance;
-  if (a == b) {
-    if (a != s.quickLangA) {
-      b = s.quickLangA;
-    } else {
-      a = s.quickLangB;
-    }
-  }
-  await s.set('quickLangA', a);
-  await s.set('quickLangB', b);
-  if (s.quickLang != a && s.quickLang != b) await s.set('quickLang', a);
+  final all = [s.quickLangA, s.quickLangB, s.quickLangC];
+  final other = value.isEmpty ? -1 : all.indexOf(value);
+  if (other >= 0) all[other] = all[slot];
+  all[slot] = value;
+  await s.setQuickLangs(all);
+  unawaited(prefetchQuickPacks());
 }

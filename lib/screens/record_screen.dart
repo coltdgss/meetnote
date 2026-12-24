@@ -30,6 +30,7 @@ import '../storage.dart';
 import 'battery_guide.dart';
 import 'call_guide.dart';
 import 'language_packs_screen.dart';
+import 'live_transcript_view.dart';
 import 'settings_screen.dart';
 import 'meeting_lang_picker.dart';
 import 'ready_tips.dart';
@@ -122,7 +123,9 @@ class _RecordScreenState extends State<RecordScreen> {
   StreamSubscription<Uint8List>? _sysSub;
   Timer? _clock;
   bool _liveWasConnected = true;
-  final _scroll = ScrollController();
+
+  /// Whether the recording details above the live text are open.
+  bool _details = false;
   final List<double> _levels = List.filled(48, 0, growable: true);
 
   /// Minutes of recording the free storage still holds (null: unknown).
@@ -768,18 +771,7 @@ class _RecordScreenState extends State<RecordScreen> {
       );
     }
     setState(() {});
-    // One callback per frame at most: with the screen off no frame is drawn,
-    // and an hour of updates must not pile up waiting for one.
-    if (_scroll.hasClients && !_scrollQueued) {
-      _scrollQueued = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _scrollQueued = false;
-        if (_scroll.hasClients) _scroll.jumpTo(0);
-      });
-    }
   }
-
-  bool _scrollQueued = false;
 
   /// Shows the sound level [db]. The "microphone lost" warning watches
   /// [micDb] (the microphone alone) when the sound is mixed, and is off when
@@ -877,7 +869,7 @@ class _RecordScreenState extends State<RecordScreen> {
     setState(() => _lang = lang);
     _setup?.meetingLang = lang;
     final s = Settings.instance;
-    if (lang == s.quickLangA || lang == s.quickLangB) {
+    if (s.quickLangs.contains(lang)) {
       unawaited(s.set('quickLang', lang));
     }
     if (m == null) return;
@@ -1189,7 +1181,6 @@ class _RecordScreenState extends State<RecordScreen> {
     _ampSub?.cancel();
     _notes?.close();
     _live?.removeListener(_onLive);
-    _scroll.dispose();
     final finishing = _finishing;
     if (finishing != null) {
       // Stopped: the recording is still being closed and saved.
@@ -1206,34 +1197,479 @@ class _RecordScreenState extends State<RecordScreen> {
     super.dispose();
   }
 
-  /// The clock, messages and live text above, the buttons always in sight
-  /// below. Without live text the upper part is centred, and scrolls when
-  /// the window is too low for it.
-  Widget _withControls({
-    required List<Widget> children,
-    required List<Widget> controls,
-  }) => Column(
-    children: [
-      Expanded(
-        child: _live != null
-            ? Column(children: children)
-            : Center(
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: children,
+  /// The sound level, as bars at most [height] high.
+  Widget _levelBars(double height) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: height,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: _levels
+            .map(
+              (v) => Expanded(
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 1),
+                  height: math.max(3, v * (height)),
+                  decoration: BoxDecoration(
+                    color: _paused ? scheme.outline : scheme.primary,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
+            )
+            .toList(),
       ),
-      ...controls,
+    );
+  }
+
+  /// Which kind of meeting this is; a tap changes it.
+  Widget _typeChip(Meeting m) => ActionChip(
+    avatar: const Icon(Icons.article_outlined, size: 18),
+    label: Text(t('type_${m.meetingType ?? Settings.instance.meetingType}')),
+    tooltip: t('meeting_type'),
+    onPressed: () async {
+      final type = await pickMeetingType(
+        context,
+        m.meetingType ?? Settings.instance.meetingType,
+      );
+      if (type == null || !mounted) return;
+      setState(() => m.meetingType = type);
+      _setup?.meetingType = type;
+      MeetingStore.instance
+          .save(m)
+          .catchError((Object e) => debugPrint('save failed: $e'));
+    },
+  );
+
+  /// What the user has to know now, whatever part of the screen is folded
+  /// away: nothing is heard, the microphone is gone, storage runs out.
+  Widget? _notice() {
+    final scheme = Theme.of(context).colorScheme;
+    if (_quietHint() case final hint?) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: scheme.tertiaryContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.hearing_disabled, color: scheme.onTertiaryContainer),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    hint,
+                    style: TextStyle(color: scheme.onTertiaryContainer),
+                  ),
+                ),
+              ],
+            ),
+            if (_source == SoundSource.mic &&
+                _systemOk &&
+                _deviceOff == null &&
+                !isAndroid)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: _restartWithBoth,
+                  child: Text(t('quiet_restart')),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+    if (_alerting) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: scheme.errorContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.mic_off, color: scheme.onErrorContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _micLostText(),
+                    style: TextStyle(color: scheme.onErrorContainer),
+                  ),
+                  if (isAndroid && !isPlayEdition && _silence.reason == 'call')
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        key: const ValueKey('call_fix'),
+                        onPressed: _openCallGuide,
+                        child: Text(
+                          t(
+                            _micHint.callHelper
+                                ? 'call_guide_open'
+                                : 'call_helper_enable',
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    if (!_paused && _micMuted) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.mic_off, size: 18, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              t('mic_muted_ok'),
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+          ),
+        ],
+      );
+    }
+    if (isAndroid &&
+        !_paused &&
+        _source.usesMic &&
+        _micHint.inCall &&
+        _micHint.callHelper &&
+        !_micHint.speaker) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: scheme.tertiaryContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.volume_up, color: scheme.onTertiaryContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                t('call_speaker_hint'),
+                style: TextStyle(color: scheme.onTertiaryContainer),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    if (_minutesLeft != null && _minutesLeft! < warnMinutes) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: scheme.errorContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.sd_card_alert, color: scheme.onErrorContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                t('storage_low').replaceAll('{min}', '$_minutesLeft'),
+                style: TextStyle(color: scheme.onErrorContainer),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return null;
+  }
+
+  Widget? _deviceNotice() => switch ((_deviceOff, _meeting)) {
+    (final off?, final m?) => _DeviceSoundOff(
+      text: t(off),
+      onAdd: _paused || _stopping || _deviceAsking
+          ? null
+          : () => _addDeviceSound(m),
+    ),
+    _ => null,
+  };
+
+  Widget _sourceLine() => Text(
+    '${t('sound_source')}: ${t('source_${_source.name}')}',
+    style: Theme.of(context).textTheme.labelMedium,
+  );
+
+  Widget _buttons(bool wide) => Row(
+    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+    children: [
+      IconButton.outlined(
+        iconSize: 32,
+        tooltip: t('discard'),
+        onPressed: _meeting == null ? null : _discard,
+        icon: const Icon(Icons.delete_outline),
+      ),
+      if (wide) Flexible(child: _langSwitch()),
+      IconButton.filled(
+        iconSize: 48,
+        tooltip: _paused ? t('resume') : t('pause'),
+        onPressed: _meeting == null ? null : _togglePause,
+        icon: Icon(_paused ? Icons.mic : Icons.pause),
+      ),
+      if (wide)
+        // Room for the name on the button itself.
+        FilledButton.tonalIcon(
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
+          onPressed: _meeting == null || _stopping ? null : _stop,
+          icon: const Icon(Icons.stop, size: 28),
+          label: Text(t('stop_and_process')),
+        )
+      else
+        IconButton.filledTonal(
+          iconSize: 32,
+          tooltip: t('stop_and_process'),
+          onPressed: _meeting == null || _stopping ? null : _stop,
+          icon: const Icon(Icons.stop),
+        ),
     ],
   );
 
+  Widget _stopLabel() => Text(
+    t('stop_and_process'),
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: Theme.of(context).textTheme.labelMedium,
+  );
+
+  /// Without live text: the clock and messages centred (they scroll when the
+  /// window is too low), the buttons always in sight below.
+  Widget _plainBody(bool wide) => Padding(
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      children: [
+        Expanded(
+          child: Center(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    fmtTime(_watch.elapsed.inSeconds),
+                    style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  _levelBars(80),
+                  const SizedBox(height: 8),
+                  _deviceNotice() ?? _sourceLine(),
+                  if (_meeting case final m?) _typeChip(m),
+                  const SizedBox(height: 8),
+                  _notice() ??
+                      (_liveOff != null
+                          ? _LiveOffCard(reason: _liveOff!, lang: _lang)
+                          : Text(
+                              t('keep_screen'),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            )),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        // On a phone the languages need a row of their own.
+        if (!wide) ...[_langSwitch(), const SizedBox(height: 12)],
+        _buttons(wide),
+        if (!wide) ...[
+          const SizedBox(height: 8),
+          _stopLabel(),
+          const SizedBox(height: 24),
+        ],
+      ],
+    ),
+  );
+
+  /// With live text: the text over the whole screen. Only what needs the
+  /// user's attention stays above it; the rest opens from the button in the
+  /// title bar ([_detailsPanel]).
+  Widget _liveBody(LiveTranscriber live, bool wide) {
+    final scheme = Theme.of(context).colorScheme;
+    final down = !live.connected && live.failing;
+    final notices = [
+      ?_notice(),
+      ?_deviceNotice(),
+      if (down || live.reconnecting)
+        Row(
+          children: [
+            Icon(
+              down ? Icons.cloud_off : Icons.sync,
+              size: 18,
+              color: down ? scheme.error : scheme.primary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                t(down ? 'live_offline' : 'live_reconnecting'),
+                style: TextStyle(color: down ? scheme.error : null),
+              ),
+            ),
+          ],
+        ),
+    ];
+    final label = MediaQuery.textScalerOf(context).scale(18);
+    return LayoutBuilder(
+      builder: (context, area) => Column(
+        children: [
+          if (notices.isNotEmpty)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: area.maxHeight * .4),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Column(spacing: 8, children: notices),
+              ),
+            ),
+          Expanded(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: LiveTranscriptView(
+                    live: live,
+                    keepControls: _paused || _stopping,
+                    onTap: _details
+                        ? () => setState(() => _details = false)
+                        : null,
+                    controlsHeight: wide ? 88 : 156 + label,
+                    controls: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: Column(
+                        children: [
+                          if (!wide) ...[
+                            _langSwitch(),
+                            const SizedBox(height: 12),
+                          ],
+                          SizedBox(height: 64, child: _buttons(wide)),
+                          if (!wide) ...[
+                            const SizedBox(height: 8),
+                            _stopLabel(),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (_details)
+                  Positioned(
+                    left: 12,
+                    right: 12,
+                    top: 0,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: area.maxHeight * .6,
+                      ),
+                      child: _detailsPanel(live),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Sound level, source, kind of meeting, languages and draft summary.
+  Widget _detailsPanel(LiveTranscriber live) {
+    final text = Theme.of(context).textTheme;
+    final notes = _notes;
+    final on = t('live_on').replaceAll('{p}', liveLabel(live.provider));
+    return Material(
+      key: const ValueKey('rec_details_panel'),
+      elevation: 3,
+      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(20),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          spacing: 8,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _levelBars(40),
+            if (_deviceOff == null) _sourceLine(),
+            Text(
+              live.quietInput ? '$on · ${t('live_quiet')}' : on,
+              textAlign: TextAlign.center,
+              style: text.labelMedium,
+            ),
+            if (_liveStandIn)
+              Text(
+                t('live_stand_in')
+                    .replaceAll('{x}', _langName(_lang))
+                    .replaceAll('{p}', liveLabel(live.provider)),
+                textAlign: TextAlign.center,
+                style: text.bodySmall,
+              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              alignment: WrapAlignment.center,
+              children: [
+                if (_meeting case final m?) _typeChip(m),
+                ActionChip(
+                  key: const ValueKey('quick_lang_pick'),
+                  avatar: const Icon(Icons.translate, size: 18),
+                  label: Text(
+                    Settings.instance.quickLangs
+                        .map(quickLangLabel)
+                        .join(' · '),
+                  ),
+                  tooltip: t('quick_lang_pick'),
+                  onPressed: () async {
+                    if (await pickQuickLangs(context) && mounted) {
+                      unawaited(prefetchQuickPacks());
+                      setState(() {});
+                    }
+                  },
+                ),
+                if (notes != null)
+                  ActionChip(
+                    avatar: notes.busy
+                        ? const SizedBox.square(
+                            dimension: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.notes, size: 18),
+                    label: Text(
+                      notes.chunks.isEmpty
+                          ? t('draft_summary')
+                          : '${t('draft_summary')} (${notes.chunks.length})',
+                    ),
+                    onPressed: notes.chunks.isEmpty
+                        ? null
+                        : () => showDraftSummary(context, notes.chunks),
+                  ),
+                if (live.quietInput && _canSwitchToFar && _micSetting != 'auto')
+                  ActionChip(
+                    avatar: const Icon(Icons.hearing, size: 18),
+                    label: Text(t('mic_far_switch')),
+                    onPressed: () => _switchMic('far'),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final wide = MediaQuery.sizeOf(context).width >= 640;
+    final state = Text(_paused ? t('paused') : t('recording'));
+    final live = _error == null ? _live : null;
     return PopScope(
       // Back keeps recording and shows the rest of the app; only Stop or
       // Discard end the recording, so nothing is lost by accident.
@@ -1248,7 +1684,46 @@ class _RecordScreenState extends State<RecordScreen> {
             icon: const Icon(Icons.keyboard_arrow_down),
             onPressed: _leave,
           ),
-          title: Text(_paused ? t('paused') : t('recording')),
+          titleSpacing: live == null ? null : 0,
+          title: live == null
+              ? state
+              : Row(
+                  children: [
+                    Icon(
+                      _paused ? Icons.pause : Icons.fiber_manual_record,
+                      size: 16,
+                      color: _paused
+                          ? null
+                          : Theme.of(context).colorScheme.error,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      fmtTime(_watch.elapsed.inSeconds),
+                      style: const TextStyle(
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: DefaultTextStyle.merge(
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                        child: state,
+                      ),
+                    ),
+                  ],
+                ),
+          actions: [
+            if (live != null)
+              IconButton(
+                key: const ValueKey('rec_details'),
+                tooltip: t('rec_details'),
+                isSelected: _details,
+                icon: const Icon(Icons.tune),
+                onPressed: () => setState(() => _details = !_details),
+              ),
+          ],
         ),
         body: Readable(
           child: SafeArea(
@@ -1264,352 +1739,9 @@ class _RecordScreenState extends State<RecordScreen> {
                       _start();
                     },
                   )
-                : Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: _withControls(
-                      children: [
-                        if (_live != null) const SizedBox(height: 4),
-                        Text(
-                          fmtTime(_watch.elapsed.inSeconds),
-                          style:
-                              (_live == null
-                                      ? Theme.of(context).textTheme.displayLarge
-                                      : Theme.of(context)
-                                            .textTheme
-                                            .displaySmall)
-                                  ?.copyWith(
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
-                        ),
-                        SizedBox(height: _live == null ? 24 : 8),
-                        SizedBox(
-                          height: _live == null ? 80 : 40,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: _levels
-                                .map(
-                                  (v) => Expanded(
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        horizontal: 1,
-                                      ),
-                                      height: math.max(
-                                        3,
-                                        v * (_live == null ? 80 : 40),
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: _paused
-                                            ? scheme.outline
-                                            : scheme.primary,
-                                        borderRadius: BorderRadius.circular(2),
-                                      ),
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        // One line either way: small screens have no room
-                        // to spare above the live text.
-                        if ((_deviceOff, _meeting) case (final off?, final m?))
-                          _DeviceSoundOff(
-                            text: t(off),
-                            onAdd: _paused || _stopping || _deviceAsking
-                                ? null
-                                : () => _addDeviceSound(m),
-                          )
-                        else
-                          Text(
-                            '${t('sound_source')}: ${t('source_${_source.name}')}',
-                            style: Theme.of(context).textTheme.labelMedium,
-                          ),
-                        if (_meeting case final m?)
-                          ActionChip(
-                            avatar: const Icon(
-                              Icons.article_outlined,
-                              size: 18,
-                            ),
-                            label: Text(
-                              t(
-                                'type_${m.meetingType ?? Settings.instance.meetingType}',
-                              ),
-                            ),
-                            tooltip: t('meeting_type'),
-                            onPressed: () async {
-                              final type = await pickMeetingType(
-                                context,
-                                m.meetingType ?? Settings.instance.meetingType,
-                              );
-                              if (type == null || !mounted) return;
-                              setState(() => m.meetingType = type);
-                              _setup?.meetingType = type;
-                              MeetingStore.instance
-                                  .save(m)
-                                  .catchError(
-                                    (Object e) => debugPrint('save failed: $e'),
-                                  );
-                            },
-                          ),
-                        const SizedBox(height: 8),
-                        if (_quietHint() case final hint?)
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: scheme.tertiaryContainer,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.hearing_disabled,
-                                      color: scheme.onTertiaryContainer,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        hint,
-                                        style: TextStyle(
-                                          color: scheme.onTertiaryContainer,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                if (_source == SoundSource.mic &&
-                                    _systemOk &&
-                                    _deviceOff == null &&
-                                    !isAndroid)
-                                  Align(
-                                    alignment: Alignment.centerRight,
-                                    child: TextButton(
-                                      onPressed: _restartWithBoth,
-                                      child: Text(t('quiet_restart')),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          )
-                        else if (_alerting)
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: scheme.errorContainer,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.mic_off,
-                                  color: scheme.onErrorContainer,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        _micLostText(),
-                                        style: TextStyle(
-                                          color: scheme.onErrorContainer,
-                                        ),
-                                      ),
-                                      if (isAndroid &&
-                                          !isPlayEdition &&
-                                          _silence.reason == 'call')
-                                        Align(
-                                          alignment: Alignment.centerRight,
-                                          child: TextButton(
-                                            key: const ValueKey('call_fix'),
-                                            onPressed: _openCallGuide,
-                                            child: Text(
-                                              t(
-                                                _micHint.callHelper
-                                                    ? 'call_guide_open'
-                                                    : 'call_helper_enable',
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        else if (!_paused && _micMuted)
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.mic_off,
-                                size: 18,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  t('mic_muted_ok'),
-                                  style: TextStyle(
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          )
-                        else if (isAndroid &&
-                            !_paused &&
-                            _source.usesMic &&
-                            _micHint.inCall &&
-                            _micHint.callHelper &&
-                            !_micHint.speaker)
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: scheme.tertiaryContainer,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.volume_up,
-                                  color: scheme.onTertiaryContainer,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    t('call_speaker_hint'),
-                                    style: TextStyle(
-                                      color: scheme.onTertiaryContainer,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        else if (_minutesLeft != null &&
-                            _minutesLeft! < warnMinutes)
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: scheme.errorContainer,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.sd_card_alert,
-                                  color: scheme.onErrorContainer,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    t('storage_low')
-                                        .replaceAll('{min}', '$_minutesLeft'),
-                                    style: TextStyle(
-                                      color: scheme.onErrorContainer,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        else if (_live == null && _liveOff != null)
-                          _LiveOffCard(reason: _liveOff!, lang: _lang)
-                        else if (_live == null)
-                          Text(
-                            t('keep_screen'),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        if (_live != null && _liveStandIn)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Text(
-                              t('live_stand_in')
-                                  .replaceAll('{x}', _langName(_lang))
-                                  .replaceAll(
-                                    '{p}',
-                                    liveLabel(_live!.provider),
-                                  ),
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ),
-                        if (_live != null)
-                          Expanded(
-                            child: LiveTranscriptView(
-                              live: _live!,
-                              scroll: _scroll,
-                              notes: _notes,
-                              onFarMic: _canSwitchToFar && _micSetting != 'auto'
-                                  ? () => _switchMic('far')
-                                  : null,
-                            ),
-                          ),
-                      ],
-                      controls: [
-                        const SizedBox(height: 12),
-                        // On a phone the languages need a row of their own.
-                        if (!wide) ...[
-                          _langSwitch(),
-                          const SizedBox(height: 12),
-                        ],
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            IconButton.outlined(
-                              iconSize: 32,
-                              tooltip: t('discard'),
-                              onPressed: _meeting == null ? null : _discard,
-                              icon: const Icon(Icons.delete_outline),
-                            ),
-                            if (wide) Flexible(child: _langSwitch()),
-                            IconButton.filled(
-                              iconSize: 48,
-                              tooltip: _paused ? t('resume') : t('pause'),
-                              onPressed: _meeting == null ? null : _togglePause,
-                              icon: Icon(_paused ? Icons.mic : Icons.pause),
-                            ),
-                            if (wide)
-                              // Room for the name on the button itself.
-                              FilledButton.tonalIcon(
-                                style: FilledButton.styleFrom(
-                                  minimumSize: const Size(0, 56),
-                                ),
-                                onPressed: _meeting == null || _stopping
-                                    ? null
-                                    : _stop,
-                                icon: const Icon(Icons.stop, size: 28),
-                                label: Text(t('stop_and_process')),
-                              )
-                            else
-                              IconButton.filledTonal(
-                                iconSize: 32,
-                                tooltip: t('stop_and_process'),
-                                onPressed: _meeting == null || _stopping
-                                    ? null
-                                    : _stop,
-                                icon: const Icon(Icons.stop),
-                              ),
-                          ],
-                        ),
-                        if (!wide) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            t('stop_and_process'),
-                            style: Theme.of(context).textTheme.labelMedium,
-                          ),
-                          const SizedBox(height: 24),
-                        ],
-                      ],
-                    ),
-                  ),
+                : live != null
+                ? _liveBody(live, wide)
+                : _plainBody(wide),
           ),
         ),
       ),
@@ -1715,165 +1847,6 @@ class _ErrorView extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// What live transcription heard so far, newest at the bottom, with the
-/// words still being heard in grey and the connection state on top.
-class LiveTranscriptView extends StatelessWidget {
-  const LiveTranscriptView({
-    super.key,
-    required this.live,
-    required this.scroll,
-    this.notes,
-    this.onFarMic,
-  });
-  final LiveTranscriber live;
-  final ScrollController scroll;
-
-  /// Switches the microphone to "far" mode; offered while voices arrive
-  /// too quiet. Null when it cannot be switched.
-  final VoidCallback? onFarMic;
-
-  /// Notes made while recording, shown as a draft summary on demand.
-  final RollingNotes? notes;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final lines = live.lines;
-    final ok = live.connected || !live.failing;
-    return Container(
-      margin: const EdgeInsets.only(top: 12),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: .5),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
-            child: Row(
-              children: [
-                Icon(
-                  !ok
-                      ? Icons.cloud_off
-                      : live.reconnecting
-                      ? Icons.sync
-                      : Icons.subtitles_outlined,
-                  size: 18,
-                  color: ok ? scheme.primary : scheme.error,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    !ok
-                        ? t('live_offline')
-                        : live.reconnecting
-                        ? t('live_reconnecting')
-                        : live.quietInput
-                        ? '${t('live_on').replaceAll('{p}', liveLabel(live.provider))} · ${t('live_quiet')}'
-                        : t('live_on')
-                              .replaceAll('{p}', liveLabel(live.provider)),
-                    style: text.labelMedium?.copyWith(
-                      color: ok ? null : scheme.error,
-                    ),
-                  ),
-                ),
-                if (notes case final n?)
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    onPressed: n.chunks.isEmpty
-                        ? null
-                        : () => showDraftSummary(context, n.chunks),
-                    icon: n.busy
-                        ? const SizedBox.square(
-                            dimension: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.notes, size: 18),
-                    label: Text(
-                      n.chunks.isEmpty
-                          ? t('draft_summary')
-                          : '${t('draft_summary')} (${n.chunks.length})',
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (onFarMic != null && live.quietInput)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  onPressed: onFarMic,
-                  icon: const Icon(Icons.hearing, size: 18),
-                  label: Text(t('mic_far_switch')),
-                ),
-              ),
-            ),
-          Expanded(
-            child: lines.isEmpty && live.interim.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        t('live_waiting'),
-                        textAlign: TextAlign.center,
-                        style: text.bodySmall,
-                      ),
-                    ),
-                  )
-                : ListView(
-                    controller: scroll,
-                    reverse: true,
-                    padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
-                    children: [
-                      if (live.interim.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            live.interim,
-                            style: text.bodyMedium?.copyWith(
-                              color: scheme.outline,
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-                        ),
-                      for (final l in lines.reversed.take(200))
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text.rich(
-                            TextSpan(
-                              children: [
-                                if (liveHasSpeakers(live.provider))
-                                  TextSpan(
-                                    text: '${l.speaker}  ',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: scheme.primary,
-                                    ),
-                                  ),
-                                TextSpan(text: l.text),
-                              ],
-                            ),
-                            style: text.bodyMedium,
-                          ),
-                        ),
-                    ],
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Says the recording goes on without the device's sound, with a button to

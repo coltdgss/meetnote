@@ -603,8 +603,8 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
         : const [];
     final s = Settings.instance;
     unawaited(s.set('lastPreset', _preset?.id ?? ''));
-    // The quick switch follows the set's language, also one that is neither
-    // of its two: it shows what the next recording starts in.
+    // The quick switch follows the set's language, also one that is none
+    // of its own: it shows what the next recording starts in.
     final lang = _setup.meetingLang;
     if (_preset != null && lang != s.quickLang) {
       unawaited(s.set('quickLang', lang));
@@ -821,7 +821,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                                 _fetchPack();
                                 // The quick switch shows the same language.
                                 final s = Settings.instance;
-                                if (v == s.quickLangA || v == s.quickLangB) {
+                                if (s.quickLangs.contains(v)) {
                                   s.set('quickLang', v);
                                 }
                               },
