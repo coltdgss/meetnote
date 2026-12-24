@@ -39,18 +39,11 @@ Audio is transcribed on the device and is never sent to our server. The app make
 - Say "on-device transcription". Do not say "nothing leaves your device" or "works fully offline": reports need our server.
 - Say that Pro renews until cancelled.
 
-## 4. Store images to redo before release
+## 4. Store images
 
-The images of 10 December 2026 (Drive folder `04_store`) were made for the edition with the user's own AI key. Checked by eye on 24 December 2026:
+Redone on 24 December 2026 for this edition, English and Japanese: files `2026-12-24_A001_DES_*_v2.png` in the Drive folder `04_store` (five phone screenshots at 1080 x 1920 and a feature graphic at 1024 x 500 per language, the 512 x 512 store icon, the brand pack). Nothing has been uploaded to Google Play. The `v1` files of 10 December 2026 and their Canva copies describe the edition with the user's own AI key: do not upload them for this edition.
 
-| Image | Old logo | Says something untrue of this edition |
-|---|---|---|
-| Feature graphic | Yes | "stay on your device": reports go through our server |
-| Screenshot 2, EN and JA | No | "identified on your phone": the app no longer recognises voices |
-| Screenshot 4, EN and JA | No | "No Meet Note server. Your own AI key", voice samples |
-| Screenshot 5, EN and JA | Yes, small | No |
-| Screenshot 1, EN and JA | No | The director's report tab is missing |
-| Screenshot 3, EN and JA | No | No; only its sound wave has the old colours |
-| Brand pack | Yes | Its messages: own key, no subscription |
-
-Store icon: `branding/play/icon-full.svg` without rounded corners, 512 x 512; Google Play rounds them itself.
+- The screens were rendered from this app's own code with an invented meeting. No phone frame, price, ranking or "free", as Google asks: https://support.google.com/googleplay/android-developer/answer/9866151
+- The images of the report and of Ask say that AI needs a Pro subscription.
+- Redo an image when its screen changes: 1 report tab, 2 transcript, 3 recording with live text, 4 consent question, 5 Ask.
+- The store icon is square; Google Play rounds it.
