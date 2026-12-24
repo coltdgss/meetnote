@@ -9,6 +9,13 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Tiếng Nhật dùng gói Parakeet · 日本語 (khoảng 490 MB, tải qua Wi-Fi) trên máy tính và điện thoại từ 8 GB RAM. Tên riêng và câu nói nhanh đúng hơn. Trong lúc chờ tải, gói SenseVoice đã cài vẫn được dùng. Cuộc họp có thêm tiếng Hàn hoặc tiếng Trung vẫn dùng SenseVoice.
 - Phiên dịch nói nối ngay sau người nói mà không nghỉ: app tách câu ở chỗ đổi ngôn ngữ, nên phần tiếng Việt hoặc tiếng Nhật đi trước không còn bị mất.
 
+### Cuộc họp có thêm ngôn ngữ chưa chọn: app báo và chép lại được
+Rút ra từ 3 cuộc họp thật, tổng 4 giờ 27 phút.
+- Chọn "Tiếng Việt" mà có đoạn nói tiếng Nhật hoặc tiếng Anh thì trước đây đoạn đó ra chữ vô nghĩa mà app không báo. Giờ màn hình cuộc họp hiện khoảng bao nhiêu phút, từ lúc nào; chạm vào ngôn ngữ đó là chép lại được. Áp dụng cho cả cuộc họp cũ.
+- Cuộc họp trộn tiếng Việt với tiếng Anh (có thể thêm Nhật, Hàn, Trung) được chép trên máy bằng gói Tiếng Việt và gói SenseVoice, thay cho Whisper base. Cần máy từ 6 GB RAM.
+- Người nói liền không nghỉ: câu dài hơn 30 giây được cắt ở chỗ nhỏ tiếng nhất, nên tốn ít bộ nhớ hơn.
+- Cảnh báo "Số không thấy trong bản ghi" hiểu số nói bằng chữ ("hai mươi lăm" là 25), nên bớt báo sai.
+
 ### Họp càng nhiều, app càng hiểu: nhớ theo dự án, báo cáo nối tiếp, xác nhận bằng cách chạm
 - **Nhớ theo từng dự án:** người hay họp, từ ngữ và việc còn tồn được rút ra từ các cuộc họp trước của cùng dự án (không có dự án thì theo cùng tên hoặc cùng sự kiện lịch). Màn hình "Chuẩn bị ghi âm" chọn sẵn người hay dự và liệt kê việc còn tồn; chạm để đổi hoặc đánh dấu đã xong.
 - Khi nghe, tên và từ của dự án được ưu tiên trước; tên người và thuật ngữ xếp xen kẽ nên danh sách tên dài không còn đẩy thuật ngữ ra ngoài.

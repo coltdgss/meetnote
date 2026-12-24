@@ -23,6 +23,7 @@ import '../models.dart';
 import 'lang_guard.dart';
 import 'live_stt.dart';
 import 'stt.dart';
+import 'vietnamese.dart';
 import 'voice_engine.dart';
 import 'wav_writer.dart';
 
@@ -279,9 +280,35 @@ List<LocalPack> localPacksFor(String lang) {
   ];
 }
 
+/// The Vietnamese pack and SenseVoice, which together transcribe a mix of
+/// Vietnamese and English, with or without Japanese, Korean or Chinese.
+/// No light pack knows both well: Dolphin has no English, Whisper base
+/// makes four times the mistakes in Vietnamese. Empty for other languages,
+/// and on devices short of memory for two models.
+List<LocalPack> pairFor(String lang) {
+  final mix = mixParts(lang);
+  final ram = LocalPacks.ramMb;
+  LocalPack of(LocalModelKind kind) =>
+      localPacks.firstWhere((p) => p.kind == kind);
+  final others = of(LocalModelKind.senseVoice);
+  if (!mix.contains('vi') ||
+      !mix.contains('en') ||
+      !mix.every((l) => l == 'vi' || others.languages.contains(l)) ||
+      (ram != null && ram < bigPackRamMb)) {
+    return const [];
+  }
+  return [of(LocalModelKind.transducer), others];
+}
+
+bool _hasPair(String lang, Set<String> installed) {
+  final pair = pairFor(lang);
+  return pair.isNotEmpty && pair.every((p) => installed.contains(p.id));
+}
+
 /// The pack for meeting language [lang]: the best one of [installed], or
 /// else the one to suggest downloading.
 LocalPack? localPackFor(String lang, [Set<String> installed = const {}]) {
+  if (_hasPair(lang, installed)) return pairFor(lang).first;
   final all = localPacksFor(lang);
   for (final p in all) {
     if (installed.contains(p.id)) return p;
@@ -352,6 +379,12 @@ Map<SpokenScript, List<LocalPack>> _expertChoices(String lang) {
 List<LocalPack> betterPacksFor(String lang, Set<String> installed) {
   final now = localPackFor(lang, installed);
   if (now == null || !installed.contains(now.id) || now.heavy) return const [];
+  if (pairFor(lang) case final pair when pair.isNotEmpty) {
+    return [
+      for (final p in pair)
+        if (!installed.contains(p.id)) p,
+    ];
+  }
   if (now.kind == LocalModelKind.dolphin && mixParts(lang).isNotEmpty) {
     return [
       for (final p in expertPacksFor(lang).values)
@@ -392,6 +425,7 @@ class LocalModel {
     required this.language,
     required this.vad,
     this.experts = const {},
+    this.other,
     this.terms = const [],
   });
   final LocalModelKind kind;
@@ -407,6 +441,10 @@ class LocalModel {
   /// (see [expertPacksFor]).
   final Map<SpokenScript, LocalModel> experts;
 
+  /// For the Vietnamese pack in a mix: hears every sentence that is not
+  /// Vietnamese (see [pairFor]).
+  final LocalModel? other;
+
   /// Names and terms to listen for. Only the Vietnamese pack can.
   final List<String> terms;
 
@@ -416,6 +454,7 @@ class LocalModel {
     language: language,
     vad: vad,
     experts: {for (final e in experts.entries) e.key: e.value.withTerms(terms)},
+    other: other?.withTerms(terms),
     terms: terms,
   );
 }
@@ -490,11 +529,31 @@ class LocalPacks extends ChangeNotifier {
   }
 
   /// Whether meeting language [lang] can be transcribed on this device.
-  Future<bool> readyFor(String lang) async => await _packFor(lang) != null;
+  Future<bool> readyFor(String lang) async =>
+      await _packFor(lang) != null || await _pairReady(lang);
+
+  Future<bool> _pairReady(String lang) async {
+    final pair = pairFor(lang);
+    for (final p in pair) {
+      if (!await _ready(p)) return false;
+    }
+    return pair.isNotEmpty;
+  }
 
   /// Recogniser files for meeting language [lang], or null when no pack
   /// for it is installed.
   Future<LocalModel?> modelFor(String lang) async {
+    if (await _pairReady(lang)) {
+      final [vi, others] = pairFor(lang);
+      return _model(
+        vi,
+        lang,
+        other: await _model(
+          others,
+          mixParts(lang).where(others.languages.contains).join('+'),
+        ),
+      );
+    }
     final p = await _packFor(lang);
     if (p == null) return null;
     final mix = mixParts(lang);
@@ -523,6 +582,7 @@ class LocalPacks extends ChangeNotifier {
     LocalPack p,
     String lang, {
     Map<SpokenScript, LocalModel> experts = const {},
+    LocalModel? other,
   }) async {
     final dir = '${(await _root()).path}/${p.id}';
     final pieces = p.kind == LocalModelKind.transducer
@@ -537,6 +597,7 @@ class LocalPacks extends ChangeNotifier {
       language: lang,
       vad: (await _vadFile()).path,
       experts: experts,
+      other: other,
     );
   }
 
@@ -834,12 +895,24 @@ class _Hearing {
   final LocalModel model;
   final sherpa.OfflineRecognizer _main;
   final Map<SpokenScript, sherpa.OfflineRecognizer?> _experts = {};
+  late final sherpa.OfflineRecognizer? _other = model.other == null
+      ? null
+      : _recognizer(model.other!);
   late final _langs = spokenParts(model.language);
 
   /// Lines (start and end in seconds, text) of one stretch of speech:
   /// one, or two when the talk goes over to the other language in it.
   List<(double, double, String)> lines(Float32List samples) {
     final end = samples.length / liveSampleRate;
+    if (end > _maxLineSec) {
+      final cut = quietestMiddle(samples);
+      final at = cut / liveSampleRate;
+      return [
+        ...lines(Float32List.sublistView(samples, 0, cut)),
+        for (final (a, b, text) in lines(Float32List.sublistView(samples, cut)))
+          (at + a, at + b, text),
+      ];
+    }
     final turn = _turn(samples);
     if (turn != null) {
       final at = turn / liveSampleRate;
@@ -855,15 +928,24 @@ class _Hearing {
   /// interpreter starts right after the speaker, without the pause that
   /// ends a sentence, and a specialist drops what is not in its language.
   int? _turn(Float32List samples) {
-    if (model.experts.length < 2 ||
+    if ((model.experts.length < 2 && model.other == null) ||
         samples.length < 2 * minTurnSec * liveSampleRate) {
       return null;
     }
     final cuts = quietPoints(samples);
     if (cuts.isEmpty) return null;
     final edges = [0, ...cuts, samples.length];
-    SpokenScript? heard(int a, int b) =>
-        scriptOf(_decode(_main, Float32List.sublistView(samples, a, b)).text);
+    SpokenScript? heard(int a, int b) {
+      final piece = Float32List.sublistView(samples, a, b);
+      if (_other != null) {
+        // Here the "writing" stands for Vietnamese or not.
+        final (:text, :vietnamese) = _either(piece);
+        if (text.isEmpty) return null;
+        return vietnamese ? SpokenScript.latin : SpokenScript.eastAsian;
+      }
+      return scriptOf(_decode(_main, piece).text);
+    }
+
     return languageTurn([
       for (var i = 0; i + 1 < edges.length; i++)
         (edges[i], heard(edges[i], edges[i + 1])),
@@ -872,6 +954,7 @@ class _Hearing {
 
   /// Text of one sentence, only in the languages of the meeting.
   String text(Float32List samples) {
+    if (_other != null) return _either(samples).text;
     final first = _decode(_main, samples);
     final kept = keepSpoken(first.text, _langs, heardAs: first.lang);
     // A wrong guess stays out: a specialist would make up words for it.
@@ -883,6 +966,24 @@ class _Hearing {
       keepSpoken(again.text, _langs, heardAs: again.lang),
     );
     return better.isEmpty ? cleanLocalText(kept) : better;
+  }
+
+  /// What the Vietnamese pack wrote when it is Vietnamese, else what the
+  /// other pack heard; the Vietnamese again when that is no language of
+  /// the meeting.
+  ({String text, bool vietnamese}) _either(Float32List samples) {
+    final vi = cleanLocalText(_decode(_main, samples).text);
+    final sec = samples.length / liveSampleRate;
+    if (soundsVietnamese(vi, sec)) return (text: vi, vietnamese: true);
+    final r = _decode(_other!, samples);
+    final rest = [
+      for (final l in _langs)
+        if (l != 'vi') l,
+    ];
+    final other = cleanLocalText(keepSpoken(r.text, rest, heardAs: r.lang));
+    return other.isEmpty
+        ? (text: vi, vietnamese: true)
+        : (text: other, vietnamese: false);
   }
 
   sherpa.OfflineRecognizer? _expert(SpokenScript? script) {
@@ -903,14 +1004,37 @@ class _Hearing {
     for (final r in _experts.values) {
       r?.free();
     }
+    if (model.other != null) _other?.free();
   }
 }
+
+/// Longest stretch recognised at once. Someone who hardly pauses is not cut
+/// by the VAD (74 s on a real meeting); that takes much memory and makes
+/// one endless line.
+const _maxLineSec = 30;
 
 /// Shortest stretch of a language worth its own line. Below it the piece
 /// is as likely laughter or a borrowed word: on a real 46-minute meeting
 /// with an interpreter (24/12/2026) 5 s kept the 5 real changes and none
 /// of the wrong ones.
 const minTurnSec = 5;
+
+/// The sample in the middle third of [x] around which it is quietest: the
+/// best place to cut speech that never pauses.
+@visibleForTesting
+int quietestMiddle(Float32List x) {
+  const frame = liveSampleRate ~/ 10;
+  var best = x.length ~/ 2;
+  var least = double.infinity;
+  for (var a = x.length ~/ 3; a + frame <= x.length * 2 ~/ 3; a += frame ~/ 2) {
+    final p = _power(x, a, a + frame);
+    if (p < least) {
+      least = p;
+      best = a + frame ~/ 2;
+    }
+  }
+  return best;
+}
 
 /// Samples in the middle of the short pauses of [x], at least 1.5 s apart.
 @visibleForTesting

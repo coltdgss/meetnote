@@ -293,3 +293,77 @@ class _ConfirmBanner extends StatelessWidget {
     );
   }
 }
+
+/// Part of the transcript reads as another language written down as
+/// Vietnamese: one tap says which, and the recording is transcribed again.
+class _OtherLangBanner extends StatelessWidget {
+  const _OtherLangBanner({
+    required this.windows,
+    required this.choices,
+    required this.onPick,
+    required this.onMore,
+    required this.onDismiss,
+  });
+
+  /// Start (seconds) of each two-minute stretch, see [otherSpeech].
+  final List<int> windows;
+
+  /// Language codes offered.
+  final List<String> choices;
+  final void Function(String code) onPick;
+  final VoidCallback onMore;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      key: const ValueKey('other_lang_banner'),
+      color: scheme.tertiaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+        child: Row(
+          children: [
+            Icon(Icons.translate, color: scheme.onTertiaryContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    t('other_lang_banner')
+                        .replaceAll('{n}', '${windows.length * 2}')
+                        .replaceAll('{t}', fmtTime(windows.first)),
+                    style: TextStyle(color: scheme.onTertiaryContainer),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final c in choices)
+                        ActionChip(
+                          key: ValueKey('other-lang-$c'),
+                          label: Text(languageOf(c)!.native),
+                          onPressed: () => onPick(c),
+                        ),
+                      ActionChip(
+                        label: Text(t('other_lang_more')),
+                        onPressed: onMore,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: t('other_lang_none'),
+              icon: const Icon(Icons.close),
+              onPressed: onDismiss,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

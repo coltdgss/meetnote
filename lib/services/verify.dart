@@ -3,6 +3,7 @@
 library;
 
 import '../models.dart';
+import 'vietnamese.dart';
 
 /// Lower case, without spaces, punctuation or symbols. Works for Japanese,
 /// which has no spaces, as well as for Vietnamese.
@@ -77,6 +78,8 @@ Iterable<String> _numbers(String s) =>
 /// All numbers said in the meeting, for [unseenNumbers].
 Set<String> transcriptNumbers(List<Segment> segments) => {
   for (final s in segments) ..._numbers(s.text),
+  // Speech packs write numbers in words: "hai mươi lăm" for 25.
+  for (final s in segments) ...spokenNumbers(s.text),
   // Each digit group alone too, so "1.500" also matches a report's "500".
   for (final s in segments)
     for (final m in RegExp(r'\d+').allMatches(_asciiDigits(s.text))) m[0]!,
