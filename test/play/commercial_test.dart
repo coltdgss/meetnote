@@ -200,6 +200,20 @@ void main() {
     return;
   }
 
+  test('languages follow the interface until the customer picks', () async {
+    SharedPreferences.setMockInitialValues({});
+    final s = Settings.instance;
+    await s.load();
+    await s.set('uiLang', 'ja');
+    expect(s.quickLangs, hasLength(2));
+    expect(s.quickLangs.first, 'ja');
+    expect(s.quickLang, 'ja');
+    await s.setQuickLangs(['ko', 'en', 'ja']);
+    await s.set('uiLang', 'de');
+    await s.load();
+    expect(s.quickLangs, ['ko', 'en', 'ja']);
+  });
+
   test('the logo in the app and the Android icon have the same colours', () {
     final bars = File('branding/play/icon-foreground.svg').readAsStringSync();
     final android = File(

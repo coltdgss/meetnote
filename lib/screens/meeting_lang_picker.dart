@@ -160,3 +160,66 @@ Future<String?> pickMixLangs(BuildContext context, String initial) async {
   if (v != null) await Settings.instance.set('mixLang', v);
   return v;
 }
+
+/// Asks which two or three languages the quick switch goes between, and
+/// saves them. A mix can be one of them. False when cancelled.
+Future<bool> pickQuickLangs(BuildContext context) async {
+  final s = Settings.instance;
+  final picked = [...s.quickLangs];
+  final codes = {
+    ...picked,
+    for (final l in meetingLanguages) l.code,
+    if (isMixLang(s.mixLang)) s.mixLang,
+  };
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) => AlertDialog(
+        title: Text(t('quick_lang_pick')),
+        scrollable: true,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              t('quick_lang_pick_hint'),
+              style: Theme.of(c).textTheme.bodySmall?.copyWith(
+                color: picked.length < 2 ? Theme.of(c).colorScheme.error : null,
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (final code in codes)
+              CheckboxListTile(
+                key: ValueKey('quick-pick-$code'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: picked.contains(code),
+                title: Text(meetingLangName(code)),
+                // Three at most: a fourth is offered again once one of
+                // them is taken out.
+                onChanged: picked.length >= 3 && !picked.contains(code)
+                    ? null
+                    : (on) => set(
+                        () =>
+                            on == true ? picked.add(code) : picked.remove(code),
+                      ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: picked.length < 2 ? null : () => Navigator.pop(c, true),
+            child: Text(t('ok')),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (ok != true) return false;
+  await s.setQuickLangs(picked);
+  return true;
+}

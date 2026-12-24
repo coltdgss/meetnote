@@ -634,9 +634,37 @@ const Map<String, List<String>> _strings = {
   ],
   'quick_lang_a': ['Ngôn ngữ chuyển nhanh 1', 'クイック切替の言語 1'],
   'quick_lang_b': ['Ngôn ngữ chuyển nhanh 2', 'クイック切替の言語 2'],
+  'quick_lang_c': [
+    'Ngôn ngữ chuyển nhanh 3',
+    'クイック切替の言語 3',
+  ],
+  'quick_lang_two': [
+    'Không dùng (chỉ 2 ngôn ngữ)',
+    '使わない（2言語のみ）',
+  ],
+  'quick_lang_pick': [
+    'Ngôn ngữ để chuyển nhanh',
+    'クイック切替の言語',
+  ],
+  'quick_lang_pick_hint': [
+    'Chọn 2 hoặc 3 ngôn ngữ. Trong khi ghi, bấm một lần là đổi.',
+    '2つまたは3つ選んでください。録音中もワンタップで切り替わります。',
+  ],
   'quick_lang_help': [
-    'Nút cạnh nút ghi âm chuyển qua lại giữa 2 ngôn ngữ này chỉ với 1 lần bấm, cả trước và trong khi ghi.',
-    '録音ボタンの横のボタンで、録音前も録音中もこの2つの言語をワンタップで切り替えられます。',
+    'Nút cạnh nút ghi âm chuyển giữa 2 hoặc 3 ngôn ngữ này chỉ với 1 lần bấm, cả trước và trong khi ghi.',
+    '録音ボタンの横のボタンで、録音前も録音中もこの2つまたは3つの言語をワンタップで切り替えられます。',
+  ],
+  'rec_details': [
+    'Chi tiết ghi âm',
+    '録音の詳細',
+  ],
+  'rec_show_controls': [
+    'Hiện nút điều khiển',
+    '操作ボタンを表示',
+  ],
+  'rec_to_latest': [
+    'Về dòng mới nhất',
+    '最新の行へ',
   ],
   'quick_lang_tip': ['Bấm để đổi ngôn ngữ nói', 'タップで話す言語を切り替え'],
   'quick_lang_switched': ['Từ đây nhận diện bằng {lang}', 'ここから{lang}で認識します'],

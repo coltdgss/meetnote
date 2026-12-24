@@ -420,14 +420,21 @@ List<Widget> _languageBasic() {
       label: t('quick_lang_a'),
       value: s.quickLangA,
       options: _quickLangOptions(s.quickLangA),
-      onChanged: (v) => _setQuickLangs(v, s.quickLangB),
+      onChanged: (v) => _setQuickLang(0, v),
     ),
     _Choice(
       key: ValueKey('quickLangB-${s.mixLang}-${s.quickLangB}'),
       label: t('quick_lang_b'),
       value: s.quickLangB,
       options: _quickLangOptions(s.quickLangB),
-      onChanged: (v) => _setQuickLangs(s.quickLangA, v),
+      onChanged: (v) => _setQuickLang(1, v),
+    ),
+    _Choice(
+      key: ValueKey('quickLangC-${s.mixLang}-${s.quickLangC}'),
+      label: t('quick_lang_c'),
+      value: s.quickLangC,
+      options: {'': t('quick_lang_two'), ..._quickLangOptions(s.quickLangC)},
+      onChanged: (v) => _setQuickLang(2, v),
       help: t('quick_lang_help'),
     ),
     _Choice(
@@ -478,6 +485,7 @@ class _MixLangTile extends StatelessWidget {
           if (s.meetingLang == old) await s.set('meetingLang', v);
           if (s.quickLangA == old) await s.set('quickLangA', v);
           if (s.quickLangB == old) await s.set('quickLangB', v);
+          if (s.quickLangC == old) await s.set('quickLangC', v);
           if (s.quickLang == old) await s.set('quickLang', v);
         },
       ),
