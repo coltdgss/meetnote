@@ -88,6 +88,13 @@ const ask = (over: Record<string, unknown> = {}) => ({
   minutes: 30,
   ...over,
 });
+/** An install with a subscription; [trial]: still in the free trial. */
+async function member({ trial = false, token = 'tok1234567' } = {}) {
+  const t = await join();
+  play[token] = trial ? sub({}, { offerPhase: { freeTrial: {} }, expiryTime: new Date(now + 7 * 864e5).toISOString() }) : sub();
+  await call('POST', '/v1/purchases/google', t, { token });
+  return t;
+}
 const set = (patch: unknown, key = 'owner-key') => call('PATCH', '/v1/hub/settings', key, patch);
 
 beforeAll(async () => {
@@ -122,7 +129,7 @@ describe('installs', () => {
   it('gives an anonymous key and the free plan', async () => {
     const t = await join();
     const { data } = await call('GET', '/v1/me', t);
-    expect(data).toMatchObject({ plan: 'free', minutes_limit: 90, minutes_used: 0, resets_at: null, subscription: null });
+    expect(data).toMatchObject({ plan: 'free', minutes_limit: 0, minutes_used: 0, trial_minutes: 120, resets_at: null, subscription: null });
   });
   it('refuses a missing, wrong or forged key', async () => {
     const t = await join();
@@ -136,19 +143,58 @@ describe('installs', () => {
     expect((await call('POST', '/v1/register', undefined, undefined, '8.8.8.8')).status).toBe(200);
   });
   it('forgets an install on request', async () => {
-    const t = await join();
+    const t = await member();
     await call('POST', '/v1/ai', t, ask());
     expect((await call('DELETE', '/v1/me', t)).status).toBe(200);
     expect((await call('GET', '/v1/me', t)).status).toBe(401);
-    for (const q of ['usage', 'meetings', 'devices']) {
+    for (const q of ['meetings', 'devices']) {
       expect((await env.DB.prepare(`SELECT COUNT(*) n FROM ${q}`).first<{ n: number }>())!.n).toBe(0);
     }
   });
 });
 
 describe('AI gateway', () => {
-  it('passes the answer through and counts real tokens', async () => {
+  it('needs a subscription, and spends nothing without one', async () => {
     const t = await join();
+    for (const b of [ask(), ask({ meeting: '', minutes: 0 })]) {
+      const r = await call('POST', '/v1/ai', t, b);
+      expect([r.status, r.data.error]).toEqual([402, 'subscription_required']);
+    }
+    expect(calls.some((c) => c.url.includes('anthropic'))).toBe(false);
+  });
+  it('gives the free trial its own smaller limit, then the full one', async () => {
+    const t = await member({ trial: true });
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ plan: 'pro', minutes_limit: 120, resets_at: null });
+    await call('POST', '/v1/ai', t, ask({ minutes: 130 }));
+    const next = await call('POST', '/v1/ai', t, ask({ meeting: 'b'.repeat(32) }));
+    expect([next.status, next.data.error]).toEqual([402, 'quota_reached']);
+    now += 8 * 864e5;
+    play.tok1234567 = sub();
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_limit: 600, minutes_used: 0 });
+    expect((await call('POST', '/v1/ai', t, ask({ meeting: 'b'.repeat(32) }))).status).toBe(200);
+  });
+  it('keeps the trial limit while the first payment is failing', async () => {
+    const t = await member({ trial: true });
+    now += 8 * 864e5;
+    play.tok1234567 = sub({ subscriptionState: 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD' });
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ plan: 'pro', minutes_limit: 120 });
+  });
+  it('sends a shape or caches the transcript only when asked to', async () => {
+    const t = await member();
+    await call('POST', '/v1/ai', t, ask({ schema: undefined, task: 'part' }));
+    await call('POST', '/v1/ai', t, ask({ cache: false }));
+    const [shared, single] = calls
+      .filter((c) => c.url.includes('anthropic'))
+      .map((c) => JSON.parse(String(c.init!.body)));
+    expect(shared.output_config).toEqual({ effort: 'medium' });
+    expect(shared.messages[0].content[0].cache_control).toEqual({ type: 'ephemeral' });
+    expect(single.output_config.format.type).toBe('json_schema');
+    expect(single.messages[0].content[0].cache_control).toBeUndefined();
+    const { data } = await call('GET', '/v1/hub/metrics', 'auto-key');
+    expect(data.days['2027-01-10']).toMatchObject({ 'ai_tokens.cache_write': 4000, 'ai_tokens.cache_read': 0 });
+  });
+  it('passes the answer through and counts real tokens', async () => {
+    const t = await member();
     const r = await call('POST', '/v1/ai', t, ask());
     expect(r.status).toBe(200);
     expect(r.data).toBe(sse());
@@ -158,7 +204,7 @@ describe('AI gateway', () => {
     expect((await env.DB.prepare('SELECT * FROM spend').first<any>()).cost_micros).toBe(u.cost_micros);
   });
   it('chooses the model itself and never forwards the customer key', async () => {
-    const t = await join();
+    const t = await member();
     await call('POST', '/v1/ai', t, ask({ model: 'claude-fable-5-2', fast: true, max_tokens: 999999 }));
     const c = calls.find((x) => x.url.includes('anthropic'))!;
     const body = JSON.parse(String(c.init!.body));
@@ -170,27 +216,27 @@ describe('AI gateway', () => {
     expect(h.get('authorization')).toBe('Bearer k');
   });
   it('counts a meeting once, and only the added minutes when it grows', async () => {
-    const t = await join();
+    const t = await member();
     await Promise.all([0, 1, 2, 3].map((i) => call('POST', '/v1/ai', t, ask({ task: `part ${i}` }))));
     expect((await call('GET', '/v1/me', t)).data.minutes_used).toBe(30);
     await call('POST', '/v1/ai', t, ask({ minutes: 45 }));
     expect((await call('GET', '/v1/me', t)).data.minutes_used).toBe(45);
   });
   it('does not take a long transcript for a short meeting', async () => {
-    const t = await join();
+    const t = await member();
     await call('POST', '/v1/ai', t, ask({ user: 'x'.repeat(40_000), minutes: 1 }));
     expect((await call('GET', '/v1/me', t)).data.minutes_used).toBe(20);
   });
   it('stops new meetings at the limit but still serves counted ones', async () => {
-    const t = await join();
-    await call('POST', '/v1/ai', t, ask({ minutes: 100 }));
+    const t = await member();
+    await call('POST', '/v1/ai', t, ask({ minutes: 610 }));
     const next = await call('POST', '/v1/ai', t, ask({ meeting: 'b'.repeat(32) }));
-    expect([next.status, next.data.error, next.data.plan]).toEqual([402, 'quota_reached', 'free']);
-    expect((await call('POST', '/v1/ai', t, ask({ minutes: 100 }))).status).toBe(200);
+    expect([next.status, next.data.error, next.data.plan]).toEqual([402, 'quota_reached', 'pro']);
+    expect((await call('POST', '/v1/ai', t, ask({ minutes: 610 }))).status).toBe(200);
   });
   it('stops at the cost limit even when no minutes are claimed', async () => {
-    await set({ free_cost_usd: 0.05 });
-    const t = await join();
+    await set({ pro_cost_usd: 0.05 });
+    const t = await member();
     const answers = [];
     for (let i = 0; i < 6; i++) answers.push((await call('POST', '/v1/ai', t, ask({ meeting: '', minutes: 0 }))).status);
     expect(answers[0]).toBe(200);
@@ -198,12 +244,10 @@ describe('AI gateway', () => {
     const u = await env.DB.prepare('SELECT * FROM usage').first<any>();
     expect(u.cost_micros).toBeLessThanOrEqual(50_000);
   });
-  it('stops everyone at the daily cap, free customers first', async () => {
-    await set({ daily_free_cost_usd: 0.025, daily_cost_usd: 1 });
-    const free = await join();
-    const paid = await join();
-    play.tok1234567 = sub();
-    await call('POST', '/v1/purchases/google', paid, { token: 'tok1234567' });
+  it('stops everyone at the daily cap, trials first', async () => {
+    await set({ daily_trial_cost_usd: 0.025, daily_cost_usd: 1 });
+    const free = await member({ trial: true });
+    const paid = await member({ token: 'tok-of-payer' });
     expect((await call('POST', '/v1/ai', free, ask())).status).toBe(200);
     const stopped = await call('POST', '/v1/ai', free, ask({ meeting: 'c'.repeat(32) }));
     expect([stopped.status, stopped.data.error]).toEqual([503, 'daily_cap']);
@@ -212,7 +256,7 @@ describe('AI gateway', () => {
     expect((await call('POST', '/v1/ai', paid, ask())).status).toBe(200);
   });
   it('gives the minutes and the money back when the AI fails', async () => {
-    const t = await join();
+    const t = await member();
     aiAnswer = () => Response.json({ type: 'error', error: { type: 'overloaded_error', message: 'SECRET' } }, { status: 529 });
     const r = await call('POST', '/v1/ai', t, ask());
     expect([r.status, r.data.error]).toEqual([503, 'ai_busy']);
@@ -225,18 +269,18 @@ describe('AI gateway', () => {
     expect(u.final().write).toBe(2000);
     expect(u.final().output).toBeGreaterThan(1);
   });
-  it('can be paused for free customers only', async () => {
-    await set({ ai_free_enabled: false });
-    expect((await call('POST', '/v1/ai', await join(), ask())).data.error).toBe('ai_paused');
+  it('can be paused for trials only', async () => {
+    await set({ ai_trial_enabled: false });
+    expect((await call('POST', '/v1/ai', await member({ trial: true }), ask())).data.error).toBe('ai_paused');
   });
   it('refuses malformed requests', async () => {
-    const t = await join();
+    const t = await member();
     for (const b of [{}, ask({ schema: 1 }), ask({ mode: 'max' }), ask({ minutes: -5 }), ask({ meeting: 'My meeting' })]) {
       expect((await call('POST', '/v1/ai', t, b)).status).toBe(400);
     }
   });
   it('stores nothing of the transcript', async () => {
-    const t = await join();
+    const t = await member();
     await call('POST', '/v1/ai', t, ask());
     for (const n of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit']) {
       expect(JSON.stringify((await env.DB.prepare(`SELECT * FROM ${n}`).all()).results)).not.toContain('SECRET');
@@ -347,11 +391,11 @@ describe('T-HUB', () => {
   });
   it('lets automation lower and switch off, never raise or switch on', async () => {
     expect((await set({ daily_cost_usd: 5 }, 'auto-key')).data.daily_cost_usd).toBe(5);
-    expect((await set({ ai_free_enabled: false }, 'auto-key')).status).toBe(200);
-    for (const p of [{ daily_cost_usd: 6 }, { ai_free_enabled: true }, { model_fast: 'claude-opus-5-6' }]) {
+    expect((await set({ ai_trial_enabled: false }, 'auto-key')).status).toBe(200);
+    for (const p of [{ daily_cost_usd: 6 }, { ai_trial_enabled: true }, { model_fast: 'claude-opus-5-6' }]) {
       expect((await set(p, 'auto-key')).status).toBe(403);
     }
-    expect((await set({ ai_free_enabled: true, daily_cost_usd: 6 })).status).toBe(200);
+    expect((await set({ ai_trial_enabled: true, daily_cost_usd: 6 })).status).toBe(200);
     const log = (await call('GET', '/v1/hub/audit', 'owner-key')).data.entries;
     expect(log).toHaveLength(4);
   });

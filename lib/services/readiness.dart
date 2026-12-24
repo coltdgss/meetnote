@@ -89,6 +89,7 @@ class ReadyState {
     this.chosenLlm = '',
     this.failing = const {},
     this.planOut = false,
+    this.planFree = false,
   });
 
   /// Live transcription choice: local, gemini, assemblyai, soniox or off.
@@ -132,6 +133,9 @@ class ReadyState {
 
   /// No AI minutes left in the plan (commercial edition).
   final bool planOut;
+
+  /// No subscription, so no AI (commercial edition).
+  final bool planFree;
 }
 
 /// Space a pack needs while it downloads and unpacks: the archive, the
@@ -296,8 +300,8 @@ List<ReadyTip> readyTips(ReadyState s) {
     out.add(
       ReadyTip(
         id: 'plan_out',
-        title: t('tip_plan_out'),
-        body: t('tip_plan_out_desc'),
+        title: t(s.planFree ? 'tip_plan_pro' : 'tip_plan_out'),
+        body: t(s.planFree ? 'tip_plan_pro_desc' : 'tip_plan_out_desc'),
         action: TipAction.openPlans,
         actionLabel: t('plan_see'),
       ),

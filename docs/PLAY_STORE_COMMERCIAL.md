@@ -31,7 +31,7 @@ Audio is transcribed on the device and is never sent to our server. The app make
 - **AI-generated content:** the app writes reports with AI. A report can be flagged by writing to info@wtemple.app; add an in-app link if review asks for one.
 - **Foreground service** types `microphone`, `mediaProjection`, `dataSync`: attach a short video for each.
 - **Countries:** exclude Vietnam.
-- **Subscription** `meetnote_pro`: base plan ids must be exactly `monthly` and `yearly`. The app shows only a free trial followed by one price; an introductory price is ignored.
+- **Subscription** `meetnote_pro`: base plan ids must be exactly `monthly` and `yearly`. The app shows only a free trial followed by one price; an introductory price is ignored. AI works only with a subscription, so the listing must say that AI reports need Pro (7-day free trial, up to 120 AI minutes, then the price), and set the trial offer's eligibility to new customers, once per subscription.
 
 ## 3. Store text that must be true
 

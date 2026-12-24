@@ -1,5 +1,5 @@
 /// The plan, the AI minutes left and the subscription (commercial
-/// edition). Patterns from the UI-UX catalogue v7.23:
+/// edition). Patterns from the UI-UX catalogue v7.35:
 /// ho-hop-ghi-am-ai/goi-tra-phi-minh-bach (year or month, a clear price,
 /// the date of the first charge, restore), kiem-tien/tuong-phi-sau-khi-
 /// thay-ket-qua (the offer comes after the customer's own result, with a
@@ -36,11 +36,11 @@ String planDate(DateTime d) => DateFormat.yMMMd(
   localeOf(Settings.instance.effectiveUiLang).toLanguageTag(),
 ).format(d);
 
-/// "Free · 60 of 90 AI minutes left", for the settings menu.
+/// "Pro · 540 of 600 AI minutes left" or "Free", for the settings menu.
 String planSummary() {
   final s = Account.instance.state;
-  if (s == null) return t('plan_name_free');
-  return '${t(s.pro ? 'plan_name_pro' : 'plan_name_free')} · ${_left(s)}';
+  if (s == null || !s.pro) return t('plan_name_free');
+  return '${t('plan_name_pro')} · ${_left(s)}';
 }
 
 String _left(PlanState s) => t('plan_left')
@@ -206,6 +206,13 @@ class _PlansScreenState extends State<PlansScreen> {
           ),
         const SizedBox(height: 8),
         Text(_terms(picked), key: const ValueKey('plan_terms')),
+        if (picked.trialDays > 0 && s != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            t('plan_trial_min').replaceAll('{n}', '${s.trialMinutes}'),
+            key: const ValueKey('plan_trial_min'),
+          ),
+        ],
         const SizedBox(height: 4),
         Text(
           t('plan_renew_note'),
@@ -354,7 +361,10 @@ class _NowCard extends StatelessWidget {
               t(s?.pro == true ? 'plan_name_pro' : 'plan_name_free'),
               style: theme.textTheme.titleLarge,
             ),
-            if (s != null) ...[
+            if (s?.pro != true) ...[
+              const SizedBox(height: 8),
+              Text(t('plan_free_now')),
+            ] else if (s != null) ...[
               const SizedBox(height: 8),
               LinearProgressIndicator(
                 value: s.limit == 0 ? 0 : s.left / s.limit,
@@ -388,13 +398,15 @@ class _NowCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(t('plan_offline')),
             ],
-            const SizedBox(height: 8),
-            Text(
-              t('plan_minute_help'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            if (s?.pro == true) ...[
+              const SizedBox(height: 8),
+              Text(
+                t('plan_minute_help'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -428,7 +440,7 @@ class _Compare extends StatelessWidget {
       (t('plan_row_record'), t('plan_unlimited'), t('plan_unlimited')),
       (
         t('plan_row_ai'),
-        t('plan_once_min').replaceAll('{n}', '${s.limit}'),
+        '–',
         t('plan_month_min').replaceAll('{n}', '${s.proMinutes}'),
       ),
       (t('plan_row_live'), '–', '✓'),
@@ -555,7 +567,15 @@ class ReportWaitsCard extends StatelessWidget {
             children: [
               Text(t('plan_wait_title'), style: theme.textTheme.titleMedium),
               const SizedBox(height: 4),
-              Text(t(out ? 'plan_wait_body' : 'plan_wait_ready')),
+              Text(
+                t(
+                  !out
+                      ? 'plan_wait_ready'
+                      : Account.instance.isPro
+                      ? 'plan_wait_body'
+                      : 'plan_wait_pro',
+                ),
+              ),
               const SizedBox(height: 12),
               FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
@@ -580,7 +600,9 @@ List<Widget> planSettings(BuildContext context) => [
         key: const ValueKey('open_plans'),
         leading: const Icon(Icons.workspace_premium_outlined),
         title: Text(planSummary()),
-        subtitle: Text(t('plan_minute_help')),
+        subtitle: Text(
+          t(Account.instance.isPro ? 'plan_minute_help' : 'plan_free_now'),
+        ),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => openPlans(context, 'settings'),
       ),

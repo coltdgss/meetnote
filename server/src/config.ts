@@ -35,24 +35,24 @@ export const PRICES: Record<string, [number, number, number, number]> = {
 export const FALLBACK_MODELS = new Set(Object.keys(PRICES));
 
 export interface Settings {
-  /** AI for everyone, or only for customers who do not pay. */
+  /** AI for every subscriber, or only for those still in the free trial. */
   ai_enabled: boolean;
-  ai_free_enabled: boolean;
+  ai_trial_enabled: boolean;
   /** Whether the app offers the subscription. */
   sales_enabled: boolean;
   /** Draft notes while recording; costs extra AI per hour. */
-  live_notes_free: boolean;
-  live_notes_pro: boolean;
-  /** Free: minutes of meetings with AI, once per install. */
-  free_minutes: number;
+  live_notes: boolean;
+  /** Free trial of a subscription: minutes of meetings with AI, in all.
+   *  Without a subscription there is no AI. */
+  trial_minutes: number;
   /** Pro: minutes of meetings with AI, each calendar month (UTC). */
   pro_minutes: number;
   /** AI cost allowed per customer in the same span, in USD. */
-  free_cost_usd: number;
+  trial_cost_usd: number;
   pro_cost_usd: number;
   /** AI cost allowed per day for everyone together, in USD. */
   daily_cost_usd: number;
-  daily_free_cost_usd: number;
+  daily_trial_cost_usd: number;
   /** New installs one address may register in a day. */
   register_per_ip: number;
   model_report: string;
@@ -61,16 +61,15 @@ export interface Settings {
 
 export const DEFAULTS: Settings = {
   ai_enabled: true,
-  ai_free_enabled: true,
+  ai_trial_enabled: true,
   sales_enabled: true,
-  live_notes_free: false,
-  live_notes_pro: true,
-  free_minutes: 90,
+  live_notes: true,
+  trial_minutes: 120,
   pro_minutes: 600,
-  free_cost_usd: 2,
+  trial_cost_usd: 2,
   pro_cost_usd: 4.5,
   daily_cost_usd: 20,
-  daily_free_cost_usd: 5,
+  daily_trial_cost_usd: 5,
   register_per_ip: 10,
   // Sonnet keeps the yearly plan above cost; T-HUB can switch to Opus.
   model_report: 'claude-sonnet-5-6',

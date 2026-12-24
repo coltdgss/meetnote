@@ -18,9 +18,12 @@ import 'package:meetnote/screens/meeting_screen.dart';
 import 'package:meetnote/services/account.dart';
 import 'package:meetnote/services/docx.dart';
 import 'package:meetnote/services/exec_report.dart';
+import 'package:meetnote/services/follow_up.dart';
 import 'package:meetnote/services/http_util.dart';
+import 'package:meetnote/services/llm.dart';
 import 'package:meetnote/services/pdf_export.dart';
 import 'package:meetnote/services/pipeline.dart';
+import 'package:meetnote/services/prompts.dart';
 import 'package:meetnote/settings.dart';
 import 'package:meetnote/storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -56,6 +59,18 @@ final segments = [
   Segment(speaker: 'B', text: 'Records', start: 75, end: 80),
 ];
 
+/// The smallest answer that has the shape of [schema].
+Object? sample(Map schema) => switch (schema['type']) {
+  'object' => {
+    for (final e in (schema['properties'] as Map).entries)
+      e.key: sample(e.value as Map),
+  },
+  'array' => [sample(schema['items'] as Map)],
+  'integer' => 1,
+  'boolean' => true,
+  _ => (schema['enum'] as List?)?.first ?? 'x',
+};
+
 Meeting meeting({Object? exec, String lang = 'en'}) => Meeting(
   id: 'm1',
   title: 'Harlow',
@@ -80,12 +95,15 @@ void main() {
   late Directory dir;
   final asked = <Map<String, dynamic>>[];
   var status = 200;
+  // Answers that miss their shape as long as it is only told in words.
+  var sloppy = false;
 
   setUp(() async {
     dir = Directory.systemTemp.createTempSync('exec');
     MeetingStore.instance.useRoot(dir);
     asked.clear();
     status = 200;
+    sloppy = false;
     SharedPreferences.setMockInitialValues({'uiLang': 'en'});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -118,7 +136,13 @@ void main() {
           'error': {'message': 'bad'},
         }, status);
       }
-      final text = jsonEncode({'exec': answer});
+      final body = asked.last;
+      final part = [overviewPart, ...reportParts, synthesisPart]
+          .where((p) => '${body['task']}'.startsWith(p.task))
+          .firstOrNull;
+      final text = sloppy && body['schema'] == null
+          ? 'Here is the report.'
+          : jsonEncode(part == null ? {'exec': answer} : sample(part.schema));
       final events = [
         {
           'type': 'message_start',
@@ -204,10 +228,44 @@ void main() {
     expect(m.error, isNull);
     expect(execOf(m)!['title'], answer['title']);
     expect(m.timings, contains('exec'));
+    // Every part reads the transcript from the same cache: same start, no
+    // schema of its own, and nothing sent before the first part is back.
+    expect(asked, hasLength(7));
+    for (final k in ['system', 'user', 'mode', 'cache', 'schema']) {
+      expect({for (final b in asked) b[k]}, hasLength(1), reason: k);
+    }
+    expect(asked.first['cache'], isTrue);
+    expect(asked.first['schema'], isNull);
+    expect(asked.first['task'], startsWith(overviewPart.task));
     expect(
-      asked.where((b) => '${b['system']}'.contains('executive assistant')),
+      asked.where((b) => '${b['task']}'.contains('executive assistant')),
       hasLength(1),
     );
+  });
+
+  test('an answer without its shape is asked again with the schema', () async {
+    sloppy = true;
+    await MeetingStore.instance.save(meeting());
+    await Pipeline.instance.process('m1', transcribe: false);
+    final m = (await MeetingStore.instance.load('m1'))!;
+    expect(m.error, isNull);
+    expect(execOf(m)!['title'], answer['title']);
+    expect(asked.where((b) => b['schema'] != null), hasLength(7));
+  });
+
+  test('the shape check knows every schema of the report', () {
+    for (final schema in [
+      execSchema,
+      followUpSchema,
+      for (final p in [overviewPart, ...reportParts, synthesisPart]) p.schema,
+    ]) {
+      expect(fitsSchema(sample(schema), schema), isTrue);
+      expect(fitsSchema(const {}, schema), isFalse);
+    }
+    final decisions = reportParts.first.schema;
+    final bad = sample(decisions) as Map;
+    ((bad['decisions'] as List).first as Map)['status'] = 'maybe';
+    expect(fitsSchema(bad, decisions), isFalse);
   });
 
   test('a failed report leaves the meeting as it was', () async {

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:http/http.dart' as http;
 
 import '../edition.dart';
@@ -119,15 +120,17 @@ abstract class Analyzer {
   /// (see [Settings.fastModelFor]).
   ///
   /// The commercial edition has one provider, our own server, which picks
-  /// the model; [meeting] tells it which meeting the minutes belong to.
+  /// the model; [meeting] tells it which meeting the minutes belong to, and
+  /// [ofReport] that other parts of its report read the same transcript.
   static FallbackAnalyzer fromSettings(
     Settings s, {
     bool fast = false,
+    bool ofReport = false,
     Meeting? meeting,
   }) {
     if (isPlayEdition) {
       return FallbackAnalyzer([
-        (managedProvider, ManagedAnalyzer(fast: fast, meeting: meeting)),
+        (managedProvider, ManagedAnalyzer(fast: fast, ofReport: ofReport, meeting: meeting)),
       ]);
     }
     final chain = <(String, Analyzer)>[
@@ -390,9 +393,16 @@ Map<String, dynamic> claudeAnswer(String provider, Map<String, dynamic> res) {
 /// Meet Note's own server (commercial edition): it holds the AI key, picks
 /// the model and counts the minutes. The answer streams back in Claude's
 /// own event format.
+///
+/// The parts of one report ([ofReport]) share their transcript. Claude
+/// keeps it cached only while the output format stays the same, so a part
+/// tells its shape in words instead of sending its own schema, which would
+/// pay for the whole transcript again. An answer that does not fit is asked
+/// for once more, with the schema enforced.
 class ManagedAnalyzer extends Analyzer {
-  ManagedAnalyzer({this.fast = false, this.meeting});
+  ManagedAnalyzer({this.fast = false, this.ofReport = false, this.meeting});
   final bool fast;
+  final bool ofReport;
   final Meeting? meeting;
 
   @override
@@ -405,21 +415,57 @@ class ManagedAnalyzer extends Analyzer {
     String? task,
     int? maxTokens,
   }) async {
-    final label = providerLabel(managedProvider);
-    final res = await Account.instance.ai({
-      'system': system,
-      'user': user,
-      'task': ?task,
-      'schema': schema,
-      'mode': mode,
-      'fast': fast,
-      'max_tokens': maxTokens ?? modeBudget(mode).maxTokens,
-      if (meeting case final m?) ...{
-        'meeting': meetingKey(m.id),
-        'minutes': (m.durationSec / 60).ceil(),
-      },
-    });
-    return claudeAnswer(label, res);
+    Future<Map<String, dynamic>> ask({String? inWords}) async => claudeAnswer(
+      providerLabel(managedProvider),
+      await Account.instance.ai({
+        'system': system,
+        'user': user,
+        'task': ?inWords ?? task,
+        if (inWords == null) 'schema': schema,
+        // Worth its price only when the same text is sent again.
+        'cache': inWords != null || (task != null && !ofReport),
+        'mode': mode,
+        'fast': fast,
+        'max_tokens': maxTokens ?? modeBudget(mode).maxTokens,
+        if (meeting case final m?) ...{
+          'meeting': meetingKey(m.id),
+          'minutes': (m.durationSec / 60).ceil(),
+        },
+      }),
+    );
+    if (ofReport) {
+      try {
+        final r = await ask(inWords: [?task, hint].join('\n\n'));
+        if (fitsSchema(r, schema)) return r;
+      } on ApiException catch (e) {
+        if (!e.message.contains('JSON')) rethrow;
+      }
+      debugPrint('answer did not fit its shape: asked again');
+    }
+    return ask();
+  }
+}
+
+/// Whether [v] has the shape of [schema], as far as this app's schemas go:
+/// types, required keys and allowed words.
+bool fitsSchema(Object? v, Map schema) {
+  final words = schema['enum'];
+  if (words is List && !words.contains(v)) return false;
+  switch (schema['type']) {
+    case 'object':
+      return v is Map &&
+          (schema['properties'] as Map).entries.every(
+            (p) => v.containsKey(p.key) && fitsSchema(v[p.key], p.value as Map),
+          );
+    case 'array':
+      return v is List &&
+          v.every((e) => fitsSchema(e, schema['items'] as Map));
+    case 'integer':
+      return v is int;
+    case 'boolean':
+      return v is bool;
+    default:
+      return v is String;
   }
 }
 

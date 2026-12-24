@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import type { Account } from './account';
+import { type Account, limits } from './account';
 import { type Env, FALLBACK_MODELS, PRICES, type Settings } from './config';
 import type { Fetch } from './google';
 import { count, dayOf, HttpError } from './util';
@@ -16,7 +16,11 @@ export interface AiRequest {
   system: string;
   user: string;
   task?: string;
-  schema: Record<string, unknown>;
+  /** Left out when the shape is told in words: a different schema in each
+   *  part of a report would make each pay for the transcript again. */
+  schema?: Record<string, unknown>;
+  /** Whether other requests will send the same text again. */
+  cache: boolean;
   effort: 'low' | 'medium' | 'high';
   fast: boolean;
   maxTokens: number;
@@ -37,7 +41,9 @@ export function parseRequest(b: Record<string, unknown>): AiRequest {
   const user = text('user');
   const task = text('task', false);
   if (system.length + user.length + task.length > MAX_CHARS) throw new HttpError(413, 'too_large');
-  if (!b.schema || typeof b.schema !== 'object' || Array.isArray(b.schema)) throw bad('schema');
+  if (b.schema !== undefined && (!b.schema || typeof b.schema !== 'object' || Array.isArray(b.schema))) {
+    throw bad('schema');
+  }
   const effort = EFFORTS[(b.mode ?? 'deep') as keyof typeof EFFORTS];
   if (!effort) throw bad('mode');
   const maxTokens = Number(b.max_tokens ?? 16000);
@@ -50,7 +56,8 @@ export function parseRequest(b: Record<string, unknown>): AiRequest {
     system,
     user,
     task: task || undefined,
-    schema: b.schema as Record<string, unknown>,
+    schema: b.schema as Record<string, unknown> | undefined,
+    cache: b.cache !== false,
     effort,
     fast: b.fast === true,
     maxTokens: Math.min(maxTokens, MAX_TOKENS),
@@ -79,10 +86,16 @@ export function costMicros(model: string, t: Tokens): number {
  *  known, so many requests at once cannot run past a limit. */
 export function estimate(model: string, r: AiRequest): number {
   const chars = r.system.length + r.user.length + (r.task?.length ?? 0);
-  return costMicros(model, { input: 0, write: chars / 3, read: 0, output: r.maxTokens / 8 });
+  const read = chars / 3;
+  return costMicros(model, {
+    input: r.cache ? 0 : read,
+    write: r.cache ? read : 0,
+    read: 0,
+    output: r.maxTokens / 8,
+  });
 }
 
-const pool = (a: Account) => (a.plan === 'pro' ? 'pro' : 'free');
+const pool = (a: Account) => (a.trial ? 'trial' : 'pro');
 
 /** Adds [micros] for the customer, unless it passes [cap]. */
 async function charge(db: D1Database, a: Account, micros: number, cap: number): Promise<boolean> {
@@ -119,9 +132,9 @@ async function chargeDay(
     .prepare(
       `UPDATE spend SET cost_micros=cost_micros+?1 WHERE day=?2 AND pool=?3
        AND (SELECT SUM(cost_micros) FROM spend WHERE day=?2)+?1<=?4
-       AND (?3<>'free' OR cost_micros+?1<=?5)`,
+       AND (?3<>'trial' OR cost_micros+?1<=?5)`,
     )
-    .bind(micros, day, p, s.daily_cost_usd * 1e6, s.daily_free_cost_usd * 1e6)
+    .bind(micros, day, p, s.daily_cost_usd * 1e6, s.daily_trial_cost_usd * 1e6)
     .run();
   return r.meta.changes > 0;
 }
@@ -248,36 +261,44 @@ export async function handleAi(
 ): Promise<Response> {
   const r = parseRequest(body);
   if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, 'ai_not_configured');
-  const pro = a.plan === 'pro';
-  if (!s.ai_enabled || (!pro && !s.ai_free_enabled)) throw new HttpError(503, 'ai_paused');
   const db = env.DB;
+  if (a.plan !== 'pro') {
+    await count(db, now, 'quota_reached', 'free').run();
+    throw new HttpError(402, 'subscription_required');
+  }
+  if (!s.ai_enabled || (a.trial && !s.ai_trial_enabled)) throw new HttpError(503, 'ai_paused');
+  const limit = limits(s, a);
+  const who = pool(a);
   const day = dayOf(now);
   const model = r.fast ? s.model_fast : s.model_report;
 
-  const added = await countMinutes(db, now, a, r, pro ? s.pro_minutes : s.free_minutes);
+  const added = await countMinutes(db, now, a, r, limit.minutes);
   if (added < 0) {
-    await count(db, now, 'quota_reached', a.plan).run();
-    throw new HttpError(402, 'quota_reached', { plan: a.plan });
+    await count(db, now, 'quota_reached', who).run();
+    throw new HttpError(402, 'quota_reached', { plan: who });
   }
   const held = Math.ceil(estimate(model, r));
-  if (!(await charge(db, a, held, (pro ? s.pro_cost_usd : s.free_cost_usd) * 1e6))) {
+  if (!(await charge(db, a, held, limit.cost * 1e6))) {
     await undoMinutes(db, a, r, added);
-    await count(db, now, 'quota_reached', a.plan).run();
-    throw new HttpError(402, 'quota_reached', { plan: a.plan });
+    await count(db, now, 'quota_reached', who).run();
+    throw new HttpError(402, 'quota_reached', { plan: who });
   }
-  if (!(await chargeDay(db, day, pool(a), held, s))) {
+  if (!(await chargeDay(db, day, who, held, s))) {
     await undoMinutes(db, a, r, added);
     await settleOwner(db, a, -held).run();
-    await count(db, now, 'daily_cap_hit', a.plan).run();
+    await count(db, now, 'daily_cap_hit', who).run();
     throw new HttpError(503, 'daily_cap');
   }
-  const settle = async (micros: number, outcome: string) => {
+  const settle = async (micros: number, outcome: string, used?: Tokens) => {
     await db.batch([
       settleOwner(db, a, micros - held),
-      settleDay(db, day, pool(a), micros - held),
+      settleDay(db, day, who, micros - held),
       count(db, now, 'ai_requests', outcome),
       count(db, now, 'ai_cost_micros', model, micros),
-      count(db, now, 'ai_minutes', a.plan, added),
+      count(db, now, 'ai_minutes', who, added),
+      // Shows whether the parts of a report share the transcript.
+      count(db, now, 'ai_tokens', 'cache_read', used?.read ?? 0),
+      count(db, now, 'ai_tokens', 'cache_write', used?.write ?? 0),
     ]);
   };
 
@@ -293,7 +314,7 @@ export async function handleAi(
         system: r.system,
         output_config: {
           effort: r.effort,
-          format: { type: 'json_schema', schema: r.schema },
+          ...(r.schema ? { format: { type: 'json_schema' as const, schema: r.schema } } : {}),
         },
         messages: [
           {
@@ -301,7 +322,11 @@ export async function handleAi(
             content: [
               // Cached, so the other parts of the same report read the
               // transcript at a fraction of the price.
-              { type: 'text', text: r.user, cache_control: { type: 'ephemeral' } },
+              {
+                type: 'text',
+                text: r.user,
+                ...(r.cache ? { cache_control: { type: 'ephemeral' as const } } : {}),
+              },
               ...(r.task ? [{ type: 'text' as const, text: r.task }] : []),
             ],
           },
@@ -348,7 +373,8 @@ export async function handleAi(
         await reader.cancel().catch(() => {});
         await writer.abort().catch(() => {});
       }
-      await settle(costMicros(model, usage.final()), outcome);
+      const used = usage.final();
+      await settle(costMicros(model, used), outcome, used);
     })(),
   );
   return new Response(readable, {

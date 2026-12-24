@@ -8,9 +8,10 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Khi bản chép lời ghi số bằng chữ ("one thousand and twenty", "một nghìn không trăm hai mươi", "二千"), app hiểu đúng con số nên không còn báo nhầm là số đó không có trong cuộc họp. Có tiếng Anh, Việt, Nhật và Trung.
 
 ### Bản thương mại Meet Note (`com.gsslabs.meetnote`, chưa phát hành)
-- Khách không phải nhập API key. Phần AI chạy qua máy chủ riêng (`server/`), tính bằng phút AI: gói Free có một lượng dùng thử, gói Pro có phút mới mỗi tháng. Ghi âm và chép lời chạy trên máy, không giới hạn.
+- Khách không phải nhập API key. Phần AI chạy qua máy chủ riêng (`server/`), tính bằng phút AI: phải đăng ký gói Pro mới dùng được AI; 7 ngày thử có tối đa 120 phút AI, sau đó có phút mới mỗi tháng. Ghi âm và chép lời chạy trên máy, không giới hạn.
 - Màn "Plan & AI minutes": phút còn lại, so sánh hai gói, giá theo năm hoặc tháng, ngày và số tiền bị trừ lần đầu, khôi phục gói đã mua, hủy qua Google Play. Hết phút thì bản chép lời vẫn xem được, báo cáo viết sau khi có phút.
 - Mở cuộc họp là thấy **báo cáo trình giám đốc**: kết luận chính, bảng việc cần quyết định (vấn đề, tình trạng, đề xuất), nội dung đã thống nhất, rủi ro và hướng xử lý, bảng việc tiếp theo, điểm cần nghe lại (chạm giờ để nghe). Xuất được Word và PDF có bảng, 1–2 trang A4. Cùng mẫu với mục "Trợ lý giám đốc" của bản đầy đủ, nhưng không cần app AI khác. Cuộc họp cũ có nút để viết thêm báo cáo này, không trừ thêm phút.
+- Các phần của một báo cáo dùng chung bản chép lời đã gửi, nên tiền AI mỗi cuộc họp giảm khoảng 40% (ước tính, chưa đo).
 - Bỏ khỏi bản này, để tránh rủi ro pháp lý, chính sách cửa hàng và giấy phép: nhận ra hoặc tách người nói theo giọng, trang hướng dẫn ghi âm cuộc gọi, mô hình tiếng Việt Zipformer (tiếng Việt dùng Dolphin, kém chính xác hơn). Khách tự đặt tên người nói. Bản đầy đủ giữ nguyên cả ba.
 - Luôn hỏi mọi người đã đồng ý ghi âm chưa trước mỗi lần ghi. Có trang ghi nguồn các mô hình giọng nói. Báo cáo họp 1-1 và phỏng vấn không chấm điểm hay nhận xét con người.
 - Điều khoản, Chính sách quyền riêng tư và trang Hỗ trợ riêng bằng tiếng Anh (`assets/legal/play`), là bản nháp cần luật sư đọc.

@@ -28,8 +28,10 @@ const accountServer = String.fromEnvironment(
 /// Provider id of the server's AI, next to 'claude', 'gemini'...
 const managedProvider = 'meetnote';
 
-/// [UsageLimitException] codes: no AI minutes left; AI paused for all.
+/// [UsageLimitException] codes: no AI minutes left; no subscription; AI
+/// paused for all.
 const planLimitCode = 'limit_plan';
+const proNeededCode = 'limit_pro';
 const serviceLimitCode = 'limit_service';
 
 /// The meeting's name towards the server: says nothing about it.
@@ -59,6 +61,7 @@ class PlanState {
     required this.limit,
     required this.used,
     required this.proMinutes,
+    required this.trialMinutes,
     this.resetsAt,
     this.subscription,
     this.aiOn = true,
@@ -68,12 +71,16 @@ class PlanState {
 
   final bool pro;
 
-  /// AI minutes: in all (free) or this month (Pro), and used so far.
+  /// AI minutes: this month, or in all during the free trial; none without
+  /// a subscription. And used so far.
   final int limit;
   final int used;
 
   /// What Pro includes a month, for the plans screen.
   final int proMinutes;
+
+  /// What the free trial includes in all.
+  final int trialMinutes;
   final DateTime? resetsAt;
   final Subscription? subscription;
   final bool aiOn;
@@ -92,6 +99,7 @@ class PlanState {
       limit: (j['minutes_limit'] as num).toInt(),
       used: (j['minutes_used'] as num).toInt(),
       proMinutes: (j['pro_minutes'] as num).toInt(),
+      trialMinutes: (j['trial_minutes'] as num).toInt(),
       resetsAt: at(j['resets_at']),
       subscription: sub is Map
           ? Subscription(
@@ -256,7 +264,11 @@ class Account extends ChangeNotifier {
       if (e.status == 402) {
         _asked = null;
         unawaited(refreshIfOld());
-        throw UsageLimitException(planLimitCode);
+        throw UsageLimitException(
+          e.message.contains('subscription_required')
+              ? proNeededCode
+              : planLimitCode,
+        );
       }
       if (e.message.contains('daily_cap') || e.message.contains('ai_paused')) {
         throw UsageLimitException(serviceLimitCode);

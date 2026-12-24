@@ -5,11 +5,13 @@ Write to info@wtemple.app. Say which phone and which app version you use (Settin
 ## Subscription
 
 - **Cancel or change payment:** open Google Play, tap your profile picture, then Payments & subscriptions, then Subscriptions, then Meet Note. Or in the app: Settings, "Plan & AI minutes", "Manage or cancel in Google Play".
+- **Free trial:** it starts when you subscribe in Google Play. The app shows the date and the amount of the first charge before you confirm. Cancel before that date and you pay nothing; Pro keeps working until the trial ends.
 - **Refund:** ask Google Play first (https://support.google.com/googleplay/answer/2479637). If that does not help, write to us with the order number that starts with GPA.
 - **Pro is missing on a new phone:** sign in to Google Play with the account that bought it, then tap "Restore purchase" on the plans page.
 
 ## AI minutes
 
+- AI reports, translations and questions need Pro. The free trial includes a smaller number of minutes than paid Pro; the app shows both.
 - One minute of meeting uses one AI minute. A meeting is counted once, also when you redo its report.
 - When the minutes run out, recording and on-device transcription keep working. A report that is waiting can be written once there are minutes again.
 

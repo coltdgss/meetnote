@@ -25,7 +25,7 @@ hub_api:                      # contract in server/README.md
   audit: /v1/hub/audit
   auth: bearer                # keys live in the T-HUB backend, never here
 core_action: meeting_processed
-iap_skus: [meetnote_pro]      # base plans: monthly, yearly. Owner 2026-12-24: USD 9.99 a month, 69.99 a year, 7-day trial
+iap_skus: [meetnote_pro]      # base plans: monthly, yearly. Owner 2026-12-24: USD 9.99 a month, 69.99 a year, 7-day trial only with a subscription, 120 AI minutes in the trial
 markets:
   waves: [{wave: 1, countries: [US, GB, CA, AU]}, {wave: 2, countries: [JP, DE]}]   # PROPOSED
   vn_release_locked: true

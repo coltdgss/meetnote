@@ -40,13 +40,17 @@ All are settings, changed without a new app version (`src/config.ts` has the sta
 
 | Setting | Start | Stops |
 |---|---|---|
-| `free_minutes` / `free_cost_usd` | 90 once / $2 | one free install |
+| `trial_minutes` / `trial_cost_usd` | 120 in all / $2 | one subscriber in the 7-day free trial |
 | `pro_minutes` / `pro_cost_usd` | 600 a month / $4.5 | one subscriber |
-| `daily_free_cost_usd` | $5 | all free users together, per day |
+| `daily_trial_cost_usd` | $5 | everyone in the free trial together, per day |
 | `daily_cost_usd` | $20 | everyone together, per day |
 | `register_per_ip` | 10 a day | mass registration |
 
-Reinstalling gives a new free allowance, because the app has no account. The daily cap for free users limits what that can cost.
+Without a subscription there is no AI (`subscription_required`), so reinstalling gives nothing. Google Play grants the trial once per Google account. A trial whose first payment fails keeps the trial limits in the grace period.
+
+A full trial may cost about $1.2, so $5 a day covers about 4 of them on the same day. Raise it before promoting the app.
+
+The parts of a report read the transcript from Claude's cache, which works only while they send the same system prompt, the same transcript and no schema of their own. `ai_tokens.cache_read` in the metrics must be well above `ai_tokens.cache_write`; if it is near zero, the cache is broken and each report costs almost twice as much.
 
 `daily_cost_usd` also stops paying customers. Raise it as subscribers grow: at $4.5 each a month, $20 a day covers about 130 heavy subscribers.
 
@@ -71,7 +75,7 @@ All calls send `Authorization: Bearer <HUB_OWNER_TOKEN or HUB_AUTO_TOKEN>`. T-HU
 - `days` holds daily totals named as in gss-core `events.yaml`, plus the server's own counters. App events cover only users who turned on "Share anonymous usage counts", so read them as a share, not as all users.
 - `renewing` is list price before Google's fee and tax. Money received comes from the Play financial reports.
 
-**`PATCH /v1/hub/settings`** with any of the settings, for example `{"ai_free_enabled": false}`; answers the full settings. With the automation key a number may only go down and a switch only off; anything else answers 403 `owner_only`. This is the one-way rule of T-HUB.
+**`PATCH /v1/hub/settings`** with any of the settings, for example `{"ai_trial_enabled": false}`; answers the full settings. With the automation key a number may only go down and a switch only off; anything else answers 403 `owner_only`. This is the one-way rule of T-HUB.
 
 **`GET /v1/hub/audit`**: the last 200 changes: when, which key (owner or auto), old and new value.
 

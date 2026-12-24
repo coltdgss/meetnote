@@ -27,7 +27,7 @@ CREATE TABLE purchases (
   checked_at INTEGER NOT NULL
 );
 
--- owner = 'd:<device>' or 'p:<purchase>'; period = 'YYYY-MM' or 'once'.
+-- owner = 'p:<purchase>'; period = 'YYYY-MM' or 'trial'.
 CREATE TABLE usage (
   owner TEXT NOT NULL,
   period TEXT NOT NULL,

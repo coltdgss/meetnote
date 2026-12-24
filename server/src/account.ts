@@ -16,6 +16,8 @@ export interface Purchase {
 export interface Account {
   device: string;
   plan: Plan;
+  /** Pro, but nothing has been paid yet: smaller limits. */
+  trial: boolean;
   /** Who the usage is counted for. */
   owner: string;
   period: string;
@@ -82,12 +84,15 @@ export async function authenticate(
       }
     }
   }
-  const paid = p !== null && entitled(p, now);
+  const pro = p !== null && entitled(p, now);
+  const trial = pro && p!.trial === 1;
   return {
     device: id,
-    plan: paid ? p!.plan : 'free',
-    owner: paid ? `p:${p!.id}` : `d:${id}`,
-    period: paid ? monthOf(now) : 'once',
+    plan: pro ? p!.plan : 'free',
+    trial,
+    owner: pro ? `p:${p!.id}` : `d:${id}`,
+    // The trial may cross into a new month: it is counted as one span.
+    period: trial ? 'trial' : monthOf(now),
     purchase: p ?? undefined,
   };
 }
@@ -101,14 +106,19 @@ export async function savePurchase(
 ): Promise<Purchase> {
   const sub = await fetchSubscription(env, http, now, token);
   const known =
-    (await env.DB.prepare('SELECT id FROM purchases WHERE token=?').bind(token).first<{ id: string }>()) ??
+    (await env.DB
+      .prepare('SELECT id, trial FROM purchases WHERE token=?')
+      .bind(token)
+      .first<{ id: string; trial: number }>()) ??
     (sub.linkedToken
       ? await env.DB
-          .prepare('SELECT id FROM purchases WHERE token=?')
+          .prepare('SELECT id, trial FROM purchases WHERE token=?')
           .bind(sub.linkedToken)
-          .first<{ id: string }>()
+          .first<{ id: string; trial: number }>()
       : null);
   const id = known?.id ?? (await sha256(token));
+  // The first payment after a trial failed: still nothing paid.
+  const unpaid = sub.trial || (sub.state === 'in_grace_period' && known?.trial === 1);
   const row = {
     id,
     token,
@@ -117,7 +127,7 @@ export async function savePurchase(
     state: sub.state,
     expires_at: sub.expiresAt,
     auto_renew: sub.autoRenew ? 1 : 0,
-    trial: sub.trial ? 1 : 0,
+    trial: unpaid ? 1 : 0,
   };
   await env.DB
     .prepare(
@@ -175,20 +185,29 @@ export async function claimPurchase(
   return p;
 }
 
+/** Minutes and AI cost (USD) allowed in the account's current span. */
+export const limits = (s: Settings, a: Account): { minutes: number; cost: number } =>
+  a.plan !== 'pro'
+    ? { minutes: 0, cost: 0 }
+    : a.trial
+      ? { minutes: s.trial_minutes, cost: s.trial_cost_usd }
+      : { minutes: s.pro_minutes, cost: s.pro_cost_usd };
+
 export async function me(env: Env, s: Settings, now: number, a: Account) {
   const u = await env.DB
     .prepare('SELECT minutes, cost_micros FROM usage WHERE owner=? AND period=?')
     .bind(a.owner, a.period)
     .first<{ minutes: number; cost_micros: number }>();
-  const minutes = a.plan === 'pro' ? s.pro_minutes : s.free_minutes;
-  const cost = (a.plan === 'pro' ? s.pro_cost_usd : s.free_cost_usd) * 1e6;
+  const pro = a.plan === 'pro';
+  const { minutes, cost } = limits(s, a);
   const used = Math.min(u?.minutes ?? 0, minutes);
   return {
     plan: a.plan,
     minutes_limit: minutes,
-    minutes_used: (u?.cost_micros ?? 0) >= cost ? minutes : used,
-    resets_at: a.plan === 'pro' ? nextMonth(now) : null,
+    minutes_used: (u?.cost_micros ?? 0) >= cost * 1e6 ? minutes : used,
+    resets_at: pro && !a.trial ? nextMonth(now) : null,
     pro_minutes: s.pro_minutes,
+    trial_minutes: s.trial_minutes,
     subscription: a.purchase
       ? {
           product: a.purchase.product,
@@ -199,20 +218,19 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
         }
       : null,
     flags: {
-      ai: s.ai_enabled && (a.plan === 'pro' || s.ai_free_enabled),
-      live_notes: a.plan === 'pro' ? s.live_notes_pro : s.live_notes_free,
+      ai: s.ai_enabled && (!a.trial || s.ai_trial_enabled),
+      live_notes: pro && s.live_notes,
       sales: s.sales_enabled,
     },
   };
 }
 
-/** Everything kept about this install goes. The purchase record stays, as
- *  the proof of payment, but no longer points to any install. */
+/** Everything kept about this install goes, with the list of its meetings.
+ *  The purchase record and its totals stay, as the proof of payment and of
+ *  use, but no longer point to any install. */
 export async function forget(env: Env, a: Account): Promise<void> {
-  const own = `d:${a.device}`;
   await env.DB.batch([
-    env.DB.prepare('DELETE FROM usage WHERE owner=?').bind(own),
-    env.DB.prepare('DELETE FROM meetings WHERE owner=?').bind(own),
+    env.DB.prepare('DELETE FROM meetings WHERE owner=?').bind(a.owner),
     env.DB.prepare('DELETE FROM devices WHERE id=?').bind(a.device),
   ]);
 }

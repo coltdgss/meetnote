@@ -76,12 +76,12 @@ export async function metrics(env: Env, now: number, url: URL) {
 
 /** Upper bounds, so a slip of the finger cannot open the wallet. */
 const MAX: Partial<Record<keyof Settings, number>> = {
-  free_minutes: 600,
+  trial_minutes: 600,
   pro_minutes: 6000,
-  free_cost_usd: 10,
+  trial_cost_usd: 10,
   pro_cost_usd: 50,
   daily_cost_usd: 500,
-  daily_free_cost_usd: 100,
+  daily_trial_cost_usd: 100,
   register_per_ip: 1000,
 };
 

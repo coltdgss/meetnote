@@ -124,11 +124,8 @@ export async function nightly(env: Env, http: Fetch, now: number): Promise<void>
     env.DB.prepare('DELETE FROM rate WHERE day<?').bind(dayOf(now)),
     env.DB.prepare('DELETE FROM meetings WHERE day<?').bind(ago(90)),
     env.DB.prepare('DELETE FROM spend WHERE day<?').bind(ago(400)),
-    env.DB.prepare("DELETE FROM usage WHERE period<>'once' AND period<?").bind(ago(400).slice(0, 7)),
-    // An install not seen for 13 months, with the usage counted for it.
-    env.DB
-      .prepare("DELETE FROM usage WHERE owner IN (SELECT 'd:'||id FROM devices WHERE last_day<?)")
-      .bind(ago(395)),
+    env.DB.prepare("DELETE FROM usage WHERE period<>'trial' AND period<?").bind(ago(400).slice(0, 7)),
+    // An install not seen for 13 months.
     env.DB.prepare('DELETE FROM devices WHERE last_day<?').bind(ago(395)),
   ]);
   const due = await env.DB

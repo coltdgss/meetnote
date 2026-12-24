@@ -66,6 +66,7 @@ Future<ReadyState> gatherReadyState({List<String>? langs}) async {
     ],
     chosenLlm: chosen,
     planOut: isPlayEdition && Account.instance.outOfMinutes,
+    planFree: isPlayEdition && !Account.instance.isPro,
     failing: {
       for (final e in FallbackAnalyzer.failedAt.entries)
         if (now.difference(e.value) < FallbackAnalyzer.penalty) e.key,

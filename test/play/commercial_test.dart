@@ -34,8 +34,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, dynamic> me({
   String plan = 'free',
-  int used = 30,
-  int limit = 90,
+  int used = 0,
+  int limit = 0,
   Map<String, dynamic>? subscription,
   bool sales = true,
 }) => {
@@ -43,6 +43,7 @@ Map<String, dynamic> me({
   'minutes_used': used,
   'minutes_limit': limit,
   'pro_minutes': 600,
+  'trial_minutes': 120,
   'resets_at': plan == 'pro'
       ? DateTime.utc(2027, 1, 1).millisecondsSinceEpoch
       : null,
@@ -289,7 +290,8 @@ void main() {
   ) async {
     await start();
     await show(tester, const PlansScreen());
-    expect(find.text('60 of 90 AI minutes left'), findsOneWidget);
+    expect(find.text(t('plan_free_now')), findsOneWidget);
+    expect(find.textContaining('AI minutes left'), findsNothing);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('plan_stay')),
       200,
@@ -300,6 +302,11 @@ void main() {
       'Free for 7 days. On $day you pay \$69.99, then \$69.99 every year. '
       'Cancel before $day and you pay nothing.',
     );
+    expect(
+      find.text('The free trial includes up to 120 AI minutes.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('To cancel: Google Play'), findsOneWidget);
     expect(find.textContaining('Save 41%'), findsOneWidget);
     await tapKey(tester, 'plan_monthly');
     expect(
@@ -396,14 +403,15 @@ void main() {
   ) async {
     await start();
     var written = 0;
-    Account.instance.reset(PlanState.fromJson(me(used: 90)));
+    Account.instance.reset(PlanState.fromJson(me()));
     await show(
       tester,
       Scaffold(body: ReportWaitsCard(onWrite: () => written++)),
     );
+    expect(find.text(t('plan_wait_pro')), findsOneWidget);
     expect(find.text(t('plan_see')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
-    Account.instance.reset(PlanState.fromJson(me(used: 0)));
+    Account.instance.reset(PlanState.fromJson(me(plan: 'pro', limit: 120)));
     await show(
       tester,
       Scaffold(body: ReportWaitsCard(onWrite: () => written++)),
@@ -439,7 +447,7 @@ void main() {
       );
       expect(tester.takeException(), isNull, reason: page);
       if (page == 'ai') {
-        expect(find.text('Free · 60 of 90 AI minutes left'), findsOneWidget);
+        expect(find.text(t('plan_name_free')), findsOneWidget);
         await tapKey(tester, 'server_delete');
         await tester.tap(find.text(t('delete')).last);
         await tester.pumpAndSettle();

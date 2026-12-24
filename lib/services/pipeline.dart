@@ -155,7 +155,9 @@ class Pipeline extends ChangeNotifier {
         await Account.instance.refreshIfOld();
         if (Account.instance.outOfMinutes) {
           if (!newTranscript && m.status != MeetingStatus.error) {
-            throw UsageLimitException(planLimitCode);
+            throw UsageLimitException(
+              Account.instance.isPro ? planLimitCode : proNeededCode,
+            );
           }
           hasAi = false;
         }
@@ -432,9 +434,17 @@ class Pipeline extends ChangeNotifier {
           );
           _step(id, 'analyze');
         }
-        // Written at the same time as the rest, so it adds no waiting.
+        // Written at the same time as the other parts, so it adds no
+        // waiting, but after the first: that one puts the transcript in the
+        // cache the others read it from.
         final execBefore = m.analysis?['exec'];
-        final exec = isPlayEdition ? _execReport(m, s, transcript) : null;
+        Future<Map<String, dynamic>?>? exec;
+        void startExec() {
+          if (isPlayEdition) {
+            exec = _execReport(m, s, transcript, reportSystem: system);
+          }
+        }
+
         void useTitle(Map<String, dynamic> r) {
           final title = '${r['title'] ?? ''}'.trim();
           if (title.isNotEmpty && m.title.startsWith('#')) m.title = title;
@@ -450,8 +460,10 @@ class Pipeline extends ChangeNotifier {
             useTitle,
             llmUsed,
             llmSkipped,
+            onOverview: startExec,
           );
         } else {
+          startExec();
           final clock = Stopwatch()..start();
           final ai = Analyzer.fromSettings(s, meeting: m);
           final result = await ai.analyze(
@@ -475,7 +487,15 @@ class Pipeline extends ChangeNotifier {
           useTitle(result);
         }
         keepTicks(ticks, m);
-        await _followUp(m, s, transcript, useMode, follow, followed);
+        await _followUp(
+          m,
+          s,
+          system,
+          transcript,
+          useMode,
+          follow,
+          followed,
+        );
         if (await exec ?? execBefore case final x?) m.analysis?['exec'] = x;
         m.analysisMode = useMode;
         m.analysisStale = false;
@@ -575,8 +595,9 @@ class Pipeline extends ChangeNotifier {
     String mode,
     void Function(Map<String, dynamic>) useTitle,
     Set<String> used,
-    Set<String> skipped,
-  ) async {
+    Set<String> skipped, {
+    required void Function() onOverview,
+  }) async {
     // The previous report stays, part by part, until each new part
     // replaces it: a failed part no longer empties the report.
     final raw = <String, dynamic>{...?m.analysis}
@@ -589,7 +610,12 @@ class Pipeline extends ChangeNotifier {
     Future<bool> run(ReportPart part) async {
       final clock = Stopwatch()..start();
       try {
-        final ai = Analyzer.fromSettings(s, fast: part.fast, meeting: m);
+        final ai = Analyzer.fromSettings(
+          s,
+          fast: part.fast,
+          ofReport: true,
+          meeting: m,
+        );
         final r = await ai.analyze(
           system: system,
           transcript: transcript,
@@ -627,6 +653,7 @@ class Pipeline extends ChangeNotifier {
 
     _step(m.id, 'overview');
     await run(overviewPart);
+    onOverview();
     if (raw['overview'] is Map) context = overviewContext(raw['overview']);
     errors.clear();
     _step(m.id, 'analyze');
@@ -649,19 +676,28 @@ class Pipeline extends ChangeNotifier {
 
   /// The director's report of [m]. The meeting is complete without it, so a
   /// failure is null: the report tab then offers to write it.
+  /// [reportSystem]: the instructions the other parts of the report have,
+  /// when it is written with them; its own rules then follow the transcript.
   Future<Map<String, dynamic>?> _execReport(
     Meeting m,
     Settings s,
-    String transcript,
-  ) async {
+    String transcript, {
+    String? reportSystem,
+  }) async {
     final clock = Stopwatch()..start();
+    final rules = execSystemPrompt(
+      reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
+    );
     try {
       final r = await retryTransient(
-        () => Analyzer.fromSettings(s, meeting: m).requestJson(
-          system: execSystemPrompt(
-            reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
-          ),
+        () => Analyzer.fromSettings(
+          s,
+          ofReport: reportSystem != null,
+          meeting: m,
+        ).requestJson(
+          system: reportSystem ?? rules,
           user: transcript,
+          task: reportSystem == null ? null : separateTask(rules),
           schema: execSchema,
           hint: execHint,
         ),
@@ -709,6 +745,7 @@ class Pipeline extends ChangeNotifier {
   Future<void> _followUp(
     Meeting m,
     Settings s,
+    String reportSystem,
     String transcript,
     String mode,
     List<EarlierItem> items,
@@ -722,12 +759,19 @@ class Pipeline extends ChangeNotifier {
     }
     final clock = Stopwatch()..start();
     try {
-      final r = await Analyzer.fromSettings(s, meeting: m).requestJson(
-        system: followUpSystem(
-          reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
-        ),
+      final rules = followUpSystem(
+        reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
+      );
+      final r = await Analyzer.fromSettings(
+        s,
+        ofReport: true,
+        meeting: m,
+      ).requestJson(
+        system: isPlayEdition ? reportSystem : rules,
         user: transcript,
-        task: followUpTask(items),
+        task: isPlayEdition
+            ? '${separateTask(rules)}\n\n${followUpTask(items)}'
+            : followUpTask(items),
         schema: followUpSchema,
         hint: followUpHint,
         mode: mode,

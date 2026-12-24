@@ -89,7 +89,7 @@ We are in Vietnam, and Anthropic and Cloudflare are based in the United States, 
 
 ## 11. Deleting your data
 
-In the app, open Settings, then "Plan & AI minutes", then "Delete my data on the server". This removes the installation record and its counters at once. Subscription records that we must keep are not removed, and the subscription itself is cancelled in Google Play. If you no longer have the app, write to info@wtemple.app; without the app we may be unable to find your record, because it carries no name.
+In the app, open Settings, then "Plan & AI minutes", then "Delete my data on the server". This removes the installation record and the list of counted meetings at once. Subscription records and their usage totals, which we must keep, are not removed, and the subscription itself is cancelled in Google Play. If you no longer have the app, write to info@wtemple.app; without the app we may be unable to find your record, because it carries no name.
 
 ## 12. Your rights
 

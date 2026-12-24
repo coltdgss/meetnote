@@ -168,6 +168,13 @@ class ReportPart {
       'do not write them.';
 }
 
+/// A piece of work with [rules] of its own, sent with the same system
+/// prompt and transcript as the parts of the report.
+String separateTask(String rules) =>
+    'TASK FOR THIS REQUEST: do not write any of the report fields described '
+    'above. Do a separate piece of work instead, and follow only these '
+    'instructions for its content, length and language:\n\n$rules';
+
 /// The big picture, written in a first pass over the whole transcript
 /// before the other parts (see [overviewContext]).
 const overviewPart = ReportPart(

@@ -6,7 +6,7 @@ These terms are an agreement between you and GLOBAL SOLUTION SERVICE COMPANY LIM
 
 ## 1. The app
 
-Meet Note records meetings, turns speech into text on your device, and uses an online AI service to write summaries, logic evaluations, timelines, minutes and translations. Recording and on-device transcription are free. AI features use "AI minutes": the Free plan includes a one-time trial amount, and the paid Pro plan includes an amount every month. The app shows the current amounts before you buy.
+Meet Note records meetings, turns speech into text on your device, and uses an online AI service to write summaries, logic evaluations, timelines, minutes and translations. Recording and on-device transcription are free. AI features need a Pro subscription and use "AI minutes": the free trial of Pro includes a smaller amount in all, and paid Pro includes an amount every month. The app shows the current amounts before you subscribe.
 
 ## 2. Who may use it
 
@@ -39,7 +39,7 @@ Speech recognition, speaker labels, translations, summaries, logic evaluations, 
 ## 6. Subscriptions, renewal, cancellation and refunds
 
 - Meet Note Pro is sold through Google Play. The price, the billing period, any free trial and the date of the first charge are shown before you confirm.
-- **The subscription renews automatically** at the end of each period, and Google Play charges your payment method, until you cancel. A free trial becomes a paid subscription at its end unless you cancel before that date.
+- **The subscription renews automatically** at the end of each period, and Google Play charges your payment method, until you cancel. A free trial starts only when you subscribe in Google Play, is offered once per customer, and becomes a paid subscription at its end unless you cancel before that date. If you cancel during the trial, Pro keeps working until the trial ends and you pay nothing.
 - You can cancel at any time in Google Play: Payments & subscriptions, then Subscriptions. The app links to that page. Pro keeps working until the end of the period already paid for. Uninstalling the app or deleting server data does not cancel a subscription.
 - Google Play handles payments and refunds under its own policies. If you live in the EEA or the UK you may have a right to withdraw within 14 days of purchase. You can also write to us at info@wtemple.app. Nothing here limits refund rights the law gives you.
 - We may change the price or the AI minutes for future periods. Google Play or the app tells you beforehand and, where the law requires, asks for your agreement. If you do not agree, cancel before the change applies.
