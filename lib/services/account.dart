@@ -70,7 +70,7 @@ class PlanState {
     this.sales = true,
     this.extra = 0,
     this.extraUntil,
-    this.packMinutes = 0,
+    this.packSizes = const {},
     this.packDays = 0,
     this.packs = false,
   });
@@ -103,7 +103,7 @@ class PlanState {
 
   /// What one pack adds, for how many days, and whether it is on sale to
   /// this customer.
-  final int packMinutes;
+  final Map<String, int> packSizes;
   final int packDays;
   final bool packs;
 
@@ -145,7 +145,10 @@ class PlanState {
       sales: flags['sales'] != false,
       extra: (j['extra_minutes'] as num?)?.toInt() ?? 0,
       extraUntil: at(j['extra_expires_at']),
-      packMinutes: (j['pack_minutes'] as num?)?.toInt() ?? 0,
+      packSizes: {
+        for (final e in ((j['packs'] as Map?) ?? const {}).entries)
+          '${e.key}': (e.value as num).toInt(),
+      },
       packDays: (j['pack_days'] as num?)?.toInt() ?? 0,
       packs: flags['packs'] == true,
     );

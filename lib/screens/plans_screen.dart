@@ -69,7 +69,7 @@ class PlansScreen extends StatefulWidget {
 
 class _PlansScreenState extends State<PlansScreen> {
   List<PlanOffer>? _offers;
-  PackOffer? _pack;
+  List<PackOffer> _packs = const [];
   bool _loading = true;
   bool _busy = false;
   bool _offline = false;
@@ -105,10 +105,10 @@ class _PlansScreenState extends State<PlansScreen> {
     } catch (e) {
       debugPrint('prices: $e');
     }
-    PackOffer? pack;
-    if (Account.instance.state?.packs ?? false) {
+    var packs = const <PackOffer>[];
+    if (Account.instance.state case final s? when s.packs) {
       try {
-        pack = await Billing.instance.pack();
+        packs = await Billing.instance.packs(s.packSizes);
       } catch (e) {
         debugPrint('extra minutes: $e');
       }
@@ -117,7 +117,7 @@ class _PlansScreenState extends State<PlansScreen> {
     setState(() {
       _offline = offline;
       _offers = offers;
-      _pack = pack;
+      _packs = packs;
       _loading = false;
       if (offers != null &&
           offers.isNotEmpty &&
@@ -136,7 +136,7 @@ class _PlansScreenState extends State<PlansScreen> {
         BuyResult.pending => t('plan_pending'),
         BuyResult.packDone => t(
           'more_ok',
-        ).replaceAll('{n}', '${Account.instance.state?.packMinutes ?? 0}'),
+        ).replaceAll('{n}', '${Billing.instance.packAdded}'),
         BuyResult.packPending => t('more_pending'),
         BuyResult.cancelled => null,
         BuyResult.nothing => t('plan_nothing'),
@@ -187,13 +187,13 @@ class _PlansScreenState extends State<PlansScreen> {
                 _NowCard(state: s, offline: _offline, loading: _loading),
                 const SizedBox(height: 16),
                 if (s == null || !s.pro) ..._forFree(context, s),
-                if (_pack case final p? when s != null && s.packs)
+                if (s != null && s.packs && _packs.isNotEmpty)
                   _PackCard(
-                    state: s,
-                    offer: p,
+                    days: s.packDays,
+                    offers: _packs,
                     onBuy: _busy
                         ? null
-                        : () => _pay(() => Billing.instance.buyPack(p)),
+                        : (p) => _pay(() => Billing.instance.buyPack(p)),
                   ),
                 const SizedBox(height: 8),
                 ..._links(context, s),
@@ -466,27 +466,22 @@ class _NowCard extends StatelessWidget {
   }
 }
 
-/// Extra minutes for one price, once: what they cost, when they are used
-/// and when they end stand before the button.
+/// Extra minutes in a few sizes, each for one price, once: when they are
+/// used and when they end stand before the buttons.
 class _PackCard extends StatelessWidget {
   const _PackCard({
-    required this.state,
-    required this.offer,
+    required this.days,
+    required this.offers,
     required this.onBuy,
   });
-  final PlanState state;
-  final PackOffer offer;
-  final VoidCallback? onBuy;
+  final int days;
+  final List<PackOffer> offers;
+  final void Function(PackOffer offer)? onBuy;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final until = DateTime.now().add(Duration(days: state.packDays));
-    String fill(String key) =>
-        t(key)
-            .replaceAll('{n}', '${state.packMinutes}')
-            .replaceAll('{p}', offer.price)
-            .replaceAll('{d}', planDate(until));
+    final until = DateTime.now().add(Duration(days: days));
     return Card.outlined(
       key: const ValueKey('pack_card'),
       margin: EdgeInsets.zero,
@@ -497,16 +492,26 @@ class _PackCard extends StatelessWidget {
           children: [
             Text(t('more_title'), style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
-            Text(fill('more_desc'), key: const ValueKey('pack_desc')),
-            const SizedBox(height: 12),
-            FilledButton.tonal(
-              key: const ValueKey('pack_buy'),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-              ),
-              onPressed: onBuy,
-              child: Text(fill('more_buy'), textAlign: TextAlign.center),
+            Text(
+              t('more_desc').replaceAll('{d}', planDate(until)),
+              key: const ValueKey('pack_desc'),
             ),
+            for (final o in offers) ...[
+              const SizedBox(height: 12),
+              FilledButton.tonal(
+                key: ValueKey('pack_buy_${o.minutes}'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: onBuy == null ? null : () => onBuy!(o),
+                child: Text(
+                  t('more_buy')
+                      .replaceAll('{n}', '${o.minutes}')
+                      .replaceAll('{p}', o.price),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
           ],
         ),
       ),

@@ -99,7 +99,7 @@ class ReadyState {
     this.planFree = false,
     this.planReset,
     this.planLeft,
-    this.packMinutes,
+    this.packsOn = false,
     this.payUntil,
     this.payHold = false,
   });
@@ -155,8 +155,8 @@ class ReadyState {
   /// AI minutes left, when few are (commercial edition).
   final int? planLeft;
 
-  /// What a pack of extra minutes adds; null when none is on sale to them.
-  final int? packMinutes;
+  /// Extra minutes are on sale to this customer (commercial edition).
+  final bool packsOn;
 
   /// Google Play could not take the payment and Pro works until this day,
   /// as shown to the user (commercial edition).
@@ -340,28 +340,23 @@ List<ReadyTip> readyTips(ReadyState s) {
   }
   // On hold there is a plan to repair, not one to buy.
   if (s.planOut && !s.payHold) {
-    final buy = s.packMinutes != null && s.planReset != null;
+    final buy = s.packsOn && s.planReset != null;
     out.add(
       ReadyTip(
         id: 'plan_out',
         title: t(s.planFree ? 'tip_plan_pro' : 'tip_plan_out'),
-        body:
-            t(
-                  s.planFree
-                      ? 'tip_plan_pro_desc'
-                      : buy
-                      ? 'tip_plan_out_pack'
-                      : 'tip_plan_out_desc',
-                )
-                .replaceAll('{m}', '${s.packMinutes}')
-                .replaceAll('{d}', s.planReset ?? ''),
+        body: t(
+          s.planFree
+              ? 'tip_plan_pro_desc'
+              : buy
+              ? 'tip_plan_out_pack'
+              : 'tip_plan_out_desc',
+        ).replaceAll('{d}', s.planReset ?? ''),
         action: TipAction.openPlans,
         actionLabel: t(buy ? 'plan_more' : 'plan_see'),
       ),
     );
-  } else if (s.planLeft != null &&
-      s.packMinutes != null &&
-      s.planReset != null) {
+  } else if (s.planLeft != null && s.packsOn && s.planReset != null) {
     out.add(
       ReadyTip(
         // Once for each month's minutes.
@@ -369,9 +364,7 @@ List<ReadyTip> readyTips(ReadyState s) {
         warn: false,
         once: true,
         title: t('tip_plan_low').replaceAll('{n}', '${s.planLeft}'),
-        body: t('tip_plan_low_desc')
-            .replaceAll('{m}', '${s.packMinutes}')
-            .replaceAll('{d}', s.planReset!),
+        body: t('tip_plan_low_desc').replaceAll('{d}', s.planReset!),
         action: TipAction.openPlans,
         actionLabel: t('plan_more'),
       ),

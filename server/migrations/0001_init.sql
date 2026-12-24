@@ -41,6 +41,7 @@ CREATE TABLE purchases (
 CREATE TABLE packs (
   id TEXT PRIMARY KEY,
   token TEXT NOT NULL UNIQUE,
+  product TEXT NOT NULL,
   purchase_id TEXT NOT NULL,
   minutes INTEGER NOT NULL,
   cost_usd REAL NOT NULL,

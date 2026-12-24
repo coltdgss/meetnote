@@ -73,7 +73,7 @@ Future<ReadyState> gatherReadyState({List<String>? langs}) async {
     planFree: isPlayEdition && !Account.instance.isPro,
     planReset: plan?.resetsAt == null ? null : planDate(plan!.resetsAt!),
     planLeft: plan != null && plan.left <= _fewMinutes ? plan.left : null,
-    packMinutes: plan != null && plan.packs ? plan.packMinutes : null,
+    packsOn: plan != null && plan.packs,
     payUntil: plan != null && plan.payGrace
         ? planDate(plan.subscription!.expiresAt)
         : null,

@@ -15,8 +15,9 @@ import 'http_util.dart';
 /// The subscription product in Play Console, with base plans [PlanPeriod].
 const proProductId = 'meetnote_pro';
 
-/// The one-time product: extra AI minutes for subscribers.
-const packProductId = 'meetnote_minutes_300';
+/// One-time products with extra AI minutes for subscribers start with this.
+/// The server says which there are and how many minutes each adds.
+const packProductPrefix = 'meetnote_minutes_';
 
 enum PlanPeriod { monthly, yearly }
 
@@ -48,7 +49,16 @@ class PlanOffer {
 
 /// Extra minutes, with the price as Play shows it.
 class PackOffer {
-  const PackOffer({required this.price, this.product});
+  const PackOffer({
+    required this.id,
+    required this.minutes,
+    required this.price,
+    this.product,
+  });
+
+  /// The product in Play Console.
+  final String id;
+  final int minutes;
   final String price;
   final ProductDetails? product;
 }
@@ -125,8 +135,9 @@ abstract class PlanStore {
   Future<List<PlanOffer>> offers();
   Future<void> buy(PlanOffer offer);
 
-  /// Null when Play does not sell it to this customer.
-  Future<PackOffer?> pack();
+  /// Those of [sizes] (minutes by product) that Play sells to this
+  /// customer, the smallest first.
+  Future<List<PackOffer>> packs(Map<String, int> sizes);
   Future<void> buyPack(PackOffer offer);
   Future<void> restore();
   Future<void> finish(PurchaseDetails p);
@@ -158,12 +169,15 @@ class PlayStore implements PlanStore {
   }
 
   @override
-  Future<PackOffer?> pack() async {
-    if (!await _iap.isAvailable()) return null;
-    final r = await _iap.queryProductDetails({packProductId});
+  Future<List<PackOffer>> packs(Map<String, int> sizes) async {
+    if (sizes.isEmpty || !await _iap.isAvailable()) return const [];
+    final r = await _iap.queryProductDetails(sizes.keys.toSet());
     if (r.error != null) throw r.error!;
-    final p = r.productDetails.where((p) => p.id == packProductId).firstOrNull;
-    return p == null ? null : PackOffer(price: p.price, product: p);
+    return [
+      for (final p in r.productDetails)
+        if (sizes[p.id] case final n?)
+          PackOffer(id: p.id, minutes: n, price: p.price, product: p),
+    ]..sort((a, b) => a.minutes.compareTo(b.minutes));
   }
 
   /// The server consumes it, after it has added the minutes: consumed here
@@ -216,11 +230,14 @@ class Billing {
 
   Future<void> buy(PlanOffer o) => _store.buy(o);
 
-  Future<PackOffer?> pack() => _store.pack();
+  Future<List<PackOffer>> packs(Map<String, int> sizes) => _store.packs(sizes);
 
   Future<void> buyPack(PackOffer o) => _store.buyPack(o);
 
   bool _asked = false;
+
+  /// Minutes of the pack added last, for [BuyResult.packDone].
+  int packAdded = 0;
 
   /// "Restore purchase": the result comes on [results].
   Future<void> restore() async {
@@ -240,7 +257,7 @@ class Billing {
 
   Future<void> _onPurchases(List<PurchaseDetails> list) async {
     for (final p in list) {
-      final pack = p.productID == packProductId;
+      final pack = p.productID.startsWith(packProductPrefix);
       final sub = p.productID == proProductId;
       switch (p.status) {
         // Play does not say which product was given up or failed.
@@ -279,6 +296,7 @@ class Billing {
       // purchase was delivered, so only after the server agreed. For extra
       // minutes the server tells Play itself.
       if (!pack && p.pendingCompletePurchase) await _store.finish(p);
+      if (pack) packAdded = s.packSizes[p.productID] ?? 0;
       _results.add(
         pack
             ? BuyResult.packDone

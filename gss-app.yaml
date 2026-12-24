@@ -26,7 +26,7 @@ hub_api:                      # contract in server/README.md
   reports: /v1/hub/reports    # AI content reported by customers; Owner key only
   auth: bearer                # keys live in the T-HUB backend, never here
 core_action: meeting_processed
-iap_skus: [meetnote_pro, meetnote_minutes_300]   # meetnote_minutes_300: one-time, 300 extra AI minutes, USD 5.99 (Owner 2026-12-24); meetnote_pro: base plans: monthly, yearly. Owner 2026-12-24: USD 9.99 a month, 69.99 a year, 7-day trial only with a subscription, 120 AI minutes in the trial
+iap_skus: [meetnote_pro, meetnote_minutes_60, meetnote_minutes_120, meetnote_minutes_300]   # meetnote_minutes_N: one-time, N extra AI minutes, USD 1.49, 2.79, 5.99 (Owner 2026-12-24); meetnote_pro: base plans: monthly, yearly. Owner 2026-12-24: USD 9.99 a month, 69.99 a year, 7-day trial only with a subscription, 120 AI minutes in the trial
 markets:
   waves: [{wave: 1, countries: [US, GB, CA, AU]}, {wave: 2, countries: [JP, DE]}]   # PROPOSED
   vn_release_locked: true

@@ -1,5 +1,5 @@
 import type { Account } from './account';
-import { type Env, PACK_DAYS, PACK_PRODUCT, type Settings } from './config';
+import { type Env, PACK_DAYS, PACKS, type Settings } from './config';
 import { consumePack, type Fetch, fetchPack } from './google';
 import { count, HttpError, sha256 } from './util';
 
@@ -75,39 +75,54 @@ export async function claimPack(
   token: string,
 ): Promise<void> {
   const id = await sha256(token);
-  const known = await env.DB.prepare('SELECT consumed FROM packs WHERE id=?').bind(id).first<{ consumed: number }>();
+  const known = await env.DB.prepare('SELECT product, consumed FROM packs WHERE id=?')
+    .bind(id)
+    .first<{ product: string; consumed: number }>();
+  let product = known?.product ?? '';
   if (!known) {
     if (a.plan !== 'pro' || !a.purchase) throw new HttpError(402, 'subscription_required');
     const p = await fetchPack(env, http, now, token);
     if (p.state === 'pending') throw new HttpError(402, 'purchase_not_active', { state: p.state });
     if (p.state !== 'purchased' || p.consumed) throw new HttpError(402, 'purchase_used');
+    // Minutes go by what Play says was paid for, whatever the app claims.
+    product = p.product ?? '';
+    const minutes = PACKS[product];
+    if (!minutes) throw new HttpError(402, 'purchase_not_found');
     const r = await env.DB
       .prepare(
-        `INSERT OR IGNORE INTO packs(id,token,purchase_id,minutes,cost_usd,bought_at,expires_at,consumed,refunded,test,country)
-         VALUES(?,?,?,?,?,?,?,0,0,?,?)`,
+        `INSERT OR IGNORE INTO packs(id,token,product,purchase_id,minutes,cost_usd,bought_at,expires_at,consumed,refunded,test,country)
+         VALUES(?,?,?,?,?,?,?,?,0,0,?,?)`,
       )
       .bind(
         id,
         token,
+        product,
         a.purchase.id,
-        s.pack_minutes,
-        s.pack_cost_usd,
+        minutes,
+        (minutes / 60) * s.pack_cost_per_hour_usd,
         p.boughtAt,
         p.boughtAt + PACK_DAYS * 86_400_000,
         p.test ? 1 : 0,
         p.country ?? null,
       )
       .run();
-    if (r.meta.changes > 0 && !p.test) await count(env.DB, now, 'pack_bought', PACK_PRODUCT).run();
+    if (r.meta.changes > 0 && !p.test) await count(env.DB, now, 'pack_bought', product).run();
   }
-  if (!known?.consumed) await consume(env, http, now, id, token);
+  if (!known?.consumed) await consume(env, http, now, id, product, token);
 }
 
 /** The minutes are there already: when Play cannot be told now, the next
  *  night does it. */
-async function consume(env: Env, http: Fetch, now: number, id: string, token: string): Promise<void> {
+async function consume(
+  env: Env,
+  http: Fetch,
+  now: number,
+  id: string,
+  product: string,
+  token: string,
+): Promise<void> {
   try {
-    await consumePack(env, http, now, token);
+    await consumePack(env, http, now, product, token);
     await env.DB.prepare('UPDATE packs SET consumed=1 WHERE id=?').bind(id).run();
   } catch (e) {
     if (!(e instanceof HttpError)) throw e;
@@ -117,24 +132,24 @@ async function consume(env: Env, http: Fetch, now: number, id: string, token: st
 
 export async function consumeLate(env: Env, http: Fetch, now: number): Promise<void> {
   const { results } = await env.DB
-    .prepare('SELECT id, token FROM packs WHERE consumed=0 AND refunded=0 AND bought_at>? LIMIT 40')
+    .prepare('SELECT id, product, token FROM packs WHERE consumed=0 AND refunded=0 AND bought_at>? LIMIT 40')
     .bind(now - 30 * 86_400_000)
-    .all<{ id: string; token: string }>();
-  for (const { id, token } of results) await consume(env, http, now, id, token);
+    .all<{ id: string; product: string; token: string }>();
+  for (const { id, product, token } of results) await consume(env, http, now, id, product, token);
 }
 
 /** Play gave the money back. False when [token] is not a pack of ours. */
 export async function refundPack(env: Env, now: number, token: string): Promise<boolean> {
   const id = await sha256(token);
   const k = await env.DB
-    .prepare('SELECT refunded, test FROM packs WHERE id=?')
+    .prepare('SELECT product, refunded, test FROM packs WHERE id=?')
     .bind(id)
-    .first<{ refunded: number; test: number }>();
+    .first<{ product: string; refunded: number; test: number }>();
   if (!k) return false;
   if (!k.refunded) {
     await env.DB.batch([
       env.DB.prepare('UPDATE packs SET refunded=1 WHERE id=?').bind(id),
-      ...(k.test ? [] : [count(env.DB, now, 'pack_refunded', PACK_PRODUCT)]),
+      ...(k.test ? [] : [count(env.DB, now, 'pack_refunded', k.product)]),
     ]);
   }
   return true;

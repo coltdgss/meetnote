@@ -1,4 +1,4 @@
-import { type Env, PACK_PRODUCT, type Plan, PRODUCTS } from './config';
+import { type Env, type Plan, PRODUCTS } from './config';
 import { HttpError } from './util';
 
 /// Google Play Developer API: the only source that says whether somebody
@@ -190,6 +190,8 @@ export async function acknowledge(
 }
 
 export interface PlayPack {
+  /** What was bought, in Play's words and not the app's. */
+  product?: string;
   state: 'purchased' | 'canceled' | 'pending';
   consumed: boolean;
   boughtAt: number;
@@ -201,7 +203,7 @@ export interface PlayPack {
 export async function fetchPack(env: Env, http: Fetch, now: number, token: string): Promise<PlayPack> {
   const auth = await accessToken(env, http, now);
   const res = await http(
-    `${base(env)}/purchases/products/${PACK_PRODUCT}/tokens/${encodeURIComponent(token)}`,
+    `${base(env)}/purchases/productsv2/tokens/${encodeURIComponent(token)}`,
     { headers: { authorization: `Bearer ${auth}` } },
   );
   if (res.status === 400 || res.status === 404 || res.status === 410) {
@@ -209,26 +211,35 @@ export async function fetchPack(env: Env, http: Fetch, now: number, token: strin
   }
   if (!res.ok) throw new HttpError(502, 'google_unavailable');
   const p = (await res.json()) as {
-    purchaseState?: number;
-    consumptionState?: number;
-    purchaseTimeMillis?: string;
-    purchaseType?: number;
+    productLineItem?: { productId?: string; productOfferDetails?: { consumptionState?: string } }[];
+    purchaseStateContext?: { purchaseState?: string };
+    testPurchaseContext?: object;
+    purchaseCompletionTime?: string;
     regionCode?: string;
   };
+  const item = p.productLineItem?.[0];
+  const state = p.purchaseStateContext?.purchaseState;
   return {
-    state: p.purchaseState === 0 ? 'purchased' : p.purchaseState === 2 ? 'pending' : 'canceled',
-    consumed: p.consumptionState === 1,
-    boughtAt: Number(p.purchaseTimeMillis ?? now),
-    test: p.purchaseType === 0,
+    product: item?.productId,
+    state: state === 'PURCHASED' ? 'purchased' : state === 'PENDING' ? 'pending' : 'canceled',
+    consumed: item?.productOfferDetails?.consumptionState === 'CONSUMPTION_STATE_CONSUMED',
+    boughtAt: p.purchaseCompletionTime ? Date.parse(p.purchaseCompletionTime) : now,
+    test: p.testPurchaseContext !== undefined,
     country: p.regionCode,
   };
 }
 
 /** Also acknowledges the purchase, and lets the customer buy another one. */
-export async function consumePack(env: Env, http: Fetch, now: number, token: string): Promise<void> {
+export async function consumePack(
+  env: Env,
+  http: Fetch,
+  now: number,
+  product: string,
+  token: string,
+): Promise<void> {
   const auth = await accessToken(env, http, now);
   const res = await http(
-    `${base(env)}/purchases/products/${PACK_PRODUCT}/tokens/${encodeURIComponent(token)}:consume`,
+    `${base(env)}/purchases/products/${product}/tokens/${encodeURIComponent(token)}:consume`,
     { method: 'POST', headers: { authorization: `Bearer ${auth}` } },
   );
   if (!res.ok) throw new HttpError(502, 'consume_failed');

@@ -23,8 +23,14 @@ export type Plan = 'free' | 'pro';
 /** Play product id -> plan. */
 export const PRODUCTS: Record<string, Plan> = { meetnote_pro: 'pro' };
 
-/** One-time product in Play: extra AI minutes for subscribers. */
-export const PACK_PRODUCT = 'meetnote_minutes_300';
+/** One-time products in Play: extra AI minutes for subscribers, by product
+ *  id. A size stays as it is while its product is on sale, because the name
+ *  in Play says it. Owner 2026-12-24: USD 1.49, 2.79 and 5.99. */
+export const PACKS: Record<string, number> = {
+  meetnote_minutes_60: 60,
+  meetnote_minutes_120: 120,
+  meetnote_minutes_300: 300,
+};
 
 /** Always less than six months: Japan's rules for prepaid credit start
  *  there (a lawyer still has to confirm). */
@@ -77,10 +83,9 @@ export interface Settings {
   trial_minutes: number;
   /** Pro: minutes of meetings with AI, each calendar month (UTC). */
   pro_minutes: number;
-  /** What a pack of extra minutes bought from now on holds. The product in
-   *  Play is called "300 minutes": change both together. */
-  pack_minutes: number;
-  pack_cost_usd: number;
+  /** AI cost allowed per hour of extra minutes, in USD, for packs bought
+   *  from now on: 0.6 gives the packs $0.60, $1.20 and $3. */
+  pack_cost_per_hour_usd: number;
   /** AI cost allowed per customer in the same span, in USD. */
   trial_cost_usd: number;
   pro_cost_usd: number;
@@ -103,12 +108,13 @@ export const DEFAULTS: Settings = {
   ai_enabled: true,
   ai_trial_enabled: true,
   sales_enabled: true,
-  pack_sales_enabled: true,
+  // Off until a real meeting hour is measured to cost no more than
+  // pack_cost_per_hour_usd: above it, bought minutes would stop early.
+  pack_sales_enabled: false,
   live_notes: true,
   trial_minutes: 120,
   pro_minutes: 450,
-  pack_minutes: 300,
-  pack_cost_usd: 3,
+  pack_cost_per_hour_usd: 0.6,
   trial_cost_usd: 2,
   pro_cost_usd: 3,
   daily_cost_usd: 20,

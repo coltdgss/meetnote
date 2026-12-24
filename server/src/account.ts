@@ -1,4 +1,4 @@
-import { type Env, MAX_DEVICES, PACK_DAYS, type Plan, type Settings } from './config';
+import { type Env, MAX_DEVICES, PACK_DAYS, PACKS, type Plan, type Settings } from './config';
 import { acknowledge, type Fetch, fetchSubscription, type PlaySub } from './google';
 import { packsLeft } from './packs';
 import { allow, count, dayOf, HttpError, monthOf, nextMonth, randomHex, sha256 } from './util';
@@ -256,7 +256,8 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
     trial_minutes: s.trial_minutes,
     extra_minutes: extra.minutes,
     extra_expires_at: extra.expires_at,
-    pack_minutes: s.pack_minutes,
+    /** Minutes of each pack on sale, by its product id in Play. */
+    packs: PACKS,
     pack_days: PACK_DAYS,
     subscription: a.purchase
       ? {

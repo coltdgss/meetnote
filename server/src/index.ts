@@ -1,6 +1,6 @@
 import { authenticate, claimPurchase, forget, me, register, savePurchase } from './account';
 import { handleAi } from './ai';
-import { type Env, loadSettings, PACK_PRODUCT } from './config';
+import { type Env, loadSettings, PACKS } from './config';
 import type { Fetch } from './google';
 import { saveHabits } from './habits';
 import { auditLog, changeSettings, hubRole, metrics } from './hub';
@@ -71,7 +71,7 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
         if (!(await allow(env.DB, now, `buy:${a.device}`, 60))) throw new HttpError(429, 'slow_down');
         const { token, product } = await readJson(req, 10_000);
         if (typeof token !== 'string' || token.length < 10) throw new HttpError(400, 'bad_request');
-        if (product === PACK_PRODUCT) await claimPack(env, http, s, now, a, token);
+        if (typeof product === 'string' && Object.hasOwn(PACKS, product)) await claimPack(env, http, s, now, a, token);
         else await claimPurchase(env, http, now, a.device, token);
         return json(await me(env, s, now, await authenticate(env, http, now, req)));
       }

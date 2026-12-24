@@ -39,7 +39,7 @@ const http = (async (input: RequestInfo | URL, init?: RequestInit) => {
   if (url.startsWith('https://oauth2.googleapis.com')) return Response.json({ access_token: 'g', expires_in: 3600 });
   if (url.includes(':acknowledge')) return new Response('');
   if (url.includes(':consume')) return new Response('', { status: consumeStatus });
-  if (url.includes('/purchases/products/')) {
+  if (url.includes('/purchases/productsv2/tokens/')) {
     const p = play[decodeURIComponent(url.split('/tokens/')[1]!)];
     return p ? Response.json(p) : new Response('', { status: 404 });
   }
@@ -661,15 +661,22 @@ describe('habit groups', () => {
 
 describe('extra minutes', () => {
   const DAY = 864e5;
-  const pack = (over: Record<string, unknown> = {}) => ({
-    purchaseState: 0,
-    consumptionState: 0,
-    purchaseTimeMillis: String(now),
+  const pack = ({ minutes = 300, state = 'PURCHASED', consumed = false, at = now } = {}) => ({
+    productLineItem: [
+      {
+        productId: `meetnote_minutes_${minutes}`,
+        productOfferDetails: {
+          consumptionState: consumed ? 'CONSUMPTION_STATE_CONSUMED' : 'CONSUMPTION_STATE_YET_TO_BE_CONSUMED',
+        },
+      },
+    ],
+    purchaseStateContext: { purchaseState: state },
+    purchaseCompletionTime: new Date(at).toISOString(),
     regionCode: 'JP',
-    ...over,
   });
-  const buyPack = (t: string, token = 'pack-token-1') =>
-    call('POST', '/v1/purchases/google', t, { token, product: 'meetnote_minutes_300' });
+  const buyPack = (t: string, token = 'pack-token-1', product = 'meetnote_minutes_300') =>
+    call('POST', '/v1/purchases/google', t, { token, product });
+  beforeEach(() => set({ pack_sales_enabled: true }));
   const meeting = (c: string, minutes: number) => ask({ meeting: c.repeat(32), minutes });
   const consumed = () => calls.filter((c) => c.url.includes(':consume')).length;
 
@@ -684,10 +691,39 @@ describe('extra minutes', () => {
     play['pack-token-2'] = pack();
     expect((await buyPack(t, 'pack-token-2')).data.extra_minutes).toBe(600);
   });
+  it('is not on sale until the Owner says so', async () => {
+    await set({ pack_sales_enabled: false });
+    expect((await call('GET', '/v1/me', await member())).data.flags.packs).toBe(false);
+    expect(DEFAULTS.pack_sales_enabled).toBe(false);
+    expect((await set({ pack_sales_enabled: true }, 'auto-key')).status).toBe(403);
+  });
+  it('adds the minutes and the cost limit of the pack Play names', async () => {
+    const t = await member();
+    for (const minutes of [60, 120, 300]) {
+      play[`pack-token-${minutes}`] = pack({ minutes });
+      // The app may claim another pack: the smaller one was paid for.
+      await buyPack(t, `pack-token-${minutes}`, 'meetnote_minutes_300');
+    }
+    const { results } = await env.DB.prepare('SELECT minutes, cost_usd FROM packs ORDER BY minutes').all();
+    expect(results).toEqual([
+      { minutes: 60, cost_usd: 0.6 },
+      { minutes: 120, cost_usd: 1.2 },
+      { minutes: 300, cost_usd: 3 },
+    ]);
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({
+      extra_minutes: 480,
+      packs: { meetnote_minutes_60: 60, meetnote_minutes_120: 120, meetnote_minutes_300: 300 },
+    });
+    expect(calls.filter((c) => c.url.includes('/products/meetnote_minutes_60/tokens/pack-token-60:consume'))).toHaveLength(1);
+    const days = (await call('GET', '/v1/hub/metrics', 'owner-key')).data.days['2027-01-10'];
+    expect(days).toMatchObject({ 'pack_bought.meetnote_minutes_60': 1, 'pack_bought.meetnote_minutes_120': 1 });
+    play['pack-token-x'] = pack({ minutes: 999 });
+    expect((await buyPack(t, 'pack-token-x')).data.error).toBe('purchase_not_found');
+  });
   it('uses the month first, then the pack that ends first', async () => {
     const t = await member();
     play['pack-token-1'] = pack();
-    play['pack-token-2'] = pack({ purchaseTimeMillis: String(now - 5 * DAY) });
+    play['pack-token-2'] = pack({ at: now - 5 * DAY });
     await buyPack(t);
     await buyPack(t, 'pack-token-2');
     await call('POST', '/v1/ai', t, meeting('a', 450));
@@ -751,9 +787,9 @@ describe('extra minutes', () => {
     expect((await buyPack(free)).data.error).toBe('subscription_required');
     const t = await member();
     for (const [over, error] of [
-      [{ purchaseState: 2 }, 'purchase_not_active'],
-      [{ purchaseState: 1 }, 'purchase_used'],
-      [{ consumptionState: 1 }, 'purchase_used'],
+      [{ state: 'PENDING' }, 'purchase_not_active'],
+      [{ state: 'CANCELLED' }, 'purchase_used'],
+      [{ consumed: true }, 'purchase_used'],
     ] as const) {
       play['pack-token-1'] = pack(over);
       expect((await buyPack(t)).data.error).toBe(error);
