@@ -49,6 +49,7 @@ class ReadyTip {
     this.secondLabel,
     this.pack,
     this.progress,
+    this.once = false,
   });
 
   /// Stable id: a tip the user put off stays hidden for a day.
@@ -68,6 +69,9 @@ class ReadyTip {
 
   /// 0-1 while [pack] downloads.
   final double? progress;
+
+  /// Said once: put off or followed, this id does not come back.
+  final bool once;
 }
 
 /// What the app knows right now, gathered by the caller so [readyTips]
@@ -93,6 +97,9 @@ class ReadyState {
     this.failing = const {},
     this.planOut = false,
     this.planFree = false,
+    this.planReset,
+    this.planLeft,
+    this.packMinutes,
     this.payUntil,
     this.payHold = false,
   });
@@ -141,6 +148,15 @@ class ReadyState {
 
   /// No subscription, so no AI (commercial edition).
   final bool planFree;
+
+  /// The day new minutes come, as shown to the user.
+  final String? planReset;
+
+  /// AI minutes left, when few are (commercial edition).
+  final int? planLeft;
+
+  /// What a pack of extra minutes adds; null when none is on sale to them.
+  final int? packMinutes;
 
   /// Google Play could not take the payment and Pro works until this day,
   /// as shown to the user (commercial edition).
@@ -324,13 +340,40 @@ List<ReadyTip> readyTips(ReadyState s) {
   }
   // On hold there is a plan to repair, not one to buy.
   if (s.planOut && !s.payHold) {
+    final buy = s.packMinutes != null && s.planReset != null;
     out.add(
       ReadyTip(
         id: 'plan_out',
         title: t(s.planFree ? 'tip_plan_pro' : 'tip_plan_out'),
-        body: t(s.planFree ? 'tip_plan_pro_desc' : 'tip_plan_out_desc'),
+        body:
+            t(
+                  s.planFree
+                      ? 'tip_plan_pro_desc'
+                      : buy
+                      ? 'tip_plan_out_pack'
+                      : 'tip_plan_out_desc',
+                )
+                .replaceAll('{m}', '${s.packMinutes}')
+                .replaceAll('{d}', s.planReset ?? ''),
         action: TipAction.openPlans,
-        actionLabel: t('plan_see'),
+        actionLabel: t(buy ? 'plan_more' : 'plan_see'),
+      ),
+    );
+  } else if (s.planLeft != null &&
+      s.packMinutes != null &&
+      s.planReset != null) {
+    out.add(
+      ReadyTip(
+        // Once for each month's minutes.
+        id: 'plan_low_${s.planReset}',
+        warn: false,
+        once: true,
+        title: t('tip_plan_low').replaceAll('{n}', '${s.planLeft}'),
+        body: t('tip_plan_low_desc')
+            .replaceAll('{m}', '${s.packMinutes}')
+            .replaceAll('{d}', s.planReset!),
+        action: TipAction.openPlans,
+        actionLabel: t('plan_more'),
       ),
     );
   }

@@ -23,6 +23,13 @@ export type Plan = 'free' | 'pro';
 /** Play product id -> plan. */
 export const PRODUCTS: Record<string, Plan> = { meetnote_pro: 'pro' };
 
+/** One-time product in Play: extra AI minutes for subscribers. */
+export const PACK_PRODUCT = 'meetnote_minutes_300';
+
+/** Always less than six months: Japan's rules for prepaid credit start
+ *  there (a lawyer still has to confirm). */
+export const PACK_DAYS = 180;
+
 export const MAX_DEVICES = 5;
 
 /** USD per million tokens: input, cache write, cache read, output. */
@@ -40,6 +47,8 @@ export interface Settings {
   ai_trial_enabled: boolean;
   /** Whether the app offers the subscription. */
   sales_enabled: boolean;
+  /** Whether subscribers can buy extra minutes. */
+  pack_sales_enabled: boolean;
   /** Draft notes while recording; costs extra AI per hour. */
   live_notes: boolean;
   /** Free trial of a subscription: minutes of meetings with AI, in all.
@@ -47,6 +56,10 @@ export interface Settings {
   trial_minutes: number;
   /** Pro: minutes of meetings with AI, each calendar month (UTC). */
   pro_minutes: number;
+  /** What a pack of extra minutes bought from now on holds. The product in
+   *  Play is called "300 minutes": change both together. */
+  pack_minutes: number;
+  pack_cost_usd: number;
   /** AI cost allowed per customer in the same span, in USD. */
   trial_cost_usd: number;
   pro_cost_usd: number;
@@ -63,9 +76,12 @@ export const DEFAULTS: Settings = {
   ai_enabled: true,
   ai_trial_enabled: true,
   sales_enabled: true,
+  pack_sales_enabled: true,
   live_notes: true,
   trial_minutes: 120,
   pro_minutes: 450,
+  pack_minutes: 300,
+  pack_cost_usd: 3,
   trial_cost_usd: 2,
   pro_cost_usd: 4.5,
   daily_cost_usd: 20,

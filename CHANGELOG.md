@@ -25,6 +25,8 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Gói Pro có 450 phút AI mỗi tháng (trước ghi 600).
 - **Nhắc theo thói quen:** tới giờ họp quen thuộc mà chưa ghi thì nhắc sau 15 phút; lâu không dùng (quá 14 ngày và quá 2 lần khoảng nghỉ thường ngày) thì nhắc, 30 ngày sau nhắc lần cuối. Nhiều nhất mỗi tuần một lần, ba lần rồi thôi; mở app là xếp lại từ đầu, dùng nhiều lên thì không nhắc giờ họp. Tính trên máy, không gửi đi đâu; tắt được trong Cài đặt hoặc ở kênh thông báo riêng của Android.
 - **Thanh toán hỏng thì báo ngay ở màn chính:** nói Pro còn dùng tới ngày nào (hoặc đã tạm dừng), kèm nút mở Google Play để sửa thẻ. "Để sau" thì ẩn một ngày; sửa xong quay lại app là lời báo tự mất. Vẫn hiện khi khách đã tắt các gợi ý khác.
+- **Mua thêm phút AI:** khách Pro trả phí mua thêm 300 phút bằng một lần trả tiền (dự kiến 5,99 USD), không tự gia hạn. Phút mua thêm dùng sau phút hằng tháng, hạn 180 ngày, theo gói nên mọi máy của khách đều dùng được. Còn từ 60 phút trở xuống thì app báo một lần mỗi tháng; hết phút thì nói rõ ngày có phút mới và cách mua thêm.
+- Sửa lỗi: đóng bảng thanh toán của Google Play giữa chừng thì nút mua không còn bị khóa.
 - T-HUB đọc số liệu và đổi giới hạn qua `/v1/hub`; khai báo app ở `gss-app.yaml`.
 - Bản đầy đủ (APK, Windows) không đổi cách dùng.
 

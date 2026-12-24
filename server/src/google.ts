@@ -1,4 +1,4 @@
-import { type Env, type Plan, PRODUCTS } from './config';
+import { type Env, PACK_PRODUCT, type Plan, PRODUCTS } from './config';
 import { HttpError } from './util';
 
 /// Google Play Developer API: the only source that says whether somebody
@@ -187,4 +187,49 @@ export async function acknowledge(
     },
   );
   if (!res.ok) throw new HttpError(502, 'acknowledge_failed');
+}
+
+export interface PlayPack {
+  state: 'purchased' | 'canceled' | 'pending';
+  consumed: boolean;
+  boughtAt: number;
+  test: boolean;
+  country?: string;
+}
+
+/** A pack of extra minutes: a one-time product. */
+export async function fetchPack(env: Env, http: Fetch, now: number, token: string): Promise<PlayPack> {
+  const auth = await accessToken(env, http, now);
+  const res = await http(
+    `${base(env)}/purchases/products/${PACK_PRODUCT}/tokens/${encodeURIComponent(token)}`,
+    { headers: { authorization: `Bearer ${auth}` } },
+  );
+  if (res.status === 400 || res.status === 404 || res.status === 410) {
+    throw new HttpError(402, 'purchase_not_found');
+  }
+  if (!res.ok) throw new HttpError(502, 'google_unavailable');
+  const p = (await res.json()) as {
+    purchaseState?: number;
+    consumptionState?: number;
+    purchaseTimeMillis?: string;
+    purchaseType?: number;
+    regionCode?: string;
+  };
+  return {
+    state: p.purchaseState === 0 ? 'purchased' : p.purchaseState === 2 ? 'pending' : 'canceled',
+    consumed: p.consumptionState === 1,
+    boughtAt: Number(p.purchaseTimeMillis ?? now),
+    test: p.purchaseType === 0,
+    country: p.regionCode,
+  };
+}
+
+/** Also acknowledges the purchase, and lets the customer buy another one. */
+export async function consumePack(env: Env, http: Fetch, now: number, token: string): Promise<void> {
+  const auth = await accessToken(env, http, now);
+  const res = await http(
+    `${base(env)}/purchases/products/${PACK_PRODUCT}/tokens/${encodeURIComponent(token)}:consume`,
+    { method: 'POST', headers: { authorization: `Bearer ${auth}` } },
+  );
+  if (!res.ok) throw new HttpError(502, 'consume_failed');
 }

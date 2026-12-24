@@ -36,7 +36,25 @@ CREATE TABLE purchases (
   checked_at INTEGER NOT NULL
 );
 
--- owner = 'p:<purchase>'; period = 'YYYY-MM' or 'trial'.
+-- Extra AI minutes bought once. id = SHA-256 of the token. Limits are those
+-- of the day it was bought. Times in ms.
+CREATE TABLE packs (
+  id TEXT PRIMARY KEY,
+  token TEXT NOT NULL UNIQUE,
+  purchase_id TEXT NOT NULL,
+  minutes INTEGER NOT NULL,
+  cost_usd REAL NOT NULL,
+  bought_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  consumed INTEGER NOT NULL,
+  refunded INTEGER NOT NULL,
+  test INTEGER NOT NULL,
+  country TEXT
+);
+CREATE INDEX packs_purchase ON packs(purchase_id);
+
+-- owner = 'p:<purchase>' with period 'YYYY-MM' or 'trial', or
+-- 'k:<pack>' with period 'pack'.
 CREATE TABLE usage (
   owner TEXT NOT NULL,
   period TEXT NOT NULL,

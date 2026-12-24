@@ -1,4 +1,4 @@
-/// The subscription in Google Play (commercial edition). Play shows the
+/// The subscription and extra minutes in Google Play (commercial edition). Play shows the
 /// price and takes the payment; our server asks Play whether it is real
 /// before anything opens.
 library;
@@ -14,6 +14,9 @@ import 'http_util.dart';
 
 /// The subscription product in Play Console, with base plans [PlanPeriod].
 const proProductId = 'meetnote_pro';
+
+/// The one-time product: extra AI minutes for subscribers.
+const packProductId = 'meetnote_minutes_300';
 
 enum PlanPeriod { monthly, yearly }
 
@@ -41,6 +44,13 @@ class PlanOffer {
 
   /// What a month costs, in millionths.
   double get perMonth => period == PlanPeriod.yearly ? micros / 12 : micros / 1;
+}
+
+/// Extra minutes, with the price as Play shows it.
+class PackOffer {
+  const PackOffer({required this.price, this.product});
+  final String price;
+  final ProductDetails? product;
 }
 
 /// Days in an ISO 8601 period as Play writes them (P7D, P1W, P1M, P1Y).
@@ -93,6 +103,10 @@ enum BuyResult {
   /// Waits for a payment made elsewhere (cash, bank).
   pending,
 
+  /// The same for extra minutes: added, or waiting for the payment.
+  packDone,
+  packPending,
+
   /// The customer closed the payment sheet.
   cancelled,
 
@@ -110,6 +124,10 @@ abstract class PlanStore {
   Stream<List<PurchaseDetails>> get purchases;
   Future<List<PlanOffer>> offers();
   Future<void> buy(PlanOffer offer);
+
+  /// Null when Play does not sell it to this customer.
+  Future<PackOffer?> pack();
+  Future<void> buyPack(PackOffer offer);
   Future<void> restore();
   Future<void> finish(PurchaseDetails p);
 }
@@ -140,6 +158,23 @@ class PlayStore implements PlanStore {
   }
 
   @override
+  Future<PackOffer?> pack() async {
+    if (!await _iap.isAvailable()) return null;
+    final r = await _iap.queryProductDetails({packProductId});
+    if (r.error != null) throw r.error!;
+    final p = r.productDetails.where((p) => p.id == packProductId).firstOrNull;
+    return p == null ? null : PackOffer(price: p.price, product: p);
+  }
+
+  /// The server consumes it, after it has added the minutes: consumed here
+  /// first, a purchase the server never saw would be lost.
+  @override
+  Future<void> buyPack(PackOffer offer) => _iap.buyConsumable(
+    purchaseParam: GooglePlayPurchaseParam(productDetails: offer.product!),
+    autoConsume: false,
+  );
+
+  @override
   Future<void> restore() => _iap.restorePurchases();
 
   @override
@@ -161,15 +196,15 @@ class Billing {
   Stream<BuyResult> get results => _results.stream;
 
   /// Listens from the start of the app: Play hands over purchases that
-  /// were paid while it was closed. Also picks up a subscription bought on
-  /// another phone, when this install does not have Pro yet.
+  /// were paid while it was closed, such as extra minutes the server could
+  /// not check. Also picks up a subscription bought on another phone, when
+  /// this install does not have Pro yet.
   Future<void> start() async {
     if (_sub != null) return;
     _sub = _store.purchases.listen(
       _onPurchases,
       onError: (Object e) => debugPrint('purchase stream: $e'),
     );
-    if (Account.instance.isPro) return;
     try {
       await _store.restore();
     } catch (e) {
@@ -180,6 +215,10 @@ class Billing {
   Future<List<PlanOffer>> offers() => _store.offers();
 
   Future<void> buy(PlanOffer o) => _store.buy(o);
+
+  Future<PackOffer?> pack() => _store.pack();
+
+  Future<void> buyPack(PackOffer o) => _store.buyPack(o);
 
   bool _asked = false;
 
@@ -200,38 +239,60 @@ class Billing {
   }
 
   Future<void> _onPurchases(List<PurchaseDetails> list) async {
-    for (final p in list.where((p) => p.productID == proProductId)) {
-      _asked = false;
+    for (final p in list) {
+      final pack = p.productID == packProductId;
+      final sub = p.productID == proProductId;
       switch (p.status) {
-        case PurchaseStatus.pending:
-          _results.add(BuyResult.pending);
+        // Play does not say which product was given up or failed.
         case PurchaseStatus.canceled:
           _results.add(BuyResult.cancelled);
         case PurchaseStatus.error:
           debugPrint('purchase failed: ${p.error?.code}');
           _results.add(BuyResult.failed);
+        case _ when !pack && !sub:
+          break;
+        case PurchaseStatus.pending:
+          _results.add(pack ? BuyResult.packPending : BuyResult.pending);
         case PurchaseStatus.purchased || PurchaseStatus.restored:
-          await _verify(p);
+          if (sub) {
+            final asked = _asked;
+            _asked = false;
+            // Looked up at the start of the app: known already.
+            if (p.status == PurchaseStatus.restored &&
+                !asked &&
+                Account.instance.isPro) {
+              break;
+            }
+          }
+          await _verify(p, pack: pack);
       }
     }
   }
 
-  Future<void> _verify(PurchaseDetails p) async {
+  Future<void> _verify(PurchaseDetails p, {required bool pack}) async {
     try {
       final s = await Account.instance.verifyPurchase(
         p.verificationData.serverVerificationData,
+        p.productID,
       );
       // Play gives the money back after three days unless it is told the
-      // purchase was delivered, so only after the server agreed.
-      if (p.pendingCompletePurchase) await _store.finish(p);
-      _results.add(s.pro ? BuyResult.done : BuyResult.failed);
+      // purchase was delivered, so only after the server agreed. For extra
+      // minutes the server tells Play itself.
+      if (!pack && p.pendingCompletePurchase) await _store.finish(p);
+      _results.add(
+        pack
+            ? BuyResult.packDone
+            : s.pro
+            ? BuyResult.done
+            : BuyResult.failed,
+      );
     } on ApiException catch (e) {
       debugPrint('purchase not verified: $e');
       _results.add(
         e.status != 402
             ? BuyResult.unchecked
             : e.message.contains('purchase_not_active')
-            ? BuyResult.pending
+            ? (pack ? BuyResult.packPending : BuyResult.pending)
             : BuyResult.failed,
       );
     } catch (e) {

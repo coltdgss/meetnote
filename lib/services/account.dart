@@ -67,6 +67,11 @@ class PlanState {
     this.aiOn = true,
     this.liveNotes = false,
     this.sales = true,
+    this.extra = 0,
+    this.extraUntil,
+    this.packMinutes = 0,
+    this.packDays = 0,
+    this.packs = false,
   });
 
   final bool pro;
@@ -87,7 +92,22 @@ class PlanState {
   final bool liveNotes;
   final bool sales;
 
-  int get left => (limit - used).clamp(0, limit);
+  /// Extra minutes bought on top, and when the first of them end. They are
+  /// used after the month's own, and only with paid Pro.
+  final int extra;
+  final DateTime? extraUntil;
+
+  /// What one pack adds, for how many days, and whether it is on sale to
+  /// this customer.
+  final int packMinutes;
+  final int packDays;
+  final bool packs;
+
+  int get monthLeft => (limit - used).clamp(0, limit);
+  bool get extraUsable => pro && subscription?.trial != true;
+
+  /// All AI minutes that can be used now.
+  int get left => monthLeft + (extraUsable ? extra : 0);
 
   /// Google Play could not take the payment: Pro works a few days more.
   bool get payGrace => pro && subscription?.state == 'in_grace_period';
@@ -118,6 +138,11 @@ class PlanState {
       aiOn: flags['ai'] != false,
       liveNotes: flags['live_notes'] == true,
       sales: flags['sales'] != false,
+      extra: (j['extra_minutes'] as num?)?.toInt() ?? 0,
+      extraUntil: at(j['extra_expires_at']),
+      packMinutes: (j['pack_minutes'] as num?)?.toInt() ?? 0,
+      packDays: (j['pack_days'] as num?)?.toInt() ?? 0,
+      packs: flags['packs'] == true,
     );
   }
 }
@@ -225,13 +250,13 @@ class Account extends ChangeNotifier {
 
   /// Has the server check a Google Play purchase and link it to this
   /// install. Throws when Play does not confirm it.
-  Future<PlanState> verifyPurchase(String token) => _authed(
+  Future<PlanState> verifyPurchase(String token, String product) => _authed(
     (auth) async => _keep(
       await httpClient
           .post(
             _url('purchases/google'),
             headers: {...auth, 'content-type': 'application/json'},
-            body: jsonEncode({'token': token}),
+            body: jsonEncode({'token': token, 'product': product}),
           )
           .timeout(_wait),
     ),

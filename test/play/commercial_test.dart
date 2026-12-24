@@ -40,17 +40,30 @@ Map<String, dynamic> me({
   int limit = 0,
   Map<String, dynamic>? subscription,
   bool sales = true,
+  int extra = 0,
+  bool packs = false,
 }) => {
   'plan': plan,
   'minutes_used': used,
   'minutes_limit': limit,
   'pro_minutes': 450,
   'trial_minutes': 120,
+  'pack_minutes': 300,
+  'pack_days': 180,
+  'extra_minutes': extra,
+  'extra_expires_at': extra > 0
+      ? DateTime.utc(2027, 5, 1, 12).millisecondsSinceEpoch
+      : null,
   'resets_at': plan == 'pro'
       ? DateTime.utc(2027, 1, 1).millisecondsSinceEpoch
       : null,
   'subscription': subscription,
-  'flags': {'ai': true, 'live_notes': plan == 'pro', 'sales': sales},
+  'flags': {
+    'ai': true,
+    'live_notes': plan == 'pro',
+    'sales': sales,
+    'packs': packs,
+  },
 };
 
 /// The server: answers and remembers what it was asked.
@@ -79,6 +92,17 @@ class FakeServer {
           return json({
             'error': {'message': purchaseError},
           }, purchaseStatus);
+        }
+        if (r.body.contains(packProductId)) {
+          return json(
+            plan = me(
+              plan: 'pro',
+              used: 450,
+              limit: 450,
+              extra: 300,
+              packs: true,
+            ),
+          );
         }
         return json(plan = me(plan: 'pro', used: 0, limit: 450));
       case '/v1/ai':
@@ -138,8 +162,40 @@ class FakeStore implements PlanStore {
     ]);
   }
 
+  int packsBought = 0;
+
   @override
-  Future<void> restore() async {}
+  Future<PackOffer?> pack() async => const PackOffer(price: r'$5.99');
+  @override
+  Future<void> buyPack(PackOffer offer) async {
+    packsBought++;
+    // As the plugin does: a closed payment sheet names no product.
+    send(next == PurchaseStatus.canceled ? '' : packProductId, next);
+  }
+
+  void send(String product, PurchaseStatus status) => _stream.add([
+    PurchaseDetails(
+      productID: product,
+      verificationData: PurchaseVerificationData(
+        localVerificationData: '',
+        serverVerificationData: 'token-2',
+        source: 'google_play',
+      ),
+      transactionDate: null,
+      status: status,
+    )..pendingCompletePurchase = status == PurchaseStatus.purchased,
+  ]);
+
+  /// What Play still holds, handed over when asked.
+  List<String> held = [];
+
+  @override
+  Future<void> restore() async {
+    for (final p in held) {
+      send(p, PurchaseStatus.restored);
+    }
+  }
+
   @override
   Future<void> finish(PurchaseDetails p) async => finished.add(p);
 }
@@ -148,7 +204,11 @@ late FakeServer server;
 late FakeStore store;
 
 Future<void> start([Map<String, Object> prefs = const {}]) async {
-  SharedPreferences.setMockInitialValues({'uiLang': 'en', ...prefs});
+  SharedPreferences.setMockInitialValues({
+    'uiLang': 'en',
+    'readyTips': true, // Settings keep the last test's value otherwise.
+    ...prefs,
+  });
   FlutterSecureStorage.setMockInitialValues({});
   server = FakeServer();
   store = FakeStore();
@@ -464,8 +524,12 @@ void main() {
   ) async {
     await start();
     server.plan = failing('on_hold');
+    await show(
+      tester,
+      const Scaffold(body: SingleChildScrollView(child: ReadyTipsCard(max: 9))),
+    );
     await Account.instance.refresh();
-    await show(tester, tips);
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('tip_pay_hold')), findsOneWidget);
     expect(find.byKey(const ValueKey('tip_plan_out')), findsNothing);
   });
@@ -492,6 +556,127 @@ void main() {
         expect(tester.takeException(), isNull, reason: '$l $state');
         await tester.pumpWidget(const SizedBox());
       }
+    }
+  });
+
+  // Language packs are missing in tests too: show every tip.
+  const all = Scaffold(
+    body: SingleChildScrollView(child: ReadyTipsCard(max: 9)),
+  );
+  Map<String, dynamic> few(int left, {bool packs = true}) =>
+      me(plan: 'pro', used: 450 - left, limit: 450, packs: packs);
+
+  testWidgets('extra minutes: the price and the end before, then one tap', (
+    tester,
+  ) async {
+    await start();
+    server.plan = few(0);
+    await show(tester, const PlansScreen());
+    final until = planDate(DateTime.now().add(const Duration(days: 180)));
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('pack_desc'))).data,
+      '300 extra AI minutes for \$5.99. You pay once; nothing renews. They are '
+      'used after your monthly minutes, work while you have Pro and are valid '
+      'until $until.',
+    );
+    expect(Account.instance.outOfMinutes, isTrue);
+    await tapKey(tester, 'pack_buy');
+    expect(store.packsBought, 1);
+    final r = server.asked.lastWhere((r) => r.url.path.contains('purchases'));
+    expect(jsonDecode(r.body), {'token': 'token-2', 'product': packProductId});
+    // The server tells Play, not the phone.
+    expect(store.finished, isEmpty);
+    expect(Account.instance.outOfMinutes, isFalse);
+    expect(Account.instance.state!.left, 300);
+    await tester.drag(find.byType(ListView), const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    expect(find.text('300 AI minutes added. Thank you!'), findsOneWidget);
+    expect(find.textContaining('300 extra minutes, valid'), findsOneWidget);
+    expect(planSummary(), 'Pro · 0 of 450 AI minutes left + 300 extra');
+  });
+
+  testWidgets('closing the payment sheet lets the customer try again', (
+    tester,
+  ) async {
+    await start();
+    server.plan = few(10);
+    store.next = PurchaseStatus.canceled;
+    await show(tester, const PlansScreen());
+    await tapKey(tester, 'pack_buy');
+    await tapKey(tester, 'pack_buy');
+    expect(store.packsBought, 2);
+    expect(find.byKey(const ValueKey('plan_note')), findsNothing);
+  });
+
+  testWidgets('extra minutes are not offered when they are not on sale', (
+    tester,
+  ) async {
+    await start();
+    server.plan = few(0, packs: false);
+    await show(tester, const PlansScreen());
+    expect(find.byKey(const ValueKey('pack_card')), findsNothing);
+  });
+
+  test('a paid pack the server missed is added at the next start', () async {
+    await start();
+    server.plan = few(0);
+    await Account.instance.refresh();
+    server.asked.clear();
+    Billing.instance.reset();
+    store.held = [packProductId, proProductId];
+    await Billing.instance.start();
+    await pumpEventQueue();
+    // The subscription is known already: only the pack is checked.
+    expect(server.paths.where((p) => p.contains('purchases')), hasLength(1));
+    expect(Account.instance.state!.extra, 300);
+  });
+
+  test('extra minutes wait while there is no paid Pro', () async {
+    await start();
+    server.plan = me(extra: 300);
+    await Account.instance.refresh();
+    expect(Account.instance.outOfMinutes, isTrue);
+  });
+
+  testWidgets('few minutes left is said once, none left stays', (tester) async {
+    await start();
+    server.plan = few(40);
+    await show(tester, all);
+    // The card's first look waits for files, which a test never reads.
+    await Account.instance.refresh();
+    await tester.pumpAndSettle();
+    expect(find.text('40 AI minutes left'), findsOneWidget);
+    await tester.tap(find.text(t('tip_later')).last);
+    await tester.pumpAndSettle();
+    server.plan = few(20);
+    await Account.instance.refresh();
+    await tester.pumpAndSettle();
+    expect(find.text('20 AI minutes left'), findsNothing);
+    server.plan = few(0);
+    await Account.instance.refresh();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tip_plan_out')), findsOneWidget);
+    expect(find.textContaining('or add 300 now'), findsOneWidget);
+  });
+
+  testWidgets('extra minutes fit large text in every language', (tester) async {
+    for (final l in ['en', 'vi', 'ja', 'ko', 'zh', 'de', 'es', 'pt']) {
+      await start({'uiLang': l});
+      server.plan = few(30);
+      await show(tester, all, scale: 1.5);
+      // The card's first look waits for files, which a test never reads.
+      await Account.instance.refresh();
+      await tester.pumpAndSettle();
+      expect(find.text(t('plan_more')), findsOneWidget, reason: l);
+      await tester.pumpWidget(const SizedBox());
+      await show(tester, const PlansScreen(), scale: 1.5);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('pack_buy')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.takeException(), isNull, reason: l);
+      await tester.pumpWidget(const SizedBox());
     }
   });
 

@@ -30,6 +30,9 @@ bool get _netKnown => Platform.isAndroid || Platform.isWindows;
 /// Packs bigger than this ask before using mobile data.
 const _askOnDataBytes = 30 * 1000 * 1000;
 
+/// About one meeting: the time to think of extra AI minutes.
+const _fewMinutes = 60;
+
 /// What the app knows now, for [readyTips]. [langs] defaults to the
 /// languages the user usually records in.
 Future<ReadyState> gatherReadyState({List<String>? langs}) async {
@@ -68,6 +71,9 @@ Future<ReadyState> gatherReadyState({List<String>? langs}) async {
     chosenLlm: chosen,
     planOut: isPlayEdition && Account.instance.outOfMinutes,
     planFree: isPlayEdition && !Account.instance.isPro,
+    planReset: plan?.resetsAt == null ? null : planDate(plan!.resetsAt!),
+    planLeft: plan != null && plan.left <= _fewMinutes ? plan.left : null,
+    packMinutes: plan != null && plan.packs ? plan.packMinutes : null,
     payUntil: plan != null && plan.payGrace
         ? planDate(plan.subscription!.expiresAt)
         : null,
@@ -471,7 +477,10 @@ class _ReadyTipsCardState extends State<ReadyTipsCard>
     final now = DateTime.now().millisecondsSinceEpoch;
     final shown = [
       for (final tip in _tips)
-        if (now - (_hidden[tip.id] ?? 0) > _hideFor.inMilliseconds) tip,
+        if (tip.once
+            ? !_hidden.containsKey(tip.id)
+            : now - (_hidden[tip.id] ?? 0) > _hideFor.inMilliseconds)
+          tip,
     ];
     if (shown.isEmpty) return const SizedBox.shrink();
     final first = _all ? shown : shown.take(widget.max).toList();
@@ -562,8 +571,10 @@ class ReadyTipTile extends StatelessWidget {
                   ),
                 if (tip.action != null)
                   FilledButton.tonal(
-                    onPressed: () =>
-                        runTipAction(context, tip.action!, pack: tip.pack),
+                    onPressed: () {
+                      if (tip.once) onLater();
+                      runTipAction(context, tip.action!, pack: tip.pack);
+                    },
                     child: Text(tip.actionLabel!),
                   ),
               ],

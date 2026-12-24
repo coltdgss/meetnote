@@ -15,6 +15,7 @@ let pending: Promise<unknown>[];
 let play: Record<string, Record<string, unknown>>;
 let calls: { url: string; init?: RequestInit }[];
 let aiAnswer: () => Response;
+let consumeStatus = 200;
 
 const { privateKey } = generateKeyPairSync('rsa', {
   modulusLength: 2048,
@@ -37,6 +38,11 @@ const http = (async (input: RequestInfo | URL, init?: RequestInit) => {
   calls.push({ url, init });
   if (url.startsWith('https://oauth2.googleapis.com')) return Response.json({ access_token: 'g', expires_in: 3600 });
   if (url.includes(':acknowledge')) return new Response('');
+  if (url.includes(':consume')) return new Response('', { status: consumeStatus });
+  if (url.includes('/purchases/products/')) {
+    const p = play[decodeURIComponent(url.split('/tokens/')[1]!)];
+    return p ? Response.json(p) : new Response('', { status: 404 });
+  }
   if (url.includes('subscriptionsv2')) {
     const p = play[decodeURIComponent(url.split('/tokens/')[1]!)];
     return p ? Response.json(p) : new Response('', { status: 404 });
@@ -120,8 +126,9 @@ beforeEach(async () => {
   pending = [];
   play = {};
   calls = [];
+  consumeStatus = 200;
   aiAnswer = () => new Response(sse(), { headers: { 'content-type': 'text/event-stream' } });
-  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports', 'habits']) {
+  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports', 'habits', 'packs']) {
     await env.DB.prepare(`DELETE FROM ${t}`).run();
   }
 });
@@ -602,5 +609,155 @@ describe('habit groups', () => {
     await nightly(env, http, now);
     expect(await rows()).toMatchObject([{ habit: 'gone', n: 10 }]);
     expect((await env.DB.prepare('SELECT COUNT(*) n FROM meetings').first<any>()).n).toBe(0);
+  });
+});
+
+describe('extra minutes', () => {
+  const DAY = 864e5;
+  const pack = (over: Record<string, unknown> = {}) => ({
+    purchaseState: 0,
+    consumptionState: 0,
+    purchaseTimeMillis: String(now),
+    regionCode: 'JP',
+    ...over,
+  });
+  const buyPack = (t: string, token = 'pack-token-1') =>
+    call('POST', '/v1/purchases/google', t, { token, product: 'meetnote_minutes_300' });
+  const meeting = (c: string, minutes: number) => ask({ meeting: c.repeat(32), minutes });
+  const consumed = () => calls.filter((c) => c.url.includes(':consume')).length;
+
+  it('adds a pack once, and tells Play so another can be bought', async () => {
+    const t = await member();
+    play['pack-token-1'] = pack();
+    const { data } = await buyPack(t);
+    expect(data).toMatchObject({ minutes_limit: 450, minutes_used: 0, extra_minutes: 300, flags: { packs: true } });
+    expect(data.extra_expires_at).toBe(now + 180 * DAY);
+    expect((await buyPack(t)).data.extra_minutes).toBe(300);
+    expect(consumed()).toBe(1);
+    play['pack-token-2'] = pack();
+    expect((await buyPack(t, 'pack-token-2')).data.extra_minutes).toBe(600);
+  });
+  it('uses the month first, then the pack that ends first', async () => {
+    const t = await member();
+    play['pack-token-1'] = pack();
+    play['pack-token-2'] = pack({ purchaseTimeMillis: String(now - 5 * DAY) });
+    await buyPack(t);
+    await buyPack(t, 'pack-token-2');
+    await call('POST', '/v1/ai', t, meeting('a', 450));
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_used: 450, extra_minutes: 600 });
+    await call('POST', '/v1/ai', t, meeting('b', 100));
+    // Redoing a report costs no minutes.
+    await call('POST', '/v1/ai', t, meeting('b', 100));
+    const { data } = await call('GET', '/v1/me', t);
+    expect(data).toMatchObject({ minutes_used: 450, extra_minutes: 500, extra_expires_at: now + 175 * DAY });
+    await call('POST', '/v1/ai', t, meeting('c', 200));
+    await call('POST', '/v1/ai', t, meeting('d', 300));
+    expect((await call('GET', '/v1/me', t)).data.extra_minutes).toBe(0);
+    expect((await call('POST', '/v1/ai', t, meeting('e', 1))).data.error).toBe('quota_reached');
+  });
+  it('takes the cost from the pack too, and stops at its cap', async () => {
+    const t = await member();
+    play['pack-token-1'] = pack();
+    await buyPack(t);
+    await call('POST', '/v1/ai', t, meeting('a', 450));
+    await call('POST', '/v1/ai', t, meeting('b', 10));
+    const u = await env.DB.prepare("SELECT cost_micros FROM usage WHERE period='pack'").first<{ cost_micros: number }>();
+    expect(u!.cost_micros).toBe(costMicros('claude-sonnet-5-6', { input: 10, write: 2000, read: 0, output: 1000 }));
+    await env.DB.prepare("UPDATE usage SET cost_micros=3000000 WHERE period='pack'").run();
+    expect((await call('GET', '/v1/me', t)).data.extra_minutes).toBe(0);
+    expect((await call('POST', '/v1/ai', t, meeting('c', 10))).status).toBe(402);
+  });
+  it('goes on with the pack when the cost of the month is used up', async () => {
+    const t = await member();
+    play['pack-token-1'] = pack();
+    await buyPack(t);
+    await call('POST', '/v1/ai', t, meeting('a', 100));
+    await env.DB.prepare("UPDATE usage SET cost_micros=4500000 WHERE period<>'pack'").run();
+    expect((await call('POST', '/v1/ai', t, meeting('b', 40))).status).toBe(200);
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_used: 450, extra_minutes: 260 });
+    // Not counted against the month as well.
+    const m = await env.DB.prepare("SELECT minutes FROM usage WHERE period<>'pack'").first<{ minutes: number }>();
+    expect(m!.minutes).toBe(100);
+  });
+  it('gives the minutes back when the AI fails', async () => {
+    const t = await member();
+    play['pack-token-1'] = pack();
+    await buyPack(t);
+    await call('POST', '/v1/ai', t, meeting('a', 450));
+    aiAnswer = () => Response.json({ type: 'error', error: { type: 'invalid_request_error', message: 'x' } }, { status: 400 });
+    expect((await call('POST', '/v1/ai', t, meeting('b', 50))).status).toBe(502);
+    expect((await call('GET', '/v1/me', t)).data.extra_minutes).toBe(300);
+  });
+  it('sells nothing without Pro, unpaid, cancelled or used before', async () => {
+    play['pack-token-1'] = pack();
+    const free = await join();
+    expect((await buyPack(free)).data.error).toBe('subscription_required');
+    const t = await member();
+    for (const [over, error] of [
+      [{ purchaseState: 2 }, 'purchase_not_active'],
+      [{ purchaseState: 1 }, 'purchase_used'],
+      [{ consumptionState: 1 }, 'purchase_used'],
+    ] as const) {
+      play['pack-token-1'] = pack(over);
+      expect((await buyPack(t)).data.error).toBe(error);
+    }
+    expect((await buyPack(t, 'unknown-token')).data.error).toBe('purchase_not_found');
+    expect(consumed()).toBe(0);
+    expect((await call('GET', '/v1/me', t)).data.extra_minutes).toBe(0);
+  });
+  it('keeps to the limit of the free trial', async () => {
+    const t = await member({ trial: true });
+    play['pack-token-1'] = pack();
+    expect((await buyPack(t)).data).toMatchObject({ extra_minutes: 300, flags: { packs: false } });
+    await call('POST', '/v1/ai', t, meeting('a', 120));
+    expect((await call('POST', '/v1/ai', t, meeting('b', 10))).data.error).toBe('quota_reached');
+  });
+  it('ends after 180 days, and at once when refunded', async () => {
+    const t = await member();
+    play['pack-token-1'] = pack();
+    play['pack-token-2'] = pack();
+    await buyPack(t);
+    await buyPack(t, 'pack-token-2');
+    const data = btoa(JSON.stringify({ voidedPurchaseNotification: { purchaseToken: 'pack-token-1', productType: 2 } }));
+    for (let i = 0; i < 2; i++) await call('POST', '/v1/rtdn?key=rtdn', undefined, { message: { data } });
+    expect((await call('GET', '/v1/me', t)).data.extra_minutes).toBe(300);
+    const days = (await call('GET', '/v1/hub/metrics', 'owner-key')).data.days['2027-01-10'];
+    expect(days).toMatchObject({ 'pack_bought.meetnote_minutes_300': 2, 'pack_refunded.meetnote_minutes_300': 1 });
+    now += 180 * DAY;
+    play.tok1234567 = sub();
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ plan: 'pro', extra_minutes: 0 });
+  });
+  it('waits while there is no Pro and moves to a new subscription', async () => {
+    const t = await member();
+    play['pack-token-1'] = pack();
+    await buyPack(t);
+    now += 31 * DAY;
+    play.tok1234567 = { ...play.tok1234567, subscriptionState: 'SUBSCRIPTION_STATE_EXPIRED' };
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ plan: 'free', extra_minutes: 300 });
+    expect((await call('POST', '/v1/ai', t, meeting('a', 10))).data.error).toBe('subscription_required');
+    play.another12345 = sub();
+    const { data } = await call('POST', '/v1/purchases/google', t, { token: 'another12345' });
+    expect(data).toMatchObject({ plan: 'pro', extra_minutes: 300 });
+  });
+  it('does not take a pack away from a subscription that still runs', async () => {
+    const a = await member();
+    play['pack-token-1'] = pack();
+    await buyPack(a);
+    play.another12345 = sub();
+    await call('POST', '/v1/purchases/google', a, { token: 'another12345' });
+    const b = await join();
+    expect((await call('POST', '/v1/purchases/google', b, { token: 'tok1234567' })).data.extra_minutes).toBe(300);
+    // Nor add it a second time for somebody else.
+    expect((await buyPack(a)).data.extra_minutes).toBe(0);
+  });
+  it('tells Play again at night when it could not be reached', async () => {
+    const t = await member();
+    play['pack-token-1'] = pack();
+    consumeStatus = 500;
+    expect((await buyPack(t)).data.extra_minutes).toBe(300);
+    consumeStatus = 200;
+    await nightly(env, http, now);
+    await nightly(env, http, now);
+    expect(consumed()).toBe(2);
   });
 });

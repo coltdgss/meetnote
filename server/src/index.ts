@@ -1,9 +1,10 @@
 import { authenticate, claimPurchase, forget, me, register, savePurchase } from './account';
 import { handleAi } from './ai';
-import { type Env, loadSettings } from './config';
+import { type Env, loadSettings, PACK_PRODUCT } from './config';
 import type { Fetch } from './google';
 import { saveHabits } from './habits';
 import { auditLog, changeSettings, hubRole, metrics } from './hub';
+import { claimPack, consumeLate, refundPack } from './packs';
 import { listReports, REPORT_DAYS, saveReport } from './reports';
 import { allow, count, dayOf, HttpError, json, readJson, sameSecret } from './util';
 
@@ -68,9 +69,10 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
         return json({ ok: true });
       case 'POST /v1/purchases/google': {
         if (!(await allow(env.DB, now, `buy:${a.device}`, 60))) throw new HttpError(429, 'slow_down');
-        const { token } = await readJson(req, 10_000);
+        const { token, product } = await readJson(req, 10_000);
         if (typeof token !== 'string' || token.length < 10) throw new HttpError(400, 'bad_request');
-        await claimPurchase(env, http, now, a.device, token);
+        if (product === PACK_PRODUCT) await claimPack(env, http, s, now, a, token);
+        else await claimPurchase(env, http, now, a.device, token);
         return json(await me(env, s, now, await authenticate(env, http, now, req)));
       }
       case 'POST /v1/ai':
@@ -97,23 +99,27 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
   }
 }
 
-/** Play tells that a subscription changed. Only a hint: Play is asked for
- *  the facts, so a forged message changes nothing. */
+/** Play tells that a purchase changed. For a subscription only a hint: Play
+ *  is asked for the facts. A refund of extra minutes is taken at its word,
+ *  because Play has nothing more to say about a consumed purchase. */
 async function notified(req: Request, env: Env, http: Fetch, now: number, url: URL): Promise<Response> {
   if (!(await sameSecret(url.searchParams.get('key') ?? '', env.RTDN_SECRET))) {
     throw new HttpError(401, 'unauthorized');
   }
   const { message } = (await readJson(req, 100_000)) as { message?: { data?: string } };
   let token: string | undefined;
+  let voided: string | undefined;
   try {
     const d = JSON.parse(atob(message?.data ?? '')) as {
       subscriptionNotification?: { purchaseToken?: string };
       voidedPurchaseNotification?: { purchaseToken?: string };
     };
-    token = d.subscriptionNotification?.purchaseToken ?? d.voidedPurchaseNotification?.purchaseToken;
+    voided = d.voidedPurchaseNotification?.purchaseToken;
+    token = d.subscriptionNotification?.purchaseToken ?? voided;
   } catch {
     // Not ours to retry: answer OK so Pub/Sub drops it.
   }
+  if (voided && (await refundPack(env, now, voided))) return json({ ok: true });
   if (token) {
     try {
       const p = await savePurchase(env, http, now, token);
@@ -144,6 +150,7 @@ export async function nightly(env: Env, http: Fetch, now: number): Promise<void>
     // An install not seen for 13 months.
     env.DB.prepare('DELETE FROM devices WHERE last_day<?').bind(ago(395)),
   ]);
+  await consumeLate(env, http, now);
   const due = await env.DB
     .prepare("SELECT token FROM purchases WHERE state<>'expired' AND expires_at<? ORDER BY checked_at LIMIT 40")
     .bind(now)

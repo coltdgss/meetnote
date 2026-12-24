@@ -1,5 +1,6 @@
-import { type Env, MAX_DEVICES, type Plan, type Settings } from './config';
+import { type Env, MAX_DEVICES, PACK_DAYS, type Plan, type Settings } from './config';
 import { acknowledge, type Fetch, fetchSubscription, type PlaySub } from './google';
+import { packsLeft } from './packs';
 import { allow, count, dayOf, HttpError, monthOf, nextMonth, randomHex, sha256 } from './util';
 
 export interface Purchase {
@@ -203,6 +204,15 @@ export async function claimPurchase(
   const p = await savePurchase(env, http, now, token);
   if (!entitled(p, now)) throw new HttpError(402, 'purchase_not_active', { state: p.state });
   await env.DB.batch([
+    // Subscribed anew after the old subscription ended: its extra minutes
+    // come along.
+    env.DB
+      .prepare(
+        `UPDATE packs SET purchase_id=?1 WHERE purchase_id=(SELECT purchase_id FROM devices WHERE id=?2)
+         AND purchase_id NOT IN (SELECT id FROM purchases
+           WHERE state IN ('active','in_grace_period','canceled') AND expires_at>?3)`,
+      )
+      .bind(p.id, device, now),
     env.DB
       .prepare('UPDATE devices SET purchase_id=?, linked_at=? WHERE id=?')
       .bind(p.id, now, device),
@@ -233,6 +243,7 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
   const pro = a.plan === 'pro';
   const { minutes, cost } = limits(s, a);
   const used = Math.min(u?.minutes ?? 0, minutes);
+  const extra = await packsLeft(env.DB, now, a);
   return {
     plan: a.plan,
     minutes_limit: minutes,
@@ -240,6 +251,10 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
     resets_at: pro && !a.trial ? nextMonth(now) : null,
     pro_minutes: s.pro_minutes,
     trial_minutes: s.trial_minutes,
+    extra_minutes: extra.minutes,
+    extra_expires_at: extra.expires_at,
+    pack_minutes: s.pack_minutes,
+    pack_days: PACK_DAYS,
     subscription: a.purchase
       ? {
           product: a.purchase.product,
@@ -253,6 +268,7 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
       ai: s.ai_enabled && (!a.trial || s.ai_trial_enabled),
       live_notes: pro && s.live_notes,
       sales: s.sales_enabled,
+      packs: pro && !a.trial && s.pack_sales_enabled,
     },
   };
 }

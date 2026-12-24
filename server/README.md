@@ -28,8 +28,8 @@ Each step creates an account, spends money or publishes, so none is done by AI.
    | `RTDN_SECRET` | another random text, used in step 6 |
 
 4. **Deploy** with `npx wrangler deploy`, then add the custom domain `meetnote.wtemple.app` to the Worker. The app is built with `--dart-define=MEETNOTE_API=https://…`; that address is the default. This also publishes the legal pages in `public/`, so have a lawyer read them first.
-5. **Google Play.** Create the app `com.gsslabs.meetnote`; subscription `meetnote_pro` with base plans `monthly` (USD 9.99) and `yearly` (USD 69.99) and a 7-day free-trial offer on each. Create a service account in Google Cloud, enable the Google Play Android Developer API, and give it "View financial data" and "Manage orders and subscriptions" for this app only.
-6. **Play notifications.** Create a Pub/Sub topic with a push subscription to `https://…/v1/rtdn?key=<RTDN_SECRET>` and enter the topic under Monetization setup. Without it, renewals and cancellations are noticed when the app next asks.
+5. **Google Play.** Create the app `com.gsslabs.meetnote`; subscription `meetnote_pro` with base plans `monthly` (USD 9.99) and `yearly` (USD 69.99) and a 7-day free-trial offer on each; one-time product `meetnote_minutes_300` (USD 5.99, multi-quantity off). Create a service account in Google Cloud, enable the Google Play Android Developer API, and give it "View financial data" and "Manage orders and subscriptions" for this app only.
+6. **Play notifications.** Choose notifications for subscriptions, voided purchases and all one-time products: a refund of extra minutes is known only from there. Create a Pub/Sub topic with a push subscription to `https://…/v1/rtdn?key=<RTDN_SECRET>` and enter the topic under Monetization setup. Without it, renewals and cancellations are noticed when the app next asks.
 7. **Try it** with a Play license tester on internal testing: buy, cancel, restore, let the card fail.
 
 Until step 1 is done, AI requests answer `ai_not_configured`; recording and transcription in the app are not affected.
@@ -42,11 +42,14 @@ All are settings, changed without a new app version (`src/config.ts` has the sta
 |---|---|---|
 | `trial_minutes` / `trial_cost_usd` | 120 in all / $2 | one subscriber in the 7-day free trial |
 | `pro_minutes` / `pro_cost_usd` | 450 a month / $4.5 | one subscriber |
+| `pack_minutes` / `pack_cost_usd` | 300 / $3 | one pack of extra minutes, as bought |
 | `daily_trial_cost_usd` | $5 | everyone in the free trial together, per day |
 | `daily_cost_usd` | $20 | everyone together, per day |
 | `register_per_ip` | 10 a day | mass registration |
 
 Without a subscription there is no AI (`subscription_required`), so reinstalling gives nothing. Google Play grants the trial once per Google account. A trial whose first payment fails keeps the trial limits in the grace period.
+
+A pack of extra minutes keeps the limits it was bought with, is used after the month's own minutes and ends after 180 days. The server adds it once per Play purchase and then consumes the purchase, so that the customer can buy again. `pack_sales_enabled` stops new sales; packs already bought keep working. The product in Play says "300 minutes", so `pack_minutes` may not change alone.
 
 A full trial may cost about $1.2, so $5 a day covers about 4 of them on the same day. Raise it before promoting the app.
 
@@ -74,6 +77,7 @@ All calls send `Authorization: Bearer <HUB_OWNER_TOKEN or HUB_AUTO_TOKEN>`. T-HU
 ```
 
 - `days` holds daily totals named as in gss-core `events.yaml`, plus the server's own counters. App events cover only users who turned on "Share anonymous usage counts", so read them as a share, not as all users.
+- `pack_bought.meetnote_minutes_300` and `pack_refunded.…` in `days` count packs, without test purchases; `ai_minutes.pack` the minutes used from them.
 - `renewing` is list price before Google's fee and tax. Money received comes from the Play financial reports.
 - `habits` counts subscribers, trial included, by the week they started (its Monday), plan, billing country and habit. It is worked out every night, and each week keeps only its latest night. The first match wins:
 

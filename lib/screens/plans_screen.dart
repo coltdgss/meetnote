@@ -41,12 +41,17 @@ String planDate(DateTime d) => DateFormat.yMMMd(
 String planSummary() {
   final s = Account.instance.state;
   if (s == null || !s.pro) return t('plan_name_free');
-  return '${t('plan_name_pro')} · ${_left(s)}';
+  final extra = s.extraUsable && s.extra > 0
+      ? ' ${t('plan_extra_short').replaceAll('{n}', '${s.extra}')}'
+      : '';
+  return '${t('plan_name_pro')} · ${_left(s)}$extra';
 }
 
+/// The month's minutes; the extra ones are told apart, as they end on
+/// another day.
 String _left(PlanState s) =>
     t('plan_left')
-        .replaceAll('{n}', '${s.left}')
+        .replaceAll('{n}', '${s.monthLeft}')
         .replaceAll('{m}', '${s.limit}');
 
 /// Where Google Play lets the customer cancel or fix the payment.
@@ -64,6 +69,7 @@ class PlansScreen extends StatefulWidget {
 
 class _PlansScreenState extends State<PlansScreen> {
   List<PlanOffer>? _offers;
+  PackOffer? _pack;
   bool _loading = true;
   bool _busy = false;
   bool _offline = false;
@@ -99,10 +105,19 @@ class _PlansScreenState extends State<PlansScreen> {
     } catch (e) {
       debugPrint('prices: $e');
     }
+    PackOffer? pack;
+    if (Account.instance.state?.packs ?? false) {
+      try {
+        pack = await Billing.instance.pack();
+      } catch (e) {
+        debugPrint('extra minutes: $e');
+      }
+    }
     if (!mounted) return;
     setState(() {
       _offline = offline;
       _offers = offers;
+      _pack = pack;
       _loading = false;
       if (offers != null &&
           offers.isNotEmpty &&
@@ -119,6 +134,10 @@ class _PlansScreenState extends State<PlansScreen> {
       _note = switch (r) {
         BuyResult.done => t('plan_ok'),
         BuyResult.pending => t('plan_pending'),
+        BuyResult.packDone => t(
+          'more_ok',
+        ).replaceAll('{n}', '${Account.instance.state?.packMinutes ?? 0}'),
+        BuyResult.packPending => t('more_pending'),
         BuyResult.cancelled => null,
         BuyResult.nothing => t('plan_nothing'),
         BuyResult.unchecked => t('plan_unchecked'),
@@ -127,13 +146,15 @@ class _PlansScreenState extends State<PlansScreen> {
     });
   }
 
-  Future<void> _buy(PlanOffer o) async {
+  Future<void> _buy(PlanOffer o) => _pay(() => Billing.instance.buy(o));
+
+  Future<void> _pay(Future<void> Function() open) async {
     setState(() {
       _busy = true;
       _note = null;
     });
     try {
-      await Billing.instance.buy(o);
+      await open();
     } catch (e) {
       debugPrint('buy: $e');
       _onResult(BuyResult.failed);
@@ -166,6 +187,14 @@ class _PlansScreenState extends State<PlansScreen> {
                 _NowCard(state: s, offline: _offline, loading: _loading),
                 const SizedBox(height: 16),
                 if (s == null || !s.pro) ..._forFree(context, s),
+                if (_pack case final p? when s != null && s.packs)
+                  _PackCard(
+                    state: s,
+                    offer: p,
+                    onBuy: _busy
+                        ? null
+                        : () => _pay(() => Billing.instance.buyPack(p)),
+                  ),
                 const SizedBox(height: 8),
                 ..._links(context, s),
               ],
@@ -367,7 +396,7 @@ class _NowCard extends StatelessWidget {
             ] else if (s != null) ...[
               const SizedBox(height: 8),
               LinearProgressIndicator(
-                value: s.limit == 0 ? 0 : s.left / s.limit,
+                value: s.limit == 0 ? 0 : s.monthLeft / s.limit,
                 minHeight: 8,
                 borderRadius: BorderRadius.circular(4),
               ),
@@ -375,6 +404,15 @@ class _NowCard extends StatelessWidget {
               Text(_left(s), style: theme.textTheme.titleMedium),
               if (s.resetsAt case final d?)
                 Text(t('plan_resets').replaceAll('{d}', planDate(d))),
+            ],
+            if (s != null && s.extra > 0 && s.extraUntil != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                t(s.extraUsable ? 'plan_extra' : 'plan_extra_wait')
+                    .replaceAll('{n}', '${s.extra}')
+                    .replaceAll('{d}', planDate(s.extraUntil!)),
+                key: const ValueKey('plan_extra'),
+              ),
             ],
             if (line != null) ...[
               const SizedBox(height: 8),
@@ -425,6 +463,54 @@ class _NowCard extends StatelessWidget {
     return key == null
         ? null
         : t(key).replaceAll('{d}', planDate(sub.expiresAt));
+  }
+}
+
+/// Extra minutes for one price, once: what they cost, when they are used
+/// and when they end stand before the button.
+class _PackCard extends StatelessWidget {
+  const _PackCard({
+    required this.state,
+    required this.offer,
+    required this.onBuy,
+  });
+  final PlanState state;
+  final PackOffer offer;
+  final VoidCallback? onBuy;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final until = DateTime.now().add(Duration(days: state.packDays));
+    String fill(String key) =>
+        t(key)
+            .replaceAll('{n}', '${state.packMinutes}')
+            .replaceAll('{p}', offer.price)
+            .replaceAll('{d}', planDate(until));
+    return Card.outlined(
+      key: const ValueKey('pack_card'),
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(t('more_title'), style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Text(fill('more_desc'), key: const ValueKey('pack_desc')),
+            const SizedBox(height: 12),
+            FilledButton.tonal(
+              key: const ValueKey('pack_buy'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+              onPressed: onBuy,
+              child: Text(fill('more_buy'), textAlign: TextAlign.center),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

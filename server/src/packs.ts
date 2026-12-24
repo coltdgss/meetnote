@@ -1,0 +1,141 @@
+import type { Account } from './account';
+import { type Env, PACK_DAYS, PACK_PRODUCT, type Settings } from './config';
+import { consumePack, type Fetch, fetchPack } from './google';
+import { count, HttpError, sha256 } from './util';
+
+/// Extra AI minutes, bought once at a time on top of Pro. A pack belongs to
+/// the subscription, so all its devices use it. It is used after the month's
+/// own minutes, the one that ends first before the others.
+
+/** Something minutes and AI cost are taken from: the month, or a pack. */
+export interface Span {
+  owner: string;
+  period: string;
+  minutes: number;
+  /** AI cost allowed, in USD. */
+  cost: number;
+  pack?: boolean;
+}
+
+interface Row {
+  id: string;
+  minutes: number;
+  cost_usd: number;
+  expires_at: number;
+  used: number | null;
+  spent: number | null;
+}
+
+const ownerOf = (id: string) => `k:${id}`;
+
+async function valid(db: D1Database, now: number, a: Account): Promise<Row[]> {
+  if (!a.purchase) return [];
+  const { results } = await db
+    .prepare(
+      `SELECT k.id, k.minutes, k.cost_usd, k.expires_at, u.minutes AS used, u.cost_micros AS spent
+       FROM packs k LEFT JOIN usage u ON u.owner='k:'||k.id AND u.period='pack'
+       WHERE k.purchase_id=? AND k.refunded=0 AND k.expires_at>? ORDER BY k.expires_at, k.id`,
+    )
+    .bind(a.purchase.id, now)
+    .all<Row>();
+  return results.filter((k) => (k.used ?? 0) < k.minutes && (k.spent ?? 0) < k.cost_usd * 1e6);
+}
+
+/** The packs a request may use. The free trial keeps to its own limit. */
+export async function packSpans(db: D1Database, now: number, a: Account): Promise<Span[]> {
+  if (a.plan !== 'pro' || a.trial) return [];
+  return (await valid(db, now, a)).map((k) => ({
+    owner: ownerOf(k.id),
+    period: 'pack',
+    minutes: k.minutes,
+    cost: k.cost_usd,
+    pack: true,
+  }));
+}
+
+/** Minutes left in packs, also while there is no Pro to use them with. */
+export async function packsLeft(db: D1Database, now: number, a: Account) {
+  const all = await valid(db, now, a);
+  return {
+    minutes: all.reduce((n, k) => n + k.minutes - (k.used ?? 0), 0),
+    /** When the first of them ends. */
+    expires_at: all[0]?.expires_at ?? null,
+  };
+}
+
+/** Adds the minutes of a pack Play confirms, once per purchase. Play lets
+ *  the same product be bought again only after it was consumed; one we never
+ *  confirm is refunded by Play after three days. */
+export async function claimPack(
+  env: Env,
+  http: Fetch,
+  s: Settings,
+  now: number,
+  a: Account,
+  token: string,
+): Promise<void> {
+  const id = await sha256(token);
+  const known = await env.DB.prepare('SELECT consumed FROM packs WHERE id=?').bind(id).first<{ consumed: number }>();
+  if (!known) {
+    if (a.plan !== 'pro' || !a.purchase) throw new HttpError(402, 'subscription_required');
+    const p = await fetchPack(env, http, now, token);
+    if (p.state === 'pending') throw new HttpError(402, 'purchase_not_active', { state: p.state });
+    if (p.state !== 'purchased' || p.consumed) throw new HttpError(402, 'purchase_used');
+    const r = await env.DB
+      .prepare(
+        `INSERT OR IGNORE INTO packs(id,token,purchase_id,minutes,cost_usd,bought_at,expires_at,consumed,refunded,test,country)
+         VALUES(?,?,?,?,?,?,?,0,0,?,?)`,
+      )
+      .bind(
+        id,
+        token,
+        a.purchase.id,
+        s.pack_minutes,
+        s.pack_cost_usd,
+        p.boughtAt,
+        p.boughtAt + PACK_DAYS * 86_400_000,
+        p.test ? 1 : 0,
+        p.country ?? null,
+      )
+      .run();
+    if (r.meta.changes > 0 && !p.test) await count(env.DB, now, 'pack_bought', PACK_PRODUCT).run();
+  }
+  if (!known?.consumed) await consume(env, http, now, id, token);
+}
+
+/** The minutes are there already: when Play cannot be told now, the next
+ *  night does it. */
+async function consume(env: Env, http: Fetch, now: number, id: string, token: string): Promise<void> {
+  try {
+    await consumePack(env, http, now, token);
+    await env.DB.prepare('UPDATE packs SET consumed=1 WHERE id=?').bind(id).run();
+  } catch (e) {
+    if (!(e instanceof HttpError)) throw e;
+    console.error('pack not consumed', e.code);
+  }
+}
+
+export async function consumeLate(env: Env, http: Fetch, now: number): Promise<void> {
+  const { results } = await env.DB
+    .prepare('SELECT id, token FROM packs WHERE consumed=0 AND refunded=0 AND bought_at>? LIMIT 40')
+    .bind(now - 30 * 86_400_000)
+    .all<{ id: string; token: string }>();
+  for (const { id, token } of results) await consume(env, http, now, id, token);
+}
+
+/** Play gave the money back. False when [token] is not a pack of ours. */
+export async function refundPack(env: Env, now: number, token: string): Promise<boolean> {
+  const id = await sha256(token);
+  const k = await env.DB
+    .prepare('SELECT refunded, test FROM packs WHERE id=?')
+    .bind(id)
+    .first<{ refunded: number; test: number }>();
+  if (!k) return false;
+  if (!k.refunded) {
+    await env.DB.batch([
+      env.DB.prepare('UPDATE packs SET refunded=1 WHERE id=?').bind(id),
+      ...(k.test ? [] : [count(env.DB, now, 'pack_refunded', PACK_PRODUCT)]),
+    ]);
+  }
+  return true;
+}

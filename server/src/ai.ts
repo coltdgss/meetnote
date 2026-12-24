@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { type Account, limits } from './account';
 import { type Env, FALLBACK_MODELS, PRICES, type Settings } from './config';
 import type { Fetch } from './google';
+import { packSpans, type Span } from './packs';
 import { count, dayOf, HttpError } from './util';
 
 /// The AI gateway. The app sends the transcript text and the shape of the
@@ -97,25 +98,25 @@ export function estimate(model: string, r: AiRequest): number {
 
 const pool = (a: Account) => (a.trial ? 'trial' : 'pro');
 
-/** Adds [micros] for the customer, unless it passes [cap]. */
-async function charge(db: D1Database, a: Account, micros: number, cap: number): Promise<boolean> {
-  await db
-    .prepare('INSERT OR IGNORE INTO usage(owner,period) VALUES(?,?)')
-    .bind(a.owner, a.period)
-    .run();
+/** Adds [micros] to [span], unless it passes what the span allows. */
+async function charge(db: D1Database, span: Span, micros: number): Promise<boolean> {
+  await open(db, span);
   const r = await db
     .prepare(
       'UPDATE usage SET cost_micros=cost_micros+?1, requests=requests+1 WHERE owner=?2 AND period=?3 AND cost_micros+?1<=?4',
     )
-    .bind(micros, a.owner, a.period, cap)
+    .bind(micros, span.owner, span.period, span.cost * 1e6)
     .run();
   return r.meta.changes > 0;
 }
 
-const settleOwner = (db: D1Database, a: Account, diff: number) =>
+const open = (db: D1Database, span: Span) =>
+  db.prepare('INSERT OR IGNORE INTO usage(owner,period) VALUES(?,?)').bind(span.owner, span.period).run();
+
+const settleOwner = (db: D1Database, span: Span, diff: number) =>
   db
     .prepare('UPDATE usage SET cost_micros=MAX(0,cost_micros+?) WHERE owner=? AND period=?')
-    .bind(diff, a.owner, a.period);
+    .bind(diff, span.owner, span.period);
 
 const settleDay = (db: D1Database, day: string, p: string, diff: number) =>
   db.prepare('UPDATE spend SET cost_micros=MAX(0,cost_micros+?) WHERE day=? AND pool=?').bind(diff, day, p);
@@ -139,69 +140,86 @@ async function chargeDay(
   return r.meta.changes > 0;
 }
 
-/** Counts a meeting's minutes once, however often it is analysed. Returns
- *  what was added, or -1 when the minutes left do not cover it. */
-async function countMinutes(
-  db: D1Database,
-  now: number,
-  a: Account,
-  r: AiRequest,
-  limit: number,
-): Promise<number> {
-  if (!r.meeting) return 0;
-  const seen = await db
-    .prepare('SELECT minutes FROM meetings WHERE owner=? AND meeting=?')
-    .bind(a.owner, r.meeting)
-    .first<{ minutes: number }>();
-  const extra = r.minutes - (seen?.minutes ?? 0);
-  if (extra <= 0) return 0;
-  await db
-    .prepare('INSERT OR IGNORE INTO usage(owner,period) VALUES(?,?)')
-    .bind(a.owner, a.period)
-    .run();
-  // The parts of one report arrive together: only the first one to write
-  // this row adds the minutes.
-  const claim = await db
-    .prepare(
-      `INSERT INTO meetings(owner,meeting,minutes,day) VALUES(?1,?2,?3,?4)
-       ON CONFLICT(owner,meeting) DO UPDATE SET minutes=?3 WHERE minutes=?5`,
-    )
-    .bind(a.owner, r.meeting, r.minutes, dayOf(now), seen?.minutes ?? -1)
-    .run();
-  if (claim.meta.changes === 0) return 0;
-  const ok = await db
+async function takeMinutes(db: D1Database, span: Span, n: number): Promise<boolean> {
+  await open(db, span);
+  const r = await db
     .prepare(
       // A meeting that starts within the allowance may finish past it.
       'UPDATE usage SET minutes=minutes+?1 WHERE owner=?2 AND period=?3 AND minutes<?4',
     )
-    .bind(extra, a.owner, a.period, limit)
+    .bind(n, span.owner, span.period, span.minutes)
     .run();
-  if (ok.meta.changes > 0) return extra;
-  if (seen) {
-    await db
-      .prepare('UPDATE meetings SET minutes=? WHERE owner=? AND meeting=?')
-      .bind(seen.minutes, a.owner, r.meeting)
-      .run();
-    // Already paid for up to here: its report is still written.
-    return 0;
-  }
-  await db.prepare('DELETE FROM meetings WHERE owner=? AND meeting=?').bind(a.owner, r.meeting).run();
-  return -1;
+  return r.meta.changes > 0;
 }
 
-async function undoMinutes(db: D1Database, a: Account, r: AiRequest, added: number): Promise<void> {
-  if (added <= 0) return;
-  await db.batch([
-    db
-      .prepare('UPDATE usage SET minutes=MAX(0,minutes-?) WHERE owner=? AND period=?')
-      .bind(added, a.owner, a.period),
-    db
-      .prepare('UPDATE meetings SET minutes=minutes-? WHERE owner=? AND meeting=?')
-      .bind(added, a.owner, r.meeting!),
-    db
-      .prepare('DELETE FROM meetings WHERE owner=? AND meeting=? AND minutes<=0')
-      .bind(a.owner, r.meeting!),
-  ]);
+const giveMinutes = (db: D1Database, span: Span, n: number) =>
+  db
+    .prepare('UPDATE usage SET minutes=MAX(0,minutes-?) WHERE owner=? AND period=?')
+    .bind(n, span.owner, span.period);
+
+interface Held {
+  span: Span;
+  /** Minutes this request added; 0 when the meeting was counted before. */
+  minutes: number;
+}
+
+/** Takes what a request needs from the first of [spans] that has it: the
+ *  minutes of the meeting, once however often it is analysed, and [micros]
+ *  of AI cost. Null when none has enough. */
+async function hold(
+  db: D1Database,
+  now: number,
+  a: Account,
+  r: AiRequest,
+  spans: Span[],
+  micros: number,
+): Promise<Held | null> {
+  let extra = 0;
+  let before = 0;
+  if (r.meeting) {
+    const seen = await db
+      .prepare('SELECT minutes FROM meetings WHERE owner=? AND meeting=?')
+      .bind(a.owner, r.meeting)
+      .first<{ minutes: number }>();
+    before = seen?.minutes ?? 0;
+    if (r.minutes > before) {
+      // The parts of one report arrive together: only the first one to
+      // write this row adds the minutes.
+      const claim = await db
+        .prepare(
+          `INSERT INTO meetings(owner,meeting,minutes,day) VALUES(?1,?2,?3,?4)
+           ON CONFLICT(owner,meeting) DO UPDATE SET minutes=?3 WHERE minutes=?5`,
+        )
+        .bind(a.owner, r.meeting, r.minutes, dayOf(now), seen?.minutes ?? -1)
+        .run();
+      if (claim.meta.changes > 0) extra = r.minutes - before;
+    }
+  }
+  for (const span of spans) {
+    if (extra > 0 && !(await takeMinutes(db, span, extra))) continue;
+    if (await charge(db, span, micros)) return { span, minutes: extra };
+    if (extra > 0) await giveMinutes(db, span, extra).run();
+  }
+  if (extra === 0) return null;
+  await db.batch(uncount(db, a, r, extra));
+  // Already paid for up to here: its report is still written.
+  if (before > 0) {
+    for (const span of spans) if (await charge(db, span, micros)) return { span, minutes: 0 };
+  }
+  return null;
+}
+
+/** The meeting as it was before [n] minutes were added. */
+const uncount = (db: D1Database, a: Account, r: AiRequest, n: number) => [
+  db
+    .prepare('UPDATE meetings SET minutes=minutes-? WHERE owner=? AND meeting=?')
+    .bind(n, a.owner, r.meeting!),
+  db.prepare('DELETE FROM meetings WHERE owner=? AND meeting=? AND minutes<=0').bind(a.owner, r.meeting!),
+];
+
+async function undoMinutes(db: D1Database, a: Account, r: AiRequest, h: Held): Promise<void> {
+  if (h.minutes <= 0) return;
+  await db.batch([giveMinutes(db, h.span, h.minutes), ...uncount(db, a, r, h.minutes)]);
 }
 
 /** Reads token counts out of the event stream as it passes by. */
@@ -272,30 +290,26 @@ export async function handleAi(
   const day = dayOf(now);
   const model = r.fast ? s.model_fast : s.model_report;
 
-  const added = await countMinutes(db, now, a, r, limit.minutes);
-  if (added < 0) {
-    await count(db, now, 'quota_reached', who).run();
-    throw new HttpError(402, 'quota_reached', { plan: who });
-  }
   const held = Math.ceil(estimate(model, r));
-  if (!(await charge(db, a, held, limit.cost * 1e6))) {
-    await undoMinutes(db, a, r, added);
+  const spans = [{ owner: a.owner, period: a.period, ...limit }, ...(await packSpans(db, now, a))];
+  const from = await hold(db, now, a, r, spans, held);
+  if (!from) {
     await count(db, now, 'quota_reached', who).run();
     throw new HttpError(402, 'quota_reached', { plan: who });
   }
   if (!(await chargeDay(db, day, who, held, s))) {
-    await undoMinutes(db, a, r, added);
-    await settleOwner(db, a, -held).run();
+    await undoMinutes(db, a, r, from);
+    await settleOwner(db, from.span, -held).run();
     await count(db, now, 'daily_cap_hit', who).run();
     throw new HttpError(503, 'daily_cap');
   }
   const settle = async (micros: number, outcome: string, used?: Tokens) => {
     await db.batch([
-      settleOwner(db, a, micros - held),
+      settleOwner(db, from.span, micros - held),
       settleDay(db, day, who, micros - held),
       count(db, now, 'ai_requests', outcome),
       count(db, now, 'ai_cost_micros', model, micros),
-      count(db, now, 'ai_minutes', who, added),
+      count(db, now, 'ai_minutes', from.span.pack ? 'pack' : who, from.minutes),
       // Shows whether the parts of a report share the transcript.
       count(db, now, 'ai_tokens', 'cache_read', used?.read ?? 0),
       count(db, now, 'ai_tokens', 'cache_write', used?.write ?? 0),
@@ -337,7 +351,7 @@ export async function handleAi(
       })
       .asResponse();
   } catch (e) {
-    await undoMinutes(db, a, r, added);
+    await undoMinutes(db, a, r, from);
     await settle(0, 'error');
     if (e instanceof Anthropic.APIError) {
       const status = e.status ?? 0;
