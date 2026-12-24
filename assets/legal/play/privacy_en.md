@@ -7,7 +7,7 @@ Meet Note ("the app") records meetings, turns speech into text on your device an
 ## 1. Summary
 
 - Recordings, transcripts and reports are stored on your device. Speech becomes text on your device: we never receive audio.
-- When you ask for a report, a translation or an answer, the text needed for it goes through our server to our AI provider. Our server passes it on and does not store it.
+- When you ask for a report, a translation or an answer, the text needed for it goes through our server to our AI provider. Our server passes it on and does not store it. The one exception is text you choose to send us in a report of bad AI content.
 - You need no account. The app uses a random key made for each installation, and we do not ask for your name or email.
 - There are no ads and no tracking, and we do not sell personal data. Anonymous usage counts are sent only if you turn them on.
 
@@ -48,6 +48,7 @@ If you do not want any text to leave the device, use only recording and on-devic
 - AI minutes, number of requests and AI cost used per period. For each meeting: a scrambled number, its length and the day, so the same meeting is not counted twice.
 - If you subscribe: the Google Play purchase token, product, status, start of the next period, price and currency. We do not receive your name, email or card details from this.
 - Daily totals for the whole service, such as the number of reports. If you turn on "Share anonymous usage counts", your app adds to those totals. They cannot be traced to a person or an installation.
+- If you use "Report AI content": the reason you pick, whether it was a report or an answer, the day, your note, and the AI text if you choose to include it. We store it under a random report number, not with your installation number. We read these reports to improve the AI's instructions and filters. Please leave out names and other private details that are not needed.
 
 To stop abuse we use your IP address for a moment to limit how many installations it can register. We keep only a scrambled value of it, deleted the next day. Our hosting company, **Cloudflare, Inc.** (United States), processes IP addresses and technical request data to run and protect the service.
 
@@ -70,7 +71,7 @@ To stop abuse we use your IP address for a moment to limit how many installation
 ## 8. Legal bases (where the GDPR or similar laws apply)
 
 - Providing the AI features and your subscription: performing our contract with you.
-- Preventing abuse and controlling cost: our legitimate interest in keeping the service running.
+- Preventing abuse, controlling cost and acting on reports of AI content: our legitimate interest in keeping the service running and safe.
 - Anonymous usage counts: your consent, which you can withdraw in Settings.
 - Records of sales: legal obligations.
 
@@ -84,12 +85,13 @@ We are in Vietnam, and Anthropic and Cloudflare are based in the United States, 
 
 - On your device: until you delete it, your automatic deletion removes it, or you uninstall the app.
 - Meeting counters on our server: 90 days. Installation records: 13 months after the last use.
+- Reports of AI content: 180 days.
 - Subscription records: while the subscription runs and as long as tax and accounting law requires.
 - Messages you send us: as long as needed to answer, at most 2 years.
 
 ## 11. Deleting your data
 
-In the app, open Settings, then "Plan & AI minutes", then "Delete my data on the server". This removes the installation record and the list of counted meetings at once. Subscription records and their usage totals, which we must keep, are not removed, and the subscription itself is cancelled in Google Play. If you no longer have the app, write to info@wtemple.app; without the app we may be unable to find your record, because it carries no name.
+In the app, open Settings, then "Plan & AI minutes", then "Delete my data on the server". This removes the installation record and the list of counted meetings at once. Subscription records and their usage totals, which we must keep, are not removed, and the subscription itself is cancelled in Google Play. Reports of AI content are not linked to your installation, so this does not remove them; to have one deleted before its 180 days are over, write to us with its report number. If you no longer have the app, write to info@wtemple.app; without the app we may be unable to find your record, because it carries no name.
 
 ## 12. Your rights
 

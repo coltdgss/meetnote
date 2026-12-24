@@ -1,8 +1,8 @@
 /// The commercial edition's link to Meet Note's own server: an anonymous
 /// key for this install, the plan and the AI minutes left, purchases to
 /// verify, and the AI requests themselves. The server never gets audio,
-/// and keeps no meeting text (see server/README.md). The full edition
-/// never uses any of this.
+/// and keeps no meeting text but what a user reports (see
+/// server/README.md). The full edition never uses any of this.
 library;
 
 import 'dart:async';
@@ -276,6 +276,29 @@ class Account extends ChangeNotifier {
       rethrow;
     }
   }
+
+  /// Reports offensive or wrong AI content; the report's number. The server
+  /// does not note which install sent it.
+  Future<String> reportAi({
+    required String reason,
+    required String place,
+    String note = '',
+    String text = '',
+  }) => _authed((auth) async {
+    final r = await httpClient
+        .post(
+          _url('reports'),
+          headers: {...auth, 'content-type': 'application/json'},
+          body: jsonEncode({
+            'reason': reason,
+            'place': place,
+            'note': note,
+            'text': text,
+          }),
+        )
+        .timeout(_wait);
+    return decodeJson(_label, r)['id'] as String;
+  });
 
   /// Whether the user lets the app count which features are used. Off
   /// until they turn it on.

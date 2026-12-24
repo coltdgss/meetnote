@@ -1,4 +1,5 @@
--- No meeting content, name, email or IP address is stored in any table.
+-- No meeting content, name, email or IP address is stored in any table,
+-- except what a customer types or includes in a report (table reports).
 CREATE TABLE devices (
   id TEXT PRIMARY KEY,
   secret_hash TEXT NOT NULL,
@@ -61,6 +62,17 @@ CREATE TABLE daily (
   n INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (day, name, key)
 );
+
+-- AI content that customers reported. Not linked to an install.
+CREATE TABLE reports (
+  id TEXT PRIMARY KEY,
+  day TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  place TEXT NOT NULL,
+  note TEXT NOT NULL,
+  text TEXT NOT NULL
+);
+CREATE INDEX reports_day ON reports(day);
 
 -- Rate limits. key holds a hash salted per day, deleted the next day.
 CREATE TABLE rate (

@@ -7,6 +7,7 @@ import '../services/llm.dart';
 import '../services/usage.dart';
 import '../settings.dart';
 import 'meeting_screen.dart';
+import 'report_ai.dart';
 import 'widgets.dart';
 
 /// Ask a question across the meetings shown on the home screen (a project,
@@ -141,6 +142,7 @@ class _AskScreenState extends State<AskScreen> {
               const SizedBox(height: 12),
               _refs(t('ask_sources'), a.sources),
               _refs(t('ask_open_items'), a.openItems),
+              ReportAiButton(place: 'answer', text: () => a.answer),
             ],
           ],
         ),

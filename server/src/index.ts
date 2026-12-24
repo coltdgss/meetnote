@@ -3,6 +3,7 @@ import { handleAi } from './ai';
 import { type Env, loadSettings } from './config';
 import type { Fetch } from './google';
 import { auditLog, changeSettings, hubRole, metrics } from './hub';
+import { listReports, REPORT_DAYS, saveReport } from './reports';
 import { allow, count, dayOf, HttpError, json, readJson, sameSecret } from './util';
 
 /** Events of the shared catalogue (gss-core/gic/events.yaml) that this app
@@ -43,6 +44,10 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
       case 'GET /v1/hub/audit':
         await hubRole(env, req);
         return json(await auditLog(env));
+      case 'GET /v1/hub/reports':
+        // May hold what a customer wrote: not for automation.
+        if ((await hubRole(env, req)) !== 'owner') throw new HttpError(403, 'owner_only');
+        return json(await listReports(env));
       case 'PATCH /v1/hub/settings': {
         const role = await hubRole(env, req);
         return json(await changeSettings(env, now, role, await readJson(req, 10_000)));
@@ -69,6 +74,9 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
       }
       case 'POST /v1/ai':
         return await handleAi(env, http, s, now, a, await readJson(req, 6_000_000), deps.waitUntil);
+      case 'POST /v1/reports':
+        if (!(await allow(env.DB, now, `rep:${a.device}`, 20))) throw new HttpError(429, 'slow_down');
+        return json(await saveReport(env, now, await readJson(req, 40_000)));
       case 'POST /v1/events': {
         if (!(await allow(env.DB, now, `ev:${a.device}`, 100))) throw new HttpError(429, 'slow_down');
         const { events } = await readJson(req, 10_000);
@@ -123,6 +131,7 @@ export async function nightly(env: Env, http: Fetch, now: number): Promise<void>
   await env.DB.batch([
     env.DB.prepare('DELETE FROM rate WHERE day<?').bind(dayOf(now)),
     env.DB.prepare('DELETE FROM meetings WHERE day<?').bind(ago(90)),
+    env.DB.prepare('DELETE FROM reports WHERE day<?').bind(ago(REPORT_DAYS)),
     env.DB.prepare('DELETE FROM spend WHERE day<?').bind(ago(400)),
     env.DB.prepare("DELETE FROM usage WHERE period<>'trial' AND period<?").bind(ago(400).slice(0, 7)),
     // An install not seen for 13 months.

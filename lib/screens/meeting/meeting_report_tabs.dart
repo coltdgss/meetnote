@@ -435,6 +435,11 @@ class _SummaryTab extends StatelessWidget {
             ],
           ),
         ],
+        const SizedBox(height: 16),
+        ReportAiButton(
+          place: 'report',
+          text: () => plainAiText([a['overview'], a['summary']]),
+        ),
         const SizedBox(height: 24),
         const Center(child: Watermark()),
         const SizedBox(height: 16),
@@ -680,6 +685,8 @@ class _LogicTab extends StatelessWidget {
         _bullets(_list(logic['gaps']).map(_s)),
         SectionTitle(t('open_questions'), icon: Icons.help_outline),
         _bullets(_list(logic['open_questions']).map(_s)),
+        const SizedBox(height: 16),
+        ReportAiButton(place: 'report', text: () => plainAiText(logic)),
         const SizedBox(height: 24),
       ],
     );
@@ -1229,6 +1236,11 @@ class _ExecTabState extends State<_ExecTab> {
               ),
             ),
         ],
+        const SizedBox(height: 16),
+        ReportAiButton(
+          place: 'report',
+          text: () => plainAiText(x),
+        ),
         const SizedBox(height: 24),
         const Center(child: Watermark()),
         const SizedBox(height: 16),

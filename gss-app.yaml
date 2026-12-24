@@ -23,6 +23,7 @@ hub_api:                      # contract in server/README.md
   metrics: /v1/hub/metrics
   settings: /v1/hub/settings
   audit: /v1/hub/audit
+  reports: /v1/hub/reports    # AI content reported by customers; Owner key only
   auth: bearer                # keys live in the T-HUB backend, never here
 core_action: meeting_processed
 iap_skus: [meetnote_pro]      # base plans: monthly, yearly. Owner 2026-12-24: USD 9.99 a month, 69.99 a year, 7-day trial only with a subscription, 120 AI minutes in the trial

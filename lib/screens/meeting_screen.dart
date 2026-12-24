@@ -57,6 +57,7 @@ import 'record_setup.dart'
 import 'speakers_screen.dart';
 import 'transcript_feedback.dart';
 import 'record_screen.dart' show DraftSummary;
+import 'report_ai.dart';
 import 'widgets.dart';
 
 part 'meeting/meeting_banners.dart';
@@ -1009,6 +1010,15 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
         _chooseModeAndRun(transcribe: false);
       case 'feedback':
         _feedback();
+      case 'report_ai':
+        reportAi(
+          context,
+          place: 'report',
+          text: plainAiText([
+            m.analysis?['overview'],
+            m.analysis?['summary'],
+          ]),
+        );
       case 'retranscribe':
         // Asks the spoken language too, and says that the
         // transcript is replaced; runs on the button only.
@@ -1128,6 +1138,13 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
         t('feedback'),
         enabled: m.analysis != null,
       ),
+      if (isPlayEdition)
+        _menuItem(
+          'report_ai',
+          Icons.flag_outlined,
+          t('air_button'),
+          enabled: m.analysis != null,
+        ),
     ];
   }
 

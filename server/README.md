@@ -1,6 +1,6 @@
 # Meet Note server (commercial edition)
 
-Holds the AI key, checks Google Play subscriptions, counts AI minutes and gives T-HUB its numbers. Cloudflare Worker + D1. It stores no meeting text, name, email or IP address.
+Holds the AI key, checks Google Play subscriptions, counts AI minutes and gives T-HUB its numbers. Cloudflare Worker + D1. It stores no name, email or IP address, and no meeting text except what a customer puts in a report of bad AI content.
 
 **Status: built and tested on a local simulator. Not deployed. No real Claude or Google Play request has been made yet.** Cloudflare is a proposal; the Owner has set the prices but not chosen the vendor.
 
@@ -77,6 +77,8 @@ All calls send `Authorization: Bearer <HUB_OWNER_TOKEN or HUB_AUTO_TOKEN>`. T-HU
 
 **`PATCH /v1/hub/settings`** with any of the settings, for example `{"ai_trial_enabled": false}`; answers the full settings. With the automation key a number may only go down and a switch only off; anything else answers 403 `owner_only`. This is the one-way rule of T-HUB.
 
+**`GET /v1/hub/reports`** (Owner key only): the last 200 reports of AI content: id, day, reason (`offensive`, `wrong`, `privacy`, `other`), place (`report`, `answer`), the customer's note and the text they chose to include. They are not linked to an install and are deleted after 180 days. To delete one sooner, when a customer quotes its id: `npx wrangler d1 execute meetnote --remote --command "DELETE FROM reports WHERE id='…'"`. Daily totals are in the metrics as `ai_reports.<reason>`. Google Play expects these reports to be read and used to improve the prompts and filters.
+
 **`GET /v1/hub/audit`**: the last 200 changes: when, which key (owner or auto), old and new value.
 
-Suggested T-HUB alarms: `today.ai_cost_usd` above 80% of the cap; any `health` value false; `in_grace_period` or `on_hold` above 5% of subscribers.
+Suggested T-HUB alarms: `today.ai_cost_usd` above 80% of the cap; any `health` value false; `in_grace_period` or `on_hold` above 5% of subscribers; any new `ai_reports.offensive`.

@@ -120,7 +120,7 @@ beforeEach(async () => {
   play = {};
   calls = [];
   aiAnswer = () => new Response(sse(), { headers: { 'content-type': 'text/event-stream' } });
-  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit']) {
+  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports']) {
     await env.DB.prepare(`DELETE FROM ${t}`).run();
   }
 });
@@ -282,7 +282,7 @@ describe('AI gateway', () => {
   it('stores nothing of the transcript', async () => {
     const t = await member();
     await call('POST', '/v1/ai', t, ask());
-    for (const n of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit']) {
+    for (const n of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports']) {
       expect(JSON.stringify((await env.DB.prepare(`SELECT * FROM ${n}`).all()).results)).not.toContain('SECRET');
     }
   });
@@ -404,6 +404,40 @@ describe('T-HUB', () => {
       expect((await set(p)).status).toBe(400);
     }
     expect((await call('GET', '/v1/hub/metrics', 'owner-key')).data.settings).toEqual(DEFAULTS);
+  });
+});
+
+describe('reports of AI content', () => {
+  const bad = { reason: 'offensive', place: 'answer', note: ' rude ', text: 'x'.repeat(5000) };
+  it('keeps what the customer sent, not who, and needs no subscription', async () => {
+    const t = await join();
+    const { status, data } = await call('POST', '/v1/reports', t, bad);
+    expect(status).toBe(200);
+    const { reports } = (await call('GET', '/v1/hub/reports', 'owner-key')).data;
+    expect(reports).toEqual([{ id: data.id, day: '2027-01-10', reason: 'offensive', place: 'answer', note: 'rude', text: 'x'.repeat(4000) }]);
+    expect(JSON.stringify(reports)).not.toContain(t.split('.')[0]);
+    expect((await call('GET', '/v1/hub/metrics', 'auto-key')).data.days['2027-01-10']['ai_reports.offensive']).toBe(1);
+  });
+  it('shows them to the Owner only', async () => {
+    expect((await call('GET', '/v1/hub/reports', 'auto-key')).status).toBe(403);
+    expect((await call('GET', '/v1/hub/reports', await join())).status).toBe(401);
+    expect((await call('POST', '/v1/reports', undefined, bad)).status).toBe(401);
+  });
+  it('refuses unknown reasons and floods', async () => {
+    const t = await join();
+    expect((await call('POST', '/v1/reports', t, { ...bad, reason: 'x' })).status).toBe(400);
+    expect((await call('POST', '/v1/reports', t, { ...bad, place: 1 })).status).toBe(400);
+    for (let i = 0; i < 18; i++) await call('POST', '/v1/reports', t, bad);
+    expect((await call('POST', '/v1/reports', t, bad)).status).toBe(429);
+  });
+  it('deletes them after 180 days', async () => {
+    await call('POST', '/v1/reports', await join(), bad);
+    now += 180 * 864e5;
+    await nightly(env, http, now);
+    expect((await call('GET', '/v1/hub/reports', 'owner-key')).data.reports).toHaveLength(1);
+    now += 864e5;
+    await nightly(env, http, now);
+    expect((await call('GET', '/v1/hub/reports', 'owner-key')).data.reports).toHaveLength(0);
   });
 });
 

@@ -322,6 +322,40 @@ void main() {
     }
   });
 
+  testWidgets('AI content can be reported from the report and the menu', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () =>
+          MeetingStore.instance.save(meeting(exec: execFrom(answer, segments))),
+    );
+    await open(tester);
+    await tester.scrollUntilVisible(
+      find.text(t('air_button')),
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('exec_report')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.text(t('air_button')));
+    await tester.pumpAndSettle();
+    expect(find.text(t('air_title')), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    // A menu of its own on the computer that runs the tests.
+    await tester.tap(find.byIcon(Icons.auto_awesome_outlined));
+    await tester.pumpAndSettle();
+    final item = find.widgetWithText(PopupMenuItem<String>, t('air_button'));
+    await tester.ensureVisible(item);
+    await tester.pumpAndSettle();
+    await tester.tap(item);
+    await tester.pumpAndSettle();
+    expect(find.text(t('air_title')), findsOneWidget);
+  });
+
   testWidgets('a meeting without it offers to write it', (tester) async {
     await tester.runAsync(() => MeetingStore.instance.save(meeting()));
     await open(tester);

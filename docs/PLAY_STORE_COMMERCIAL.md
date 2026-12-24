@@ -12,6 +12,7 @@ Draft of 24 December 2026 for `com.gsslabs.meetnote`, matching this code. It rep
 | Data type | Collected | Shared | Optional | Purpose | Ephemeral |
 |---|---|---|---|---|---|
 | App activity > Other user-generated content (transcripts, notes, reports) | Yes | No (service provider) | Yes | App functionality | No: the AI provider may keep it up to 30 days, or longer when flagged |
+| App activity > Other user-generated content (a report of AI content: reason, note, AI text the user includes) | Yes | No | Yes | App functionality, fraud prevention, security and compliance | No: 180 days |
 | Personal info > Name (participants entered or taken from the calendar) | Yes | No | Yes | App functionality | No |
 | Calendar > Calendar events (title, invitees) | Yes | No | Yes | App functionality | No |
 | Financial info > Purchase history (subscription status) | Yes | No | Yes | App functionality | No |
@@ -28,7 +29,7 @@ Audio is transcribed on the device and is never sent to our server. The app make
 
 - **Privacy policy:** https://meetnote.wtemple.app/privacy.html, once the server is deployed.
 - **Ads:** no. **Target audience:** 18 and over.
-- **AI-generated content:** the app writes reports with AI. A report can be flagged by writing to info@wtemple.app; add an in-app link if review asks for one.
+- **AI-generated content:** the app writes reports and answers questions with AI. Customers report offensive or wrong content without leaving the app: "Report AI content" under every report tab written as text (report, summary, logic), under every answer of Ask, and in the meeting's menu. Google's policy asks for this and expects the reports to be used for filtering and moderation, so somebody reads `GET /v1/hub/reports` regularly. Checked on 24 December 2026: https://support.google.com/googleplay/android-developer/answer/13985936 and https://support.google.com/googleplay/android-developer/answer/14094294. The second page leaves out apps that only summarise documents, but Ask is close to a chatbot, so the button is there.
 - **Foreground service** types `microphone`, `mediaProjection`, `dataSync`: attach a short video for each.
 - **Countries:** exclude Vietnam.
 - **Subscription** `meetnote_pro`: base plan ids must be exactly `monthly` and `yearly`. The app shows only a free trial followed by one price; an introductory price is ignored. AI works only with a subscription, so the listing must say that AI reports need Pro (7-day free trial, up to 120 AI minutes, then the price), and set the trial offer's eligibility to new customers, once per subscription.

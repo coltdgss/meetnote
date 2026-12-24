@@ -15,6 +15,10 @@ Write to info@wtemple.app. Say which phone and which app version you use (Settin
 - One minute of meeting uses one AI minute. A meeting is counted once, also when you redo its report.
 - When the minutes run out, recording and on-device transcription keep working. A report that is waiting can be written once there are minutes again.
 
+## Wrong or offensive AI content
+
+Tap "Report AI content" under a report or an answer, or choose it from the meeting's menu. Pick a reason; adding a note or the AI text is up to you. You get a report number, but we cannot answer inside the app. Write to us with that number if you want a reply, or want the report deleted before 180 days.
+
 ## Recording
 
 - Ask everyone for permission before you record.
