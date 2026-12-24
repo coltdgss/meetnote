@@ -4,6 +4,9 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Sửa lỗi: số viết bằng chữ không còn bị báo nhầm
+- Khi bản chép lời ghi số bằng chữ ("one thousand and twenty", "một nghìn không trăm hai mươi", "二千"), app hiểu đúng con số nên không còn báo nhầm là số đó không có trong cuộc họp. Có tiếng Anh, Việt, Nhật và Trung.
+
 ### Bản thương mại Meet Note (`com.gsslabs.meetnote`, chưa phát hành)
 - Khách không phải nhập API key. Phần AI chạy qua máy chủ riêng (`server/`), tính bằng phút AI: gói Free có một lượng dùng thử, gói Pro có phút mới mỗi tháng. Ghi âm và chép lời chạy trên máy, không giới hạn.
 - Màn "Plan & AI minutes": phút còn lại, so sánh hai gói, giá theo năm hoặc tháng, ngày và số tiền bị trừ lần đầu, khôi phục gói đã mua, hủy qua Google Play. Hết phút thì bản chép lời vẫn xem được, báo cáo viết sau khi có phút.

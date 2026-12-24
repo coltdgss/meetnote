@@ -3,6 +3,7 @@
 library;
 
 import '../models.dart';
+import 'spoken_numbers.dart';
 
 /// Lower case, without spaces, punctuation or symbols. Works for Japanese,
 /// which has no spaces, as well as for Vietnamese.
@@ -77,6 +78,8 @@ Iterable<String> _numbers(String s) =>
 /// All numbers said in the meeting, for [unseenNumbers].
 Set<String> transcriptNumbers(List<Segment> segments) => {
   for (final s in segments) ..._numbers(s.text),
+  // Numbers the speech engine wrote as words: "one thousand and twenty".
+  for (final s in segments) ...spokenNumbers(s.text),
   // Each digit group alone too, so "1.500" also matches a report's "500".
   for (final s in segments)
     for (final m in RegExp(r'\d+').allMatches(_asciiDigits(s.text))) m[0]!,
@@ -86,7 +89,8 @@ Set<String> transcriptNumbers(List<Segment> segments) => {
 /// in the meeting: the usual sign of an invented figure. Single digits are
 /// skipped because people often say them as words ("ba", "三").
 List<String> unseenNumbers(String text, Set<String> said) => [
-  for (final n in {..._numbers(text)})
+  // "[#18]" points to a transcript line; it is not a figure.
+  for (final n in {..._numbers(text.replaceAll(RegExp(r'#\d+'), ' '))})
     if (n.length >= 2 && !said.any((x) => x.contains(n))) n,
 ];
 
