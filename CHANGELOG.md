@@ -24,6 +24,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Máy chủ ghi thêm ngày bắt đầu thử, ngày trả tiền đầu tiên, ngày và lý do hủy, nước thanh toán (từ Google Play), và mỗi đêm đếm số khách theo nhóm thói quen cho T-HUB. Chỉ lưu số đếm của nhóm từ 10 người, không lưu nhóm của từng người.
 - Gói Pro có 450 phút AI mỗi tháng (trước ghi 600).
 - **Nhắc theo thói quen:** tới giờ họp quen thuộc mà chưa ghi thì nhắc sau 15 phút; lâu không dùng (quá 14 ngày và quá 2 lần khoảng nghỉ thường ngày) thì nhắc, 30 ngày sau nhắc lần cuối. Nhiều nhất mỗi tuần một lần, ba lần rồi thôi; mở app là xếp lại từ đầu, dùng nhiều lên thì không nhắc giờ họp. Tính trên máy, không gửi đi đâu; tắt được trong Cài đặt hoặc ở kênh thông báo riêng của Android.
+- **Thanh toán hỏng thì báo ngay ở màn chính:** nói Pro còn dùng tới ngày nào (hoặc đã tạm dừng), kèm nút mở Google Play để sửa thẻ. "Để sau" thì ẩn một ngày; sửa xong quay lại app là lời báo tự mất. Vẫn hiện khi khách đã tắt các gợi ý khác.
 - T-HUB đọc số liệu và đổi giới hạn qua `/v1/hub`; khai báo app ở `gss-app.yaml`.
 - Bản đầy đủ (APK, Windows) không đổi cách dùng.
 

@@ -45,6 +45,7 @@ Future<ReadyState> gatherReadyState({List<String>? langs}) async {
   }
   final chosen = s.isFree ? 'gemini' : s.llmProvider;
   final now = DateTime.now();
+  final plan = isPlayEdition ? Account.instance.state : null;
   return ReadyState(
     liveStt: s.liveStt,
     isFree: s.isFree,
@@ -67,6 +68,10 @@ Future<ReadyState> gatherReadyState({List<String>? langs}) async {
     chosenLlm: chosen,
     planOut: isPlayEdition && Account.instance.outOfMinutes,
     planFree: isPlayEdition && !Account.instance.isPro,
+    payUntil: plan != null && plan.payGrace
+        ? planDate(plan.subscription!.expiresAt)
+        : null,
+    payHold: plan?.payHold ?? false,
     failing: {
       for (final e in FallbackAnalyzer.failedAt.entries)
         if (now.difference(e.value) < FallbackAnalyzer.penalty) e.key,
@@ -92,6 +97,8 @@ Future<void> runTipAction(
       openSettingsPage(context, 'ai');
     case TipAction.openPlans:
       await openPlans(context, 'ready');
+    case TipAction.fixPayment:
+      await openSubscriptions();
     case TipAction.useOffline:
       await Settings.instance.set('liveStt', 'local');
       messengerKey.currentState?.showSnackBar(
@@ -366,7 +373,8 @@ class ReadyTipsCard extends StatefulWidget {
   State<ReadyTipsCard> createState() => _ReadyTipsCardState();
 }
 
-class _ReadyTipsCardState extends State<ReadyTipsCard> {
+class _ReadyTipsCardState extends State<ReadyTipsCard>
+    with WidgetsBindingObserver {
   List<ReadyTip> _tips = [];
   Map<String, int> _hidden = {};
   bool _all = false;
@@ -375,6 +383,7 @@ class _ReadyTipsCardState extends State<ReadyTipsCard> {
     Settings.instance,
     LocalPacks.instance,
     Usage.instance,
+    Account.instance,
   ]);
 
   static const _hideFor = Duration(days: 1);
@@ -383,13 +392,32 @@ class _ReadyTipsCardState extends State<ReadyTipsCard> {
   void initState() {
     super.initState();
     _watch.addListener(_update);
+    WidgetsBinding.instance.addObserver(this);
     if (_netKnown) {
       _net = Connectivity().onConnectivityChanged.listen((_) => _update());
     }
     unawaited(_start());
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_askPlan());
+  }
+
+  /// A failed payment is known to the server only. Asks when the app opens
+  /// or comes back, and at once while there is trouble, so that the tip goes
+  /// away after the payment was put right. An install that never used the
+  /// server is not registered by this.
+  Future<void> _askPlan() async {
+    final s = Account.instance.state;
+    if (!isPlayEdition || s == null) return;
+    await Account.instance.refreshIfOld(
+      s.payGrace || s.payHold ? Duration.zero : const Duration(hours: 1),
+    );
+  }
+
   Future<void> _start() async {
+    unawaited(_askPlan());
     if (Settings.instance.liveStt == 'local') {
       try {
         await LocalPacks.instance.refresh();
@@ -410,12 +438,15 @@ class _ReadyTipsCardState extends State<ReadyTipsCard> {
   }
 
   Future<void> _update() async {
-    if (!Settings.instance.readyTips) {
-      if (mounted && _tips.isNotEmpty) setState(() => _tips = []);
-      return;
-    }
     final state = await gatherReadyState(langs: widget.langs);
     var tips = readyTips(state);
+    // Without tips, only what would cost the customer their plan is said.
+    if (!Settings.instance.readyTips) {
+      tips = [
+        for (final tip in tips)
+          if (tip.action == TipAction.fixPayment) tip,
+      ];
+    }
     if (widget.skipPacks) tips = tips.where((e) => e.pack == null).toList();
     if (mounted) setState(() => _tips = tips);
   }
@@ -430,6 +461,7 @@ class _ReadyTipsCardState extends State<ReadyTipsCard> {
   @override
   void dispose() {
     _watch.removeListener(_update);
+    WidgetsBinding.instance.removeObserver(this);
     _net?.cancel();
     super.dispose();
   }
@@ -549,6 +581,7 @@ class ReadyTipTile extends StatelessWidget {
           : Icons.download_for_offline_outlined;
     }
     if (tip.id.startsWith('net')) return Icons.wifi_off;
+    if (tip.id.startsWith('pay')) return Icons.credit_card_off_outlined;
     if (tip.id.endsWith('key')) return Icons.key_off_outlined;
     return Icons.error_outline;
   }

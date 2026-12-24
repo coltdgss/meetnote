@@ -31,6 +31,9 @@ enum TipAction {
 
   /// The plans (commercial edition).
   openPlans,
+
+  /// The subscription in Google Play, to change the payment.
+  fixPayment,
 }
 
 /// One thing missing, in plain words, with the way to fix it.
@@ -90,6 +93,8 @@ class ReadyState {
     this.failing = const {},
     this.planOut = false,
     this.planFree = false,
+    this.payUntil,
+    this.payHold = false,
   });
 
   /// Live transcription choice: local, gemini, assemblyai, soniox or off.
@@ -136,6 +141,13 @@ class ReadyState {
 
   /// No subscription, so no AI (commercial edition).
   final bool planFree;
+
+  /// Google Play could not take the payment and Pro works until this day,
+  /// as shown to the user (commercial edition).
+  final String? payUntil;
+
+  /// Pro stopped because the payment kept failing (commercial edition).
+  final bool payHold;
 }
 
 /// Space a pack needs while it downloads and unpacks: the archive, the
@@ -148,6 +160,20 @@ String _mb(int bytes) => '${(bytes / 1e6).round()}';
 /// The tips for [s], the ones that stop something first.
 List<ReadyTip> readyTips(ReadyState s) {
   final out = <ReadyTip>[];
+  if (s.payHold || s.payUntil != null) {
+    // Two ids: put off while Pro still works, it is said again once it stops.
+    final hold = s.payHold;
+    out.add(
+      ReadyTip(
+        id: hold ? 'pay_hold' : 'pay_grace',
+        title: t(hold ? 'tip_pay_hold' : 'tip_pay_grace'),
+        body: t(hold ? 'tip_pay_hold_desc' : 'tip_pay_grace_desc')
+            .replaceAll('{d}', s.payUntil ?? ''),
+        action: TipAction.fixPayment,
+        actionLabel: t('plan_fix_payment'),
+      ),
+    );
+  }
   final offline = s.liveStt == 'local';
   final cloudLive = {'gemini', 'assemblyai', 'soniox'}.contains(s.liveStt);
   final packs = suggestedPacks(s.langs, s.installed);
@@ -296,7 +322,8 @@ List<ReadyTip> readyTips(ReadyState s) {
       ),
     );
   }
-  if (s.planOut) {
+  // On hold there is a plan to repair, not one to buy.
+  if (s.planOut && !s.payHold) {
     out.add(
       ReadyTip(
         id: 'plan_out',

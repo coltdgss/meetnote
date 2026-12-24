@@ -326,6 +326,14 @@ describe('purchases', () => {
     expect((await call('POST', '/v1/rtdn?key=rtdn', undefined, { message: { data } })).status).toBe(200);
     expect((await call('GET', '/v1/me', t)).data).toMatchObject({ plan: 'free', subscription: { state: 'on_hold' } });
   });
+  it('sees by itself that a failed payment was put right', async () => {
+    const t = await join();
+    play.tok1234567 = sub({ subscriptionState: 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD' });
+    await buy(t, 'tok1234567');
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ plan: 'pro', subscription: { state: 'in_grace_period' } });
+    play.tok1234567 = sub();
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ plan: 'pro', subscription: { state: 'active' } });
+  });
   it('sees a renewal by itself when the old end has passed', async () => {
     const t = await join();
     play.tok1234567 = sub();

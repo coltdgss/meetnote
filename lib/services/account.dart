@@ -89,6 +89,12 @@ class PlanState {
 
   int get left => (limit - used).clamp(0, limit);
 
+  /// Google Play could not take the payment: Pro works a few days more.
+  bool get payGrace => pro && subscription?.state == 'in_grace_period';
+
+  /// The payment kept failing: no Pro until it is put right.
+  bool get payHold => !pro && subscription?.state == 'on_hold';
+
   static PlanState fromJson(Map<String, dynamic> j) {
     DateTime? at(Object? v) =>
         v is num ? DateTime.fromMillisecondsSinceEpoch(v.toInt()) : null;
@@ -177,7 +183,9 @@ class Account extends ChangeNotifier {
 
   /// Runs [call] with this install's key; a key the server no longer knows
   /// is replaced once.
-  Future<T> _authed<T>(Future<T> Function(Map<String, String> auth) call) async {
+  Future<T> _authed<T>(
+    Future<T> Function(Map<String, String> auth) call,
+  ) async {
     try {
       return await call({'authorization': 'Bearer ${await _key()}'});
     } on ApiException catch (e) {

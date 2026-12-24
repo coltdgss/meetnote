@@ -72,9 +72,11 @@ export async function authenticate(
   let p = d.purchase_id
     ? await env.DB.prepare('SELECT * FROM purchases WHERE id=?').bind(d.purchase_id).first<Purchase>()
     : null;
-  // Past its end by our copy: it may have renewed since, so ask Play, at
-  // most a few times an hour.
-  if (p && !entitled(p, now) && !['expired', 'pending_purchase_canceled'].includes(p.state)) {
+  // Past its end by our copy: it may have renewed since. In the grace period:
+  // the customer may have put the payment right. So ask Play, at most a few
+  // times an hour.
+  const unsure = p && (p.state === 'in_grace_period' || !entitled(p, now));
+  if (p && unsure && !['expired', 'pending_purchase_canceled'].includes(p.state)) {
     const hour = Math.floor(now / 3.6e6);
     if (await allow(env.DB, now, `chk:${hour}:${p.id}`, 6)) {
       try {

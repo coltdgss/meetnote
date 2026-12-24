@@ -285,7 +285,7 @@ class _PlansScreenState extends State<PlansScreen> {
           'plan_manage',
           Icons.open_in_new,
           t('plan_manage'),
-          _openSubscriptions,
+          openSubscriptions,
         ),
       if (s == null || !s.pro)
         row(
@@ -310,7 +310,7 @@ class _PlansScreenState extends State<PlansScreen> {
   }
 }
 
-Future<void> _openSubscriptions() =>
+Future<void> openSubscriptions() =>
     launchUrl(_playSubscriptions, mode: LaunchMode.externalApplication);
 
 class _NoteCard extends StatelessWidget {
@@ -389,7 +389,7 @@ class _NowCard extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 8),
                   child: FilledButton.tonal(
                     key: const ValueKey('plan_fix'),
-                    onPressed: _openSubscriptions,
+                    onPressed: openSubscriptions,
                     child: Text(t('plan_fix_payment')),
                   ),
                 ),

@@ -23,6 +23,7 @@ import 'package:meetnote/models.dart';
 import 'package:meetnote/screens/consent_check.dart';
 import 'package:meetnote/screens/legal_screen.dart';
 import 'package:meetnote/screens/plans_screen.dart';
+import 'package:meetnote/screens/ready_tips.dart';
 import 'package:meetnote/screens/settings_screen.dart';
 import 'package:meetnote/services/account.dart';
 import 'package:meetnote/services/billing.dart';
@@ -408,6 +409,90 @@ void main() {
     expect(find.textContaining('Pro still works until'), findsOneWidget);
     expect(find.byKey(const ValueKey('plan_fix')), findsOneWidget);
     expect(find.byKey(const ValueKey('plan_manage')), findsOneWidget);
+  });
+
+  Map<String, dynamic> failing(String state) => me(
+    plan: state == 'on_hold' ? 'free' : 'pro',
+    limit: state == 'on_hold' ? 0 : 450,
+    subscription: {
+      'state': state,
+      'expires_at': DateTime.utc(2027, 1, 5, 12).millisecondsSinceEpoch,
+      'auto_renew': true,
+      'trial': false,
+    },
+  );
+  const tips = Scaffold(body: SingleChildScrollView(child: ReadyTipsCard()));
+
+  testWidgets('a failed payment is said on the home screen until it is fixed', (
+    tester,
+  ) async {
+    final grace = find.byKey(const ValueKey('tip_pay_grace'));
+    final hold = find.byKey(const ValueKey('tip_pay_hold'));
+    // Also for somebody who turned the other tips off.
+    await start({'readyTips': false});
+    server.plan = me(plan: 'pro', limit: 450);
+    await Account.instance.refresh();
+    await show(tester, tips);
+    expect(find.byKey(const ValueKey('ready_tips')), findsNothing);
+
+    server.plan = failing('in_grace_period');
+    await Account.instance.refresh();
+    await tester.pumpAndSettle();
+    expect(grace, findsOneWidget);
+    expect(find.textContaining('until Jan 5, 2027'), findsOneWidget);
+    expect(find.text(t('plan_fix_payment')), findsOneWidget);
+
+    // Put off: quiet for a day, but said again once Pro has stopped.
+    await tester.tap(find.text(t('tip_later')));
+    await tester.pumpAndSettle();
+    expect(grace, findsNothing);
+    server.plan = failing('on_hold');
+    await Account.instance.refresh();
+    await tester.pumpAndSettle();
+    expect(hold, findsOneWidget);
+
+    // Back from Google Play with the payment put right.
+    server.plan = me(plan: 'pro', limit: 450);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(hold, findsNothing);
+  });
+
+  testWidgets('on hold, the way out is the payment and not a new plan', (
+    tester,
+  ) async {
+    await start();
+    server.plan = failing('on_hold');
+    await Account.instance.refresh();
+    await show(tester, tips);
+    expect(find.byKey(const ValueKey('tip_pay_hold')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tip_plan_out')), findsNothing);
+  });
+
+  testWidgets('the home screen does not register an install by itself', (
+    tester,
+  ) async {
+    await start();
+    server.asked.clear();
+    await show(tester, tips);
+    expect(server.asked, isEmpty);
+  });
+
+  testWidgets('the payment tip fits large text in every language', (
+    tester,
+  ) async {
+    for (final l in ['en', 'vi', 'ja', 'ko', 'zh', 'de', 'es', 'pt']) {
+      for (final state in ['in_grace_period', 'on_hold']) {
+        await start({'uiLang': l});
+        server.plan = failing(state);
+        await Account.instance.refresh();
+        await show(tester, tips, scale: 1.5);
+        expect(find.text(t('plan_fix_payment')), findsOneWidget, reason: l);
+        expect(tester.takeException(), isNull, reason: '$l $state');
+        await tester.pumpWidget(const SizedBox());
+      }
+    }
   });
 
   testWidgets('plans fit a narrow phone with large text in every language', (
