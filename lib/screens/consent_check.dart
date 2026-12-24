@@ -49,12 +49,60 @@ const announcements = {
       'concordar, diga e eu não gravo.',
 };
 
+/// The announcement of the commercial edition: speech becomes text on the
+/// phone, and that text goes to an online AI service for the report.
+/// Draft, to be checked by a lawyer with the legal documents.
+const playAnnouncements = {
+  'vi':
+      'Xin phép mọi người: cuộc họp này sẽ được ghi âm và chép thành chữ ngay '
+      'trên máy của tôi. Phần chữ được gửi tới một dịch vụ AI trực tuyến để '
+      'viết báo cáo. Bản ghi âm chỉ chia sẻ với người tham dự. Nếu ai không '
+      'đồng ý, xin cho biết để tôi không ghi âm.',
+  'ja':
+      '皆さま、本日の会議は録音し、私の端末で文字に起こします。'
+      '議事録と報告書を作成するため、その文字データをオンラインのAIサービスに送信します。'
+      '録音は出席者以外には共有しません。'
+      'ご都合の悪い方がいらっしゃれば、録音はいたしませんのでお知らせください。',
+  'en':
+      'Before we start: this meeting will be recorded and turned into text on '
+      'my device. The text is sent to an online AI service that writes the '
+      'report. The recording is only shared with the attendees. If anyone '
+      'does not agree, please say so and I will not record.',
+  'ko':
+      '시작하기 전에 알려 드립니다. 이 회의를 녹음하고 제 기기에서 글로 옮깁니다. '
+      '보고서를 작성하기 위해 그 글을 온라인 AI 서비스로 보냅니다. '
+      '녹음은 참석자에게만 공유합니다. '
+      '동의하지 않으시는 분은 말씀해 주시면 녹음하지 않겠습니다.',
+  'zh':
+      '開始前說明一下：本次會議將錄音，並在我的裝置上轉寫成文字。'
+      '文字會傳送到線上AI服務，用來撰寫報告。錄音只分享給與會者。'
+      '如有人不同意，請告訴我，我就不錄音。',
+  'de':
+      'Bevor wir beginnen: Dieses Meeting wird aufgenommen und auf meinem '
+      'Gerät in Text umgewandelt. Der Text wird an einen Online-KI-Dienst '
+      'gesendet, der den Bericht schreibt. Die Aufnahme wird nur mit den '
+      'Teilnehmenden geteilt. Wenn jemand nicht einverstanden ist, sagen Sie '
+      'es bitte, dann nehme ich nicht auf.',
+  'es':
+      'Antes de empezar: esta reunión se grabará y se convertirá en texto en '
+      'mi dispositivo. El texto se envía a un servicio de IA en línea que '
+      'redacta el informe. La grabación solo se comparte con los asistentes. '
+      'Si alguien no está de acuerdo, dígalo y no grabaré.',
+  'pt':
+      'Antes de começarmos: esta reunião será gravada e convertida em texto no '
+      'meu dispositivo. O texto é enviado a um serviço de IA online que '
+      'escreve o relatório. A gravação só será partilhada com os '
+      'participantes. Se alguém não concordar, diga e eu não gravo.',
+};
+
 /// The announcement for [meetingLang], or for the interface language when
 /// the meeting language is automatic or has no text of its own.
-String announcementFor(String meetingLang) =>
-    announcements[meetingLang] ??
-    announcements[Settings.instance.effectiveUiLang] ??
-    announcements['en']!;
+String announcementFor(String meetingLang) {
+  const texts = isPlayEdition ? playAnnouncements : announcements;
+  return texts[meetingLang] ??
+      texts[Settings.instance.effectiveUiLang] ??
+      texts['en']!;
+}
 
 /// AI services that will receive the meeting's audio or text, as names.
 /// Speech recognition on the device sends nothing, but the report is
