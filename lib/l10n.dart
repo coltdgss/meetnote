@@ -675,6 +675,10 @@ const Map<String, List<String>> _strings = {
     'Họp ở châu Âu, châu Mỹ: Anh, Pháp, Đức, Tây Ban Nha, Bồ Đào Nha, Ý, Nga… Rất chính xác, có dấu câu; gói nặng.',
     'ヨーロッパ・南北アメリカの会議に（英・仏・独・西・葡・伊・露など）。とても正確で句読点付き。大きなパックです。',
   ],
+  'pack_for_parakeet_ja': [
+    'Họp tiếng Nhật: đúng hơn SenseVoice ở tên riêng và khi nói nhanh; gói nặng.',
+    '日本語の会議に。固有名詞や早口は SenseVoice より正確です。大きなパックです。',
+  ],
   'pack_for_whisper_base': [
     'Họp nhiều thứ tiếng hoặc ngôn ngữ chưa có gói riêng, máy cấu hình vừa. Tự nhận diện ngôn ngữ; độ chính xác trung bình.',
     '多言語の会議や、専用パックのない言語に。自動で言語を判別します。精度は中程度です。',
@@ -2214,6 +2218,12 @@ const Map<String, List<String>> _strings = {
   'follow_not_mentioned': ['Chưa nhắc tới', '今回は話題なし'],
   'time_follow_up': ['So với lần trước', '前回との比較'],
   'confirm_title': ['Xác nhận nhanh', 'かんたん確認'],
+  'other_lang_banner': [
+    'Khoảng {n} phút nghe như ngôn ngữ khác (từ {t}). Cuộc họp còn nói tiếng nào?',
+    '約{n}分が別の言語のようです（{t}から）。ほかに何語が話されましたか？',
+  ],
+  'other_lang_more': ['Tiếng khác…', 'その他…'],
+  'other_lang_none': ['Không có tiếng khác', 'ほかの言語はない'],
   'confirm_banner': ['{n} câu hỏi nhanh, chạm chọn là xong', '{n}件の質問にタップで答えると、次回の精度が上がります'],
   'confirm_start': ['Bắt đầu', '始める'],
   'confirm_dismiss': ['Không hỏi về cuộc họp này nữa', 'この会議では今後聞かない'],

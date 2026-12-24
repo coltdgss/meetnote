@@ -415,6 +415,7 @@ const Map<String, String> koStrings = {
   'pack_for_sensevoice': '일본어·한국어·중국어·영어 회의(혼합 포함)용. 빠르고 문장부호도 넣습니다.',
   'pack_for_dolphin': '아시아 회의용, 베트남어+일본어 혼합 회의도 가능. 매우 가볍고 아시아 40개 언어(태국어, 인도네시아어, 힌디어, 아랍어…), 영어는 안 됩니다.',
   'pack_for_parakeet': '유럽·아메리카 회의용: 영어, 프랑스어, 독일어, 스페인어, 포르투갈어, 이탈리아어, 러시아어… 매우 정확하고 문장부호 포함, 큰 팩입니다.',
+  'pack_for_parakeet_ja': '일본어 회의용: 이름과 빠른 말에서 SenseVoice보다 정확합니다. 큰 팩입니다.',
   'pack_for_whisper_base':
       '다국어 회의나 전용 팩이 없는 언어용, 일반 폰에서도 됩니다. 언어 자동 감지, 정확도 보통.',
   'pack_for_whisper_turbo':
@@ -1151,6 +1152,9 @@ const Map<String, String> koStrings = {
   'follow_not_mentioned': '언급 없음',
   'time_follow_up': '지난 회의 비교',
   'confirm_title': '빠른 확인',
+  'other_lang_banner': '약 {n}분이 다른 언어로 들립니다({t}부터). 어떤 언어도 사용했나요?',
+  'other_lang_more': '기타…',
+  'other_lang_none': '다른 언어 없음',
   'confirm_banner': '빠른 질문 {n}개에 눌러서 답하면 다음 회의를 더 잘 이해합니다',
   'confirm_start': '시작',
   'confirm_dismiss': '이 회의에 대해 다시 묻지 않기',
