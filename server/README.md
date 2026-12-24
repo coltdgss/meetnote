@@ -2,7 +2,7 @@
 
 Holds the AI key, checks Google Play subscriptions, counts AI minutes and gives T-HUB its numbers. Cloudflare Worker + D1. It stores no meeting text, name, email or IP address.
 
-**Status: built and tested on a local simulator. Not deployed. No real Claude or Google Play request has been made yet.** Cloudflare is a proposal; the Owner has not chosen the vendor or the prices.
+**Status: built and tested on a local simulator. Not deployed. No real Claude or Google Play request has been made yet.** Cloudflare is a proposal; the Owner has set the prices but not chosen the vendor.
 
 ```
 npm ci
@@ -28,7 +28,7 @@ Each step creates an account, spends money or publishes, so none is done by AI.
    | `RTDN_SECRET` | another random text, used in step 6 |
 
 4. **Deploy** with `npx wrangler deploy`, then add the custom domain `meetnote.wtemple.app` to the Worker. The app is built with `--dart-define=MEETNOTE_API=https://…`; that address is the default. This also publishes the legal pages in `public/`, so have a lawyer read them first.
-5. **Google Play.** Create the app `com.gsslabs.meetnote`; subscription `meetnote_pro` with base plans `monthly` and `yearly` and, if wanted, a free-trial offer on each. Create a service account in Google Cloud, enable the Google Play Android Developer API, and give it "View financial data" and "Manage orders and subscriptions" for this app only.
+5. **Google Play.** Create the app `com.gsslabs.meetnote`; subscription `meetnote_pro` with base plans `monthly` (USD 9.99) and `yearly` (USD 69.99) and a 7-day free-trial offer on each. Create a service account in Google Cloud, enable the Google Play Android Developer API, and give it "View financial data" and "Manage orders and subscriptions" for this app only.
 6. **Play notifications.** Create a Pub/Sub topic with a push subscription to `https://…/v1/rtdn?key=<RTDN_SECRET>` and enter the topic under Monetization setup. Without it, renewals and cancellations are noticed when the app next asks.
 7. **Try it** with a Play license tester on internal testing: buy, cancel, restore, let the card fail.
 
