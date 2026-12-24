@@ -68,11 +68,12 @@ export const DEFAULTS: Settings = {
   free_minutes: 90,
   pro_minutes: 600,
   free_cost_usd: 2,
-  pro_cost_usd: 6,
+  pro_cost_usd: 4.5,
   daily_cost_usd: 20,
   daily_free_cost_usd: 5,
   register_per_ip: 10,
-  model_report: 'claude-opus-5-6',
+  // Sonnet keeps the yearly plan above cost; T-HUB can switch to Opus.
+  model_report: 'claude-sonnet-5-6',
   model_fast: 'claude-sonnet-5-6',
 };
 

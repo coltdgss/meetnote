@@ -15,7 +15,7 @@ npm run build   # bundles without deploying
 
 Each step creates an account, spends money or publishes, so none is done by AI.
 
-1. **Claude key.** In the Claude Console create a workspace "Meet Note", set a monthly spend limit, and create a key. Claude Opus 5.6 needs 30-day data retention; the privacy policy says so.
+1. **Claude key.** In the Claude Console create a workspace "Meet Note", set a monthly spend limit, and create a key. Reports use Claude Sonnet 5.6 by default. Claude Opus 5.6, if chosen in T-HUB, needs 30-day data retention; the privacy policy allows for it.
 2. **Cloudflare.** `npx wrangler login`, then `npx wrangler d1 create meetnote`, put the id in `wrangler.toml`, then `npx wrangler d1 migrations apply meetnote --remote`.
 3. **Secrets** (typed at the prompt, never in a file):
 
@@ -41,14 +41,14 @@ All are settings, changed without a new app version (`src/config.ts` has the sta
 | Setting | Start | Stops |
 |---|---|---|
 | `free_minutes` / `free_cost_usd` | 90 once / $2 | one free install |
-| `pro_minutes` / `pro_cost_usd` | 600 a month / $6 | one subscriber |
+| `pro_minutes` / `pro_cost_usd` | 600 a month / $4.5 | one subscriber |
 | `daily_free_cost_usd` | $5 | all free users together, per day |
 | `daily_cost_usd` | $20 | everyone together, per day |
 | `register_per_ip` | 10 a day | mass registration |
 
 Reinstalling gives a new free allowance, because the app has no account. The daily cap for free users limits what that can cost.
 
-`daily_cost_usd` also stops paying customers. Raise it as subscribers grow: at $6 each a month, $20 a day covers about 100 heavy subscribers.
+`daily_cost_usd` also stops paying customers. Raise it as subscribers grow: at $4.5 each a month, $20 a day covers about 130 heavy subscribers.
 
 ## T-HUB contract
 

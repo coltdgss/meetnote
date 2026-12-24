@@ -153,7 +153,7 @@ describe('AI gateway', () => {
     expect(r.status).toBe(200);
     expect(r.data).toBe(sse());
     const u = await env.DB.prepare('SELECT * FROM usage').first<any>();
-    expect(u.cost_micros).toBe(costMicros('claude-opus-5-6', { input: 10, write: 2000, read: 0, output: 1000 }));
+    expect(u.cost_micros).toBe(costMicros(DEFAULTS.model_report, { input: 10, write: 2000, read: 0, output: 1000 }));
     expect(u.minutes).toBe(30);
     expect((await env.DB.prepare('SELECT * FROM spend').first<any>()).cost_micros).toBe(u.cost_micros);
   });
@@ -189,17 +189,17 @@ describe('AI gateway', () => {
     expect((await call('POST', '/v1/ai', t, ask({ minutes: 100 }))).status).toBe(200);
   });
   it('stops at the cost limit even when no minutes are claimed', async () => {
-    await set({ free_cost_usd: 0.1 });
+    await set({ free_cost_usd: 0.05 });
     const t = await join();
     const answers = [];
     for (let i = 0; i < 6; i++) answers.push((await call('POST', '/v1/ai', t, ask({ meeting: '', minutes: 0 }))).status);
     expect(answers[0]).toBe(200);
     expect(answers.at(-1)).toBe(402);
     const u = await env.DB.prepare('SELECT * FROM usage').first<any>();
-    expect(u.cost_micros).toBeLessThanOrEqual(100_000);
+    expect(u.cost_micros).toBeLessThanOrEqual(50_000);
   });
   it('stops everyone at the daily cap, free customers first', async () => {
-    await set({ daily_free_cost_usd: 0.05, daily_cost_usd: 1 });
+    await set({ daily_free_cost_usd: 0.025, daily_cost_usd: 1 });
     const free = await join();
     const paid = await join();
     play.tok1234567 = sub();
