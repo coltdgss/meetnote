@@ -23,6 +23,7 @@ import '../services/story.dart';
 import '../services/brief.dart';
 import '../services/calendar.dart';
 import '../services/email.dart';
+import '../services/exec_report.dart';
 import '../services/pack.dart' show safeFileName;
 import '../services/pdf_export.dart';
 import 'meeting_type_picker.dart';
@@ -991,7 +992,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       case 'share_ics':
         _shareIcs();
       case 'exec_report':
-        _shareToChatApp(report: true);
+        isPlayEdition ? _sendExec(pdf: false) : _shareToChatApp(report: true);
       case 'chat_app':
         _shareToChatApp();
       case 'meeting_type':
@@ -1095,7 +1096,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       'exec_report',
       Icons.assignment_ind_outlined,
       t('exec_report'),
-      enabled: m.segments.isNotEmpty,
+      enabled: isPlayEdition ? execOf(m) != null : m.segments.isNotEmpty,
     ),
     _menuItem(
       'chat_app',
@@ -1183,10 +1184,12 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       child: Focus(
         autofocus: true,
         child: DefaultTabController(
-          length: 4,
+          length: isPlayEdition ? 5 : 4,
           // Only a transcript yet (no AI key): open it rather than an
           // empty summary.
-          initialIndex: m.analysis == null && m.segments.isNotEmpty ? 3 : 0,
+          initialIndex: m.analysis == null && m.segments.isNotEmpty
+              ? (isPlayEdition ? 4 : 3)
+              : 0,
           child: Scaffold(
             appBar: AppBar(
               // The pencil shows that the name can be changed with a tap.
@@ -1261,6 +1264,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
               bottom: TabBar(
                 isScrollable: true,
                 tabs: [
+                  if (isPlayEdition) Tab(text: t('tab_exec')),
                   Tab(text: t('tab_summary')),
                   Tab(text: t('tab_logic')),
                   Tab(text: t('tab_timeline')),
@@ -1365,6 +1369,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                       Expanded(
                         child: TabBarView(
                           children: [
+                            if (isPlayEdition)
+                              _ExecTab(m: m, seek: _seek, send: _sendExec),
                             _SummaryTab(
                               m: m,
                               seek: _seek,

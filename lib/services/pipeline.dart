@@ -19,7 +19,9 @@ import '../storage.dart';
 import 'compress.dart';
 import 'condense.dart';
 import 'dictionary.dart';
+import 'exec_report.dart';
 import 'keep_alive.dart';
+import 'http_util.dart';
 import 'live_stt.dart';
 import 'local_speech.dart';
 import 'lang_guard.dart';
@@ -430,6 +432,9 @@ class Pipeline extends ChangeNotifier {
           );
           _step(id, 'analyze');
         }
+        // Written at the same time as the rest, so it adds no waiting.
+        final execBefore = m.analysis?['exec'];
+        final exec = isPlayEdition ? _execReport(m, s, transcript) : null;
         void useTitle(Map<String, dynamic> r) {
           final title = '${r['title'] ?? ''}'.trim();
           if (title.isNotEmpty && m.title.startsWith('#')) m.title = title;
@@ -471,6 +476,7 @@ class Pipeline extends ChangeNotifier {
         }
         keepTicks(ticks, m);
         await _followUp(m, s, transcript, useMode, follow, followed);
+        if (await exec ?? execBefore case final x?) m.analysis?['exec'] = x;
         m.analysisMode = useMode;
         m.analysisStale = false;
         m.llmProvider = llmUsed.firstOrNull ?? s.effectiveLlm;
@@ -639,6 +645,63 @@ class Pipeline extends ChangeNotifier {
       debugPrint('synthesis failed: ${errors.last}');
       errors.clear();
     }
+  }
+
+  /// The director's report of [m]. The meeting is complete without it, so a
+  /// failure is null: the report tab then offers to write it.
+  Future<Map<String, dynamic>?> _execReport(
+    Meeting m,
+    Settings s,
+    String transcript,
+  ) async {
+    final clock = Stopwatch()..start();
+    try {
+      final r = await retryTransient(
+        () => Analyzer.fromSettings(s, meeting: m).requestJson(
+          system: execSystemPrompt(
+            reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
+          ),
+          user: transcript,
+          schema: execSchema,
+          hint: execHint,
+        ),
+        attempts: 3,
+        delay: const Duration(seconds: 10),
+        retryIf: isBusyOrOffline,
+      );
+      m.timings['exec'] = clock.elapsedMilliseconds;
+      return execFrom(r['exec'], m.segments);
+    } catch (e) {
+      debugPrint('director report skipped: $e');
+      return null;
+    }
+  }
+
+  /// Writes only the director's report, for a meeting analysed before it
+  /// existed or whose report failed. False when it could not be written.
+  Future<bool> writeExecReport(String id) async {
+    final s = Settings.instance;
+    final m = await MeetingStore.instance.load(id);
+    if (m == null || m.segments.isEmpty || isRunning(id)) return false;
+    var transcript = transcriptForPrompt(m, glossary: s.glossary);
+    final limit = contextLimit(s.llmChain);
+    if (transcript.length > limit) {
+      transcript = await condenseTranscript(
+        m,
+        Analyzer.fromSettings(s, fast: true, meeting: m),
+        limit: limit,
+        header: '',
+      );
+    }
+    final x = await _execReport(m, s, transcript);
+    if (x == null) return false;
+    // The meeting may have been edited meanwhile: change only this part.
+    final now = await MeetingStore.instance.load(id);
+    if (now?.analysis == null) return false;
+    now!.analysis!['exec'] = x;
+    await _save(now);
+    notifyListeners();
+    return true;
   }
 
   /// Adds what became of the to-dos and decisions of earlier meetings. The
