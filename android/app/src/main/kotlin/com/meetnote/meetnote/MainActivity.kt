@@ -107,6 +107,21 @@ class MainActivity : FlutterActivity() {
             launchMeeting = null
             launchAction = null
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/reminders")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "sent" -> result.success(Reminders.sent(applicationContext))
+                    "plan" -> {
+                        Reminders.plan(
+                            applicationContext,
+                            call.argument<String>("channel")!!,
+                            call.argument<List<Map<String, Any>>>("items")!!,
+                        )
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/audio")
             .setMethodCallHandler { call, result ->
                 if (call.method == "compress") {

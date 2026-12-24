@@ -4,11 +4,24 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Nâng cấp lấy từ bản thương mại
+Vẫn dùng API key của bạn. Không có phần gói cước, máy chủ hay đăng ký.
+- **Báo cáo trình giám đốc ngay trong app:** tab "Báo cáo" của mỗi cuộc họp có kết luận chính, bảng việc cần quyết định, nội dung đã thống nhất, rủi ro và hướng xử lý, bảng việc tiếp theo, điểm cần nghe lại (chạm giờ để nghe). Xuất Word và PDF có bảng thật. Con số không có trong bản chép lời được đánh dấu. Gói trả phí: tự viết cùng lúc với biên bản, thêm 1 lượt gọi AI mỗi cuộc họp. Gói miễn phí: bấm "Viết báo cáo này" khi cần. Cuộc họp cũ cũng viết thêm được.
+- PDF xuất từ app có bảng thật; trước đây bảng bị in thành chữ thô.
+- **Màn chép lời trực tiếp mới, chữ phủ cả màn hình:** đồng hồ nằm trên thanh tiêu đề; sóng âm, nguồn ghi và loại cuộc họp nằm trong một nút; thanh nút tự ẩn sau 6 giây, kéo xuống cùng (hoặc chạm nút nhỏ) thì hiện lại, khi tạm dừng thì giữ nguyên. Kéo lên đọc lại được từ câu đầu tiên, câu mới không làm trôi chỗ đang đọc. Cảnh báo mất mic, hết chỗ, mất kết nối vẫn luôn hiện. Khoảng lặng từ 1,5 giây thì sang đoạn mới, dòng đầu thụt vào.
+- Nút chuyển nhanh dùng được 2 hoặc 3 ngôn ngữ, bấm thẳng vào ngôn ngữ cần dùng. Lúc đang ghi vẫn có thêm lựa chọn trộn ngôn ngữ và danh sách đầy đủ.
+- **Tốn ít tiền AI hơn khi dùng Claude:** các phần của một báo cáo dùng chung bản chép lời đã gửi. Ước tính giảm khoảng 40% tiền viết báo cáo, chưa đo với Claude thật.
+- Số viết bằng chữ tiếng Anh, Nhật, Trung ("one thousand and twenty", "二千") cũng được hiểu đúng, nên không còn báo nhầm là số không có trong cuộc họp.
+- **Nhắc theo thói quen (Android):** quá giờ họp quen thuộc 15 phút mà chưa ghi thì nhắc; lâu không dùng cũng nhắc. Nhiều nhất mỗi tuần một lần, ba lần rồi thôi. Tính ngay trên máy; tắt được trong Cài đặt → Ghi âm.
+- Cài đặt → Giới thiệu có trang ghi nguồn và giấy phép của các mô hình giọng nói.
+
+
 ### Đang họp vẫn chuyển được sang song ngữ
 - Màn hình đang ghi có thêm lựa chọn song ngữ cạnh hai ngôn ngữ chuyển nhanh, ví dụ "VI | JA | VI+JA". Chạm một lần là từ lúc đó app nghe cả hai ngôn ngữ, kể cả khi đổi giữa câu; chạm lại một ngôn ngữ để quay về.
 - Nút mũi tên bên cạnh mở danh sách đầy đủ: chọn ngôn ngữ khác, hoặc tự chọn các ngôn ngữ để trộn.
 - Chép lời trên máy: thiếu gói cho cặp ngôn ngữ vừa chọn thì app tự tải khi có Wi-Fi. Đoạn chưa nghe được trong lúc chờ sẽ được chép sau buổi họp.
 - Sửa lỗi: đổi ngôn ngữ giữa chừng khi chép trực tiếp bằng AssemblyAI không có tác dụng.
+
 ### Họp có phiên dịch Việt - Nhật: chép đủ và đúng hơn
 Đo trên một cuộc họp thật dài 46 phút, chép lời ngay trên máy.
 - Tiếng Nhật dùng gói Parakeet · 日本語 (khoảng 490 MB, tải qua Wi-Fi) trên máy tính và điện thoại từ 8 GB RAM. Tên riêng và câu nói nhanh đúng hơn. Trong lúc chờ tải, gói SenseVoice đã cài vẫn được dùng. Cuộc họp có thêm tiếng Hàn hoặc tiếng Trung vẫn dùng SenseVoice.

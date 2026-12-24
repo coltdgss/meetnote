@@ -146,6 +146,7 @@ List<_SearchEntry> _searchIndex() {
     if (isAndroid) e(t('call_rec'), _PageId.recording),
     e(t('consent_check'), _PageId.recording, true),
     e(t('ready_tips'), _PageId.recording, true),
+    if (isAndroid) e(t('rem_setting'), _PageId.recording, true),
     e(t('legal_guide'), _PageId.about),
     e(t('auto_process'), _PageId.recording),
     e(t('lang_packs'), _PageId.recording, s.liveStt != 'local'),
@@ -619,6 +620,18 @@ List<Widget> _recordingAdvanced(BuildContext context) {
       value: s.readyTips,
       onChanged: (v) => s.setBool('readyTips', v),
     ),
+    if (isAndroid)
+      ListenableBuilder(
+        listenable: Reminders.instance,
+        builder: (context, _) => SwitchListTile(
+          key: const ValueKey('habit_reminders'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(t('rem_setting')),
+          subtitle: Text(t('rem_setting_desc')),
+          value: Reminders.instance.on,
+          onChanged: Reminders.instance.setOn,
+        ),
+      ),
   ];
 }
 

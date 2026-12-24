@@ -1,0 +1,74 @@
+import 'package:flutter/foundation.dart';
+
+/// Credits for the speech models, which are downloaded and so are not in
+/// the licence list Flutter gathers from packages. CC BY 4.0 (Parakeet)
+/// asks for the author, the licence and a note of what was changed.
+const _credits = {
+  'NVIDIA Parakeet TDT 0.6B v3':
+      'By NVIDIA. Licensed under Creative Commons Attribution 4.0 '
+      'International (CC BY 4.0): '
+      'https://creativecommons.org/licenses/by/4.0/\n\n'
+      'Source: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3\n\n'
+      'Changed: converted to ONNX and quantised to 8 bits by the '
+      'sherpa-onnx project.',
+  'NVIDIA Parakeet for Japanese':
+      'By NVIDIA. Licence: see the source, '
+      'https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja\n\n'
+      'Changed: converted to ONNX and quantised to 8 bits by the '
+      'sherpa-onnx project.',
+  'SenseVoiceSmall':
+      'By the FunAudioLLM team, Alibaba Group. Licensed under the FunASR '
+      'Model Open Source License Agreement 1.1.\n\n'
+      'Source: https://github.com/FunAudioLLM/SenseVoice\n\n'
+      'Changed: converted to ONNX and quantised to 8 bits by the '
+      'sherpa-onnx project.',
+  'Zipformer for Vietnamese':
+      'Published by the sherpa-onnx project without a licence of its own: '
+      'https://github.com/k2-fsa/sherpa-onnx',
+  'Dolphin':
+      'By DataoceanAI. Licensed under the Apache License 2.0: '
+      'https://www.apache.org/licenses/LICENSE-2.0\n\n'
+      'Source: https://huggingface.co/DataoceanAI/dolphin-base\n\n'
+      'Changed: converted to ONNX and quantised to 8 bits by the '
+      'sherpa-onnx project.',
+  'Omnilingual ASR':
+      'Copyright 2025 Meta Platforms, Inc. and affiliates. Licensed under '
+      'the Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0\n\n'
+      'Source: https://github.com/facebookresearch/omnilingual-asr\n\n'
+      'Changed: converted to ONNX and quantised to 8 bits by the '
+      'sherpa-onnx project.',
+  'Whisper': 'Copyright (c) 2022 OpenAI\n\n$_mit',
+  'Silero VAD': 'Copyright (c) 2020-present Silero Team\n\n$_mit',
+};
+
+const _mit =
+    'MIT License\n\n'
+    'Permission is hereby granted, free of charge, to any person obtaining a '
+    'copy of this software and associated documentation files (the '
+    '"Software"), to deal in the Software without restriction, including '
+    'without limitation the rights to use, copy, modify, merge, publish, '
+    'distribute, sublicense, and/or sell copies of the Software, and to '
+    'permit persons to whom the Software is furnished to do so, subject to '
+    'the following conditions:\n\n'
+    'The above copyright notice and this permission notice shall be included '
+    'in all copies or substantial portions of the Software.\n\n'
+    'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS '
+    'OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF '
+    'MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. '
+    'IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY '
+    'CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, '
+    'TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE '
+    'SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.';
+
+bool _added = false;
+
+/// Adds the models to the app's licence list, once.
+void addModelCredits() {
+  if (_added) return;
+  _added = true;
+  LicenseRegistry.addLicense(() async* {
+    for (final e in _credits.entries) {
+      yield LicenseEntryWithLineBreaks(['Speech model: ${e.key}'], e.value);
+    }
+  });
+}
