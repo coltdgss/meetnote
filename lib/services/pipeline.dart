@@ -17,7 +17,9 @@ import '../storage.dart';
 import 'compress.dart';
 import 'condense.dart';
 import 'dictionary.dart';
+import 'exec_report.dart';
 import 'keep_alive.dart';
+import 'http_util.dart';
 import 'live_stt.dart';
 import 'local_speech.dart';
 import 'lang_guard.dart';
@@ -203,6 +205,8 @@ class Pipeline extends ChangeNotifier {
             'logic',
             'timeline',
             'follow_up',
+            'synthesis',
+            'exec',
             'analysis',
             'total',
           }.contains(k),
@@ -417,6 +421,20 @@ class Pipeline extends ChangeNotifier {
           );
           _step(id, 'analyze');
         }
+        // The director's report. On the paid plan it is written at the same
+        // time as the other parts, so it adds no waiting, but after the
+        // first: that one puts the transcript in Claude's cache. The free
+        // plan has few requests a day: there it is written when the user
+        // asks for it, and from then on again with the rest.
+        final execBefore = m.analysis?['exec'];
+        Future<Map<String, dynamic>?>? exec;
+        void startExec() => exec ??= _execReport(
+          m,
+          s,
+          transcript,
+          mode: useMode,
+          reportSystem: _sharesTranscript(s) ? system : null,
+        );
         void useTitle(Map<String, dynamic> r) {
           final title = '${r['title'] ?? ''}'.trim();
           if (title.isNotEmpty && m.title.startsWith('#')) m.title = title;
@@ -432,8 +450,12 @@ class Pipeline extends ChangeNotifier {
             useTitle,
             llmUsed,
             llmSkipped,
+            onOverview: () {
+              if (!s.isFree) startExec();
+            },
           );
         } else {
+          if (!s.isFree) startExec();
           final clock = Stopwatch()..start();
           final ai = Analyzer.fromSettings(s);
           final result = await ai.analyze(
@@ -457,7 +479,11 @@ class Pipeline extends ChangeNotifier {
           useTitle(result);
         }
         keepTicks(ticks, m);
-        await _followUp(m, s, transcript, useMode, follow, followed);
+        await _followUp(m, s, system, transcript, useMode, follow, followed);
+        if (execBefore != null) startExec();
+        if (await exec ?? execBefore case final x? when m.analysis != null) {
+          m.analysis = verifyAnalysis({...m.analysis!, 'exec': x}, m.segments);
+        }
         m.analysisMode = useMode;
         m.analysisStale = false;
         m.llmProvider = llmUsed.firstOrNull ?? s.effectiveLlm;
@@ -556,8 +582,9 @@ class Pipeline extends ChangeNotifier {
     String mode,
     void Function(Map<String, dynamic>) useTitle,
     Set<String> used,
-    Set<String> skipped,
-  ) async {
+    Set<String> skipped, {
+    required void Function() onOverview,
+  }) async {
     // The previous report stays, part by part, until each new part
     // replaces it: a failed part no longer empties the report.
     final raw = <String, dynamic>{...?m.analysis}
@@ -570,7 +597,7 @@ class Pipeline extends ChangeNotifier {
     Future<bool> run(ReportPart part) async {
       final clock = Stopwatch()..start();
       try {
-        final ai = Analyzer.fromSettings(s, fast: part.fast);
+        final ai = Analyzer.fromSettings(s, fast: part.fast, ofReport: true);
         final r = await ai.analyze(
           system: system,
           transcript: transcript,
@@ -608,6 +635,7 @@ class Pipeline extends ChangeNotifier {
 
     _step(m.id, 'overview');
     await run(overviewPart);
+    onOverview();
     if (raw['overview'] is Map) context = overviewContext(raw['overview']);
     errors.clear();
     _step(m.id, 'analyze');
@@ -628,11 +656,87 @@ class Pipeline extends ChangeNotifier {
     }
   }
 
+  /// Whether every part of a report is sent with the same start, so that
+  /// Claude reads the transcript from its cache at a tenth of the price.
+  bool _sharesTranscript(Settings s) =>
+      s.splitReport && s.effectiveLlm == 'claude';
+
+  /// The director's report of [m]. The meeting is complete without it, so a
+  /// failure is null: the report tab then offers to write it.
+  /// [reportSystem]: the instructions the other parts of the report have,
+  /// when it is written with them; its own rules then follow the transcript.
+  Future<Map<String, dynamic>?> _execReport(
+    Meeting m,
+    Settings s,
+    String transcript, {
+    String? reportSystem,
+    String mode = 'deep',
+  }) async {
+    final clock = Stopwatch()..start();
+    final rules = execSystemPrompt(
+      reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
+    );
+    try {
+      final r = await retryTransient(
+        () => Analyzer.fromSettings(s, ofReport: reportSystem != null)
+            .requestJson(
+              system: reportSystem ?? rules,
+              user: transcript,
+              task: reportSystem == null ? null : separateTask(rules),
+              schema: execSchema,
+              hint: execHint,
+              mode: mode,
+            ),
+        attempts: 3,
+        delay: const Duration(seconds: 10),
+        retryIf: isBusyOrOffline,
+      );
+      m.timings['exec'] = clock.elapsedMilliseconds;
+      return execFrom(r['exec'], m.segments);
+    } catch (e) {
+      debugPrint('director report skipped: $e');
+      return null;
+    }
+  }
+
+  /// Writes only the director's report, for a meeting analysed before it
+  /// existed or whose report failed. False when it could not be written.
+  Future<bool> writeExecReport(String id) async {
+    final s = Settings.instance;
+    final m = await MeetingStore.instance.load(id);
+    if (m == null || m.segments.isEmpty || isRunning(id)) return false;
+    var transcript = transcriptForPrompt(m, glossary: s.glossary);
+    final limit = contextLimit(s.llmChain);
+    if (transcript.length > limit) {
+      try {
+        transcript = await condenseTranscript(
+          m,
+          Analyzer.fromSettings(s, fast: true),
+          limit: limit,
+          header: '',
+        );
+      } catch (e) {
+        debugPrint('director report: transcript not shortened: $e');
+        return false;
+      }
+    }
+    final x = await _execReport(m, s, transcript);
+    if (x == null) return false;
+    // The meeting may have been edited meanwhile: change only this part.
+    final now = await MeetingStore.instance.load(id);
+    if (now?.analysis == null) return false;
+    now!.analysis = verifyAnalysis({...now.analysis!, 'exec': x}, now.segments);
+    await _save(now);
+    notifyListeners();
+    return true;
+  }
+
   /// Adds what became of the to-dos and decisions of earlier meetings. The
   /// report is complete without it, so a failure never fails the run.
   Future<void> _followUp(
     Meeting m,
     Settings s,
+    String reportSystem,
     String transcript,
     String mode,
     List<EarlierItem> items,
@@ -646,12 +750,16 @@ class Pipeline extends ChangeNotifier {
     }
     final clock = Stopwatch()..start();
     try {
-      final r = await Analyzer.fromSettings(s).requestJson(
-        system: followUpSystem(
-          reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
-        ),
+      final rules = followUpSystem(
+        reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
+      );
+      final shared = _sharesTranscript(s);
+      final r = await Analyzer.fromSettings(s, ofReport: shared).requestJson(
+        system: shared ? reportSystem : rules,
         user: transcript,
-        task: followUpTask(items),
+        task: shared
+            ? '${separateTask(rules)}\n\n${followUpTask(items)}'
+            : followUpTask(items),
         schema: followUpSchema,
         hint: followUpHint,
         mode: mode,

@@ -40,6 +40,7 @@ class _TimingsLine extends StatelessWidget {
     'transcribe',
     'voices',
     'terms',
+    'exec',
     'overview',
     'summary',
     'details',
@@ -997,6 +998,228 @@ class _QuestionCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The director's report, laid out like the printed page: what needs a
+/// decision and what happens next as tables, the rest as short lists.
+class _ExecTab extends StatefulWidget {
+  const _ExecTab({required this.m, required this.seek, required this.send});
+  final Meeting m;
+  final void Function(Object?) seek;
+  final Future<void> Function({required bool pdf}) send;
+
+  @override
+  State<_ExecTab> createState() => _ExecTabState();
+}
+
+class _ExecTabState extends State<_ExecTab> {
+  /// 'write', 'word' or 'pdf' while that is being made.
+  String? _busy;
+
+  Future<void> _do(String what, Future<void> Function() job) async {
+    setState(() => _busy = what);
+    await job();
+    if (mounted) setState(() => _busy = null);
+  }
+
+  Future<void> _write() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final noKey = Settings.instance.llmChain.isEmpty;
+    if (!noKey && await Pipeline.instance.writeExecReport(widget.m.id)) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          noKey ? friendlyError('missing_llm_key') : t('exec_failed'),
+        ),
+      ),
+    );
+  }
+
+  Widget _button(
+    String what,
+    IconData icon,
+    String label,
+    Future<void> Function() job,
+  ) => OutlinedButton.icon(
+    onPressed: _busy == null ? () => _do(what, job) : null,
+    icon: _busy == what
+        ? const SizedBox.square(
+            dimension: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : Icon(icon),
+    label: Text(label),
+  );
+
+  Widget _table(List<String> heads, List<double> shares, List<List<String>> r) {
+    final scheme = Theme.of(context).colorScheme;
+    final small = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(letterSpacing: 0);
+    Widget cell(String text, {bool head = false}) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      child: Text(
+        text.isEmpty ? '—' : text,
+        style: head ? small?.copyWith(fontWeight: FontWeight.w600) : small,
+      ),
+    );
+    return SelectionArea(
+      child: Table(
+        border: TableBorder.all(color: scheme.outlineVariant),
+        columnWidths: {
+          for (final (i, w) in shares.indexed) i: FlexColumnWidth(w),
+        },
+        children: [
+          TableRow(
+            decoration: BoxDecoration(color: scheme.surfaceContainerHighest),
+            children: [for (final h in heads) cell(t(h), head: true)],
+          ),
+          for (final row in r)
+            TableRow(children: [for (final c in row) cell(c)]),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.m;
+    final x = execOf(m);
+    if (x == null) {
+      if (m.analysis == null || Pipeline.instance.isRunning(m.id)) {
+        return _empty(m);
+      }
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(t('exec_missing'), textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              _button(
+                'write',
+                Icons.assignment_ind_outlined,
+                t('exec_write'),
+                _write,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final theme = Theme.of(context).textTheme;
+    final decide = execRows(x, 'decisions_needed', [
+      'issue',
+      'status',
+      'proposal',
+    ]);
+    final risks = execRows(x, 'risks', ['risk', 'action']);
+    final next = execRows(x, 'next_steps', ['task', 'owner', 'due']);
+    final again = execRows(x, 'listen_again', ['time', 'text']);
+    Widget labelled(String label, String text) => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: SelectableText.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '$label: ',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            TextSpan(text: text),
+          ],
+        ),
+      ),
+    );
+    return ListView(
+      key: const ValueKey('exec_report'),
+      padding: const EdgeInsets.all(16),
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _button(
+              'word',
+              Icons.description_outlined,
+              'Word',
+              () => widget.send(pdf: false),
+            ),
+            _button(
+              'pdf',
+              Icons.picture_as_pdf_outlined,
+              'PDF',
+              () => widget.send(pdf: true),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SelectableText(_s(x['title']), style: theme.titleLarge),
+        if (_s(x['participants']).isNotEmpty)
+          labelled(t('people'), _s(x['participants'])),
+        if (_s(x['written_for']).isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(_s(x['written_for']), style: theme.bodySmall),
+          ),
+        labelled(t('exec_conclusion'), _s(x['conclusion'])),
+        _Unseen(x['unseen']),
+        if (decide.isNotEmpty) ...[
+          SectionTitle(t('exec_decide'), icon: Icons.gavel),
+          _table(
+            const ['exec_issue', 'exec_status', 'exec_proposal'],
+            const [3, 4, 4],
+            decide,
+          ),
+        ],
+        if (execAgreed(x).isNotEmpty) ...[
+          SectionTitle(t('exec_agreed'), icon: Icons.handshake_outlined),
+          _bullets(execAgreed(x)),
+        ],
+        if (risks.isNotEmpty) ...[
+          SectionTitle(t('exec_risks'), icon: Icons.warning_amber_outlined),
+          for (final (i, r) in risks.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: SelectableText.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '${i + 1}. ${r[0]}',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    if (r[1].isNotEmpty) TextSpan(text: '\n${r[1]}'),
+                  ],
+                ),
+              ),
+            ),
+        ],
+        if (next.isNotEmpty) ...[
+          SectionTitle(t('exec_next'), icon: Icons.task_alt),
+          _table(const ['exec_task', 'owner', 'due'], const [4, 3, 3], next),
+        ],
+        if (again.isNotEmpty) ...[
+          SectionTitle(t('exec_again'), icon: Icons.hearing_outlined),
+          for (final e in again)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (e[0].isEmpty)
+                    const Text('•  ')
+                  else
+                    TimeChip(e[0], onTap: () => widget.seek(e[0])),
+                  Expanded(child: SelectableText(e[1])),
+                ],
+              ),
+            ),
+        ],
+        const SizedBox(height: 24),
+        const Center(child: Watermark()),
+        const SizedBox(height: 16),
+      ],
     );
   }
 }

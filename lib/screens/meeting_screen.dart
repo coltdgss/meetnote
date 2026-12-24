@@ -21,6 +21,7 @@ import '../services/story.dart';
 import '../services/brief.dart';
 import '../services/calendar.dart';
 import '../services/email.dart';
+import '../services/exec_report.dart';
 import '../services/pack.dart' show safeFileName;
 import '../services/pdf_export.dart';
 import 'meeting_type_picker.dart';
@@ -1208,10 +1209,15 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       child: Focus(
         autofocus: true,
         child: DefaultTabController(
-          length: 4,
+          length: 5,
           // Only a transcript yet (no AI key): open it rather than an
           // empty summary.
-          initialIndex: m.analysis == null && m.segments.isNotEmpty ? 3 : 0,
+          initialIndex: m.analysis == null && m.segments.isNotEmpty
+              ? 4
+              // The report for the director first, once there is one.
+              : execOf(m) != null
+              ? 0
+              : 1,
           child: Scaffold(
             appBar: AppBar(
               // The pencil shows that the name can be changed with a tap.
@@ -1286,6 +1292,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
               bottom: TabBar(
                 isScrollable: true,
                 tabs: [
+                  Tab(text: t('tab_exec')),
                   Tab(text: t('tab_summary')),
                   Tab(text: t('tab_logic')),
                   Tab(text: t('tab_timeline')),
@@ -1406,6 +1413,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                       Expanded(
                         child: TabBarView(
                           children: [
+                            _ExecTab(m: m, seek: _seek, send: _sendExec),
                             _SummaryTab(
                               m: m,
                               seek: _seek,

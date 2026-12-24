@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:http/http.dart' as http;
 
 import '../settings.dart';
@@ -114,7 +115,13 @@ abstract class Analyzer {
   /// credit, wrong key, quota, overloaded) does not stop the meeting.
   /// [fast] picks the faster model for lighter jobs
   /// (see [Settings.fastModelFor]).
-  static FallbackAnalyzer fromSettings(Settings s, {bool fast = false}) {
+  /// [ofReport]: other parts of the same report read the same transcript
+  /// (see [ClaudeAnalyzer]).
+  static FallbackAnalyzer fromSettings(
+    Settings s, {
+    bool fast = false,
+    bool ofReport = false,
+  }) {
     final chain = <(String, Analyzer)>[
       for (final p in s.llmChain)
         (
@@ -124,6 +131,7 @@ abstract class Analyzer {
             s.key(Settings.keyFor(p))!,
             fast ? s.fastModelFor(p) : s.modelFor(p),
             fallbackModel: s.modelFor(p),
+            ofReport: ofReport,
           ),
         ),
     ];
@@ -136,11 +144,12 @@ abstract class Analyzer {
     String key,
     String model, {
     String? fallbackModel,
+    bool ofReport = false,
   }) => switch (p) {
     'gemini' => GeminiAnalyzer(key, model, fallbackModel: fallbackModel),
     'openai' => OpenAiAnalyzer(key, model),
     'openrouter' => OpenAiAnalyzer.openRouter(key, model),
-    _ => ClaudeAnalyzer(key, model),
+    _ => ClaudeAnalyzer(key, model, ofReport: ofReport),
   };
 }
 
@@ -278,9 +287,16 @@ bool isLasting(Object e) {
 }
 
 /// Claude Messages API (raw HTTP: there is no official Dart SDK) with
-/// structured outputs, so the reply always matches [analysisSchema].
+/// structured outputs, so the reply always matches its schema.
+///
+/// The parts of one report ([ofReport]) share their transcript. Claude
+/// keeps it cached only while the output format stays the same, so a part
+/// tells its shape in words instead of sending its own schema, which would
+/// pay for the whole transcript again. An answer that does not fit is asked
+/// for once more, with the schema enforced.
 class ClaudeAnalyzer extends Analyzer {
-  ClaudeAnalyzer(this.apiKey, this.model);
+  ClaudeAnalyzer(this.apiKey, this.model, {this.ofReport = false});
+  final bool ofReport;
   final String apiKey;
   final String model;
   static const provider = 'Claude';
@@ -304,6 +320,33 @@ class ClaudeAnalyzer extends Analyzer {
     String? task,
     int? maxTokens,
   }) async {
+    if (ofReport) {
+      try {
+        final r = await _ask(
+          system,
+          user,
+          [?task, hint].join('\n\n'),
+          null,
+          mode,
+          maxTokens,
+        );
+        if (fitsSchema(r, schema)) return r;
+      } on ApiException catch (e) {
+        if (!e.message.contains('JSON')) rethrow;
+      }
+      debugPrint('answer did not fit its shape: asked again');
+    }
+    return _ask(system, user, task, schema, mode, maxTokens);
+  }
+
+  Future<Map<String, dynamic>> _ask(
+    String system,
+    String user,
+    String? task,
+    Map<String, dynamic>? schema,
+    String mode,
+    int? maxTokens,
+  ) async {
     final budget = modeBudget(mode);
     final useFallback = _fallbackModels.contains(model);
     final res = await postJsonStreamed(
@@ -321,7 +364,8 @@ class ClaudeAnalyzer extends Analyzer {
         'system': system,
         'output_config': {
           'effort': budget.effort,
-          'format': {'type': 'json_schema', 'schema': schema},
+          if (schema != null)
+            'format': {'type': 'json_schema', 'schema': schema},
         },
         if (useFallback) 'fallbacks': 'default',
         'messages': [
@@ -364,6 +408,28 @@ class ClaudeAnalyzer extends Analyzer {
         .map((b) => (b as Map)['text'] as String)
         .join();
     return extractJsonObject(provider, text);
+  }
+}
+
+/// Whether [v] has the shape of [schema], as far as this app's schemas go:
+/// types, required keys and allowed words.
+bool fitsSchema(Object? v, Map schema) {
+  final words = schema['enum'];
+  if (words is List && !words.contains(v)) return false;
+  switch (schema['type']) {
+    case 'object':
+      return v is Map &&
+          (schema['properties'] as Map).entries.every(
+            (p) => v.containsKey(p.key) && fitsSchema(v[p.key], p.value as Map),
+          );
+    case 'array':
+      return v is List && v.every((e) => fitsSchema(e, schema['items'] as Map));
+    case 'integer':
+      return v is int;
+    case 'boolean':
+      return v is bool;
+    default:
+      return v is String;
   }
 }
 
