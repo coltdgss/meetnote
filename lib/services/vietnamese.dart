@@ -121,7 +121,7 @@ const _units = {
 /// Numbers of two digits or more said in words in Vietnamese [text], as
 /// the speech packs write them: "hai mươi lăm" is 25, "một trăm" is 100,
 /// "ba mươi chín nghìn" is 39000 (and 39).
-Set<String> spokenNumbers(String text) {
+Set<String> vietnameseNumbers(String text) {
   final out = <String>{};
   final words = [
     for (final m in _word.allMatches(text.toLowerCase())) m[0]!,

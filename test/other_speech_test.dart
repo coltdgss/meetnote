@@ -85,17 +85,17 @@ void main() {
   });
 
   test('numbers said in words count as said', () {
-    expect(spokenNumbers('đủ hai mươi lăm bài'), contains('25'));
-    expect(spokenNumbers('mười lăm tiết, mười phút'), containsAll(['15', '10']));
-    expect(spokenNumbers('hơn một trăm mê'), contains('100'));
-    expect(spokenNumbers('một trăm linh năm'), contains('105'));
+    expect(vietnameseNumbers('đủ hai mươi lăm bài'), contains('25'));
+    expect(vietnameseNumbers('mười lăm tiết, mười phút'), containsAll(['15', '10']));
+    expect(vietnameseNumbers('hơn một trăm mê'), contains('100'));
+    expect(vietnameseNumbers('một trăm linh năm'), contains('105'));
     expect(
-      spokenNumbers('hai nghìn không trăm hai mươi sáu'),
+      vietnameseNumbers('hai nghìn không trăm hai mươi sáu'),
       contains('2026'),
     );
-    expect(spokenNumbers('ba mươi chín nghìn'), containsAll(['39', '39000']));
-    expect(spokenNumbers('một triệu rưỡi'), contains('1500000'));
-    expect(spokenNumbers('có ba người'), isEmpty);
+    expect(vietnameseNumbers('ba mươi chín nghìn'), containsAll(['39', '39000']));
+    expect(vietnameseNumbers('một triệu rưỡi'), contains('1500000'));
+    expect(vietnameseNumbers('có ba người'), isEmpty);
     final said = transcriptNumbers([
       Segment(speaker: 'A', text: 'đủ hai mươi lăm bài', start: 0, end: 2),
     ]);
