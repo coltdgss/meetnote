@@ -4,6 +4,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Họp có phiên dịch Việt - Nhật: chép đủ và đúng hơn
+Đo trên một cuộc họp thật dài 46 phút, chép lời ngay trên máy.
+- Tiếng Nhật dùng gói Parakeet · 日本語 (khoảng 490 MB, tải qua Wi-Fi) trên máy tính và điện thoại từ 8 GB RAM. Tên riêng và câu nói nhanh đúng hơn. Trong lúc chờ tải, gói SenseVoice đã cài vẫn được dùng. Cuộc họp có thêm tiếng Hàn hoặc tiếng Trung vẫn dùng SenseVoice.
+- Phiên dịch nói nối ngay sau người nói mà không nghỉ: app tách câu ở chỗ đổi ngôn ngữ, nên phần tiếng Việt hoặc tiếng Nhật đi trước không còn bị mất.
+
 ### Họp càng nhiều, app càng hiểu: nhớ theo dự án, báo cáo nối tiếp, xác nhận bằng cách chạm
 - **Nhớ theo từng dự án:** người hay họp, từ ngữ và việc còn tồn được rút ra từ các cuộc họp trước của cùng dự án (không có dự án thì theo cùng tên hoặc cùng sự kiện lịch). Màn hình "Chuẩn bị ghi âm" chọn sẵn người hay dự và liệt kê việc còn tồn; chạm để đổi hoặc đánh dấu đã xong.
 - Khi nghe, tên và từ của dự án được ưu tiên trước; tên người và thuật ngữ xếp xen kẽ nên danh sách tên dài không còn đẩy thuật ngữ ra ngoài.

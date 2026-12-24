@@ -674,6 +674,10 @@ const Map<String, List<String>> _strings = {
     'Họp ở châu Âu, châu Mỹ: Anh, Pháp, Đức, Tây Ban Nha, Bồ Đào Nha, Ý, Nga… Rất chính xác, có dấu câu; gói nặng.',
     'ヨーロッパ・南北アメリカの会議に（英・仏・独・西・葡・伊・露など）。とても正確で句読点付き。大きなパックです。',
   ],
+  'pack_for_parakeet_ja': [
+    'Họp tiếng Nhật: đúng hơn SenseVoice ở tên riêng và khi nói nhanh; gói nặng.',
+    '日本語の会議に。固有名詞や早口は SenseVoice より正確です。大きなパックです。',
+  ],
   'pack_for_whisper_base': [
     'Họp nhiều thứ tiếng hoặc ngôn ngữ chưa có gói riêng, máy cấu hình vừa. Tự nhận diện ngôn ngữ; độ chính xác trung bình.',
     '多言語の会議や、専用パックのない言語に。自動で言語を判別します。精度は中程度です。',

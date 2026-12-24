@@ -414,6 +414,7 @@ const Map<String, String> koStrings = {
   'pack_for_sensevoice': '일본어·한국어·중국어·영어 회의(혼합 포함)용. 빠르고 문장부호도 넣습니다.',
   'pack_for_dolphin': '아시아 회의용, 베트남어+일본어 혼합 회의도 가능. 매우 가볍고 아시아 40개 언어(태국어, 인도네시아어, 힌디어, 아랍어…), 영어는 안 됩니다.',
   'pack_for_parakeet': '유럽·아메리카 회의용: 영어, 프랑스어, 독일어, 스페인어, 포르투갈어, 이탈리아어, 러시아어… 매우 정확하고 문장부호 포함, 큰 팩입니다.',
+  'pack_for_parakeet_ja': '일본어 회의용: 이름과 빠른 말에서 SenseVoice보다 정확합니다. 큰 팩입니다.',
   'pack_for_whisper_base':
       '다국어 회의나 전용 팩이 없는 언어용, 일반 폰에서도 됩니다. 언어 자동 감지, 정확도 보통.',
   'pack_for_whisper_turbo':

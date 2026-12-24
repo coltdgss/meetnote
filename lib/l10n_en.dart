@@ -421,6 +421,7 @@ const Map<String, String> enStrings = {
   'pack_for_sensevoice': 'Japanese, Korean, Chinese and English meetings, mixed too. Fast, with punctuation.',
   'pack_for_dolphin': 'Meetings in Asia, Vietnamese + Japanese mixed too. Very light, 40 Asian languages (Thai, Indonesian, Hindi, Arabic…), no English.',
   'pack_for_parakeet': 'Meetings in Europe and the Americas: English, French, German, Spanish, Portuguese, Italian, Russian… Very accurate, with punctuation; a large pack.',
+  'pack_for_parakeet_ja': 'Meetings in Japanese: more accurate than SenseVoice on names and fast speech; a large pack.',
   'pack_for_whisper_base': 'Many-language meetings or a language without its own pack, on any phone. Detects the language itself; average accuracy.',
   'pack_for_whisper_turbo': 'High accuracy in any language (99), on a powerful phone. About 1 GB, slower to transcribe.',
   'pack_for_omni': 'Rare languages (1,600). No punctuation, less accurate than the packs above.',
