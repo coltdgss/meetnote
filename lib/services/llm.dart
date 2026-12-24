@@ -122,15 +122,30 @@ abstract class Analyzer {
   /// The commercial edition has one provider, our own server, which picks
   /// the model; [meeting] tells it which meeting the minutes belong to, and
   /// [ofReport] that other parts of its report read the same transcript.
+  /// [part] names what is written and [redo] that it is written again, for
+  /// counting costs; [onStart] is called when the answer begins to arrive.
   static FallbackAnalyzer fromSettings(
     Settings s, {
     bool fast = false,
     bool ofReport = false,
     Meeting? meeting,
+    String? part,
+    bool redo = false,
+    void Function()? onStart,
   }) {
     if (isPlayEdition) {
       return FallbackAnalyzer([
-        (managedProvider, ManagedAnalyzer(fast: fast, ofReport: ofReport, meeting: meeting)),
+        (
+          managedProvider,
+          ManagedAnalyzer(
+            fast: fast,
+            ofReport: ofReport,
+            meeting: meeting,
+            part: part,
+            redo: redo,
+            onStart: onStart,
+          ),
+        ),
       ]);
     }
     final chain = <(String, Analyzer)>[
@@ -400,10 +415,20 @@ Map<String, dynamic> claudeAnswer(String provider, Map<String, dynamic> res) {
 /// pay for the whole transcript again. An answer that does not fit is asked
 /// for once more, with the schema enforced.
 class ManagedAnalyzer extends Analyzer {
-  ManagedAnalyzer({this.fast = false, this.ofReport = false, this.meeting});
+  ManagedAnalyzer({
+    this.fast = false,
+    this.ofReport = false,
+    this.meeting,
+    this.part,
+    this.redo = false,
+    this.onStart,
+  });
   final bool fast;
   final bool ofReport;
   final Meeting? meeting;
+  final String? part;
+  final bool redo;
+  final void Function()? onStart;
 
   @override
   Future<Map<String, dynamic>> requestJson({
@@ -431,7 +456,9 @@ class ManagedAnalyzer extends Analyzer {
           'meeting': meetingKey(m.id),
           'minutes': (m.durationSec / 60).ceil(),
         },
-      }),
+        'part': ?part,
+        if (redo) 'redo': true,
+      }, onStart: onStart),
     );
     if (ofReport) {
       try {
@@ -458,8 +485,7 @@ bool fitsSchema(Object? v, Map schema) {
             (p) => v.containsKey(p.key) && fitsSchema(v[p.key], p.value as Map),
           );
     case 'array':
-      return v is List &&
-          v.every((e) => fitsSchema(e, schema['items'] as Map));
+      return v is List && v.every((e) => fitsSchema(e, schema['items'] as Map));
     case 'integer':
       return v is int;
     case 'boolean':

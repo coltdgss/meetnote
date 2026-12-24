@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { type Account, limits } from './account';
-import { type Env, FALLBACK_MODELS, PRICES, type Settings } from './config';
+import { type Env, FALLBACK_MODELS, LONG_PRICES, PARTS, PRICES, type Settings } from './config';
 import type { Fetch } from './google';
 import { packSpans, type Span } from './packs';
 import { count, dayOf, HttpError } from './util';
@@ -28,6 +28,8 @@ export interface AiRequest {
   /** Random id of the meeting, for counting each one once. */
   meeting?: string;
   minutes: number;
+  /** Which part of the report this is, for the cost per part. */
+  part: string;
 }
 
 export function parseRequest(b: Record<string, unknown>): AiRequest {
@@ -66,6 +68,7 @@ export function parseRequest(b: Record<string, unknown>): AiRequest {
     // Nobody speaks more than about 2,000 characters a minute, so a long
     // transcript is not accepted as a short meeting.
     minutes: meeting ? Math.max(1, Math.ceil(claimed), Math.ceil(user.length / 2000)) : 0,
+    part: PARTS.has(b.part as string) ? `${b.part}${b.redo === true ? '_redo' : ''}` : 'other',
   };
 }
 
@@ -79,7 +82,9 @@ interface Tokens {
 /** Cost in millionths of a dollar (price per million = micros per token). */
 export function costMicros(model: string, t: Tokens): number {
   // A model that is not in the list is counted at the highest price.
-  const p = PRICES[model] ?? [4, 5, 0.2, 20];
+  const long = LONG_PRICES[model];
+  const p =
+    long && t.input + t.write + t.read > long.over ? long.price : (PRICES[model] ?? [4, 5, 0.2, 20]);
   return Math.ceil(t.input * p[0] + t.write * p[1] + t.read * p[2] + t.output * p[3]);
 }
 
@@ -288,7 +293,7 @@ export async function handleAi(
   const limit = limits(s, a);
   const who = pool(a);
   const day = dayOf(now);
-  const model = r.fast ? s.model_fast : s.model_report;
+  const model = !r.fast ? s.model_report : s.report_mix ? s.model_mix : s.model_fast;
 
   const held = Math.ceil(estimate(model, r));
   const spans = [{ owner: a.owner, period: a.period, ...limit }, ...(await packSpans(db, now, a))];
@@ -313,6 +318,11 @@ export async function handleAi(
       // Shows whether the parts of a report share the transcript.
       count(db, now, 'ai_tokens', 'cache_read', used?.read ?? 0),
       count(db, now, 'ai_tokens', 'cache_write', used?.write ?? 0),
+      // What each part really costs with each model, and how often a part
+      // had to be written again (<part>_redo against <part>).
+      ...Object.entries({ n: 1, cost_micros: micros, ...used }).map(([k, n]) =>
+        count(db, now, 'ai_part', `${r.part}.${model}.${k}`, n),
+      ),
     ]);
   };
 

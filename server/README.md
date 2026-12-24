@@ -55,6 +55,20 @@ A full trial may cost about $1.2, so $5 a day covers about 4 of them on the same
 
 The parts of a report read the transcript from Claude's cache, which works only while they send the same system prompt, the same transcript and no schema of their own. `ai_tokens.cache_read` in the metrics must be well above `ai_tokens.cache_write`; if it is near zero, the cache is broken and each report costs almost twice as much.
 
+### Two models in one report (`report_mix`, off)
+
+With `report_mix` on, `model_report` (Sonnet) writes the director's report and the summary, and `model_mix` (Haiku) writes the rest at the same time: customer details, reasoning, timeline, names and the notes made while recording. The app checks Haiku's quotes and numbers and asks the main model once to write a part again when one does not hold. Only the Owner's key may switch it, on or off. Leave it off until the Owner has compared both ways with `compare/` (below) and found the reports no worse.
+
+`ai_part.<part>.<model>.<n | input | write | read | output | cost_micros>` in the metrics tells what each part costs. `<part>_redo` counts the parts that were written again.
+
+To compare, with a Claude key in the environment:
+
+```sh
+ANTHROPIC_API_KEY=... REPORT_LANG=vi server/compare/run.sh
+```
+
+It runs this server on the computer with a pretend subscription and has the app's own code write the report of each meeting in `compare/meetings/` twice, with the switch off and on. Two files come out in `compare/out/`: `compare.html` shows the reports side by side as A and B, drawn by lot, and `answer-key.md` tells which is which, with the measured cost, waiting time, parts written again and what the app's check found. Read the key after choosing. The four meetings are made up, about 85 minutes in all, one of them an hour long; the planned costs put a run at about 1.2 USD. `FAKE=1` tries the tools without a key; its costs and reports mean nothing.
+
 `daily_cost_usd` also stops paying customers. Raise it as subscribers grow: at $4.5 each a month, $20 a day covers about 130 heavy subscribers.
 
 ## T-HUB contract

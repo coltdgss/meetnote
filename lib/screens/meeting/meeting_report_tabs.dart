@@ -1185,6 +1185,7 @@ class _ExecTabState extends State<_ExecTab> {
             child: Text(_s(x['written_for']), style: theme.bodySmall),
           ),
         labelled(t('exec_conclusion'), _s(x['conclusion'])),
+        _Unseen(x['unseen']),
         if (decide.isNotEmpty) ...[
           SectionTitle(t('exec_decide'), icon: Icons.gavel),
           _table(

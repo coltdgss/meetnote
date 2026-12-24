@@ -65,7 +65,7 @@ class RollingNotes extends ChangeNotifier {
   }) {
     if (!s.liveNotesOn) return null;
     if (Usage.instance.overLimit(s.effectiveLlm, free: s.isFree)) return null;
-    final ai = Analyzer.fromSettings(s, fast: true);
+    final ai = Analyzer.fromSettings(s, fast: true, part: 'notes');
     final r = RollingNotes(
       lines: () => live.lines,
       clock: () => live.seconds,

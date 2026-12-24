@@ -66,6 +66,7 @@ class PlanState {
     this.subscription,
     this.aiOn = true,
     this.liveNotes = false,
+    this.reportMix = false,
     this.sales = true,
     this.extra = 0,
     this.extraUntil,
@@ -90,6 +91,9 @@ class PlanState {
   final Subscription? subscription;
   final bool aiOn;
   final bool liveNotes;
+
+  /// Two models share a report (see `mixedParts` in prompts.dart).
+  final bool reportMix;
   final bool sales;
 
   /// Extra minutes bought on top, and when the first of them end. They are
@@ -137,6 +141,7 @@ class PlanState {
           : null,
       aiOn: flags['ai'] != false,
       liveNotes: flags['live_notes'] == true,
+      reportMix: flags['report_mix'] == true,
       sales: flags['sales'] != false,
       extra: (j['extra_minutes'] as num?)?.toInt() ?? 0,
       extraUntil: at(j['extra_expires_at']),
@@ -279,8 +284,12 @@ class Account extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// One AI request; the finished message in Claude's format.
-  Future<Map<String, dynamic>> ai(Map<String, dynamic> body) async {
+  /// One AI request; the finished message in Claude's format. [onStart] is
+  /// called when the answer begins to arrive.
+  Future<Map<String, dynamic>> ai(
+    Map<String, dynamic> body, {
+    void Function()? onStart,
+  }) async {
     try {
       final r = await _authed(
         (auth) => postJsonStreamed(
@@ -289,6 +298,7 @@ class Account extends ChangeNotifier {
           auth,
           body,
           assemble: assembleClaudeStream,
+          onStart: onStart,
         ),
       );
       _asked = null; // Minutes were used: the next look asks again.

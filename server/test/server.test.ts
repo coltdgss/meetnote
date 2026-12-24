@@ -223,6 +223,53 @@ describe('AI gateway', () => {
     expect(h.get('anthropic-beta')).toContain('server-side-fallback');
     expect(h.get('authorization')).toBe('Bearer k');
   });
+  it('uses the light model only while the Owner has switched the mix on', async () => {
+    const t = await member();
+    const models = async () => {
+      calls = [];
+      await call('POST', '/v1/ai', t, ask({ fast: true, part: 'details' }));
+      await call('POST', '/v1/ai', t, ask({ part: 'exec' }));
+      return calls.filter((c) => c.url.includes('anthropic')).map((c) => JSON.parse(String(c.init!.body)));
+    };
+    expect((await call('GET', '/v1/me', t)).data.flags.report_mix).toBe(false);
+    expect((await models()).map((b) => b.model)).toEqual(['claude-sonnet-5-6', 'claude-sonnet-5-6']);
+    expect((await set({ report_mix: true }, 'auto-key')).status).toBe(403);
+    expect((await set({ report_mix: true })).status).toBe(200);
+    // Off again costs more, so that is the Owner's too.
+    expect((await set({ report_mix: false }, 'auto-key')).status).toBe(403);
+    expect((await call('GET', '/v1/me', t)).data.flags.report_mix).toBe(true);
+    const [light, main] = await models();
+    expect(light.model).toBe('claude-haiku-5-5');
+    // Haiku has no server-side fallback and refuses a request that has one.
+    expect(light.fallbacks).toBeUndefined();
+    expect(main.model).toBe('claude-sonnet-5-6');
+    expect(main.fallbacks).toBe('default');
+  });
+  it('counts what each part costs with each model, under known names only', async () => {
+    const t = await member();
+    await set({ report_mix: true });
+    await call('POST', '/v1/ai', t, ask({ fast: true, part: 'details' }));
+    await call('POST', '/v1/ai', t, ask({ part: 'details', redo: true }));
+    await call('POST', '/v1/ai', t, ask({ part: 'my secret' }));
+    const { data } = await call('GET', '/v1/hub/metrics', 'owner-key');
+    const used = { input: 10, write: 2000, read: 0, output: 1000 };
+    expect(data.days['2027-01-10']).toMatchObject({
+      'ai_part.details.claude-haiku-5-5.n': 1,
+      'ai_part.details.claude-haiku-5-5.output': 1000,
+      'ai_part.details.claude-haiku-5-5.cost_micros': costMicros('claude-haiku-5-5', used),
+      'ai_part.details_redo.claude-sonnet-5-6.n': 1,
+      'ai_part.other.claude-sonnet-5-6.n': 1,
+    });
+    expect(JSON.stringify(data)).not.toContain('my secret');
+    // Written again or not, the meeting is counted once.
+    expect((await call('GET', '/v1/me', t)).data.minutes_used).toBe(30);
+  });
+  it('prices Haiku by the length of the prompt', () => {
+    const t = { input: 0, write: 100_000, read: 0, output: 1000 };
+    expect(costMicros('claude-haiku-5-5', t)).toBe(13_000);
+    expect(costMicros('claude-haiku-5-5', { ...t, read: 1 })).toBe(65_001);
+    expect(costMicros('claude-sonnet-5-6', { ...t, read: 1 })).toBe(260_001);
+  });
   it('counts a meeting once, and only the added minutes when it grows', async () => {
     const t = await member();
     await Promise.all([0, 1, 2, 3].map((i) => call('POST', '/v1/ai', t, ask({ task: `part ${i}` }))));

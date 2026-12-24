@@ -24,6 +24,7 @@ import 'package:meetnote/services/llm.dart';
 import 'package:meetnote/services/pdf_export.dart';
 import 'package:meetnote/services/pipeline.dart';
 import 'package:meetnote/services/prompts.dart';
+import 'package:meetnote/services/verify.dart';
 import 'package:meetnote/settings.dart';
 import 'package:meetnote/storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -71,6 +72,20 @@ Object? sample(Map schema) => switch (schema['type']) {
   _ => (schema['enum'] as List?)?.first ?? 'x',
 };
 
+/// [v] with every quote a real one and [text] for all other words.
+Object? fill(Object? v, {required String quote, required String text}) =>
+    switch (v) {
+      Map() => {
+        for (final e in v.entries)
+          e.key: e.key == 'quote' && e.value is String
+              ? quote
+              : fill(e.value, quote: quote, text: text),
+      },
+      List() => [for (final x in v) fill(x, quote: quote, text: text)],
+      'x' => text,
+      _ => v,
+    };
+
 Meeting meeting({Object? exec, String lang = 'en'}) => Meeting(
   id: 'm1',
   title: 'Harlow',
@@ -97,6 +112,11 @@ void main() {
   var status = 200;
   // Answers that miss their shape as long as it is only told in words.
   var sloppy = false;
+  // The server has the mix of two models on, and what goes wrong in it.
+  var mix = false;
+  var invents = <String>{};
+  var fails = <String>{};
+  void Function(Map<String, dynamic> body)? onAsk;
 
   setUp(() async {
     dir = Directory.systemTemp.createTempSync('exec');
@@ -104,6 +124,11 @@ void main() {
     asked.clear();
     status = 200;
     sloppy = false;
+    mix = false;
+    invents = {};
+    fails = {};
+    onAsk = null;
+    Account.instance.state = null;
     SharedPreferences.setMockInitialValues({'uiLang': 'en'});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -129,6 +154,16 @@ void main() {
         headers: {'content-type': 'application/json'},
       );
       if (r.url.path == '/v1/register') return json({'token': 'k'});
+      if (r.url.path == '/v1/me') {
+        return json({
+          'plan': 'pro',
+          'minutes_used': 0,
+          'minutes_limit': 450,
+          'pro_minutes': 450,
+          'trial_minutes': 120,
+          'flags': {'ai': true, 'report_mix': mix},
+        });
+      }
       if (r.url.path != '/v1/ai') return json({});
       asked.add(jsonDecode(r.body) as Map<String, dynamic>);
       if (status != 200) {
@@ -137,12 +172,36 @@ void main() {
         }, status);
       }
       final body = asked.last;
-      final part = [overviewPart, ...reportParts, synthesisPart]
-          .where((p) => '${body['task']}'.startsWith(p.task))
-          .firstOrNull;
+      onAsk?.call(body);
+      // The director's report is the quickest to come back.
+      if (mix && body['part'] != 'exec') {
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+      }
+      if (body['fast'] == true && fails.contains(body['part'])) {
+        return json({
+          'error': {'message': 'no'},
+        }, 400);
+      }
+      final part = [
+        overviewPart,
+        ...reportParts,
+        synthesisPart,
+        mixedSummary,
+      ].where((p) => '${body['task']}'.startsWith(p.task)).firstOrNull;
       final text = sloppy && body['schema'] == null
           ? 'Here is the report.'
-          : jsonEncode(part == null ? {'exec': answer} : sample(part.schema));
+          : jsonEncode(
+              part == null
+                  ? {'exec': answer}
+                  : fill(
+                      sample(part.schema),
+                      quote: 'Records',
+                      text:
+                          body['fast'] == true && invents.contains(body['part'])
+                          ? 'It costs 98765'
+                          : '${body['part']}${body['redo'] == true ? ' again' : ''}',
+                    ),
+            );
       final events = [
         {
           'type': 'message_start',
@@ -251,6 +310,143 @@ void main() {
     expect(m.error, isNull);
     expect(execOf(m)!['title'], answer['title']);
     expect(asked.where((b) => b['schema'] != null), hasLength(7));
+  });
+
+  group('two models share the report:', () {
+    Future<Meeting> run() async {
+      mix = true;
+      await Account.instance.refresh();
+      final m = meeting();
+      // The first analysis of this meeting.
+      m.analysis = null;
+      m.liveChunks = [LiveChunk(start: 0, end: 80, notes: 'Dana greets.')];
+      await MeetingStore.instance.save(m);
+      asked.clear();
+      await Pipeline.instance.process('m1', transcribe: false);
+      return (await MeetingStore.instance.load('m1'))!;
+    }
+
+    Iterable<String> sent([bool? fast]) => [
+      for (final b in asked)
+        if (fast == null || b['fast'] == fast)
+          '${b['part']}${b['redo'] == true ? '!' : ''}',
+    ];
+
+    test('the main one writes what the director reads', () async {
+      final m = await run();
+      expect(m.error, isNull);
+      expect(sent(false), ['exec', 'summary']);
+      expect(sent(true), unorderedEquals(['details', 'logic', 'timeline']));
+      expect(
+        m.analysis!.keys,
+        containsAll([
+          'exec',
+          for (final p in [overviewPart, ...reportParts]) ...p.keys,
+        ]),
+      );
+      // The summary finds the transcript in the cache of the first request.
+      final [exec, summary] = asked.where((b) => b['fast'] == false).toList();
+      for (final k in ['system', 'user', 'mode', 'cache', 'schema']) {
+        expect(summary[k], exec[k], reason: k);
+      }
+      // Names from the notes go to the parts, never to the director's report.
+      expect(exec['task'], isNot(contains('Dana greets')));
+      for (final b in asked.where((b) => b['part'] != 'exec')) {
+        expect(b['task'], contains('Dana greets'), reason: '${b['part']}');
+      }
+    });
+
+    test('the director sees the report before the rest is written', () async {
+      // The object the screen shows while the meeting is worked on.
+      Meeting? live;
+      onAsk = (_) async => live ??= await MeetingStore.instance.load('m1');
+      final seen = <Set<String>>[];
+      void look() {
+        if (live?.analysis case final a?) seen.add({...a.keys});
+      }
+
+      Pipeline.instance.addListener(look);
+      addTearDown(() => Pipeline.instance.removeListener(look));
+      await run();
+      expect(seen.first, contains('exec'));
+      expect(seen.first, isNot(contains('summary')));
+      expect(seen.last, containsAll(['exec', 'summary', 'timeline']));
+    });
+
+    test('a part with an invented number is written again, once', () async {
+      invents = {'details'};
+      final m = await run();
+      expect(m.error, isNull);
+      expect(sent().where((x) => x == 'details!'), hasLength(1));
+      expect(sent().where((x) => x.endsWith('!')), ['details!']);
+      expect(asked.singleWhere((b) => b['redo'] == true)['fast'], isFalse);
+      expect((m.analysis!['risks'] as List).first['text'], 'details again');
+    });
+
+    test(
+      'a part the light model cannot write comes from the main one',
+      () async {
+        fails = {'logic'};
+        final m = await run();
+        expect(m.error, isNull);
+        expect(sent(), contains('logic!'));
+        expect(m.analysis!['recommendations'], ['logic again']);
+      },
+    );
+  });
+
+  test('numbers nobody said are found, dates worked out are not', () {
+    final said = [
+      Segment(
+        speaker: 'A',
+        text: 'It is 76,500 pounds, next Friday',
+        start: 0,
+        end: 5,
+      ),
+    ];
+    List<String> found(String conclusion) {
+      final a = verifyAnalysis({
+        'exec': {
+          'conclusion': conclusion,
+          'next_steps': [
+            {'task': 'x', 'owner': 'y', 'due': '99'},
+          ],
+          'listen_again': [
+            {'seg': 1, 'text': '55 or 76?'},
+          ],
+        },
+      }, said);
+      return [...?((a['exec'] as Map)['unseen'] as List?)?.cast<String>()];
+    }
+
+    expect(found('It costs £76,500.'), isEmpty);
+    expect(found('It costs £81,200 and 40%.'), ['81200', '40']);
+    for (final date in [
+      'by 22/03',
+      'by 2027-03-22',
+      'on 22 March 2027',
+      'on March 22nd, 2027',
+      'am 22. März 2027',
+      'el 22 de marzo de 2027',
+      'ngày 22 tháng 3 năm 2027',
+      '2027年3月22日',
+      '3월 22일',
+      'at 14:30',
+    ]) {
+      expect(found('Agreed: $date.'), isEmpty, reason: date);
+    }
+    expect(found('We need 45 days'), ['45']);
+    final f = partFaults({
+      'logic': {
+        'score': 7,
+        'overall': '7 out of 10, but 33 claims',
+        'arguments': [
+          {'seg': 1, 'quote': 'never said this at all', 'claim': 'x'},
+        ],
+      },
+    }, said);
+    expect(f.quotes, 1);
+    expect(f.numbers, ['33']);
   });
 
   test('the shape check knows every schema of the report', () {

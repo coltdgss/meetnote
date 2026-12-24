@@ -114,7 +114,9 @@ export async function changeSettings(
     }
     if (typeof v === 'string' && !(v in PRICES)) throw new HttpError(400, 'unknown_model', { key: k });
     if (role === 'auto') {
-      const lower = typeof v === 'number' ? v <= (was as number) : v === false || v === was;
+      // Off means the main model writes everything again, which costs more.
+      const dearer = k === 'report_mix' && v !== was;
+      const lower = dearer ? false : typeof v === 'number' ? v <= (was as number) : v === false || v === was;
       if (!lower) throw new HttpError(403, 'owner_only', { key: k });
     }
   }

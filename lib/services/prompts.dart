@@ -278,6 +278,53 @@ const reportParts = [
   ),
 ];
 
+/// The parts of a report two models share (commercial edition, when the
+/// server has `report_mix` on). The main model writes this one, in one
+/// request, next to the director's report; there is no pass that writes the
+/// summary a second time.
+final mixedSummary = ReportPart(
+  'summary',
+  [...overviewPart.keys, ...reportParts.first.keys],
+  '${overviewPart.hintShape}\ntogether with\n${reportParts.first.hintShape}\n'
+      'as one object',
+  fast: false,
+);
+
+/// Follows the [mixedSummary] request.
+const mixedSummaryNote =
+    'Settle overview first. Then write summary as ONE connected account of '
+    'the whole meeting, the way a participant would brief a colleague who '
+    'missed it: why it happened and who was there on each side; how one '
+    'subject led to the next and why; what was decided and on what grounds; '
+    'what the other side really wants; what stays open or risky. 3-6 '
+    'paragraphs separated by a blank line, not a list of topics, and in '
+    'agreement with overview, decisions and action_items.';
+
+/// The lighter parts: the fast model writes them, all at the same time.
+final mixedParts = [
+  for (final p in reportParts.skip(1))
+    ReportPart(p.id, p.keys, p.hintShape, fast: true),
+];
+
+/// Added to the parts two models write at the same time: names, topics and
+/// notes from while the meeting was recorded, so they start from the same
+/// picture. Null when nothing was noted.
+String? notesContext(Meeting m) {
+  if (m.liveChunks.isEmpty) return null;
+  final names = m.speakerGuesses.entries.map((e) => '${e.key} = ${e.value}');
+  return [
+    'NOTES made while this meeting was recorded, by a quick first listener. '
+        'Use them only to call people and things by the same names as the '
+        'other parts of the report. They can be wrong and are not a source: '
+        'where they differ from the transcript, follow the transcript, and '
+        'take no fact, figure or quote from them.',
+    if (names.isNotEmpty) 'Speakers: ${names.join(', ')}',
+    for (final c in m.liveChunks)
+      if (c.notes.isNotEmpty)
+        '- ${fmtTime(c.start)}-${fmtTime(c.end)}: ${c.notes}',
+  ].join('\n');
+}
+
 /// How much the model writes and checks in each analysis mode.
 const _modeRules = {
   'quick': '''

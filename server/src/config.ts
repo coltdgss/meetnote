@@ -36,10 +36,31 @@ export const MAX_DEVICES = 5;
 export const PRICES: Record<string, [number, number, number, number]> = {
   'claude-opus-5-6': [4, 5, 0.2, 20],
   'claude-sonnet-5-6': [2, 2.5, 0.1, 10],
+  'claude-haiku-5-5': [0.1, 0.125, 0.01, 0.5],
 };
 
-/** Models that take the server-side fallback after a refusal. */
-export const FALLBACK_MODELS = new Set(Object.keys(PRICES));
+/** Models that cost more once the prompt passes [over] tokens. */
+export const LONG_PRICES: Record<string, { over: number; price: [number, number, number, number] }> = {
+  'claude-haiku-5-5': { over: 100_000, price: [0.5, 0.625, 0.05, 2.5] },
+};
+
+/** Models that take the server-side fallback after a refusal. Haiku has
+ *  none and refuses the whole request when it is asked for. */
+export const FALLBACK_MODELS = new Set(['claude-opus-5-6', 'claude-sonnet-5-6']);
+
+/** What a request writes, as the app names it: for cost per part. */
+export const PARTS = new Set([
+  'exec',
+  'overview',
+  'summary',
+  'details',
+  'logic',
+  'timeline',
+  'synthesis',
+  'follow_up',
+  'terms',
+  'notes',
+]);
 
 export interface Settings {
   /** AI for every subscriber, or only for those still in the free trial. */
@@ -70,6 +91,12 @@ export interface Settings {
   register_per_ip: number;
   model_report: string;
   model_fast: string;
+  /** Two models share a report: model_report writes the director's report
+   *  and the summary, model_mix everything lighter, at the same time. Off
+   *  until the Owner has compared both ways without knowing which is which. */
+  report_mix: boolean;
+  /** Takes the place of model_fast while report_mix is on. */
+  model_mix: string;
 }
 
 export const DEFAULTS: Settings = {
@@ -90,6 +117,8 @@ export const DEFAULTS: Settings = {
   // Sonnet keeps the yearly plan above cost; T-HUB can switch to Opus.
   model_report: 'claude-sonnet-5-6',
   model_fast: 'claude-sonnet-5-6',
+  report_mix: false,
+  model_mix: 'claude-haiku-5-5',
 };
 
 export async function loadSettings(db: D1Database): Promise<Settings> {
