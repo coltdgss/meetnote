@@ -67,8 +67,8 @@ class Settings extends ChangeNotifier {
   /// The mix of languages last chosen, offered first in the pickers.
   String mixLang = 'vi+ja';
 
-  /// The two or three spoken languages the quick switch next to the record
-  /// button goes between. The third is empty when only two are wanted.
+  /// The two or three spoken languages one tap away while recording. The
+  /// third is empty when only two are wanted.
   String quickLangA = 'vi';
   String quickLangB = 'ja';
   String quickLangC = '';
@@ -77,7 +77,8 @@ class Settings extends ChangeNotifier {
   List<String> get quickLangs =>
       {quickLangA, quickLangB, if (quickLangC.isNotEmpty) quickLangC}.toList();
 
-  /// Which of them the next recording starts in.
+  /// Spoken language the next recording starts in: the one, or the mix,
+  /// ticked next to the record button. Need not be a quick-switch one.
   String quickLang = 'vi';
 
   /// The quick-switch language after [current] (the first when [current]
@@ -87,8 +88,7 @@ class Settings extends ChangeNotifier {
     return all[(all.indexOf(current) + 1) % all.length];
   }
 
-  /// Saves the two or three languages of the quick switch. The language the
-  /// next recording starts in stays one of them.
+  /// Saves the two or three languages of the quick switch.
   Future<void> setQuickLangs(List<String> langs) async {
     final all = langs.where((l) => l.isNotEmpty).toSet().toList();
     if (all.length < 2 || all.length > 3) {
@@ -97,7 +97,6 @@ class Settings extends ChangeNotifier {
     await set('quickLangA', all[0]);
     await set('quickLangB', all[1]);
     await set('quickLangC', all.length > 2 ? all[2] : '');
-    if (!all.contains(quickLang)) await set('quickLang', all[0]);
   }
 
   /// The mix offered next to [current] while recording, for a meeting that
@@ -465,7 +464,7 @@ class Settings extends ChangeNotifier {
   }
 
   /// The spoken language picked in Settings: the next recording starts in
-  /// it, so the quick switch next to the record button moves to it too.
+  /// it, so the button next to the record button shows it too.
   Future<void> setMeetingLang(String value) async {
     await set('meetingLang', value);
     await set('quickLang', value);
