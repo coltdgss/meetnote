@@ -124,8 +124,13 @@ class _RecordScreenState extends State<RecordScreen> {
   Timer? _clock;
   bool _liveWasConnected = true;
 
-  /// Whether the recording details above the live text are open.
+  /// Whether the recording details above the live text are open. They fold
+  /// back into their button by themselves, or on a touch anywhere else.
   bool _details = false;
+  Timer? _detailsHide;
+
+  /// The details and their button: a touch on either is not "elsewhere".
+  final _detailsRegion = Object();
   final List<double> _levels = List.filled(48, 0, growable: true);
 
   /// Minutes of recording the free storage still holds (null: unknown).
@@ -1175,6 +1180,7 @@ class _RecordScreenState extends State<RecordScreen> {
 
   @override
   void dispose() {
+    _detailsHide?.cancel();
     _ticker?.cancel();
     _micPoll?.cancel();
     _storageTimer?.cancel();
@@ -1539,9 +1545,6 @@ class _RecordScreenState extends State<RecordScreen> {
                   child: LiveTranscriptView(
                     live: live,
                     keepControls: _paused || _stopping,
-                    onTap: _details
-                        ? () => setState(() => _details = false)
-                        : null,
                     controlsHeight: wide ? 88 : 156 + label,
                     controls: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -1570,7 +1573,16 @@ class _RecordScreenState extends State<RecordScreen> {
                       constraints: BoxConstraints(
                         maxHeight: area.maxHeight * .6,
                       ),
-                      child: _detailsPanel(live),
+                      child: TapRegion(
+                        groupId: _detailsRegion,
+                        // The touch also does what it was meant for, e.g.
+                        // scroll the text or pause.
+                        onTapOutside: (_) {
+                          if (_onTop) _showDetails(false);
+                        },
+                        onTapInside: (_) => _armDetails(),
+                        child: _detailsPanel(live),
+                      ),
                     ),
                   ),
               ],
@@ -1580,6 +1592,28 @@ class _RecordScreenState extends State<RecordScreen> {
       ),
     );
   }
+
+  void _showDetails(bool on) {
+    _detailsHide?.cancel();
+    if (_details != on) setState(() => _details = on);
+    if (on) _armDetails();
+  }
+
+  /// Starts the time after which the details fold away by themselves.
+  void _armDetails() {
+    _detailsHide?.cancel();
+    // Someone using a screen reader needs longer: nothing folds by itself.
+    if (MediaQuery.of(context).accessibleNavigation) return;
+    _detailsHide = Timer(LiveTranscriptView.controlsFor, () {
+      if (!mounted) return;
+      // Still choosing in a dialog opened from here.
+      if (!_onTop) return _armDetails();
+      _showDetails(false);
+    });
+  }
+
+  /// Whether no dialog or sheet lies over this screen.
+  bool get _onTop => ModalRoute.of(context)?.isCurrent ?? true;
 
   /// Sound level, source, kind of meeting, languages and draft summary.
   Widget _detailsPanel(LiveTranscriber live) {
@@ -1716,12 +1750,15 @@ class _RecordScreenState extends State<RecordScreen> {
                 ),
           actions: [
             if (live != null)
-              IconButton(
-                key: const ValueKey('rec_details'),
-                tooltip: t('rec_details'),
-                isSelected: _details,
-                icon: const Icon(Icons.tune),
-                onPressed: () => setState(() => _details = !_details),
+              TapRegion(
+                groupId: _detailsRegion,
+                child: IconButton(
+                  key: const ValueKey('rec_details'),
+                  tooltip: t('rec_details'),
+                  isSelected: _details,
+                  icon: const Icon(Icons.tune),
+                  onPressed: () => _showDetails(!_details),
+                ),
               ),
           ],
         ),

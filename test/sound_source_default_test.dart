@@ -12,6 +12,7 @@ import 'package:meetnote/screens/live_transcript_view.dart';
 import 'package:meetnote/screens/record_screen.dart';
 import 'package:meetnote/screens/record_setup.dart';
 import 'package:meetnote/services/keep_alive.dart';
+import 'package:meetnote/services/live_stt.dart';
 import 'package:meetnote/services/record_habits.dart';
 import 'package:meetnote/services/record_presets.dart';
 import 'package:meetnote/services/system_audio.dart';
@@ -46,9 +47,27 @@ class _FakeMic extends RecordPlatform {
   @override
   Future<void> cancel(String recorderId) async {}
   @override
+  Future<void> pause(String recorderId) async {}
+  @override
+  Future<void> resume(String recorderId) async {}
+  @override
   Future<void> dispose(String recorderId) async {}
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+/// Live transcription that hears nothing.
+class _Silent extends LiveConnection {
+  @override
+  Future<void> open() async {}
+  @override
+  void send(Uint8List pcm) {}
+  @override
+  Future<void> end() async {}
+  @override
+  void close() {}
+  @override
+  Future<void> get done => Completer<void>().future;
 }
 
 RecordSetup _setup(String source) => RecordSetup(
@@ -235,6 +254,76 @@ void main() {
       expect(find.byType(LiveTranscriptView), findsOneWidget);
       expect(find.text(t('device_sound_off')), findsOneWidget);
       expect(tester.takeException(), isNull);
+      await close(tester);
+      await Settings.instance.setKey(ApiKey.gemini, '');
+    });
+
+    testWidgets('the details fold back into their button', (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await Settings.instance.set('liveStt', 'gemini');
+      await Settings.instance.setKey(ApiKey.gemini, 'k');
+      RecordScreen.connectForTest = (_, _, {language = '', terms = const []}) =>
+          _Silent();
+      addTearDown(() => RecordScreen.connectForTest = null);
+      answer = true;
+      await open(tester, _setup('both'));
+      final panel = find.byKey(const ValueKey('rec_details_panel'));
+      final button = find.byKey(const ValueKey('rec_details'));
+      expect(panel, findsNothing);
+
+      // The button opens and closes them.
+      await tester.tap(button);
+      await tester.pump();
+      expect(panel, findsOneWidget);
+      await tester.tap(button);
+      await tester.pump();
+      expect(panel, findsNothing);
+
+      // The touch that closes them still does its own work.
+      await tester.tap(button);
+      await tester.pump();
+      await tester.tap(find.byTooltip(t('pause')));
+      await settle(tester);
+      expect(panel, findsNothing);
+      expect(find.byTooltip(t('resume')), findsOneWidget);
+      await tester.tap(find.byTooltip(t('resume')));
+      await settle(tester);
+
+      // A scroll of the text, or the title bar, is "elsewhere".
+      final text = find.byKey(const ValueKey('live_text'));
+      for (final away in [
+        () => tester.dragFrom(
+          tester.getBottomLeft(text) + const Offset(40, -260),
+          const Offset(0, 60),
+        ),
+        () => tester.tapAt(const Offset(200, 20)),
+      ]) {
+        await tester.tap(button);
+        await tester.pump();
+        expect(panel, findsOneWidget);
+        await away();
+        await tester.pump();
+        expect(panel, findsNothing);
+      }
+
+      // Left alone they go by themselves, but not under an open dialog.
+      await tester.tap(button);
+      await tester.pump();
+      await tester.tap(
+        find.descendant(of: panel, matching: find.byType(ActionChip)).first,
+      );
+      await settle(tester);
+      await tester.pump(LiveTranscriptView.controlsFor);
+      await tester.pump();
+      expect(panel, findsOneWidget);
+      Navigator.of(tester.element(panel)).pop();
+      await settle(tester);
+      expect(panel, findsOneWidget);
+      await tester.pump(LiveTranscriptView.controlsFor);
+      await tester.pump();
+      expect(panel, findsNothing);
       await close(tester);
       await Settings.instance.setKey(ApiKey.gemini, '');
     });
