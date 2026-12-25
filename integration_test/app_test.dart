@@ -317,7 +317,12 @@ void main() {
       await pumpFor(tester, const Duration(milliseconds: 500));
     }
     expect(await SystemAudio.instance.capturing(), isTrue);
-    expect(findText('Nguồn ghi: Cả hai'), findsOneWidget);
+    // With live text on, the source is in the details, one tap away.
+    final details = find.byKey(const ValueKey('rec_details'));
+    await tester.tap(details);
+    await waitFor(tester, findText('Nguồn ghi: Cả hai'));
+    await tester.tap(details);
+    await pumpFor(tester, const Duration(milliseconds: 500));
 
     // Pause and resume.
     _step('Pause and resume.');
