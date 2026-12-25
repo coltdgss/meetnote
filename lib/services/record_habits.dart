@@ -39,7 +39,12 @@ class RecordSetup {
     this.consentAt,
     this.micMode,
     this.expected = const [],
+    this.translate,
   });
+
+  /// The two languages to translate into each other while recording, e.g.
+  /// vi+ja; null to transcribe only.
+  String? translate;
 
   /// People ticked before recording as coming, from earlier meetings.
   List<String> expected;

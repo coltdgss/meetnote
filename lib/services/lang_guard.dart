@@ -175,19 +175,7 @@ List<Segment> keepSpokenLines(List<Segment> lines, String language) {
     before += s.text.length;
     after += text.length;
     if (text.isEmpty && s.text.trim().isNotEmpty) continue;
-    out.add(
-      text == s.text
-          ? s
-          : Segment(
-              speaker: s.speaker,
-              text: text,
-              start: s.start,
-              end: s.end,
-              original: s.original,
-              confidence: s.confidence,
-              unsure: s.unsure,
-            ),
-    );
+    out.add(text == s.text ? s : s.copyWith(text: text));
   }
   return after * 2 < before ? lines : out;
 }

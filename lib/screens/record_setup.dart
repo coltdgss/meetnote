@@ -27,7 +27,7 @@ import 'ready_tips.dart';
 import 'memory_card.dart';
 import 'projects_ui.dart';
 import 'settings_screen.dart';
-import 'widgets.dart' show DragRow, fmtClock;
+import 'widgets.dart' show DragRow, fmtClock, translatePairLabel;
 
 export 'meeting_lang_picker.dart'
     show meetingLangName, meetingLangOptions, pickMeetingLang;
@@ -123,6 +123,7 @@ Future<RecordSetup?> showRecordSetup(
   BuildContext context,
   List<Meeting> meetings, {
   String? startLang,
+  String? translate,
 }) async {
   await ProjectStore.instance.load();
   await PrepStore.instance.load();
@@ -136,6 +137,7 @@ Future<RecordSetup?> showRecordSetup(
       meetings: meetings,
       systemOk: systemOk,
       startLang: startLang,
+      translate: translate,
     ),
   );
 }
@@ -147,7 +149,12 @@ class RecordSetupSheet extends StatefulWidget {
     required this.systemOk,
     this.findEvent,
     this.startLang,
+    this.translate,
   });
+
+  /// The two languages to translate into each other; the spoken language is
+  /// then not asked. Null to transcribe only.
+  final String? translate;
 
   /// Spoken language picked on the quick switch; wins over habits.
   final String? startLang;
@@ -298,7 +305,10 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     final tree = ProjectStore.instance.tree;
     return [
       t('type_${_setup.meetingType}'),
-      meetingLangName(_setup.meetingLang),
+      if (widget.translate case final pair?)
+        '${t('rec_mode_tr')} (${translatePairLabel(pair)})'
+      else
+        meetingLangName(_setup.meetingLang),
       '${t('output_lang')}: '
           '${outputLangOptions()[_setup.outputLang] ?? _setup.outputLang}',
       if (widget.systemOk) t('source_${_setup.source}'),
@@ -606,7 +616,11 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     // The quick switch follows the set's language, also one that is none
     // of its own: it shows what the next recording starts in.
     final lang = _setup.meetingLang;
-    if (_preset != null && lang != s.quickLang) {
+    if (widget.translate case final pair?) {
+      _setup
+        ..translate = pair
+        ..meetingLang = pair;
+    } else if (_preset != null && lang != s.quickLang) {
       unawaited(s.set('quickLang', lang));
     }
     Navigator.pop(context, _setup);
@@ -755,7 +769,8 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                             _summary(),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
-                          _packHint(),
+                          // Translation has its own online service.
+                          if (widget.translate == null) _packHint(),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             child: ReadyTipsCard(
@@ -802,30 +817,31 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                                 });
                               },
                             ),
-                            _Option(
-                              icon: Icons.record_voice_over_outlined,
-                              label: t('meeting_lang'),
-                              value: meetingLangName(_setup.meetingLang),
-                              why: _why('lang', sug.meetingLang.reason),
-                              onTap: () async {
-                                final v = await pickMeetingLang(
-                                  context,
-                                  t('meeting_lang'),
-                                  _setup.meetingLang,
-                                );
-                                if (v == null || !mounted) return;
-                                setState(() {
-                                  _touched.add('lang');
-                                  _setup.meetingLang = v;
-                                });
-                                _fetchPack();
-                                // The quick switch shows the same language.
-                                final s = Settings.instance;
-                                if (s.quickLangs.contains(v)) {
-                                  s.set('quickLang', v);
-                                }
-                              },
-                            ),
+                            if (widget.translate == null)
+                              _Option(
+                                icon: Icons.record_voice_over_outlined,
+                                label: t('meeting_lang'),
+                                value: meetingLangName(_setup.meetingLang),
+                                why: _why('lang', sug.meetingLang.reason),
+                                onTap: () async {
+                                  final v = await pickMeetingLang(
+                                    context,
+                                    t('meeting_lang'),
+                                    _setup.meetingLang,
+                                  );
+                                  if (v == null || !mounted) return;
+                                  setState(() {
+                                    _touched.add('lang');
+                                    _setup.meetingLang = v;
+                                  });
+                                  _fetchPack();
+                                  // The quick switch shows the same language.
+                                  final s = Settings.instance;
+                                  if (s.quickLangs.contains(v)) {
+                                    s.set('quickLang', v);
+                                  }
+                                },
+                              ),
                             _Option(
                               icon: Icons.translate,
                               label: t('output_lang'),

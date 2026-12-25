@@ -259,6 +259,10 @@ Future<bool> confirmAction(
 String quickLangLabel(String code) =>
     code == 'auto' ? t('lang_auto') : code.toUpperCase();
 
+/// The two languages of a translated meeting: JA ⇄ VI.
+String translatePairLabel(String pair) =>
+    spokenParts(pair).map(quickLangLabel).join(' ⇄ ');
+
 /// One button, next to the record button, that switches the spoken
 /// language between the two or three chosen by the user. All are shown and
 /// the one in use is filled, so the language can be read at a glance. With

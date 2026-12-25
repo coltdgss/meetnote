@@ -52,6 +52,10 @@ class Win32Window {
   // If true, closing this window will quit the application.
   void SetQuitOnClose(bool quit_on_close);
 
+  // Makes the window small and keeps it above other programs, for reading a
+  // translation during a call, or puts it back as it was.
+  void SetFloating(bool on);
+
   // Return a RECT representing the bounds of the current client area.
   RECT GetClientArea();
 
@@ -94,6 +98,11 @@ class Win32Window {
 
   // The window was maximized when it was last closed.
   bool show_maximized_ = false;
+
+  // Small and above other programs, and where the window was before that.
+  bool floating_ = false;
+  RECT before_float_rect_ = {};
+  bool before_float_maximized_ = false;
 
   // window handle for top level window.
   HWND window_handle_ = nullptr;

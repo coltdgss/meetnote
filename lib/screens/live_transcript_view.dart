@@ -4,18 +4,23 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../languages.dart';
 import '../models.dart';
 import '../services/live_stt.dart';
+import 'widgets.dart' show quickLangLabel;
 
 /// Silence between two lines from which the second starts a new paragraph.
 /// A line of its own already ends after half a second.
 const paragraphGapSec = 1.5;
 
 /// Whether line [i] of [lines] begins a paragraph: the first one, another
-/// speaker, or words after a noticeable pause.
+/// speaker, another language, or words after a noticeable pause.
 bool startsParagraph(List<Segment> lines, int i) =>
     i == 0 ||
     lines[i].speaker != lines[i - 1].speaker ||
+    (lines[i].lang != null &&
+        lines[i - 1].lang != null &&
+        lines[i].lang != lines[i - 1].lang) ||
     lines[i].start - lines[i - 1].end >= paragraphGapSec;
 
 /// What live transcription heard so far, over the whole screen, newest at
@@ -34,6 +39,9 @@ class LiveTranscriptView extends StatefulWidget {
     required this.controlsHeight,
     this.keepControls = false,
     this.onTap,
+    this.translate,
+    this.show = 'both',
+    this.columns = false,
   });
   final LiveTranscriber live;
   final Widget controls;
@@ -43,6 +51,16 @@ class LiveTranscriptView extends StatefulWidget {
   /// forgotten.
   final bool keepControls;
   final VoidCallback? onTap;
+
+  /// The two languages translated into each other, e.g. vi+ja; null when
+  /// the meeting is only transcribed.
+  final String? translate;
+
+  /// Of a translated meeting: tr (translation), both or orig (as spoken).
+  final String show;
+
+  /// Original and translation side by side rather than one above the other.
+  final bool columns;
 
   /// How long the controls stay before they slide away.
   static const controlsFor = Duration(seconds: 6);
@@ -151,7 +169,141 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
     if (e is PointerScrollEvent && e.scrollDelta.dy > 0 && _following) _show();
   }
 
+  /// Languages of the pair, in its order.
+  late final List<String> _pair = spokenParts(widget.translate);
+
+  /// A line of a translated meeting. The translation is what is read, so it
+  /// is the larger one; the words as spoken stay in sight to check them.
+  Widget _translated(BuildContext context, int i) {
+    final l = _lines[i];
+    final start = startsParagraph(_lines, i);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final to = l.lang == null || !_pair.contains(l.lang)
+        ? null
+        : _pair.firstWhere((x) => x != l.lang, orElse: () => l.lang!);
+    return Padding(
+      padding: EdgeInsets.only(top: start && i > 0 ? 16 : 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (start)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: l.speaker,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: scheme.primary,
+                      ),
+                    ),
+                    if (l.lang case final from?)
+                      TextSpan(
+                        text:
+                            '   ${quickLangLabel(from)}'
+                            '${to == null ? '' : ' → ${quickLangLabel(to)}'}',
+                      ),
+                  ],
+                ),
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          // A third language is not translated: shown as it was said.
+          if (l.translation == null && to == null)
+            Text(l.text, style: _bodyStyle(theme))
+          else
+            _both(theme, l.text, l.translation ?? '…'),
+        ],
+      ),
+    );
+  }
+
+  TextStyle? _bodyStyle(ThemeData theme) =>
+      theme.textTheme.bodyLarge?.copyWith(height: 1.5);
+
+  /// [original] and [translation] as chosen in [LiveTranscriptView.show].
+  /// [heard] is text still being heard: faint, as it may change.
+  Widget _both(
+    ThemeData theme,
+    String original,
+    String translation, {
+    bool heard = false,
+  }) {
+    final scheme = theme.colorScheme;
+    final italic = heard ? FontStyle.italic : null;
+    final spoken = Text(
+      original,
+      style: widget.show == 'orig'
+          ? _bodyStyle(
+              theme,
+            )?.copyWith(fontStyle: italic, color: heard ? scheme.outline : null)
+          : theme.textTheme.bodyMedium?.copyWith(
+              height: 1.5,
+              fontStyle: italic,
+              color: heard ? scheme.outline : scheme.onSurfaceVariant,
+            ),
+    );
+    final other = Text(
+      translation,
+      style: theme.textTheme.titleMedium?.copyWith(
+        fontSize: 18,
+        height: 1.45,
+        fontWeight: FontWeight.w600,
+        fontStyle: italic,
+        color: heard ? scheme.outline : null,
+      ),
+    );
+    return switch (widget.show) {
+      'tr' => other,
+      'orig' => spoken,
+      _ when widget.columns => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: spoken),
+          const SizedBox(width: 24),
+          Expanded(child: other),
+        ],
+      ),
+      _ => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [other, spoken],
+      ),
+    };
+  }
+
+  /// The words still being heard, below the last line.
+  Widget _interim(BuildContext context) {
+    final live = widget.live;
+    final theme = Theme.of(context);
+    if (live.interim.isEmpty && live.interimTranslation.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: widget.translate != null
+          ? _both(
+              theme,
+              live.interim,
+              live.interimTranslation.isEmpty ? '…' : live.interimTranslation,
+              heard: true,
+            )
+          : Text(
+              live.interim,
+              style: _bodyStyle(theme)?.copyWith(
+                color: theme.colorScheme.outline,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+    );
+  }
+
   Widget _line(BuildContext context, int i) {
+    if (widget.translate != null) return _translated(context, i);
     final l = _lines[i];
     final start = startsParagraph(_lines, i);
     final scheme = Theme.of(context).colorScheme;
@@ -183,7 +335,6 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final live = widget.live;
     final media = MediaQuery.of(context);
@@ -229,21 +380,8 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         sliver: SliverList.builder(
                           itemCount: later + 1,
-                          itemBuilder: (c, k) => k < later
-                              ? _line(c, _pivot + k)
-                              : live.interim.isEmpty
-                              ? const SizedBox.shrink()
-                              : Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Text(
-                                    live.interim,
-                                    style: text.bodyLarge?.copyWith(
-                                      height: 1.5,
-                                      color: scheme.outline,
-                                      fontStyle: FontStyle.italic,
-                                    ),
-                                  ),
-                                ),
+                          itemBuilder: (c, k) =>
+                              k < later ? _line(c, _pivot + k) : _interim(c),
                         ),
                       ),
                       SliverPadding(

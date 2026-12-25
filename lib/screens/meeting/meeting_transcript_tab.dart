@@ -310,6 +310,13 @@ class _TranscriptTabState extends State<_TranscriptTab> {
                                     ),
                                   ),
                                 Text(s.text, style: theme.textTheme.bodyMedium),
+                                if (s.translation case final tr?)
+                                  Text(
+                                    tr,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: scheme.primary,
+                                    ),
+                                  ),
                                 if (s.original != null)
                                   Text(
                                     '${t('original_text')}: ${s.original}',

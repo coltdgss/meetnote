@@ -130,6 +130,13 @@ constexpr const wchar_t kPlacementValue[] = L"WindowPlacement";
 constexpr int kMinWidth = 520;
 constexpr int kMinHeight = 520;
 
+// The small window that stays above other programs (see SetFloating), in
+// logical pixels: its size when it opens, and how small it can be made.
+constexpr int kFloatWidth = 460;
+constexpr int kFloatHeight = 280;
+constexpr int kFloatMinWidth = 320;
+constexpr int kFloatMinHeight = 180;
+
 struct SavedPlacement {
   RECT rect;
   DWORD maximized;
@@ -144,13 +151,15 @@ bool LoadPlacement(SavedPlacement* out) {
          out->rect.bottom > out->rect.top;
 }
 
-void SavePlacement(HWND window) {
+// Where |window| is now. False when Windows does not say.
+bool CurrentPlacement(HWND window, SavedPlacement* out) {
   WINDOWPLACEMENT placement = {};
   placement.length = sizeof(placement);
   if (!GetWindowPlacement(window, &placement)) {
-    return;
+    return false;
   }
-  SavedPlacement saved = {};
+  SavedPlacement& saved = *out;
+  saved = {};
   saved.maximized =
       placement.showCmd == SW_SHOWMAXIMIZED ||
               (placement.showCmd == SW_SHOWMINIMIZED &&
@@ -164,6 +173,10 @@ void SavePlacement(HWND window) {
   } else {
     saved.rect = placement.rcNormalPosition;
   }
+  return true;
+}
+
+void SavePlacement(const SavedPlacement& saved) {
   RegSetKeyValue(HKEY_CURRENT_USER, kPlacementKey, kPlacementValue, REG_BINARY,
                  &saved, sizeof(saved));
 }
@@ -244,6 +257,46 @@ bool Win32Window::Show() {
                     show_maximized_ ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL);
 }
 
+void Win32Window::SetFloating(bool on) {
+  if (!window_handle_ || on == floating_) {
+    return;
+  }
+  if (on) {
+    SavedPlacement now;
+    if (!CurrentPlacement(window_handle_, &now)) {
+      return;
+    }
+    before_float_rect_ = now.rect;
+    before_float_maximized_ = now.maximized != 0;
+    HMONITOR monitor =
+        MonitorFromWindow(window_handle_, MONITOR_DEFAULTTONEAREST);
+    const double scale_factor = FlutterDesktopGetDpiForMonitor(monitor) / 96.0;
+    const RECT area = WorkArea(monitor);
+    const int width = Scale(kFloatWidth, scale_factor);
+    const int height = Scale(kFloatHeight, scale_factor);
+    const int margin = Scale(16, scale_factor);
+    // Before the size changes, as the smallest size allowed depends on it.
+    floating_ = true;
+    if (before_float_maximized_) {
+      ShowWindow(window_handle_, SW_RESTORE);
+    }
+    // The bottom right corner, where it covers the least of a call.
+    SetWindowPos(window_handle_, HWND_TOPMOST, area.right - width - margin,
+                 area.bottom - height - margin, width, height, 0);
+    return;
+  }
+  floating_ = false;
+  if (IsZoomed(window_handle_) || IsIconic(window_handle_)) {
+    ShowWindow(window_handle_, SW_RESTORE);
+  }
+  const RECT& rect = before_float_rect_;
+  SetWindowPos(window_handle_, HWND_NOTOPMOST, rect.left, rect.top,
+               rect.right - rect.left, rect.bottom - rect.top, 0);
+  if (before_float_maximized_) {
+    ShowWindow(window_handle_, SW_MAXIMIZE);
+  }
+}
+
 // static
 LRESULT CALLBACK Win32Window::WndProc(HWND const window,
                                       UINT const message,
@@ -275,19 +328,27 @@ Win32Window::MessageHandler(HWND hwnd,
       const double scale_factor =
           FlutterDesktopGetDpiForMonitor(monitor) / 96.0;
       auto info = reinterpret_cast<MINMAXINFO*>(lparam);
-      info->ptMinTrackSize.x = Scale(kMinWidth, scale_factor);
-      info->ptMinTrackSize.y = Scale(kMinHeight, scale_factor);
+      info->ptMinTrackSize.x =
+          Scale(floating_ ? kFloatMinWidth : kMinWidth, scale_factor);
+      info->ptMinTrackSize.y =
+          Scale(floating_ ? kFloatMinHeight : kMinHeight, scale_factor);
       return 0;
     }
 
-    case WM_DESTROY:
-      SavePlacement(hwnd);
+    case WM_DESTROY: {
+      // Closed while small: next time it opens where it was before that.
+      SavedPlacement placement = {before_float_rect_,
+                                  before_float_maximized_ ? 1ul : 0ul};
+      if (floating_ || CurrentPlacement(hwnd, &placement)) {
+        SavePlacement(placement);
+      }
       window_handle_ = nullptr;
       Destroy();
       if (quit_on_close_) {
         PostQuitMessage(0);
       }
       return 0;
+    }
 
     case WM_DPICHANGED: {
       auto newRectSize = reinterpret_cast<RECT*>(lparam);
