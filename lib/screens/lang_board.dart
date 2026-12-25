@@ -1,39 +1,44 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
 import '../languages.dart';
-import '../settings.dart';
 
 /// Most languages that can be ticked for one meeting: speech recognition
 /// mixes them up more with each one added.
 const maxBoardLangs = 5;
 
-/// Opens the board where the spoken languages of the next recordings are
-/// ticked. Each tick is saved at once, so closing the board any way keeps
-/// what it shows.
-Future<void> showLangBoard(BuildContext context) => showModalBottomSheet<void>(
+/// Opens the board where the spoken languages of a meeting are ticked,
+/// starting from meeting language [current]. [onChanged] gets the language
+/// or mix at each tick, never with nothing ticked.
+Future<void> showLangBoard(
+  BuildContext context, {
+  required String current,
+  required ValueChanged<String> onChanged,
+}) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
   useSafeArea: true,
-  builder: (_) => const LangBoard(),
+  builder: (_) => LangBoard(current: current, onChanged: onChanged),
 );
 
 /// The board: a cell per language, 1 to [maxBoardLangs] of them ticked.
 class LangBoard extends StatefulWidget {
-  const LangBoard({super.key});
+  const LangBoard({super.key, required this.current, required this.onChanged});
+  final String current;
+  final ValueChanged<String> onChanged;
 
   @override
   State<LangBoard> createState() => _LangBoardState();
 }
 
 class _LangBoardState extends State<LangBoard> {
-  late final Set<String> _picked = {
-    ...spokenParts(Settings.instance.quickLang),
-  };
+  late final Set<String> _picked = {...spokenParts(widget.current)};
+
+  /// Detecting the language, until one is ticked.
+  late bool _auto = widget.current == 'auto';
 
   /// The meeting-only languages are folded away unless one is ticked.
   late bool _more = extraMeetingLanguages.any((l) => _picked.contains(l.code));
@@ -45,11 +50,8 @@ class _LangBoardState extends State<LangBoard> {
     // With nothing ticked (on the way to another language) the last choice
     // stays in use.
     if (_picked.isEmpty) return;
-    final s = Settings.instance;
-    final lang = mixCode(_picked);
-    unawaited(s.set('quickLang', lang));
-    // Offered first in the other pickers, and while recording.
-    if (isMixLang(lang)) unawaited(s.set('mixLang', lang));
+    _auto = false;
+    widget.onChanged(mixCode(_picked));
   }
 
   @override
@@ -57,7 +59,7 @@ class _LangBoardState extends State<LangBoard> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final full = _picked.length >= maxBoardLangs;
-    final auto = _picked.isEmpty && Settings.instance.quickLang == 'auto';
+    final auto = _picked.isEmpty && _auto;
     final hint = auto
         ? t('lang_board_auto')
         : _picked.isEmpty

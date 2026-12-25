@@ -29,6 +29,7 @@ import '../settings.dart';
 import '../storage.dart';
 import 'battery_guide.dart';
 import 'call_guide.dart';
+import 'lang_board.dart';
 import 'language_packs_screen.dart';
 import 'live_transcript_view.dart';
 import 'settings_screen.dart';
@@ -868,10 +869,7 @@ class _RecordScreenState extends State<RecordScreen> {
     if (lang == _lang || _stopping) return;
     setState(() => _lang = lang);
     _setup?.meetingLang = lang;
-    final s = Settings.instance;
-    if (s.quickLangs.contains(lang)) {
-      unawaited(s.set('quickLang', lang));
-    }
+    unawaited(Settings.instance.setQuickLang(lang));
     if (m == null) return;
     final at = _watch.elapsed.inMilliseconds / 1000;
     final list = m.langSwitches;
@@ -909,23 +907,17 @@ class _RecordScreenState extends State<RecordScreen> {
       );
   }
 
-  /// Any other language or mix, for the rest of the recording.
+  /// Ticks the languages for the rest of the recording. They change once,
+  /// when the board closes: each change starts a new live session, which
+  /// must not happen at every tick.
   Future<void> _pickLang() async {
-    final v = await pickMeetingLang(context, t('meeting_lang'), _lang);
-    if (v != null && mounted) await _switchLang(v);
+    var lang = _lang;
+    await showLangBoard(context, current: lang, onChanged: (v) => lang = v);
+    if (mounted) await _switchLang(lang);
   }
 
-  /// Many languages make a wide switch: it gets smaller rather than push
-  /// Stop off the screen.
-  Widget _langSwitch() => FittedBox(
-    fit: BoxFit.scaleDown,
-    child: LiveLangSwitch(
-      current: _lang,
-      started: _meeting?.meetingLang ?? _lang,
-      onChanged: _stopping ? null : _switchLang,
-      onMore: _stopping ? null : _pickLang,
-    ),
-  );
+  Widget _langButton() =>
+      LangBoardButton(current: _lang, onPressed: _stopping ? null : _pickLang);
 
   /// Closes the recording that [_stop] left running, once the screen is gone.
   Future<void>? _finishing;
@@ -1412,7 +1404,7 @@ class _RecordScreenState extends State<RecordScreen> {
         onPressed: _meeting == null ? null : _discard,
         icon: const Icon(Icons.delete_outline),
       ),
-      if (wide) Flexible(child: _langSwitch()),
+      if (wide) Flexible(child: _langButton()),
       IconButton.filled(
         iconSize: 48,
         tooltip: _paused ? t('resume') : t('pause'),
@@ -1482,7 +1474,7 @@ class _RecordScreenState extends State<RecordScreen> {
         ),
         const SizedBox(height: 12),
         // On a phone the languages need a row of their own.
-        if (!wide) ...[_langSwitch(), const SizedBox(height: 12)],
+        if (!wide) ...[_langButton(), const SizedBox(height: 12)],
         _buttons(wide),
         if (!wide) ...[
           const SizedBox(height: 8),
@@ -1548,7 +1540,7 @@ class _RecordScreenState extends State<RecordScreen> {
                       child: Column(
                         children: [
                           if (!wide) ...[
-                            _langSwitch(),
+                            _langButton(),
                             const SizedBox(height: 12),
                           ],
                           SizedBox(height: 64, child: _buttons(wide)),
@@ -1618,22 +1610,6 @@ class _RecordScreenState extends State<RecordScreen> {
               alignment: WrapAlignment.center,
               children: [
                 if (_meeting case final m?) _typeChip(m),
-                ActionChip(
-                  key: const ValueKey('quick_lang_pick'),
-                  avatar: const Icon(Icons.translate, size: 18),
-                  label: Text(
-                    Settings.instance.quickLangs
-                        .map(quickLangLabel)
-                        .join(' · '),
-                  ),
-                  tooltip: t('quick_lang_pick'),
-                  onPressed: () async {
-                    if (await pickQuickLangs(context) && mounted) {
-                      unawaited(prefetchQuickPacks());
-                      setState(() {});
-                    }
-                  },
-                ),
                 if (notes != null)
                   ActionChip(
                     avatar: notes.busy

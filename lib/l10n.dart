@@ -426,7 +426,6 @@ const Map<String, List<String>> _strings = {
   'ui_lang': ['Ngôn ngữ giao diện', '表示言語'],
   'meeting_lang': ['Ngôn ngữ cuộc họp', '会議の言語'],
   'lang_auto': ['Tự động nhận diện', '自動判定'],
-  'lang_other': ['Ngôn ngữ khác…', 'ほかの言語…'],
   'lang_mix': ['Trộn: {x}', '混在: {x}'],
   'lang_mix_other': ['Trộn các ngôn ngữ khác…', 'ほかの言語を混在で選ぶ…'],
   'lang_mix_title': ['Ngôn ngữ nói trong cuộc họp', '会議で話される言語'],
@@ -600,28 +599,6 @@ const Map<String, List<String>> _strings = {
   'drive_conflicts': [
     '{n} cuộc họp được sửa trên 2 máy cùng lúc. Mở cuộc họp có nhãn «2 bản» để chọn bản giữ lại.',
     '{n}件の会議が2台の端末で同時に編集されました。「2つの版」の付いた会議を開いて、残す版を選んでください。',
-  ],
-  'quick_lang_a': ['Ngôn ngữ chuyển nhanh 1', 'クイック切替の言語 1'],
-  'quick_lang_b': ['Ngôn ngữ chuyển nhanh 2', 'クイック切替の言語 2'],
-  'quick_lang_c': [
-    'Ngôn ngữ chuyển nhanh 3',
-    'クイック切替の言語 3',
-  ],
-  'quick_lang_two': [
-    'Không dùng (chỉ 2 ngôn ngữ)',
-    '使わない（2言語のみ）',
-  ],
-  'quick_lang_pick': [
-    'Ngôn ngữ để chuyển nhanh',
-    'クイック切替の言語',
-  ],
-  'quick_lang_pick_hint': [
-    'Chọn 2 hoặc 3 ngôn ngữ. Trong khi ghi, bấm một lần là đổi.',
-    '2つまたは3つ選んでください。録音中もワンタップで切り替わります。',
-  ],
-  'quick_lang_help': [
-    'Khi đang ghi, bấm 1 lần để đổi giữa 2 hoặc 3 ngôn ngữ này, hoặc sang trộn các ngôn ngữ. Trước khi ghi, chọn ngôn ngữ ở nút cạnh nút ghi âm.',
-    '録音中は、この2つまたは3つの言語や複数言語の混在にワンタップで切り替えられます。録音前は、録音ボタンの横のボタンで選んでください。',
   ],
   'rec_details': [
     'Chi tiết ghi âm',
