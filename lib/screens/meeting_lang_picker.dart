@@ -90,9 +90,15 @@ Future<String?> pickMeetingLang(
     },
   );
   if (v != _pickMix || !context.mounted) return v;
+  // Ticked to begin with: the mix last chosen, unless the meeting is in a
+  // language outside it, which then only needs its second one.
+  final mix = Settings.instance.mixLang;
   return pickMixLangs(
     context,
-    isMixLang(current) ? current : Settings.instance.mixLang,
+    isMixLang(current) ||
+            (languageOf(current) != null && !mixParts(mix).contains(current))
+        ? current
+        : mix,
   );
 }
 
@@ -100,7 +106,7 @@ Future<String?> pickMeetingLang(
 /// from [initial]. The mix chosen is remembered and offered first next
 /// time. Returns null when cancelled.
 Future<String?> pickMixLangs(BuildContext context, String initial) async {
-  final picked = {...mixParts(initial)};
+  final picked = {...spokenParts(initial)};
   final v = await showDialog<String>(
     context: context,
     builder: (c) => StatefulBuilder(
@@ -159,4 +165,67 @@ Future<String?> pickMixLangs(BuildContext context, String initial) async {
   );
   if (v != null) await Settings.instance.set('mixLang', v);
   return v;
+}
+
+/// Asks which two or three languages the quick switch goes between, and
+/// saves them. A mix can be one of them. False when cancelled.
+Future<bool> pickQuickLangs(BuildContext context) async {
+  final s = Settings.instance;
+  final picked = [...s.quickLangs];
+  final codes = {
+    ...picked,
+    for (final l in meetingLanguages) l.code,
+    if (isMixLang(s.mixLang)) s.mixLang,
+  };
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) => AlertDialog(
+        title: Text(t('quick_lang_pick')),
+        scrollable: true,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              t('quick_lang_pick_hint'),
+              style: Theme.of(c).textTheme.bodySmall?.copyWith(
+                color: picked.length < 2 ? Theme.of(c).colorScheme.error : null,
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (final code in codes)
+              CheckboxListTile(
+                key: ValueKey('quick-pick-$code'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: picked.contains(code),
+                title: Text(meetingLangName(code)),
+                // Three at most: a fourth is offered again once one of
+                // them is taken out.
+                onChanged: picked.length >= 3 && !picked.contains(code)
+                    ? null
+                    : (on) => set(
+                        () =>
+                            on == true ? picked.add(code) : picked.remove(code),
+                      ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: picked.length < 2 ? null : () => Navigator.pop(c, true),
+            child: Text(t('ok')),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (ok != true) return false;
+  await s.setQuickLangs(picked);
+  return true;
 }

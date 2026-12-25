@@ -364,6 +364,7 @@ class Meeting {
     this.sttJob,
     this.transcriptPending = false,
     this.toConfirm = false,
+    this.otherLangDismissed = false,
     this.voiced,
   }) : attendees = attendees ?? [],
        timings = timings ?? {},
@@ -395,6 +396,10 @@ class Meeting {
   /// Processed, and the quick questions about it (who spoke, which word is
   /// right) were not gone through yet. See confirmQuestions.
   bool toConfirm;
+
+  /// The user put away the hint that another language was spoken (see
+  /// otherSpeech); a new transcript asks again.
+  bool otherLangDismissed;
 
   /// Maps raw speaker labels to names the user typed.
   Map<String, String> speakerNames;
@@ -573,6 +578,7 @@ class Meeting {
     sttJob = o.sttJob;
     transcriptPending = o.transcriptPending;
     toConfirm = o.toConfirm;
+    otherLangDismissed = o.otherLangDismissed;
   }
 
   String speakerName(String raw) => speakerNames[raw] ?? raw;
@@ -622,6 +628,7 @@ class Meeting {
     if (sttJob != null) 'sttJob': sttJob,
     if (transcriptPending) 'transcriptPending': true,
     if (toConfirm) 'toConfirm': true,
+    if (otherLangDismissed) 'otherLangDismissed': true,
     if (voiced != null)
       'voiced': [
         for (final v in voiced!) [v.$1, v.$2],
@@ -709,6 +716,7 @@ class Meeting {
     },
     transcriptPending: j['transcriptPending'] == true,
     toConfirm: j['toConfirm'] == true,
+    otherLangDismissed: j['otherLangDismissed'] == true,
     sttJob: j['sttJob'] is Map
         ? (j['sttJob'] as Map).map((k, v) => MapEntry('$k', '$v'))
         : null,

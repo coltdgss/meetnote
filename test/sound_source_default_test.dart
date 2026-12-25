@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart' hide KeepAlive;
 import 'package:meetnote/l10n.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/projects.dart';
+import 'package:meetnote/screens/live_transcript_view.dart';
 import 'package:meetnote/screens/record_screen.dart';
 import 'package:meetnote/screens/record_setup.dart';
 import 'package:meetnote/services/keep_alive.dart';

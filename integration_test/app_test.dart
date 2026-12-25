@@ -317,7 +317,12 @@ void main() {
       await pumpFor(tester, const Duration(milliseconds: 500));
     }
     expect(await SystemAudio.instance.capturing(), isTrue);
-    expect(findText('Nguồn ghi: Cả hai'), findsOneWidget);
+    // With live text on, the source is in the details, one tap away.
+    final details = find.byKey(const ValueKey('rec_details'));
+    await tester.tap(details);
+    await waitFor(tester, findText('Nguồn ghi: Cả hai'));
+    await tester.tap(details);
+    await pumpFor(tester, const Duration(milliseconds: 500));
 
     // Pause and resume.
     _step('Pause and resume.');
@@ -360,9 +365,20 @@ void main() {
     expect(apis.claudeRequest!['output_config']['effort'], 'high');
     expect(apis.claudeRequest!['system'], contains('EXPERT'));
     // Fast report: the big picture first, then four parts at once, then
-    // the final pass that ties them together; only the timeline uses the
-    // fast model, and the transcript is cached for the other requests.
-    expect(apis.claudeRequests, hasLength(2 + reportParts.length));
+    // the final pass that ties them together, and the director's report;
+    // only the timeline uses the fast model, and the transcript is cached
+    // for the other requests. Each part is first asked for without a schema,
+    // which keeps that cache; these fake answers lack fields, so each is
+    // asked for again with one.
+    final firstAsks = [
+      for (final r in apis.claudeRequests)
+        if ((r['output_config'] as Map)['format'] == null) r,
+    ];
+    expect(firstAsks, hasLength(3 + reportParts.length));
+    expect(
+      firstAsks.where((r) => _userText(r).contains('executive assistant')),
+      hasLength(1),
+    );
     expect(_userText(apis.claudeRequests.last), contains('FINAL PASS'));
     expect(
       _userText(apis.claudeRequests.first),
@@ -373,7 +389,7 @@ void main() {
       {'claude-opus-5-5', 'claude-sonnet-5-5'},
     );
     expect(
-      apis.claudeRequests
+      firstAsks
           .where((r) => _userText(r).contains('fields of the report: logic'))
           .single['model'],
       'claude-opus-5-5',

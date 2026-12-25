@@ -8,6 +8,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'docx.dart';
+
 /// Font files for one PDF: a main font with its bold, and fallbacks for
 /// scripts the main font lacks (Japanese, Korean, Chinese). Kept as bytes so
 /// the PDF can be laid out on another isolate.
@@ -90,21 +92,29 @@ Future<Uint8List> reportPdf(
   String markdown, {
   String title = '',
   bool preferJapanese = false,
+  bool compact = false,
 }) async {
   final fonts = await PdfFonts.forText(
     markdown,
     preferJapanese: preferJapanese,
   );
-  return Isolate.run(() => markdownToPdf(markdown, fonts: fonts, title: title));
+  return Isolate.run(
+    () => markdownToPdf(markdown, fonts: fonts, title: title, compact: compact),
+  );
 }
 
 /// A PDF made from the app's Markdown report: #/## headings, "- " list
-/// items, **bold**, _italic_ lines and "---", on A4 pages with page numbers.
+/// items, **bold**, _italic_ lines, "---" and pipe tables, on A4 pages with
+/// page numbers. [compact] sets smaller text, for a report meant to fit on
+/// one or two pages.
 Future<Uint8List> markdownToPdf(
   String markdown, {
   required PdfFonts fonts,
   String title = '',
+  bool compact = false,
 }) {
+  final body = compact ? 9.0 : 10.5;
+  final lead = compact ? 0.0 : 2.0;
   pw.Font ttf(ByteData d) => pw.Font.ttf(d);
   final base = fonts.base == null ? pw.Font.helvetica() : ttf(fonts.base!);
   final bold = fonts.bold == null ? pw.Font.helveticaBold() : ttf(fonts.bold!);
@@ -117,25 +127,33 @@ Future<Uint8List> markdownToPdf(
   );
   final doc = pw.Document(title: title, creator: 'MeetNote', theme: theme);
   final blocks = <pw.Widget>[];
-  for (final raw in const LineSplitter().convert(markdown)) {
-    final line = raw.trimRight();
+  final lines = const LineSplitter().convert(markdown);
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i].trimRight();
     if (line.isEmpty) continue;
-    if (line == '---') {
+    if (line.startsWith('|')) {
+      final rows = <String>[];
+      while (i < lines.length && lines[i].startsWith('|')) {
+        rows.add(lines[i++]);
+      }
+      i--;
+      blocks.add(_pdfTable(rows, body, lead));
+    } else if (line == '---') {
       blocks.add(pw.Divider(color: PdfColors.grey400));
     } else if (line.startsWith('# ')) {
       blocks.add(
         pw.Padding(
           padding: const pw.EdgeInsets.only(bottom: 6),
-          child: _rich(line.substring(2), size: 20, bold: true),
+          child: _rich(line.substring(2), size: compact ? 16 : 20, bold: true),
         ),
       );
     } else if (line.startsWith('## ')) {
       blocks.add(
         pw.Padding(
-          padding: const pw.EdgeInsets.only(top: 12, bottom: 4),
+          padding: pw.EdgeInsets.only(top: compact ? 8 : 12, bottom: 4),
           child: _rich(
             line.substring(3),
-            size: 14,
+            size: compact ? 12 : 14,
             bold: true,
             color: PdfColor.fromInt(0xff1f4e79),
           ),
@@ -144,12 +162,17 @@ Future<Uint8List> markdownToPdf(
     } else if (line.startsWith('- ')) {
       blocks.add(
         pw.Padding(
-          padding: const pw.EdgeInsets.only(left: 10, bottom: 3),
+          padding: pw.EdgeInsets.only(left: 10, bottom: compact ? 1 : 3),
           child: pw.Row(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.SizedBox(width: 10, child: pw.Text('•')),
-              pw.Expanded(child: _rich(line.substring(2))),
+              pw.SizedBox(
+                width: 10,
+                child: pw.Text('•', style: pw.TextStyle(fontSize: body)),
+              ),
+              pw.Expanded(
+                child: _rich(line.substring(2), size: body, lead: lead),
+              ),
             ],
           ),
         ),
@@ -157,8 +180,8 @@ Future<Uint8List> markdownToPdf(
     } else {
       blocks.add(
         pw.Padding(
-          padding: const pw.EdgeInsets.only(bottom: 4),
-          child: _rich(line),
+          padding: pw.EdgeInsets.only(bottom: compact ? 2 : 4),
+          child: _rich(line, size: body, lead: lead),
         ),
       );
     }
@@ -166,7 +189,7 @@ Future<Uint8List> markdownToPdf(
   doc.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.all(48),
+      margin: pw.EdgeInsets.all(compact ? 40 : 48),
       maxPages: 2000,
       footer: (c) => pw.Align(
         alignment: pw.Alignment.centerRight,
@@ -181,11 +204,70 @@ Future<Uint8List> markdownToPdf(
   return doc.save();
 }
 
+/// A pipe table over the full width, with a light grey header that is
+/// repeated when the table goes on to the next page.
+pw.Widget _pdfTable(List<String> lines, double size, double lead) {
+  List<int>? shares;
+  final rows = <List<String>>[];
+  for (final line in lines) {
+    if (isTableRule(line)) {
+      shares = tableShares(line);
+      continue;
+    }
+    final cells = line.trim().split('|');
+    rows.add([
+      for (final c in cells.sublist(
+        1,
+        cells.length - (cells.last.trim().isEmpty ? 1 : 0),
+      ))
+        c.trim(),
+    ]);
+  }
+  final cols = rows.map((r) => r.length).reduce((a, b) => a > b ? a : b);
+  return pw.Padding(
+    padding: const pw.EdgeInsets.only(bottom: 6),
+    child: pw.Table(
+      border: pw.TableBorder.all(color: PdfColors.grey500, width: .5),
+      columnWidths: {
+        for (var c = 0; c < cols; c++)
+          c: pw.FlexColumnWidth(
+            shares != null && c < shares.length ? shares[c].toDouble() : 1,
+          ),
+      },
+      children: [
+        for (final (r, row) in rows.indexed)
+          pw.TableRow(
+            repeat: r == 0,
+            decoration: r == 0
+                ? const pw.BoxDecoration(color: PdfColors.grey200)
+                : null,
+            children: [
+              for (var c = 0; c < cols; c++)
+                pw.Padding(
+                  padding: const pw.EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 3,
+                  ),
+                  child: _rich(
+                    c < row.length ? row[c] : '',
+                    size: size,
+                    lead: lead,
+                    bold: r == 0,
+                  ),
+                ),
+            ],
+          ),
+      ],
+    ),
+  );
+}
+
 /// One paragraph; **bold** parts are bold and a line wrapped in
 /// _underscores_ is grey (the fonts have no italic).
 pw.Widget _rich(
   String text, {
   double size = 10.5,
+  double lead = 2,
   bool bold = false,
   PdfColor? color,
 }) {
@@ -212,7 +294,7 @@ pw.Widget _rich(
       style: pw.TextStyle(
         fontSize: muted ? size - 1.5 : size,
         color: muted ? PdfColors.grey700 : color,
-        lineSpacing: 2,
+        lineSpacing: lead,
       ),
       children: spans,
     ),

@@ -67,18 +67,50 @@ class Settings extends ChangeNotifier {
   /// The mix of languages last chosen, offered first in the pickers.
   String mixLang = 'vi+ja';
 
-  /// The two spoken languages the quick switch next to the record button
-  /// goes between.
+  /// The two or three spoken languages the quick switch next to the record
+  /// button goes between. The third is empty when only two are wanted.
   String quickLangA = 'vi';
   String quickLangB = 'ja';
+  String quickLangC = '';
 
-  /// Which of the two the next recording starts in.
+  /// The languages of the quick switch, in order, each once.
+  List<String> get quickLangs =>
+      {quickLangA, quickLangB, if (quickLangC.isNotEmpty) quickLangC}.toList();
+
+  /// Which of them the next recording starts in.
   String quickLang = 'vi';
 
-  /// The quick-switch language after [current]: the other of the two (the
-  /// first when [current] is neither).
-  String quickNext(String current) =>
-      current == quickLangA ? quickLangB : quickLangA;
+  /// The quick-switch language after [current] (the first when [current]
+  /// is none of them).
+  String quickNext(String current) {
+    final all = quickLangs;
+    return all[(all.indexOf(current) + 1) % all.length];
+  }
+
+  /// Saves the two or three languages of the quick switch. The language the
+  /// next recording starts in stays one of them.
+  Future<void> setQuickLangs(List<String> langs) async {
+    final all = langs.where((l) => l.isNotEmpty).toSet().toList();
+    if (all.length < 2 || all.length > 3) {
+      throw ArgumentError('two or three languages: $langs');
+    }
+    await set('quickLangA', all[0]);
+    await set('quickLangB', all[1]);
+    await set('quickLangC', all.length > 2 ? all[2] : '');
+    if (!all.contains(quickLang)) await set('quickLang', all[0]);
+  }
+
+  /// The mix offered next to [current] while recording, for a meeting that
+  /// turns out to be in more languages: the mix last chosen when [current]
+  /// is part of it, else [current] with the quick-switch language.
+  String mixFor(String current) {
+    if (isMixLang(current)) return current;
+    if (languageOf(current) == null || mixParts(mixLang).contains(current)) {
+      return mixLang;
+    }
+    final mix = mixCode([current, ...spokenParts(quickNext(current))]);
+    return isMixLang(mix) ? mix : mixLang;
+  }
 
   /// Language of the report: a code in [languageCodes] or both
   /// (Vietnamese + Japanese).
@@ -247,6 +279,7 @@ class Settings extends ChangeNotifier {
     }
     quickLangA = _prefs.getString('quickLangA') ?? quickLangA;
     quickLangB = _prefs.getString('quickLangB') ?? quickLangB;
+    quickLangC = _prefs.getString('quickLangC') ?? quickLangC;
     quickLang = _prefs.getString('quickLang') ?? quickLang;
     outputLang = _prefs.getString('outputLang') ?? outputLang;
     _plan = _prefs.getString('plan');
@@ -371,6 +404,8 @@ class Settings extends ChangeNotifier {
         quickLangA = value;
       case 'quickLangB':
         quickLangB = value;
+      case 'quickLangC':
+        quickLangC = value;
       case 'quickLang':
         quickLang = value;
       case 'outputLang':

@@ -1,0 +1,276 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide KeepAlive;
+import 'package:meetnote/models.dart';
+import 'package:meetnote/projects.dart';
+import 'package:meetnote/screens/record_screen.dart';
+import 'package:meetnote/screens/widgets.dart';
+import 'package:meetnote/services/keep_alive.dart';
+import 'package:meetnote/services/live_stt.dart';
+import 'package:meetnote/services/record_habits.dart';
+import 'package:meetnote/services/system_audio.dart';
+import 'package:meetnote/settings.dart';
+import 'package:meetnote/storage.dart';
+import 'package:record_platform_interface/record_platform_interface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// A meeting that began in one language can go on in two (or any others)
+/// without stopping the recording.
+
+class _FakeMic extends RecordPlatform {
+  final sound = StreamController<Uint8List>.broadcast();
+
+  @override
+  Future<void> create(String recorderId) async {}
+  @override
+  Future<bool> hasPermission(String recorderId, {bool request = true}) async =>
+      true;
+  @override
+  Future<Stream<Uint8List>> startStream(
+    String recorderId,
+    RecordConfig config,
+  ) async => sound.stream;
+  @override
+  Stream<RecordState> onStateChanged(String recorderId) => const Stream.empty();
+  @override
+  Future<bool> isRecording(String recorderId) async => false;
+  @override
+  Future<String?> stop(String recorderId) async => null;
+  @override
+  Future<void> cancel(String recorderId) async {}
+  @override
+  Future<void> dispose(String recorderId) async {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _FakeLive extends LiveConnection {
+  final _done = Completer<void>();
+  bool ended = false;
+  @override
+  Future<void> open() async {}
+  @override
+  void send(Uint8List pcm) {}
+  @override
+  Future<void> end() async {
+    ended = true;
+    close();
+  }
+
+  @override
+  void close() {
+    if (!_done.isCompleted) _done.complete();
+  }
+
+  @override
+  Future<void> get done => _done.future;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+  Future<void> load([Map<String, Object> prefs = const {}]) async {
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
+      (call) async => null,
+    );
+    SharedPreferences.setMockInitialValues({
+      'uiLang': 'vi',
+      'batteryGuideShown': true,
+      'plan': 'paid',
+      ...prefs,
+    });
+    await Settings.instance.load();
+    Settings.instance
+      ..quickLangA = prefs['quickLangA'] as String? ?? 'vi'
+      ..quickLangB = prefs['quickLangB'] as String? ?? 'ja'
+      ..mixLang = prefs['mixLang'] as String? ?? 'vi+ja';
+  }
+
+  test('the mix offered has the language in use in it', () async {
+    await load();
+    final s = Settings.instance;
+    expect(s.mixFor('vi'), 'vi+ja');
+    expect(s.mixFor('ja'), 'vi+ja');
+    expect(s.mixFor('auto'), 'vi+ja');
+    // Outside the mix last chosen: with the quick-switch language.
+    expect(s.mixFor('en'), 'vi+en');
+    // Already mixed: stays the one offered.
+    expect(s.mixFor('en+ko'), 'en+ko');
+    // The mix last chosen wins over the quick-switch pair.
+    s.mixLang = 'vi+en';
+    expect(s.mixFor('vi'), 'vi+en');
+    expect(s.mixFor('ja'), 'vi+ja');
+  });
+
+  group('while recording', () {
+    late Directory dir;
+    late _FakeMic mic;
+
+    /// Language of each live session, in order, and the sessions.
+    final langs = <String>[];
+    final sessions = <_FakeLive>[];
+
+    setUp(() async {
+      dir = Directory.systemTemp.createTempSync('mn_lang');
+      await load();
+      MeetingStore.instance.useRoot(dir);
+      ProjectStore.instance.dirOverride = dir;
+      await ProjectStore.instance.load(force: true);
+      RecordPlatform.instance = mic = _FakeMic();
+      KeepAlive.instance = KeepAlive(NoServiceBackend());
+      SystemAudio.instance.supportedForTest = false;
+      // Where language packs are looked for.
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        (call) async => dir.path,
+      );
+      langs.clear();
+      sessions.clear();
+      RecordScreen.connectForTest =
+          (provider, key, {language = 'auto', terms = const []}) {
+            langs.add(language);
+            final c = _FakeLive();
+            sessions.add(c);
+            return c;
+          };
+    });
+    tearDown(() {
+      RecordScreen.connectForTest = null;
+      SystemAudio.instance.supportedForTest = null;
+      RecordScreen.activeId = null;
+      dir.deleteSync(recursive: true);
+    });
+
+    /// A tenth of a second of someone talking.
+    final voice = Uint8List.view(
+      Int16List.fromList([
+        for (var i = 0; i < 1600; i++) i % 80 < 40 ? 6000 : -6000,
+      ]).buffer,
+    );
+
+    /// Lets timers and real files move on, with someone talking.
+    Future<void> settle(WidgetTester tester, [int ms = 400]) async {
+      for (var i = 0; i < ms ~/ 100; i++) {
+        mic.sound.add(voice);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Meeting saved() => Meeting.fromJson(
+      Map<String, dynamic>.from(
+        jsonDecode(
+          dir
+              .listSync(recursive: true)
+              .whereType<File>()
+              .firstWhere((f) => f.path.endsWith('meeting.json'))
+              .readAsStringSync(),
+        ) as Map,
+      ),
+    );
+
+    Future<void> open(WidgetTester tester, String lang) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RecordScreen(
+            setup: RecordSetup(
+              meetingType: 'general',
+              meetingLang: lang,
+              outputLang: 'vi',
+              source: 'mic',
+            ),
+          ),
+        ),
+      );
+      for (var i = 0; i < 40 && langs.isEmpty; i++) {
+        await settle(tester, 100);
+      }
+      await settle(tester);
+    }
+
+    Future<void> close(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester);
+    }
+
+    Finder choice(String code) => find.byKey(ValueKey('live-lang-$code'));
+
+    for (final provider in ['gemini', 'soniox', 'assemblyai']) {
+      testWidgets('$provider: one tap goes on in both languages', (
+        tester,
+      ) async {
+        await Settings.instance.set('liveStt', provider);
+        await Settings.instance.setKey(Settings.keyFor(provider), 'k');
+        await open(tester, 'vi');
+        expect(langs, ['vi']);
+        // Past the first seconds, where a change replaces the start language.
+        await settle(tester, 3200);
+        await tester.tap(choice('vi+ja'));
+        await settle(tester, 600);
+        // The old session gives back its last words; a new one hears both.
+        expect(sessions.first.ended, isTrue);
+        expect(langs, ['vi', 'vi+ja']);
+        final m = saved();
+        expect(m.meetingLang, 'vi');
+        expect(m.langAt(1), 'vi');
+        expect(m.langSwitches.single.lang, 'vi+ja');
+        expect(m.langAt(60), 'vi+ja');
+        expect(m.wholeLang, 'vi+ja');
+        // And back to one.
+        await settle(tester, 3200);
+        await tester.tap(choice('vi'));
+        await settle(tester, 600);
+        expect(langs.last, 'vi');
+        expect(saved().langSwitches.map((x) => x.lang), ['vi+ja', 'vi']);
+        await close(tester);
+        await Settings.instance.setKey(Settings.keyFor(provider), '');
+      });
+    }
+
+    testWidgets('a language outside the quick ones mixes from the list', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      // Free: no draft summary button, which the wide test font has no room
+      // for on this size.
+      await Settings.instance.set('plan', 'free');
+      await Settings.instance.set('liveStt', 'gemini');
+      await Settings.instance.setKey(ApiKey.gemini, 'k');
+      await open(tester, 'en');
+      // Everything fits a small phone, with full-size buttons.
+      expect(tester.takeException(), isNull);
+      expect(choice('vi+en'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('live-lang-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('lang-+')));
+      await tester.pumpAndSettle();
+      // English is ticked already: one more tap makes the pair.
+      await tester.ensureVisible(find.byKey(const ValueKey('mix-ja')));
+      await tester.tap(find.byKey(const ValueKey('mix-ja')));
+      await tester.pump();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await settle(tester, 600);
+      expect(langs.last, 'ja+en');
+      expect(
+        tester.widget<LiveLangSwitch>(find.byType(LiveLangSwitch)).current,
+        'ja+en',
+      );
+      expect(tester.takeException(), isNull);
+      await close(tester);
+      await Settings.instance.setKey(ApiKey.gemini, '');
+    });
+  });
+}

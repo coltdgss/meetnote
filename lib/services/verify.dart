@@ -3,6 +3,7 @@
 library;
 
 import '../models.dart';
+import 'spoken_numbers.dart';
 
 /// Lower case, without spaces, punctuation or symbols. Works for Japanese,
 /// which has no spaces, as well as for Vietnamese.
@@ -77,6 +78,8 @@ Iterable<String> _numbers(String s) =>
 /// All numbers said in the meeting, for [unseenNumbers].
 Set<String> transcriptNumbers(List<Segment> segments) => {
   for (final s in segments) ..._numbers(s.text),
+  // Numbers the speech engine wrote as words: "one thousand and twenty".
+  for (final s in segments) ...spokenNumbers(s.text),
   // Each digit group alone too, so "1.500" also matches a report's "500".
   for (final s in segments)
     for (final m in RegExp(r'\d+').allMatches(_asciiDigits(s.text))) m[0]!,
@@ -86,9 +89,51 @@ Set<String> transcriptNumbers(List<Segment> segments) => {
 /// in the meeting: the usual sign of an invented figure. Single digits are
 /// skipped because people often say them as words ("ba", "三").
 List<String> unseenNumbers(String text, Set<String> said) => [
-  for (final n in {..._numbers(text)})
+  // "[#18]" points to a transcript line; it is not a figure.
+  for (final n in {..._numbers(text.replaceAll(RegExp(r'#\d+'), ' '))})
     if (n.length >= 2 && !said.any((x) => x.contains(n))) n,
 ];
+
+/// Dates and clock times in a text. A date worked out from "next Friday" is
+/// right without anybody having said it, and a time tells where a line is.
+final _datesAndTimes = RegExp(
+  r'\d{1,2}:\d{2}(?::\d{2})?'
+  r'|\d{1,4}\s*[年月日년월일]'
+  r'|\d{4}-\d{2}-\d{2}|\d{4}/\d{1,2}/\d{1,2}'
+  r'|(?<![\d.,/])(?:0?[1-9]|[12]\d|3[01])/(?:0?[1-9]|1[0-2]|[12]\d|3[01])(?:/\d{2,4})?(?![\d%/])'
+  r'|(?<![\d.,])\d{1,2}\.\d{1,2}\.(?:\d{2,4})?(?!\d)'
+  r'|(?:ngày|tháng|năm)\s+\d{1,4}'
+  '|$_monthName\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b(?:,?\\s+\\d{4}\\b)?'
+  '|\\b\\d{1,2}(?:st|nd|rd|th|\\.)?\\s+(?:de\\s+|of\\s+)?$_monthName'
+  '(?:\\s+(?:de\\s+)?\\d{4}\\b)?',
+  caseSensitive: false,
+  unicode: true,
+);
+const _monthName =
+    r'(?:jan(?:uary|uar)?|feb(?:ruary|ruar)?|mar(?:ch)?|märz|apr(?:il)?|may|mai'
+    r'|june?|juni|july?|juli|aug(?:ust)?|sept?(?:ember)?|o[ck]t(?:ober)?'
+    r'|nov(?:ember)?|de[cz](?:ember)?|enero|febrero|marzo|abril|mayo|junio'
+    r'|julio|agosto|septiembre|octubre|noviembre|diciembre|janeiro|fevereiro'
+    r'|março|maio|junho|julho|setembro|outubro|novembro|dezembro)(?!\p{L})';
+
+/// Numbers in the director's report that nobody said. Its due dates are
+/// often worked out from the meeting date, so dates do not count, and
+/// neither do the points to listen to again, which name doubtful figures.
+List<String> execUnseen(Map exec, Set<String> said) => {
+  for (final text in [
+    for (final k in const ['title', 'conclusion']) exec[k],
+    ...exec['agreed'] is List ? exec['agreed'] as List : const [],
+    for (final (list, keys) in const [
+      ('decisions_needed', ['issue', 'status', 'proposal']),
+      ('risks', ['risk', 'action']),
+      ('next_steps', ['task']),
+    ])
+      for (final e in exec[list] is List ? exec[list] as List : const [])
+        if (e is Map)
+          for (final k in keys) e[k],
+  ])
+    ...unseenNumbers('${text ?? ''}'.replaceAll(_datesAndTimes, ' '), said),
+}.toList();
 
 /// Returns a copy of [analysis] in which every cited item carries
 /// `time` (from the real segment start), the corrected 1-based `seg`, and
@@ -205,6 +250,16 @@ Map<String, dynamic> verifyAnalysis(
           return e;
         }(),
     ];
+  }
+
+  if (analysis['exec'] case final Map x) {
+    final unseen = execUnseen(x, said);
+    out['exec'] = {
+      for (final e in x.entries)
+        if (e.key != 'unseen') e.key: e.value,
+      if (unseen.isNotEmpty) 'unseen': unseen,
+    };
+    if (unseen.isNotEmpty) flagged++;
   }
 
   final summaryUnseen = unseenNumbers('${analysis['summary'] ?? ''}', said);

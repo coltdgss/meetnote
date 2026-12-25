@@ -7,7 +7,8 @@ import 'package:archive/archive.dart';
 /// minutes open in Word, Google Docs or WPS with real headings and lists.
 /// Handles what the report uses: #/## headings, "- " list items, **bold**,
 /// _italic_ lines, "---" and pipe tables ("| a | b |", first row is the
-/// header, a "|---|" row under it is skipped).
+/// header; a "|---|" row under it is not printed, and gives the columns
+/// their widths when its cells differ in length, see [tableShares]).
 ///
 /// [compact] is for documents made of tables: narrower margins (1.5 cm),
 /// a smaller title and no blank line after each table, so more fits on a
@@ -29,17 +30,21 @@ Uint8List markdownToDocx(
     if (line.isEmpty) continue;
     if (line.startsWith('|')) {
       final rows = <List<String>>[];
+      List<int>? shares;
       while (i < lines.length && lines[i].trimRight().startsWith('|')) {
         final r = lines[i].trim();
         i++;
-        if (RegExp(r'^\|(\s*:?-+:?\s*\|)+$').hasMatch(r)) continue;
+        if (isTableRule(r)) {
+          shares = tableShares(r);
+          continue;
+        }
         final inner = r.endsWith('|') && r.length > 1
             ? r.substring(1, r.length - 1)
             : r.substring(1);
         rows.add([for (final c in inner.split('|')) c.trim()]);
       }
       i--;
-      body.write(_table(rows, width, gap: !compact));
+      body.write(_table(rows, width, gap: !compact, shares: shares));
       afterTable = compact;
       continue;
     } else if (line == '---') {
@@ -137,8 +142,27 @@ String _para(String text, {String? style, int? before}) {
   return b.toString();
 }
 
+/// The row under a table's header: "|---|---|".
+bool isTableRule(String line) =>
+    RegExp(r'^\|(\s*:?-+:?\s*\|)+$').hasMatch(line.trim());
+
+/// Column widths a table asks for, as shares: "|---|------|" makes the
+/// second column twice as wide. Null when all cells are the same length.
+List<int>? tableShares(String rule) {
+  final n = [
+    for (final c in rule.trim().split('|'))
+      if (c.trim().isNotEmpty) c.trim().length,
+  ];
+  return n.toSet().length > 1 ? n : null;
+}
+
 /// A table with borders; the first row is the shaded, bold header.
-String _table(List<List<String>> rows, int width, {bool gap = true}) {
+String _table(
+  List<List<String>> rows,
+  int width, {
+  bool gap = true,
+  List<int>? shares,
+}) {
   if (rows.isEmpty) return '';
   final cols = rows.map((r) => r.length).reduce((a, b) => a > b ? a : b);
   // Shares of the page: a narrow check-mark column (and the priority
@@ -146,7 +170,10 @@ String _table(List<List<String>> rows, int width, {bool gap = true}) {
   // where the details go, the most room.
   final narrow = rows.first.first.length <= 1;
   final List<int> widths;
-  if (narrow && cols == 5) {
+  if (shares != null && shares.length == cols) {
+    final sum = shares.reduce((a, b) => a + b);
+    widths = [for (final x in shares) width * x ~/ sum];
+  } else if (narrow && cols == 5) {
     final rest = width - 500 - 1150;
     widths = [500, 1150, rest * 6 ~/ 10, rest * 2 ~/ 10, rest * 2 ~/ 10];
   } else if (cols == 2) {

@@ -190,6 +190,50 @@ void main() {
     expect(tester.getSize(find.byType(TabBarView)).height, greaterThan(40));
   });
 
+  testWidgets('another language heard: one tap adds it and asks to run', (
+    tester,
+  ) async {
+    window(tester, const Size(360, 720));
+    const ja = 'malas gay ta xi mas ê tô mát nê tô ni hông ni ta tô kiêu đô';
+    await tester.runAsync(
+      () => MeetingStore.instance.save(
+        Meeting(
+          id: 'other',
+          title: 'Zoom',
+          createdAt: DateTime(2026, 12, 22),
+          audioFile: 'audio.wav',
+          status: MeetingStatus.done,
+          meetingLang: 'vi',
+          segments: [
+            for (final at in [370.0, 500.0])
+              Segment(speaker: 'A', text: ja, start: at, end: at + 9),
+          ],
+        ),
+      ),
+    );
+    await open(tester, const MeetingScreen(meetingId: 'other'));
+    expect(
+      find.text(
+        t('other_lang_banner').replaceAll('{n}', '4').replaceAll('{t}', '6:00'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('other-lang-ja')));
+    // Saving takes real time, a step at a time.
+    for (var i = 0; i < 50; i++) {
+      if (find.text(t('choose_mode')).evaluate().isNotEmpty) break;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.text(t('choose_mode')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    final m = await tester.runAsync(() => MeetingStore.instance.load('other'));
+    expect(m!.meetingLang, 'vi+ja');
+  });
+
   testWidgets('every meeting menu fits a low window', (tester) async {
     window(tester, const Size(1264, 620));
     await open(tester, const MeetingScreen(meetingId: 'd1'));

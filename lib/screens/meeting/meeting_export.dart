@@ -343,6 +343,36 @@ mixin _MeetingExport on State<MeetingScreen> {
     );
   }
 
+  /// Sends the director's report as a Word or PDF file through the system
+  /// share sheet. Made from the saved report: no AI call.
+  Future<void> _sendExec({required bool pdf}) async {
+    final m = _m!;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final title = '${execOf(m)!['title']}';
+      final md = execMarkdown(m);
+      final f = await _tempFile(
+        '${_fileName(m)} - ${safeFileName(t('tab_exec'))}.${pdf ? 'pdf' : 'docx'}',
+        pdf
+            ? await reportPdf(
+                md,
+                title: title,
+                preferJapanese: docLangOf(m) == 'ja',
+                compact: true,
+              )
+            : markdownToDocx(md, title: title, compact: true),
+      );
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(f.path)], subject: title),
+      );
+    } catch (e) {
+      debugPrint('director report not sent: $e');
+      messenger.showSnackBar(
+        SnackBar(content: Text(t(pdf ? 'pdf_failed' : 'exec_failed'))),
+      );
+    }
+  }
+
   /// Opens the send / save-as-file dialog for this meeting, in the
   /// language the user picks for the files.
   Future<void> _sendFiles() async {

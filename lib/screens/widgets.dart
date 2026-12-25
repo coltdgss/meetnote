@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../languages.dart';
 import '../models.dart';
 import '../services/http_util.dart';
 import '../services/pipeline.dart';
@@ -259,8 +260,10 @@ String quickLangLabel(String code) =>
     code == 'auto' ? t('lang_auto') : code.toUpperCase();
 
 /// One button, next to the record button, that switches the spoken
-/// language between the two chosen in Settings. Both are shown and the one
-/// in use is filled, so the language can be read at a glance.
+/// language between the two or three chosen by the user. All are shown and
+/// the one in use is filled, so the language can be read at a glance. With
+/// two, a tap anywhere goes to the other; with three, a tap on a language
+/// goes to that one.
 class QuickLangSwitch extends StatelessWidget {
   const QuickLangSwitch({
     super.key,
@@ -269,7 +272,7 @@ class QuickLangSwitch extends StatelessWidget {
     this.height = 48,
   });
 
-  /// Language in use (may be neither of the two, e.g. auto).
+  /// Language in use (may be none of them, e.g. auto).
   final String current;
   final ValueChanged<String>? onChanged;
   final double height;
@@ -279,12 +282,12 @@ class QuickLangSwitch extends StatelessWidget {
     final s = Settings.instance;
     final scheme = Theme.of(context).colorScheme;
     final shown = [
-      if (current != s.quickLangA && current != s.quickLangB) current,
-      s.quickLangA,
-      if (s.quickLangB != s.quickLangA) s.quickLangB,
+      if (!s.quickLangs.contains(current)) current,
+      ...s.quickLangs,
     ];
+    final direct = shown.length > 2;
     final name = meetingLangName(current);
-    final onTap = onChanged == null
+    final onTap = onChanged == null || direct
         ? null
         : () => onChanged!(s.quickNext(current));
     return Semantics(
@@ -306,32 +309,167 @@ class QuickLangSwitch extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     for (final code in shown)
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 150),
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: ShapeDecoration(
-                          shape: const StadiumBorder(),
-                          color: code == current
-                              ? scheme.primary
-                              : Colors.transparent,
-                        ),
-                        child: Text(
-                          quickLangLabel(code),
-                          style: Theme.of(context).textTheme.labelLarge
-                              ?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: code == current
-                                    ? scheme.onPrimary
-                                    : scheme.onSurfaceVariant,
-                              ),
-                        ),
+                      _QuickLang(
+                        code: code,
+                        selected: code == current,
+                        onTap: !direct || onChanged == null || code == current
+                            ? null
+                            : () => onChanged!(code),
                       ),
                   ],
                 ),
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One language of [QuickLangSwitch], at least 44 wide so that a finger
+/// finds it.
+class _QuickLang extends StatelessWidget {
+  const _QuickLang({required this.code, required this.selected, this.onTap});
+  final String code;
+  final bool selected;
+
+  /// Null when a tap is for the whole switch, or changes nothing.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final pill = AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      alignment: Alignment.center,
+      constraints: const BoxConstraints(minWidth: 44),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: ShapeDecoration(
+        shape: const StadiumBorder(),
+        color: selected ? scheme.primary : Colors.transparent,
+      ),
+      child: Text(
+        quickLangLabel(code),
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+        ),
+      ),
+    );
+    if (onTap == null) return pill;
+    return Semantics(
+      button: true,
+      label: meetingLangName(code),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        key: ValueKey('quick-$code'),
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: pill,
+      ),
+    );
+  }
+}
+
+/// The spoken language while recording: every choice is one tap, the
+/// quick-switch languages, the one the meeting [started] in, and a mix of
+/// languages ([Settings.mixFor]). The last button opens all the others.
+class LiveLangSwitch extends StatelessWidget {
+  const LiveLangSwitch({
+    super.key,
+    required this.current,
+    required this.started,
+    required this.onChanged,
+    required this.onMore,
+    this.height = 48,
+  });
+
+  /// Language in use.
+  final String current;
+  final String started;
+
+  /// Null while it cannot be changed.
+  final ValueChanged<String>? onChanged;
+  final VoidCallback? onMore;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Settings.instance;
+    final scheme = Theme.of(context).colorScheme;
+    final all = {...s.quickLangs, started, current, s.mixFor(current)};
+    final shown = [...all.where((c) => !isMixLang(c)), ...all.where(isMixLang)];
+    Widget part({
+      required Key key,
+      required String label,
+      required VoidCallback? onTap,
+      required Widget child,
+      bool? selected,
+    }) => Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Tooltip(
+        message: label,
+        child: InkWell(
+          key: key,
+          onTap: onTap,
+          customBorder: const StadiumBorder(),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            alignment: Alignment.center,
+            constraints: const BoxConstraints(minWidth: 48),
+            margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: ShapeDecoration(
+              shape: const StadiumBorder(),
+              color: selected == true ? scheme.primary : Colors.transparent,
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+    return Material(
+      color: scheme.surfaceContainerHigh,
+      shape: StadiumBorder(side: BorderSide(color: scheme.outlineVariant)),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        height: height,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final code in shown)
+              part(
+                key: ValueKey('live-lang-$code'),
+                label: '${t('meeting_lang')}: ${meetingLangName(code)}',
+                selected: code == current,
+                onTap: onChanged == null ? null : () => onChanged!(code),
+                child: Text(
+                  quickLangLabel(code),
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: code == current
+                        ? scheme.onPrimary
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            part(
+              key: const ValueKey('live-lang-more'),
+              label: t('lang_other'),
+              onTap: onMore,
+              child: Icon(
+                Icons.expand_more,
+                size: 20,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
       ),
     );
