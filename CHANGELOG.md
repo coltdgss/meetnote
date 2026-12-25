@@ -21,6 +21,10 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 ### Chỉnh cài đặt cuộc họp khi không ghi âm
 - Cài đặt → Ghi âm có thêm mục "Cài đặt cho cuộc họp": chọn sẵn bộ cài đặt cho lần ghi tới, tạo, sửa, đổi tên hoặc xoá bộ, chỉnh loại cuộc họp, ngôn ngữ, chế độ micro và dự án. Trước đây chỉ mở được sau khi bấm Ghi âm.
 
+### Chọn ngôn ngữ ghi âm bằng bảng ô tích
+- Cạnh nút Ghi âm chỉ còn một nút hiện ngôn ngữ đang chọn (ví dụ "VI+JA"). Bấm vào là mở bảng ô tích: tích tùy ý từ 1 đến 5 ngôn ngữ, lưu ngay khi tích. 8 ngôn ngữ chính hiện sẵn, 17 ngôn ngữ còn lại nằm trong "Thêm ngôn ngữ khác".
+- Đổi 2 hoặc 3 ngôn ngữ chuyển nhanh khi đang ghi không còn làm đổi ngôn ngữ đã chọn ở màn hình chính.
+
 ### Nâng cấp lấy từ bản thương mại
 Vẫn dùng API key của bạn. Không có phần gói cước, máy chủ hay đăng ký.
 - **Báo cáo trình giám đốc ngay trong app:** tab "Báo cáo" của mỗi cuộc họp có kết luận chính, bảng việc cần quyết định, nội dung đã thống nhất, rủi ro và hướng xử lý, bảng việc tiếp theo, điểm cần nghe lại (chạm giờ để nghe). Xuất Word và PDF có bảng thật. Con số không có trong bản chép lời được đánh dấu. Gói trả phí: tự viết cùng lúc với biên bản, thêm 1 lượt gọi AI mỗi cuộc họp. Gói miễn phí: bấm "Viết báo cáo này" khi cần. Cuộc họp cũ cũng viết thêm được.
