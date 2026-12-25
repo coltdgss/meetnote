@@ -5,3 +5,5 @@ analyzer:
     - build/**
     - android/**
     - windows/**
+    # MeetNote Lite is its own app with its own checks (lite-android.yml).
+    - lite/**
