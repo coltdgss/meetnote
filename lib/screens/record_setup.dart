@@ -21,6 +21,7 @@ import '../settings.dart';
 import 'language_packs_screen.dart';
 import 'meeting_lang_picker.dart';
 import 'meeting_type_picker.dart';
+import 'mic_picker.dart';
 import 'prep_screen.dart';
 import 'preset_cards.dart';
 import 'ready_tips.dart';
@@ -755,6 +756,10 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                             _summary(),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
+                          // Which microphone, once one is plugged in.
+                          if (!_advanced &&
+                              _setup.source != SoundSource.system.name)
+                            const MicTile(),
                           _packHint(),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -860,8 +865,10 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                                 },
                               ),
                             if (_setup.source != SoundSource.system.name)
+                              const MicTile(always: true),
+                            if (_setup.source != SoundSource.system.name)
                               _Option(
-                                icon: Icons.mic_none,
+                                icon: Icons.settings_voice_outlined,
                                 label: t('mic_mode'),
                                 value: micModeLabel(
                                   _setup.micMode ?? Settings.instance.micMode,

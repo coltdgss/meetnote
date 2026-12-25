@@ -526,6 +526,7 @@ List<Widget> _recordingBasic(BuildContext context) {
       onChanged: (v) => s.set('micMode', v),
       help: t('mic_${s.micMode}_desc'),
     ),
+    const MicTile(always: true),
     _Choice(
       label: t('live_stt'),
       value: s.isFree && s.liveStt != 'off' && s.liveStt != 'local'

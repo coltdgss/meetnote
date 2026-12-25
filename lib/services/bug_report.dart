@@ -45,7 +45,8 @@ Future<String> buildBugReport({List<Meeting>? meetings}) async {
     )
     ..writeln(
       'mic: ${s.micMode}, quality ${s.audioQuality}, '
-      'bluetooth ${s.useBluetoothMic}',
+      'bluetooth ${s.useBluetoothMic}, '
+      'device ${s.micDevice.isEmpty ? 'auto' : s.micDevice}',
     )
     ..writeln(
       'languages: meeting ${s.meetingLang}, output ${s.outputLang}; '

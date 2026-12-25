@@ -91,6 +91,7 @@ class MeetingRecorder {
     required String micMode,
     required String quality,
     required bool bluetooth,
+    InputDevice? device,
   }) {
     final high = quality == 'high';
     final opus = extension == 'ogg';
@@ -98,6 +99,7 @@ class MeetingRecorder {
     return _withMic(
       micMode: micMode,
       bluetooth: bluetooth,
+      device: device,
       calls: callHelper,
       encoder: opus ? AudioEncoder.opus : AudioEncoder.aacLc,
       // Windows records AAC with its own encoder, which only takes 44.1 or
@@ -117,9 +119,11 @@ class MeetingRecorder {
   static RecordConfig sampleConfig({
     required String micMode,
     required bool bluetooth,
+    InputDevice? device,
   }) => _withMic(
     micMode: micMode,
     bluetooth: bluetooth,
+    device: device,
     encoder: AudioEncoder.wav,
     sampleRate: 16000,
     bitRate: 256000,
@@ -128,6 +132,7 @@ class MeetingRecorder {
   static RecordConfig _withMic({
     required String micMode,
     required bool bluetooth,
+    required InputDevice? device,
     required AudioEncoder encoder,
     required int sampleRate,
     required int bitRate,
@@ -137,7 +142,15 @@ class MeetingRecorder {
     // voices turn out too quiet.
     final room = micMode == 'room' || micMode == 'auto';
     final far = micMode == 'far';
+    // A microphone plugged in: worn, or put by a loudspeaker. It cleans up
+    // its own sound if at all, and the phone's filters are tuned for the
+    // phone's own microphones.
+    final external = device != null && device.type != InputDeviceType.builtIn;
     return RecordConfig(
+      device: device,
+      // Unplugged while recording: go on with the device's own microphone
+      // rather than stop hearing the meeting.
+      audioRouteChange: AudioRouteChangeMode.follow,
       encoder: encoder,
       sampleRate: sampleRate,
       bitRate: bitRate,
@@ -154,8 +167,8 @@ class MeetingRecorder {
       // quiet speech along with the noise.
       // Near: phone-call style cleanup for one person close to the phone.
       autoGain: !room,
-      echoCancel: !room && !far && !calls,
-      noiseSuppress: !room && !far,
+      echoCancel: !room && !far && !calls && !external,
+      noiseSuppress: !room && !far && !external,
       androidConfig: AndroidRecordConfig(
         audioSource: room || calls
             ? AndroidAudioSource.voiceRecognition
@@ -183,16 +196,19 @@ class MeetingRecorder {
   Future<Stream<Uint8List>> startStream({
     required String micMode,
     required bool bluetooth,
+    InputDevice? device,
     required String title,
     required String text,
   }) async {
     await KeepAlive.instance.startRecording(title: title, text: text);
     _streamMicMode = micMode;
     _streamBluetooth = bluetooth;
+    _streamDevice = device;
     _streamCalls = callHelper;
     _streamConfig = _withMic(
       micMode: micMode,
       bluetooth: bluetooth,
+      device: device,
       calls: callHelper,
       encoder: AudioEncoder.pcm16bits,
       sampleRate: 16000,
@@ -201,9 +217,17 @@ class MeetingRecorder {
     return _rec.startStream(_streamConfig!);
   }
 
+  /// The microphone the next [restartStream] opens (null: the device's own
+  /// pick).
+  void useMic(InputDevice? device, {required bool bluetooth}) {
+    _streamDevice = device;
+    _streamBluetooth = bluetooth;
+  }
+
   RecordConfig? _streamConfig;
   String _streamMicMode = 'room';
   bool _streamBluetooth = false;
+  InputDevice? _streamDevice;
   bool _streamCalls = false;
 
   /// Opens the microphone again after it stopped sending sound (taken by
@@ -212,24 +236,21 @@ class MeetingRecorder {
   /// [micMode], when given, opens it with that microphone setting instead,
   /// e.g. "far" when voices turn out to be too quiet.
   Future<Stream<Uint8List>> restartStream({String? micMode}) async {
-    var config = _streamConfig;
-    if (config == null) throw StateError('not streaming');
+    if (_streamConfig == null) throw StateError('not streaming');
     if (micMode != null) _streamMicMode = micMode;
     // The "record during calls" helper may have been turned on since the
     // start (e.g. from the warning shown when a call took the microphone):
     // reopen with the input Android lets through during calls.
-    final calls = _streamCalls || callHelper;
-    if (micMode != null || calls != _streamCalls) {
-      config = _streamConfig = _withMic(
-        micMode: _streamMicMode,
-        bluetooth: _streamBluetooth,
-        calls: calls,
-        encoder: AudioEncoder.pcm16bits,
-        sampleRate: 16000,
-        bitRate: 256000,
-      );
-      _streamCalls = calls;
-    }
+    _streamCalls = _streamCalls || callHelper;
+    final config = _streamConfig = _withMic(
+      micMode: _streamMicMode,
+      bluetooth: _streamBluetooth,
+      device: _streamDevice,
+      calls: _streamCalls,
+      encoder: AudioEncoder.pcm16bits,
+      sampleRate: 16000,
+      bitRate: 256000,
+    );
     try {
       await _rec.stop().timeout(const Duration(seconds: 5));
     } catch (e) {

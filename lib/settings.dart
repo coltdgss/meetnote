@@ -225,6 +225,10 @@ class Settings extends ChangeNotifier {
   /// Audio quality: standard (16 kHz, small files) or high (48 kHz).
   String audioQuality = 'standard';
 
+  /// Microphone to record from (see services/mic_devices.dart); empty: a
+  /// plugged-in one by itself, else the device's own. Kept on this device.
+  String micDevice = '';
+
   /// Record from a connected Bluetooth headset instead of the phone microphones.
   bool useBluetoothMic = false;
 
@@ -354,6 +358,7 @@ class Settings extends ChangeNotifier {
     voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
     micMode = _prefs.getString('micMode') ?? micMode;
     audioQuality = _prefs.getString('audioQuality') ?? audioQuality;
+    micDevice = _prefs.getString('micDevice') ?? '';
     useBluetoothMic = _prefs.getBool('useBluetoothMic') ?? useBluetoothMic;
     batteryGuideShown =
         _prefs.getBool('batteryGuideShown') ?? batteryGuideShown;
@@ -450,6 +455,8 @@ class Settings extends ChangeNotifier {
         lastPreset = value;
       case 'micMode':
         micMode = value;
+      case 'micDevice':
+        micDevice = value;
       case 'audioQuality':
         audioQuality = value;
       default:
