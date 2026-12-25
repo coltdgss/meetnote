@@ -33,7 +33,6 @@ class LiveTranscriptView extends StatefulWidget {
     required this.controls,
     required this.controlsHeight,
     this.keepControls = false,
-    this.onTap,
   });
   final LiveTranscriber live;
   final Widget controls;
@@ -42,7 +41,6 @@ class LiveTranscriptView extends StatefulWidget {
   /// Holds the controls in place, e.g. while paused, so that going on is not
   /// forgotten.
   final bool keepControls;
-  final VoidCallback? onTap;
 
   /// How long the controls stay before they slide away.
   static const controlsFor = Duration(seconds: 6);
@@ -199,63 +197,59 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
     return Stack(
       children: [
         Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: widget.onTap,
-            child: Listener(
-              onPointerSignal: _onPointer,
-              child: NotificationListener<ScrollNotification>(
-                onNotification: _onScroll,
-                child: Scrollbar(
+          child: Listener(
+            onPointerSignal: _onPointer,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: Scrollbar(
+                controller: _scroll,
+                child: CustomScrollView(
+                  key: const ValueKey('live_text'),
                   controller: _scroll,
-                  child: CustomScrollView(
-                    key: const ValueKey('live_text'),
-                    controller: _scroll,
-                    reverse: true,
-                    center: _center,
-                    physics: const _StayAtEnd(
-                      parent: AlwaysScrollableScrollPhysics(
-                        parent: ClampingScrollPhysics(),
+                  reverse: true,
+                  center: _center,
+                  physics: const _StayAtEnd(
+                    parent: AlwaysScrollableScrollPhysics(
+                      parent: ClampingScrollPhysics(),
+                    ),
+                  ),
+                  slivers: [
+                    // Before the centre: from it down to the bottom.
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: roomy ? widget.controlsHeight + 12 : 64,
                       ),
                     ),
-                    slivers: [
-                      // Before the centre: from it down to the bottom.
-                      SliverToBoxAdapter(
-                        child: SizedBox(
-                          height: roomy ? widget.controlsHeight + 12 : 64,
-                        ),
-                      ),
-                      SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        sliver: SliverList.builder(
-                          itemCount: later + 1,
-                          itemBuilder: (c, k) => k < later
-                              ? _line(c, _pivot + k)
-                              : live.interim.isEmpty
-                              ? const SizedBox.shrink()
-                              : Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Text(
-                                    live.interim,
-                                    style: text.bodyLarge?.copyWith(
-                                      height: 1.5,
-                                      color: scheme.outline,
-                                      fontStyle: FontStyle.italic,
-                                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      sliver: SliverList.builder(
+                        itemCount: later + 1,
+                        itemBuilder: (c, k) => k < later
+                            ? _line(c, _pivot + k)
+                            : live.interim.isEmpty
+                            ? const SizedBox.shrink()
+                            : Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(
+                                  live.interim,
+                                  style: text.bodyLarge?.copyWith(
+                                    height: 1.5,
+                                    color: scheme.outline,
+                                    fontStyle: FontStyle.italic,
                                   ),
                                 ),
-                        ),
+                              ),
                       ),
-                      SliverPadding(
-                        key: _center,
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                        sliver: SliverList.builder(
-                          itemCount: _pivot,
-                          itemBuilder: (c, k) => _line(c, _pivot - 1 - k),
-                        ),
+                    ),
+                    SliverPadding(
+                      key: _center,
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                      sliver: SliverList.builder(
+                        itemCount: _pivot,
+                        itemBuilder: (c, k) => _line(c, _pivot - 1 - k),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
