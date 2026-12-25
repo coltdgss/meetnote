@@ -18,6 +18,9 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Nghe được cả người nói nhỏ hoặc ngồi xa. Câu app không chắc được đánh dấu; câu rất ngắn mà app gần như chỉ đoán thì bỏ.
 - Danh sách thuật ngữ chưa giúp được gói này lúc nghe.
 
+### Chỉnh cài đặt cuộc họp khi không ghi âm
+- Cài đặt → Ghi âm có thêm mục "Cài đặt cho cuộc họp": chọn sẵn bộ cài đặt cho lần ghi tới, tạo, sửa, đổi tên hoặc xoá bộ, chỉnh loại cuộc họp, ngôn ngữ, chế độ micro và dự án. Trước đây chỉ mở được sau khi bấm Ghi âm.
+
 ### Nâng cấp lấy từ bản thương mại
 Vẫn dùng API key của bạn. Không có phần gói cước, máy chủ hay đăng ký.
 - **Báo cáo trình giám đốc ngay trong app:** tab "Báo cáo" của mỗi cuộc họp có kết luận chính, bảng việc cần quyết định, nội dung đã thống nhất, rủi ro và hướng xử lý, bảng việc tiếp theo, điểm cần nghe lại (chạm giờ để nghe). Xuất Word và PDF có bảng thật. Con số không có trong bản chép lời được đánh dấu. Gói trả phí: tự viết cùng lúc với biên bản, thêm 1 lượt gọi AI mỗi cuộc họp. Gói miễn phí: bấm "Viết báo cáo này" khi cần. Cuộc họp cũ cũng viết thêm được.

@@ -34,6 +34,7 @@ import 'consent_check.dart';
 import 'dictionary_screen.dart';
 import 'language_packs_screen.dart';
 import 'meeting_lang_picker.dart';
+import 'meeting_setup_screen.dart';
 import 'mic_picker.dart';
 import 'people_screen.dart';
 import 'ready_tips.dart';
