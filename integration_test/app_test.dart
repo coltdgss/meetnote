@@ -288,7 +288,12 @@ void main() {
     // Record about 4 seconds with the real microphone.
     _step('Record about 4 seconds with the real microphone.');
     await tester.tap(findText('Ghi âm'));
-    // The setup sheet comes first, already filled in (no past meetings:
+    // First the kind of recording: transcript only, or translated too.
+    _step('Choose to transcribe only.');
+    await waitFor(tester, find.byKey(const ValueKey('mode_text')));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byKey(const ValueKey('mode_text')));
+    // The setup sheet comes next, already filled in (no past meetings:
     // the template from Settings); one tap starts.
     _step('Setup sheet before recording: start with the suggestions.');
     await waitFor(tester, findText('Chuẩn bị ghi âm'));

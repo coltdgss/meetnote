@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../services/live_stt.dart' show translateProvider;
 import '../services/record_habits.dart';
 import '../services/usage.dart';
 import '../settings.dart';
@@ -57,9 +58,10 @@ String announcementFor(String meetingLang) =>
 
 /// AI services that will receive the meeting's audio or text, as names.
 /// Speech recognition on the device sends nothing, but the report is
-/// always written by an online AI.
-List<String> cloudServices(Settings s) {
+/// always written by an online AI. Live translation always sends the sound.
+List<String> cloudServices(Settings s, {bool translate = false}) {
   final ids = <String>{
+    if (translate) translateProvider,
     if (s.liveStt != 'local') ...[?s.effectiveLive, s.effectiveStt],
     s.effectiveLlm,
   };
@@ -88,7 +90,9 @@ Future<bool> confirmRecordingConsent(
     builder: (_) => ConsentDialog(
       meetingLang: setup.meetingLang,
       askConsent: !agreed,
-      confidentialServices: confidential ? cloudServices(s) : null,
+      confidentialServices: confidential
+          ? cloudServices(s, translate: setup.translate != null)
+          : null,
     ),
   );
   if (ok != true) return false;

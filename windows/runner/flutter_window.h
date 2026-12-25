@@ -43,6 +43,11 @@ class FlutterWindow : public Win32Window {
       system_audio_channel_;
   SystemAudioCapture system_audio_;
   void RegisterSystemAudioChannel();
+
+  // "meetnote/window": the small window above other programs.
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
+      window_channel_;
+  void RegisterWindowChannel();
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

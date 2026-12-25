@@ -6,6 +6,7 @@ App ghi âm cuộc họp cho điện thoại Android và máy tính Windows. App
 
 ## Tính năng
 
+- **Hai chế độ ghi cuộc họp:** *Chép lời*, hoặc *Dịch song ngữ kèm chép lời* (nói tiếng Nhật hiện tiếng Việt và ngược lại, cần API key Soniox). Chế độ nào cũng có bản chép lời và báo cáo.
 - **Ghi âm chạy nền:** app vẫn ghi khi tắt màn hình nhờ thông báo thường trực. Có tạm dừng, tiếp tục và huỷ.
 - **Nhập file ghi âm có sẵn:** hỗ trợ m4a, mp3, wav, ogg…
 - **Nhận diện giọng nói và tách người nói**, chọn một trong hai dịch vụ:

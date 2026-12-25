@@ -4,6 +4,15 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Dịch song ngữ ngay trong lúc họp
+- **Một nút Ghi âm lớn, chạm vào là chọn chế độ:** *Chép lời*, hoặc *Dịch song ngữ kèm chép lời*. Cả hai đều cho bản chép lời và báo cáo như trước.
+- **Chữ dịch đổi theo người nói:** nói tiếng Nhật thì hiện tiếng Việt, nói tiếng Việt thì hiện tiếng Nhật, app tự nhận ra. Đổi được sang cặp ngôn ngữ khác. Ngôn ngữ thứ ba hiện nguyên văn.
+- Màn hình rộng xếp hai cột gốc và dịch; điện thoại xếp chữ dịch lớn ở trên, chữ gốc nhỏ ở dưới. Chọn xem *Dịch*, *Song song* hoặc *Gốc* lúc đang ghi.
+- **Windows:** nút thu app thành cửa sổ nhỏ luôn nằm trên cùng, để đọc bản dịch khi đang mở Zoom, Teams.
+- Bản dịch được lưu dưới từng câu trong tab chép lời và trong file xuất (Word, PDF, Markdown). Báo cáo vẫn viết từ lời gốc.
+- Dịch dùng API key Soniox của bạn, khoảng 0,18 USD mỗi giờ họp, và gửi âm thanh tới Soniox. Chưa có key thì app hỏi ngay lúc chọn chế độ.
+- Đoạn mất kết nối được chép bù sau cuộc họp thì chưa có bản dịch; chép lại cả cuộc họp cũng làm mất bản dịch.
+
 ### Nâng cấp lấy từ bản thương mại
 Vẫn dùng API key của bạn. Không có phần gói cước, máy chủ hay đăng ký.
 - **Báo cáo trình giám đốc ngay trong app:** tab "Báo cáo" của mỗi cuộc họp có kết luận chính, bảng việc cần quyết định, nội dung đã thống nhất, rủi ro và hướng xử lý, bảng việc tiếp theo, điểm cần nghe lại (chạm giờ để nghe). Xuất Word và PDF có bảng thật. Con số không có trong bản chép lời được đánh dấu. Gói trả phí: tự viết cùng lúc với biên bản, thêm 1 lượt gọi AI mỗi cuộc họp. Gói miễn phí: bấm "Viết báo cáo này" khi cần. Cuộc họp cũ cũng viết thêm được.

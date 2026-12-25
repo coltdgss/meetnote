@@ -60,6 +60,10 @@ void mergeWithNext(Meeting m, int i) {
       (final x, final y) => x ?? y,
     },
     unsure: [...a.unsure, ...b.unsure],
+    translation: a.translation == null && b.translation == null
+        ? null
+        : joinText(a.translation ?? '', b.translation ?? ''),
+    lang: a.lang ?? b.lang,
   );
   m.segments = [...m.segments]
     ..[i] = joined
@@ -76,6 +80,8 @@ void mergeWithNext(Meeting m, int i) {
 
 /// Splits line [i] at character [at]; the time is shared in proportion to
 /// the text. For two speakers that speech recognition put in one line.
+/// Where a translation would have to be cut is not known: it stays whole
+/// with the first part.
 void splitLine(Meeting m, int i, int at) {
   if (i < 0 || i >= m.segments.length) return;
   final s = m.segments[i];
@@ -94,6 +100,8 @@ void splitLine(Meeting m, int i, int at) {
         for (final w in s.unsure)
           if (first.contains(w)) w,
       ],
+      translation: s.translation,
+      lang: s.lang,
     )
     ..insert(
       i + 1,
@@ -107,6 +115,7 @@ void splitLine(Meeting m, int i, int at) {
           for (final w in s.unsure)
             if (second.contains(w)) w,
         ],
+        lang: s.lang,
       ),
     );
   m.doubts = [

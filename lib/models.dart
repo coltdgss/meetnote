@@ -17,6 +17,8 @@ class Segment {
     this.original,
     this.confidence,
     this.unsure = const [],
+    this.translation,
+    this.lang,
   });
 
   /// Raw speaker label from the speech-to-text provider (A, B, C...).
@@ -37,16 +39,34 @@ class Segment {
   /// Words speech recognition was unsure of.
   final List<String> unsure;
 
-  /// A copy said by another speaker label.
-  Segment withSpeaker(String label) => Segment(
-    speaker: label,
-    text: text,
-    start: start,
-    end: end,
+  /// The line in the other language of a meeting recorded with translation
+  /// (see Meeting.translatePair). Null when there is none.
+  final String? translation;
+
+  /// Language this line was spoken in, when speech recognition says.
+  final String? lang;
+
+  /// A copy with some fields changed.
+  Segment copyWith({
+    String? speaker,
+    String? text,
+    double? start,
+    double? end,
+    String? translation,
+  }) => Segment(
+    speaker: speaker ?? this.speaker,
+    text: text ?? this.text,
+    start: start ?? this.start,
+    end: end ?? this.end,
     original: original,
     confidence: confidence,
     unsure: unsure,
+    translation: translation ?? this.translation,
+    lang: lang,
   );
+
+  /// A copy said by another speaker label.
+  Segment withSpeaker(String label) => copyWith(speaker: label);
 
   /// A copy with new text that remembers the first recognised text.
   Segment withText(String newText) => Segment(
@@ -60,6 +80,8 @@ class Segment {
       for (final w in unsure)
         if (newText.contains(w)) w,
     ],
+    translation: translation,
+    lang: lang,
   );
 
   Map<String, dynamic> toJson() => {
@@ -70,6 +92,8 @@ class Segment {
     if (original != null) 'original': original,
     if (confidence != null) 'conf': confidence,
     if (unsure.isNotEmpty) 'unsure': unsure,
+    if (translation != null) 'tr': translation,
+    if (lang != null) 'lang': lang,
   };
 
   factory Segment.fromJson(Map<String, dynamic> j) => Segment(
@@ -80,6 +104,8 @@ class Segment {
     original: j['original'] as String?,
     confidence: (j['conf'] as num?)?.toDouble(),
     unsure: [for (final w in (j['unsure'] as List?) ?? const []) '$w'],
+    translation: j['tr'] as String?,
+    lang: j['lang'] as String?,
   );
 }
 
@@ -354,6 +380,7 @@ class Meeting {
     this.outputLang,
     this.meetingLang,
     List<LangSwitch>? langSwitches,
+    this.translatePair,
     this.soundSource,
     List<Attendee>? attendees,
     this.calendarEvent,
@@ -474,6 +501,10 @@ class Meeting {
   /// [meetingLang] is the language the recording started in.
   List<LangSwitch> langSwitches;
 
+  /// The two languages translated into each other while recording, e.g.
+  /// vi+ja; null for a meeting that was only transcribed.
+  String? translatePair;
+
   /// Spoken language at [sec] seconds into the recording.
   String? langAt(double sec) {
     var lang = meetingLang;
@@ -568,6 +599,7 @@ class Meeting {
     outputLang = o.outputLang;
     meetingLang = o.meetingLang;
     langSwitches = o.langSwitches;
+    translatePair = o.translatePair;
     soundSource = o.soundSource;
     attendees = o.attendees;
     calendarEvent = o.calendarEvent;
@@ -617,6 +649,7 @@ class Meeting {
     if (meetingLang != null) 'meetingLang': meetingLang,
     if (langSwitches.isNotEmpty)
       'langSwitches': [for (final l in langSwitches) l.toJson()],
+    if (translatePair != null) 'translatePair': translatePair,
     if (soundSource != null) 'soundSource': soundSource,
     if (attendees.isNotEmpty)
       'attendees': [for (final a in attendees) a.toJson()],
@@ -701,6 +734,7 @@ class Meeting {
       for (final l in (j['langSwitches'] as List?) ?? const [])
         if (l is Map) LangSwitch.fromJson(l),
     ],
+    translatePair: j['translatePair'] as String?,
     soundSource: j['soundSource'] as String?,
     attendees: [
       for (final a in (j['attendees'] as List?) ?? const [])

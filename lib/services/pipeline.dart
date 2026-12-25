@@ -373,7 +373,7 @@ class Pipeline extends ChangeNotifier {
           await Usage.instance.recordLive(
             m.liveStt!,
             m.durationSec.toDouble(),
-            livePerHour(m.liveStt!),
+            livePerHourOf(m),
           );
         }
         throw aiLimit;
@@ -502,11 +502,7 @@ class Pipeline extends ChangeNotifier {
         if (hasAi) ...llmUsed.isEmpty ? {s.effectiveLlm} : llmUsed,
       }, secs);
       if (useLive && m.liveStt != null) {
-        await Usage.instance.recordLive(
-          m.liveStt!,
-          secs,
-          livePerHour(m.liveStt!),
-        );
+        await Usage.instance.recordLive(m.liveStt!, secs, livePerHourOf(m));
       }
       _autoRetries.remove(id);
       // The raw sound kept for live transcription is not needed any more:

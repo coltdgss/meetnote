@@ -12,6 +12,7 @@ import '../platform.dart';
 import '../projects.dart';
 import 'meeting_type_picker.dart';
 import '../services/channel_split.dart';
+import '../services/float_window.dart';
 import '../services/live_stt.dart';
 import '../services/local_speech.dart';
 import '../services/rolling.dart';
@@ -24,6 +25,7 @@ import '../services/recorder.dart';
 import '../services/record_habits.dart';
 import '../services/storage_guard.dart';
 import '../services/system_audio.dart';
+import '../services/usage.dart';
 import '../services/wav_writer.dart';
 import '../settings.dart';
 import '../storage.dart';
@@ -146,7 +148,14 @@ class _RecordScreenState extends State<RecordScreen> {
   late final RecordSetup? _setup = widget.setup;
 
   /// Spoken language now; can be switched while recording.
-  late String _lang = _setup?.meetingLang ?? Settings.instance.meetingLang;
+  late String _lang =
+      _setup?.translate ?? _setup?.meetingLang ?? Settings.instance.meetingLang;
+
+  /// The two languages this recording translates into each other, if any.
+  late final String? _translate = _setup?.translate;
+
+  /// The window is small and above other programs (Windows).
+  bool _floating = false;
 
   /// Microphone mode chosen for this recording: on the setup sheet, else
   /// in Settings.
@@ -180,18 +189,30 @@ class _RecordScreenState extends State<RecordScreen> {
     // On device needs the pack of this meeting's language; without it an
     // online service with a key stands in, else the meeting is
     // transcribed after recording and the screen says why.
-    final live = chooseLive(
-      chosen: s.liveStt,
-      packReady:
-          (s.liveStt == 'local' || s.liveOverLimit) &&
-          await LocalPacks.instance.readyFor(_lang),
-      cloud: s.cloudLive,
-      overLimit: s.liveOverLimit,
-    );
+    final live = _translate != null
+        ? chooseLive(
+            chosen: translateProvider,
+            packReady: false,
+            cloud: s.hasKey(Settings.keyFor(translateProvider))
+                ? translateProvider
+                : null,
+            overLimit: Usage.instance.overLimit(translateProvider, free: false),
+          )
+        : chooseLive(
+            chosen: s.liveStt,
+            packReady:
+                (s.liveStt == 'local' || s.liveOverLimit) &&
+                await LocalPacks.instance.readyFor(_lang),
+            cloud: s.cloudLive,
+            overLimit: s.liveOverLimit,
+          );
     final liveProvider = live.provider;
     _liveOff = live.off;
     _liveStandIn =
-        s.liveStt == 'local' && liveProvider != null && liveProvider != 'local';
+        _translate == null &&
+        s.liveStt == 'local' &&
+        liveProvider != null &&
+        liveProvider != 'local';
     _systemOk = await SystemAudio.instance.supported();
     var source = SoundSource.parse(setup?.source ?? startSource(_systemOk));
     if (source.usesSystem && !_systemOk) {
@@ -230,6 +251,7 @@ class _RecordScreenState extends State<RecordScreen> {
       meetingType: setup?.meetingType,
       // Kept on the meeting, so a later change in Settings leaves it alone.
       meetingLang: _lang,
+      translatePair: liveProvider == null ? null : _translate,
       outputLang: setup?.outputLang,
       soundSource: source.name,
       prep: setup?.prep,
@@ -360,16 +382,27 @@ class _RecordScreenState extends State<RecordScreen> {
     LiveTranscriber? live;
     if (provider != null) {
       final memory = await memoryFor(m);
-      live = LiveTranscriber(
-        provider,
-        () => (RecordScreen.connectForTest ?? liveConnectionFor)(
-          provider,
-          provider == 'local' ? '' : s.key(Settings.keyFor(provider))!,
-          // Read at each new session, so a switch takes effect.
-          language: _lang,
-          terms: hearingTerms(s, m, memory),
-        ),
-      );
+      live = LiveTranscriber(provider, () {
+        final key = provider == 'local'
+            ? ''
+            : s.key(Settings.keyFor(provider))!;
+        final terms = hearingTerms(s, m, memory);
+        // The language is read at each new session, so a switch takes
+        // effect.
+        return RecordScreen.connectForTest?.call(
+              provider,
+              key,
+              language: _lang,
+              terms: terms,
+            ) ??
+            liveConnectionFor(
+              provider,
+              key,
+              language: _lang,
+              terms: terms,
+              translate: _translate != null,
+            );
+      });
       live.addListener(_onLive);
       _live = live;
       _notes = RollingNotes.forLive(
@@ -917,15 +950,38 @@ class _RecordScreenState extends State<RecordScreen> {
 
   /// Many languages make a wide switch: it gets smaller rather than push
   /// Stop off the screen.
+  /// A translated meeting hears both languages all the time: what is shown
+  /// is chosen here instead.
   Widget _langSwitch() => FittedBox(
     fit: BoxFit.scaleDown,
-    child: LiveLangSwitch(
-      current: _lang,
-      started: _meeting?.meetingLang ?? _lang,
-      onChanged: _stopping ? null : _switchLang,
-      onMore: _stopping ? null : _pickLang,
-    ),
+    child: _translate != null && _live != null
+        ? _viewSwitch()
+        : LiveLangSwitch(
+            current: _lang,
+            started: _meeting?.meetingLang ?? _lang,
+            onChanged: _stopping ? null : _switchLang,
+            onMore: _stopping ? null : _pickLang,
+          ),
   );
+
+  Widget _viewSwitch() => SegmentedButton<String>(
+    key: const ValueKey('live_view'),
+    showSelectedIcon: false,
+    segments: [
+      for (final v in const ['tr', 'both', 'orig'])
+        ButtonSegment(value: v, label: Text(t('view_$v'))),
+    ],
+    selected: {Settings.instance.liveView},
+    onSelectionChanged: (v) {
+      setState(() {});
+      unawaited(Settings.instance.set('liveView', v.first));
+    },
+  );
+
+  Future<void> _float(bool on) async {
+    final now = await FloatWindow.instance.set(on);
+    if (mounted) setState(() => _floating = now);
+  }
 
   /// Closes the recording that [_stop] left running, once the screen is gone.
   Future<void>? _finishing;
@@ -937,6 +993,7 @@ class _RecordScreenState extends State<RecordScreen> {
     final m = _meeting;
     if (m == null || _stopping) return;
     setState(() => _stopping = true);
+    unawaited(FloatWindow.instance.set(false));
     _watch.stop();
     _ticker?.cancel();
     _micPoll?.cancel();
@@ -1009,6 +1066,8 @@ class _RecordScreenState extends State<RecordScreen> {
   /// Back: the recording goes on behind the app's other pages. Before it
   /// started (e.g. the microphone was refused) there is nothing to keep.
   void _leave() {
+    // The other pages do not fit the small window.
+    if (_floating) unawaited(_float(false));
     final host = RecordingHost.instance;
     if (_meeting == null && !_stopping) {
       host.end(null);
@@ -1175,6 +1234,7 @@ class _RecordScreenState extends State<RecordScreen> {
 
   @override
   void dispose() {
+    unawaited(FloatWindow.instance.set(false));
     _ticker?.cancel();
     _micPoll?.cancel();
     _storageTimer?.cancel();
@@ -1538,6 +1598,9 @@ class _RecordScreenState extends State<RecordScreen> {
                 Positioned.fill(
                   child: LiveTranscriptView(
                     live: live,
+                    translate: _translate,
+                    show: Settings.instance.liveView,
+                    columns: wide,
                     keepControls: _paused || _stopping,
                     onTap: _details
                         ? () => setState(() => _details = false)
@@ -1581,6 +1644,76 @@ class _RecordScreenState extends State<RecordScreen> {
     );
   }
 
+  /// The small window above other programs: the clock, the buttons a
+  /// recording needs, and the newest text.
+  Widget _floatBody(LiveTranscriber live) {
+    final text = Theme.of(context).textTheme;
+    final down = !live.connected && live.failing;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 4, 0),
+          child: Row(
+            children: [
+              Icon(
+                _paused
+                    ? Icons.pause
+                    : down
+                    ? Icons.cloud_off
+                    : _alerting
+                    ? Icons.mic_off
+                    : Icons.fiber_manual_record,
+                size: 14,
+                color: _paused ? null : Theme.of(context).colorScheme.error,
+              ),
+              const SizedBox(width: 6),
+              Text(fmtTime(_watch.elapsed.inSeconds), style: text.labelLarge),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  down
+                      ? t('live_offline')
+                      : _alerting
+                      ? _micLostText()
+                      : '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelSmall,
+                ),
+              ),
+              IconButton(
+                tooltip: _paused ? t('resume') : t('pause'),
+                icon: Icon(_paused ? Icons.mic : Icons.pause),
+                onPressed: _meeting == null ? null : _togglePause,
+              ),
+              IconButton(
+                tooltip: t('stop_and_process'),
+                icon: const Icon(Icons.stop),
+                onPressed: _meeting == null || _stopping ? null : _stop,
+              ),
+              IconButton(
+                key: const ValueKey('float_off'),
+                tooltip: t('float_off'),
+                icon: const Icon(Icons.open_in_full),
+                onPressed: () => _float(false),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: LiveTranscriptView(
+            live: live,
+            translate: _translate,
+            show: Settings.instance.liveView,
+            keepControls: true,
+            controlsHeight: 0,
+            controls: const SizedBox.shrink(),
+          ),
+        ),
+      ],
+    );
+  }
+
   /// Sound level, source, kind of meeting, languages and draft summary.
   Widget _detailsPanel(LiveTranscriber live) {
     final text = Theme.of(context).textTheme;
@@ -1598,6 +1731,12 @@ class _RecordScreenState extends State<RecordScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             _levelBars(40),
+            if (_translate case final pair?)
+              Text(
+                '${t('rec_mode_tr')} · ${translatePairLabel(pair)}',
+                textAlign: TextAlign.center,
+                style: text.labelLarge,
+              ),
             if (_deviceOff == null) _sourceLine(),
             Text(
               live.quietInput ? '$on · ${t('live_quiet')}' : on,
@@ -1618,22 +1757,23 @@ class _RecordScreenState extends State<RecordScreen> {
               alignment: WrapAlignment.center,
               children: [
                 if (_meeting case final m?) _typeChip(m),
-                ActionChip(
-                  key: const ValueKey('quick_lang_pick'),
-                  avatar: const Icon(Icons.translate, size: 18),
-                  label: Text(
-                    Settings.instance.quickLangs
-                        .map(quickLangLabel)
-                        .join(' · '),
+                if (_translate == null)
+                  ActionChip(
+                    key: const ValueKey('quick_lang_pick'),
+                    avatar: const Icon(Icons.translate, size: 18),
+                    label: Text(
+                      Settings.instance.quickLangs
+                          .map(quickLangLabel)
+                          .join(' · '),
+                    ),
+                    tooltip: t('quick_lang_pick'),
+                    onPressed: () async {
+                      if (await pickQuickLangs(context) && mounted) {
+                        unawaited(prefetchQuickPacks());
+                        setState(() {});
+                      }
+                    },
                   ),
-                  tooltip: t('quick_lang_pick'),
-                  onPressed: () async {
-                    if (await pickQuickLangs(context) && mounted) {
-                      unawaited(prefetchQuickPacks());
-                      setState(() {});
-                    }
-                  },
-                ),
                 if (notes != null)
                   ActionChip(
                     avatar: notes.busy
@@ -1678,54 +1818,64 @@ class _RecordScreenState extends State<RecordScreen> {
         if (!didPop) _leave();
       },
       child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: t('rec_minimize'),
-            icon: const Icon(Icons.keyboard_arrow_down),
-            onPressed: _leave,
-          ),
-          titleSpacing: live == null ? null : 0,
-          title: live == null
-              ? state
-              : Row(
-                  children: [
-                    Icon(
-                      _paused ? Icons.pause : Icons.fiber_manual_record,
-                      size: 16,
-                      color: _paused
-                          ? null
-                          : Theme.of(context).colorScheme.error,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      fmtTime(_watch.elapsed.inSeconds),
-                      style: const TextStyle(
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Flexible(
-                      child: DefaultTextStyle.merge(
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                        child: state,
-                      ),
-                    ),
-                  ],
+        appBar: _floating && live != null
+            ? null
+            : AppBar(
+                leading: IconButton(
+                  tooltip: t('rec_minimize'),
+                  icon: const Icon(Icons.keyboard_arrow_down),
+                  onPressed: _leave,
                 ),
-          actions: [
-            if (live != null)
-              IconButton(
-                key: const ValueKey('rec_details'),
-                tooltip: t('rec_details'),
-                isSelected: _details,
-                icon: const Icon(Icons.tune),
-                onPressed: () => setState(() => _details = !_details),
+                titleSpacing: live == null ? null : 0,
+                title: live == null
+                    ? state
+                    : Row(
+                        children: [
+                          Icon(
+                            _paused ? Icons.pause : Icons.fiber_manual_record,
+                            size: 16,
+                            color: _paused
+                                ? null
+                                : Theme.of(context).colorScheme.error,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            fmtTime(_watch.elapsed.inSeconds),
+                            style: const TextStyle(
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: DefaultTextStyle.merge(
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodyMedium,
+                              child: state,
+                            ),
+                          ),
+                        ],
+                      ),
+                actions: [
+                  if (live != null && FloatWindow.instance.supported)
+                    IconButton(
+                      key: const ValueKey('float_on'),
+                      tooltip: t('float_on'),
+                      icon: const Icon(Icons.picture_in_picture_alt),
+                      onPressed: () => _float(true),
+                    ),
+                  if (live != null)
+                    IconButton(
+                      key: const ValueKey('rec_details'),
+                      tooltip: t('rec_details'),
+                      isSelected: _details,
+                      icon: const Icon(Icons.tune),
+                      onPressed: () => setState(() => _details = !_details),
+                    ),
+                ],
               ),
-          ],
-        ),
         body: Readable(
+          maxWidth: _translate != null && live != null ? 1280 : 960,
           child: SafeArea(
             child: _error != null
                 ? _ErrorView(
@@ -1739,6 +1889,8 @@ class _RecordScreenState extends State<RecordScreen> {
                       _start();
                     },
                   )
+                : live != null && _floating
+                ? _floatBody(live)
                 : live != null
                 ? _liveBody(live, wide)
                 : _plainBody(wide),

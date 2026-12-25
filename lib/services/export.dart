@@ -1,4 +1,5 @@
 import 'follow_up.dart';
+
 import 'dart:convert';
 
 import '../brand.dart';
@@ -274,6 +275,9 @@ String _meetingMarkdown(Meeting m) {
       b.writeln(
         '[${fmtTime(s.start)}] **${m.speakerName(s.speaker)}**: ${s.text}',
       );
+      if (s.translation case final tr?) {
+        b.writeln('_${tr.replaceAll('\n', ' ')}_');
+      }
       b.writeln();
     }
   }

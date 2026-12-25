@@ -31,6 +31,19 @@ double livePerHour(String provider) => switch (provider) {
   _ => 0.70,
 };
 
+/// The service that translates while it transcribes, whatever the live
+/// service chosen in Settings: the only one here that does both at once.
+const translateProvider = 'soniox';
+
+/// List price of one hour of live transcription with translation, USD
+/// (soniox.com/pricing, checked 25/12/2026).
+const translatePerHour = 0.18;
+
+/// What an hour of the live transcript of [m] costs.
+double livePerHourOf(Meeting m) => m.translatePair != null
+    ? translatePerHour
+    : livePerHour(m.liveStt ?? 'local');
+
 String liveLabel(String provider) => switch (provider) {
   'assemblyai' => 'AssemblyAI',
   'soniox' => 'Soniox',
@@ -82,15 +95,23 @@ enum LiveOff {
   );
 }
 
-/// A new connection to [provider] with the user's key.
+/// A new connection to [provider] with the user's key. With [translate]
+/// ([translateProvider] only) the two languages of [language] are translated
+/// into each other.
 LiveConnection liveConnectionFor(
   String provider,
   String key, {
   String language = 'auto',
   List<String> terms = const [],
+  bool translate = false,
 }) => switch (provider) {
   'assemblyai' => AssemblyAiLive(key, language: language, terms: terms),
-  'soniox' => SonioxLive(key, language: language, terms: terms),
+  'soniox' => SonioxLive(
+    key,
+    language: language,
+    terms: terms,
+    translate: translate,
+  ),
   'local' => LocalLive(language, terms: terms),
   _ => GeminiLive(key, language: language, terms: terms),
 };
@@ -102,6 +123,13 @@ abstract class LiveConnection {
   /// audio) and the text still being heard.
   void Function(List<Segment> lines)? onFinal;
   void Function(String interim)? onInterim;
+
+  /// Translation of a line already given to [onFinal] (the same object):
+  /// all of it so far, each time it grows.
+  void Function(Segment line, String translation)? onTranslation;
+
+  /// Translation of the text still being heard. Called before [onInterim].
+  void Function(String translation)? onInterimTranslation;
 
   /// Opens the socket and finishes the provider's handshake.
   Future<void> open();
@@ -147,6 +175,11 @@ class _ConnInfo {
   double lastSpeech = -1; // last loud audio sent
   double interimAt = -1; // audio sent when the current interim began
   String interim = '';
+  String interimTranslation = '';
+
+  /// Lines as the connection gave them, and where they were put in
+  /// [LiveTranscriber.lines]: their translation comes later.
+  final Map<Segment, Segment> placed = {};
   bool heardAny = false;
   bool ending = false; // asked to end (rotation or finish)
   bool abandoned = false; // stuck: its audio is listed as a gap instead
@@ -171,6 +204,9 @@ class LiveTranscriber extends ChangeNotifier {
 
   /// Words heard but not final yet.
   String interim = '';
+
+  /// Translation of [interim] so far, when the meeting is translated.
+  String interimTranslation = '';
 
   /// Parts of the recording that were not transcribed live.
   final List<MicGap> gaps = [];
@@ -373,27 +409,44 @@ class LiveTranscriber extends ChangeNotifier {
         info.heardTo = math.max(info.heardTo, s.end + off);
         if (s.text.trim().isEmpty) continue;
         if (!_keep(s.text, s.start + off, s.end + off)) continue;
-        lines.add(
-          Segment(
-            speaker: s.speaker,
-            text: s.text.trim(),
-            start: s.start + off,
-            end: s.end + off,
-          ),
+        final line = s.copyWith(
+          text: s.text.trim(),
+          start: s.start + off,
+          end: s.end + off,
         );
+        lines.add(line);
+        info.placed[s] = line;
       }
       info
         ..heardAny = true
         ..finalTo = info.sentTo
         ..speechAfterHeard = -1
         ..interim = ''
+        ..interimTranslation = ''
         ..interimAt = -1;
       if (_conn == c) {
         interim = '';
+        interimTranslation = '';
         _failures = 0;
         _stalls = 0;
       }
       notifyListeners();
+    };
+    c.onTranslation = (source, text) {
+      if (info.abandoned) return;
+      final before = info.placed[source];
+      if (before == null) return; // dropped as made up from silence
+      final i = lines.lastIndexOf(before);
+      if (i < 0) return;
+      lines[i] = info.placed[source] = before.copyWith(
+        translation: text.trim(),
+      );
+      notifyListeners();
+    };
+    c.onInterimTranslation = (text) {
+      if (info.abandoned) return;
+      info.interimTranslation = text;
+      if (_conn == c) interimTranslation = text;
     };
     c.onInterim = (text) {
       if (info.abandoned) return;
@@ -474,6 +527,9 @@ class LiveTranscriber extends ChangeNotifier {
             text: text,
             start: (off - 2).clamp(info.start ?? 0, off),
             end: info.sentTo,
+            translation: _hasWords(info.interimTranslation)
+                ? info.interimTranslation.trim()
+                : null,
           ),
         );
         info.interim = '';
@@ -487,7 +543,7 @@ class LiveTranscriber extends ChangeNotifier {
     // Dropped by the server or the network.
     _conn = null;
     connected = false;
-    interim = '';
+    interim = interimTranslation = '';
     reconnects++;
     _gapForUnheard(info);
     _info.remove(c);
@@ -519,7 +575,7 @@ class LiveTranscriber extends ChangeNotifier {
       ..ending = true;
     _conn = null;
     connected = false;
-    interim = '';
+    interim = interimTranslation = '';
     reconnects++;
     _stalls++;
     c.close();
@@ -539,7 +595,7 @@ class LiveTranscriber extends ChangeNotifier {
     _of(old).ending = true;
     _conn = null;
     connected = false;
-    interim = '';
+    interim = interimTranslation = '';
     unawaited(old.end());
     if (!_connecting) _open();
   }
@@ -963,22 +1019,52 @@ class AssemblyAiLive extends _SocketConnection {
   void sayEnd() => sendText(jsonEncode({'type': 'Terminate'}));
 }
 
+/// One line of a [SonioxLive] stream and its translation, which arrives in
+/// pieces of its own, after the words.
+class _SonioxLine {
+  _SonioxLine(this.speaker, this.lang, this.start);
+  final String speaker;
+  String lang;
+  final double start;
+  double end = 0;
+  final StringBuffer text = StringBuffer();
+  final StringBuffer translation = StringBuffer();
+
+  /// Words arrived that were not translated yet.
+  bool waiting = false;
+
+  /// The line as given to onFinal; null while it is still growing.
+  Segment? given;
+
+  bool get done => given != null;
+}
+
 /// Soniox real-time (stt-rt-v6): words with speakers, several languages
-/// mixed in one sentence.
+/// mixed in one sentence. With [translate], what is said in either of the
+/// two languages of [language] also comes back in the other one.
 class SonioxLive extends _SocketConnection {
-  SonioxLive(this.apiKey, {this.language = 'auto', this.terms = const []});
+  SonioxLive(
+    this.apiKey, {
+    this.language = 'auto',
+    this.terms = const [],
+    this.translate = false,
+  });
   final String apiKey;
   final String language;
   final List<String> terms;
+  final bool translate;
 
   /// The model answered that it cannot be held to the languages: the next
   /// connection only hints them.
   @visibleForTesting
   static bool strictRefused = false;
-  final StringBuffer _line = StringBuffer();
-  String _speaker = '';
-  double _start = 0;
-  double _end = 0;
+  _SonioxLine? _line;
+
+  /// The latest lines, oldest first, whose translation may still come.
+  final List<_SonioxLine> _recent = [];
+
+  /// The line the translation arriving now belongs to.
+  _SonioxLine? _target;
   final Map<String, String> _labels = {};
 
   /// A stream lasts at most 300 minutes.
@@ -998,6 +1084,12 @@ class SonioxLive extends _SocketConnection {
   @override
   bool get waitsForReady => false;
 
+  /// The two languages translated into each other, or nothing.
+  List<String> get _pair {
+    final parts = spokenParts(language);
+    return translate && parts.length == 2 ? parts : const [];
+  }
+
   /// First message: the key, the sound format and the languages.
   @visibleForTesting
   Map<String, dynamic> get config => {
@@ -1010,8 +1102,12 @@ class SonioxLive extends _SocketConnection {
     // Strict: unclear speech is not written in any other language.
     if (spokenParts(language).isNotEmpty) ...{
       'language_hints': spokenParts(language),
-      if (!strictRefused) 'language_hints_strict': true,
+      // Not while translating: a third language is then written as it is
+      // instead of being forced into one of the two.
+      if (!strictRefused && !translate) 'language_hints_strict': true,
     },
+    if (_pair case [final a, final b])
+      'translation': {'type': 'two_way', 'language_a': a, 'language_b': b},
     'enable_speaker_diarization': true,
     'enable_language_identification': true,
     'enable_endpoint_detection': true,
@@ -1030,18 +1126,102 @@ class SonioxLive extends _SocketConnection {
   );
 
   void _flush() {
-    final text = _line.toString().trim();
-    _line.clear();
-    if (text.isEmpty) return;
-    onFinal?.call([
-      Segment(
-        speaker: _speaker.isEmpty ? 'A' : _speaker,
-        text: text,
-        start: _start,
-        end: _end,
-      ),
-    ]);
+    final line = _line;
+    _line = null;
+    if (line == null) return;
+    final text = line.text.toString().trim();
+    if (text.isEmpty) {
+      _recent.remove(line);
+      return;
+    }
+    final translated = line.translation.toString().trim();
+    final given = line.given = Segment(
+      speaker: line.speaker,
+      text: text,
+      start: line.start,
+      end: line.end,
+      translation: translated.isEmpty ? null : translated,
+      lang: line.lang.isEmpty ? null : line.lang,
+    );
+    onFinal?.call([given]);
   }
+
+  /// Adds a final word to the line being heard, or starts the next line.
+  void _addWord(Map<dynamic, dynamic> t, String text) {
+    final speaker = t['speaker'] == null ? 'A' : _label('${t['speaker']}');
+    // A mark or a space alone does not say which language is spoken.
+    final lang = _pair.isEmpty || !_hasLetter(text)
+        ? ''
+        : '${t['language'] ?? ''}';
+    final start = ((t['start_ms'] as num?) ?? 0) / 1000;
+    final end = ((t['end_ms'] as num?) ?? 0) / 1000;
+    if (_line case final l?
+        when speaker != l.speaker ||
+            start - l.end > 1.5 ||
+            (lang.isNotEmpty && l.lang.isNotEmpty && lang != l.lang)) {
+      _flush();
+    }
+    final line = _line ??= _begin(_SonioxLine(speaker, lang, start));
+    if (line.lang.isEmpty) line.lang = lang;
+    line.text.write(text);
+    line.end = end;
+    if (t['translation_status'] == 'original') line.waiting = true;
+    _target = null;
+  }
+
+  _SonioxLine _begin(_SonioxLine line) {
+    if (_pair.isNotEmpty) {
+      _recent.add(line);
+      if (_recent.length > 12) _recent.removeAt(0);
+    }
+    return line;
+  }
+
+  /// Adds a final piece of translation to the line it was made from.
+  /// Soniox sends no times with it, only the language it came from: it
+  /// belongs to the oldest line in that language still waiting for one.
+  void _addTranslation(Map<dynamic, dynamic> t, String text) {
+    final from = '${t['source_language'] ?? ''}';
+    final speaker = t['speaker'] == null ? null : _label('${t['speaker']}');
+    bool fits(_SonioxLine l) =>
+        (from.isEmpty || l.lang.isEmpty || l.lang == from) &&
+        (speaker == null || l.speaker == speaker);
+    var line = _target;
+    if (line != null && (!fits(line) || _sentencesDone(line))) line = null;
+    if (line == null) {
+      // A line passed over long ago is not coming any more.
+      final now = _recent.isEmpty ? 0.0 : _recent.last.end;
+      for (final l in _recent) {
+        if (now - l.end > 10) l.waiting = false;
+      }
+      line =
+          _recent.where((l) => l.waiting && fits(l)).firstOrNull ??
+          _target ??
+          _recent.where(fits).lastOrNull ??
+          _recent.lastOrNull;
+    }
+    if (line == null) return;
+    _target = line;
+    line
+      ..waiting = false
+      ..translation.write(text);
+    if (line.given case final given?) {
+      onTranslation?.call(given, line.translation.toString());
+    }
+  }
+
+  /// Whether a finished line has as many translated sentences as spoken
+  /// ones while a later line waits: what comes next is for that one.
+  bool _sentencesDone(_SonioxLine l) {
+    if (!l.done || !_recent.any((x) => x != l && x.waiting)) return false;
+    final spoken = _sentenceEnd.allMatches('${l.text}').length;
+    final translated = _sentenceEnd.allMatches('${l.translation}').length;
+    return translated > 0 && translated >= spoken;
+  }
+
+  static final _sentenceEnd = RegExp(r'[.!?。！？]+');
+  static bool _hasLetter(String s) =>
+      RegExp(r'\p{L}', unicode: true).hasMatch(s);
 
   @override
   void handle(Map<String, dynamic> msg) {
@@ -1053,29 +1233,23 @@ class SonioxLive extends _SocketConnection {
       return;
     }
     final interim = StringBuffer();
+    final translated = StringBuffer();
     for (final t in (msg['tokens'] as List?) ?? const []) {
       if (t is! Map) continue;
       final text = '${t['text'] ?? ''}';
+      final isTranslation = t['translation_status'] == 'translation';
       if (t['is_final'] != true) {
-        interim.write(text);
-        continue;
-      }
-      if (text == '<end>' || text == '<fin>') {
+        (isTranslation ? translated : interim).write(text);
+      } else if (text == '<end>' || text == '<fin>') {
         _flush();
-        continue;
+      } else if (isTranslation) {
+        _addTranslation(t, text);
+      } else {
+        _addWord(t, text);
       }
-      final spk = t['speaker'] == null ? 'A' : _label('${t['speaker']}');
-      final s = ((t['start_ms'] as num?) ?? 0) / 1000;
-      final e = ((t['end_ms'] as num?) ?? 0) / 1000;
-      if (_line.isNotEmpty && (spk != _speaker || s - _end > 1.5)) _flush();
-      if (_line.isEmpty) {
-        _speaker = spk;
-        _start = s.toDouble();
-      }
-      _line.write(text);
-      _end = e.toDouble();
     }
-    onInterim?.call('$_line$interim');
+    onInterimTranslation?.call('${_line?.translation ?? ''}$translated');
+    onInterim?.call('${_line?.text ?? ''}$interim');
     if (msg['finished'] == true) {
       _flush();
       close();

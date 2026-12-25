@@ -34,6 +34,7 @@ import 'meeting_filter_bar.dart';
 import 'meeting_screen.dart';
 import 'pack_dialog.dart';
 import 'projects_ui.dart';
+import 'record_mode.dart';
 import 'record_screen.dart';
 import 'recording_host.dart';
 import 'record_setup.dart';
@@ -641,6 +642,10 @@ class _HomeScreenState extends State<HomeScreen> {
       host.show();
       return;
     }
+    // Transcript only, or translated as well.
+    final mode = await showRecordMode(context);
+    if (mode == null || !mounted) return;
+    final pair = mode.translate;
     // Choices are filled in from past meetings; the sheet only asks when
     // the user wants it (Settings > ask before recording).
     // The spoken language is the one shown on the quick switch next to
@@ -656,7 +661,12 @@ class _HomeScreenState extends State<HomeScreen> {
       applyDuePrep(setup, systemOk: systemOk, prep: prepared);
       if (!mounted) return;
     } else if (Settings.instance.askBeforeRecord) {
-      setup = await showRecordSetup(context, _all, startLang: lang);
+      setup = await showRecordSetup(
+        context,
+        _all,
+        startLang: lang,
+        translate: pair,
+      );
       if (setup == null || !mounted) return;
     } else {
       await ProjectStore.instance.load();
@@ -670,6 +680,11 @@ class _HomeScreenState extends State<HomeScreen> {
         applyLastPreset(setup, quickLang: lang);
       }
       if (!mounted) return;
+    }
+    if (pair != null) {
+      setup
+        ..translate = pair
+        ..meetingLang = pair;
     }
     // Recording people without their agreement can be against the law:
     // ask before every recording (unless the preparation already says so).
@@ -1020,7 +1035,11 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
       floatingActionButton: _picking || isDesktop
           ? null
-          : Row(mainAxisSize: MainAxisSize.min, children: _recordControls()),
+          : Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(children: _recordControls()),
+            ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
     );
   }
 
@@ -1040,19 +1059,30 @@ class _HomeScreenState extends State<HomeScreen> {
         message: _tip(t('record'), 'N'),
         child: FilledButton.icon(
           style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            minimumSize: const Size(240, 64),
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            textStyle: Theme.of(context).textTheme.titleLarge,
           ),
           onPressed: _record,
-          icon: const Icon(Icons.mic),
+          icon: const Icon(Icons.mic, size: 28),
           label: Text(t('record')),
         ),
       )
     else
-      FloatingActionButton.extended(
-        onPressed: _record,
-        icon: const Icon(Icons.mic),
-        label: Text(t('record')),
+      // The one thing the app is opened for: as wide as the screen allows.
+      Expanded(
+        child: SizedBox(
+          height: 64,
+          child: FloatingActionButton.extended(
+            onPressed: _record,
+            icon: const Icon(Icons.mic, size: 28),
+            label: Text(
+              t('record'),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(color: Theme.of(context).colorScheme.onPrimary),
+            ),
+          ),
+        ),
       ),
   ];
 

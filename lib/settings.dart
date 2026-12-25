@@ -67,6 +67,15 @@ class Settings extends ChangeNotifier {
   /// The mix of languages last chosen, offered first in the pickers.
   String mixLang = 'vi+ja';
 
+  /// The two languages a meeting recorded with translation is held in: what
+  /// is said in one shows in the other.
+  String translateA = 'ja';
+  String translateB = 'vi';
+
+  /// What the live text of such a meeting shows: tr (translation), both or
+  /// orig (as spoken).
+  String liveView = 'both';
+
   /// The two or three spoken languages the quick switch next to the record
   /// button goes between. The third is empty when only two are wanted.
   String quickLangA = 'vi';
@@ -277,6 +286,9 @@ class Settings extends ChangeNotifier {
       // Written on a new install too, so auto stays auto there.
       await _prefs.setString('mixLang', mixLang);
     }
+    translateA = _prefs.getString('translateA') ?? translateA;
+    translateB = _prefs.getString('translateB') ?? translateB;
+    liveView = _prefs.getString('liveView') ?? liveView;
     quickLangA = _prefs.getString('quickLangA') ?? quickLangA;
     quickLangB = _prefs.getString('quickLangB') ?? quickLangB;
     quickLangC = _prefs.getString('quickLangC') ?? quickLangC;
@@ -400,6 +412,12 @@ class Settings extends ChangeNotifier {
         meetingLang = value;
       case 'mixLang':
         mixLang = value;
+      case 'translateA':
+        translateA = value;
+      case 'translateB':
+        translateB = value;
+      case 'liveView':
+        liveView = value;
       case 'quickLangA':
         quickLangA = value;
       case 'quickLangB':
