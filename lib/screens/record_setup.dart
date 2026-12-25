@@ -785,7 +785,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                           ),
                           if (_advanced) ...[
                             _prepCard(),
-                            _Option(
+                            SetupOption(
                               icon: Icons.article_outlined,
                               label: t('meeting_type'),
                               value: t('type_${_setup.meetingType}'),
@@ -802,7 +802,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                                 });
                               },
                             ),
-                            _Option(
+                            SetupOption(
                               icon: Icons.record_voice_over_outlined,
                               label: t('meeting_lang'),
                               value: meetingLangName(_setup.meetingLang),
@@ -826,7 +826,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                                 }
                               },
                             ),
-                            _Option(
+                            SetupOption(
                               icon: Icons.translate,
                               label: t('output_lang'),
                               value:
@@ -846,7 +846,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                               },
                             ),
                             if (widget.systemOk)
-                              _Option(
+                              SetupOption(
                                 icon: Icons.graphic_eq,
                                 label: t('sound_source'),
                                 value: t('source_${_setup.source}'),
@@ -860,7 +860,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                                 },
                               ),
                             if (_setup.source != SoundSource.system.name)
-                              _Option(
+                              SetupOption(
                                 icon: Icons.mic_none,
                                 label: t('mic_mode'),
                                 value: micModeLabel(
@@ -880,7 +880,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                                 },
                               ),
                             if (tree.projects.values.any((p) => !p.deleted))
-                              _Option(
+                              SetupOption(
                                 icon: Icons.folder_outlined,
                                 label: t('projects'),
                                 value: _setup.projectId == null
@@ -959,8 +959,9 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
 }
 
 /// One choice: what it is, the value picked, and why it was suggested.
-class _Option extends StatelessWidget {
-  const _Option({
+class SetupOption extends StatelessWidget {
+  const SetupOption({
+    super.key,
     required this.icon,
     required this.label,
     required this.value,

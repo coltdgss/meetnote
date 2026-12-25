@@ -52,7 +52,24 @@ class RecordPreset {
   /// have gone without it.
   final String? projectId;
 
-  RecordPreset renamed(String name) => RecordPreset(
+  RecordPreset copyWith({
+    String? name,
+    String? meetingType,
+    String? meetingLang,
+    String? outputLang,
+    String? micMode,
+  }) => RecordPreset(
+    id: id,
+    name: name ?? this.name,
+    meetingType: meetingType ?? this.meetingType,
+    meetingLang: meetingLang ?? this.meetingLang,
+    outputLang: outputLang ?? this.outputLang,
+    micMode: micMode ?? this.micMode,
+    projectId: projectId,
+  );
+
+  /// This set with [projectId], or with none.
+  RecordPreset inProject(String? projectId) => RecordPreset(
     id: id,
     name: name,
     meetingType: meetingType,
