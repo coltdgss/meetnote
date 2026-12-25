@@ -721,6 +721,10 @@ const Map<String, List<String>> _strings = {
     'Họp ở châu Âu, châu Mỹ: Anh, Pháp, Đức, Tây Ban Nha, Bồ Đào Nha, Ý, Nga… Rất chính xác, có dấu câu; gói nặng.',
     'ヨーロッパ・南北アメリカの会議に（英・仏・独・西・葡・伊・露など）。とても正確で句読点付き。大きなパックです。',
   ],
+  'pack_for_nano': [
+    'Cuộc họp đổi qua lại nhiều thứ tiếng, kể cả giữa câu: gói chính xác nhất với tiếng Việt, Nhật và Anh khi nói rõ, biết 13 thứ tiếng. Dành cho máy tính có RAM từ 8 GB. Của Cohere Labs, giấy phép Apache 2.0.',
+    '言語が切り替わる会議向け（文の途中でも可）：はっきりした話し声の日本語・ベトナム語・英語で最も正確なパック、13言語対応。メモリ8GB以上のPC向け。Cohere Labs製、Apache 2.0ライセンス。',
+  ],
   'pack_for_parakeet_ja': [
     'Họp tiếng Nhật: đúng hơn SenseVoice ở tên riêng và khi nói nhanh; gói nặng.',
     '日本語の会議に。固有名詞や早口は SenseVoice より正確です。大きなパックです。',
