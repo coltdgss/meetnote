@@ -67,48 +67,15 @@ class Settings extends ChangeNotifier {
   /// The mix of languages last chosen, offered first in the pickers.
   String mixLang = 'vi+ja';
 
-  /// The two or three spoken languages one tap away while recording. The
-  /// third is empty when only two are wanted.
-  String quickLangA = 'vi';
-  String quickLangB = 'ja';
-  String quickLangC = '';
-
-  /// The languages of the quick switch, in order, each once.
-  List<String> get quickLangs =>
-      {quickLangA, quickLangB, if (quickLangC.isNotEmpty) quickLangC}.toList();
-
   /// Spoken language the next recording starts in: the one, or the mix,
-  /// ticked next to the record button. Need not be a quick-switch one.
+  /// ticked last on the language board (home or recording screen).
   String quickLang = 'vi';
 
-  /// The quick-switch language after [current] (the first when [current]
-  /// is none of them).
-  String quickNext(String current) {
-    final all = quickLangs;
-    return all[(all.indexOf(current) + 1) % all.length];
-  }
-
-  /// Saves the two or three languages of the quick switch.
-  Future<void> setQuickLangs(List<String> langs) async {
-    final all = langs.where((l) => l.isNotEmpty).toSet().toList();
-    if (all.length < 2 || all.length > 3) {
-      throw ArgumentError('two or three languages: $langs');
-    }
-    await set('quickLangA', all[0]);
-    await set('quickLangB', all[1]);
-    await set('quickLangC', all.length > 2 ? all[2] : '');
-  }
-
-  /// The mix offered next to [current] while recording, for a meeting that
-  /// turns out to be in more languages: the mix last chosen when [current]
-  /// is part of it, else [current] with the quick-switch language.
-  String mixFor(String current) {
-    if (isMixLang(current)) return current;
-    if (languageOf(current) == null || mixParts(mixLang).contains(current)) {
-      return mixLang;
-    }
-    final mix = mixCode([current, ...spokenParts(quickNext(current))]);
-    return isMixLang(mix) ? mix : mixLang;
+  /// Keeps the languages ticked on the board for the next recordings. A mix
+  /// is also offered first in the other pickers.
+  Future<void> setQuickLang(String lang) async {
+    await set('quickLang', lang);
+    if (isMixLang(lang)) await set('mixLang', lang);
   }
 
   /// Language of the report: a code in [languageCodes] or both
@@ -280,9 +247,6 @@ class Settings extends ChangeNotifier {
       // Written on a new install too, so auto stays auto there.
       await _prefs.setString('mixLang', mixLang);
     }
-    quickLangA = _prefs.getString('quickLangA') ?? quickLangA;
-    quickLangB = _prefs.getString('quickLangB') ?? quickLangB;
-    quickLangC = _prefs.getString('quickLangC') ?? quickLangC;
     quickLang = _prefs.getString('quickLang') ?? quickLang;
     outputLang = _prefs.getString('outputLang') ?? outputLang;
     _plan = _prefs.getString('plan');
@@ -404,12 +368,6 @@ class Settings extends ChangeNotifier {
         meetingLang = value;
       case 'mixLang':
         mixLang = value;
-      case 'quickLangA':
-        quickLangA = value;
-      case 'quickLangB':
-        quickLangB = value;
-      case 'quickLangC':
-        quickLangC = value;
       case 'quickLang':
         quickLang = value;
       case 'outputLang':

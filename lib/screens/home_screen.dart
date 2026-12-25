@@ -1028,9 +1028,15 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Opens the board of spoken languages for the next recordings, then gets
   /// the speech pack they need.
   Future<void> _pickLangs() async {
-    final before = Settings.instance.quickLang;
-    await showLangBoard(context);
-    final now = Settings.instance.quickLang;
+    final s = Settings.instance;
+    final before = s.quickLang;
+    await showLangBoard(
+      context,
+      current: before,
+      // Saved at each tick, so closing the board any way keeps it.
+      onChanged: (v) => unawaited(s.setQuickLang(v)),
+    );
+    final now = s.quickLang;
     if (now != before) unawaited(prefetchPackFor(now));
   }
 

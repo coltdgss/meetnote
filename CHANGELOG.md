@@ -23,7 +23,8 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ### Chọn ngôn ngữ ghi âm bằng bảng ô tích
 - Cạnh nút Ghi âm chỉ còn một nút hiện ngôn ngữ đang chọn (ví dụ "VI+JA"). Bấm vào là mở bảng ô tích: tích tùy ý từ 1 đến 5 ngôn ngữ, lưu ngay khi tích. 8 ngôn ngữ chính hiện sẵn, 17 ngôn ngữ còn lại nằm trong "Thêm ngôn ngữ khác".
-- Đổi 2 hoặc 3 ngôn ngữ chuyển nhanh khi đang ghi không còn làm đổi ngôn ngữ đã chọn ở màn hình chính.
+- Màn đang ghi cũng chỉ còn một nút như vậy, thay thanh "JA | VI | VI+JA". Tích bao nhiêu ô cũng chỉ đổi một lần, lúc đóng bảng, nên chữ trực tiếp không bị ngắt nhiều lần. Ngôn ngữ đổi khi đang ghi cũng dùng cho lần ghi sau.
+- Bỏ ba mục "Ngôn ngữ chuyển nhanh" trong Cài đặt và nút chọn chúng ở màn đang ghi, vì không còn thanh chuyển nhanh.
 
 ### Màn đang ghi: khu thông tin tự ẩn thành một nút
 - Khu có sóng âm, nguồn ghi, loại cuộc họp và ngôn ngữ chỉ hiện khi bấm nút ở góc trên bên phải. Chạm hoặc kéo ở bất kỳ chỗ nào khác thì ẩn ngay; không chạm gì thì tự ẩn sau 6 giây. Đang chọn trong hộp thoại mở từ khu này thì không bị ẩn giữa chừng.

@@ -24,15 +24,6 @@ void main() {
     await s.load();
   });
 
-  test('the quick switch goes back and forth between the two languages', () {
-    final s = Settings.instance;
-    expect([s.quickLangA, s.quickLangB], ['vi', 'ja']);
-    expect(s.quickNext('vi'), 'ja');
-    expect(s.quickNext('ja'), 'vi');
-    // From any other language (e.g. auto) it goes to the first one.
-    expect(s.quickNext('auto'), 'vi');
-  });
-
   /// The home button on a phone [width] wide, next to a record button.
   Future<void> open(WidgetTester tester, {double width = 390}) async {
     tester.view.physicalSize = Size(width, 844);
@@ -50,7 +41,11 @@ void main() {
                     listenable: Settings.instance,
                     builder: (_, _) => LangBoardButton(
                       current: Settings.instance.quickLang,
-                      onPressed: () => showLangBoard(context),
+                      onPressed: () => showLangBoard(
+                        context,
+                        current: Settings.instance.quickLang,
+                        onChanged: Settings.instance.setQuickLang,
+                      ),
                     ),
                   ),
                 ),

@@ -150,7 +150,7 @@ class RecordSetupSheet extends StatefulWidget {
     this.startLang,
   });
 
-  /// Spoken language picked on the quick switch; wins over habits.
+  /// Spoken language ticked on the home screen; wins over habits.
   final String? startLang;
 
   final List<Meeting> meetings;
