@@ -118,6 +118,7 @@ class MainActivity : FlutterActivity() {
             launchMeeting = null
             launchAction = null
         }
+        Translate(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/reminders")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

@@ -60,6 +60,11 @@ void mergeWithNext(Meeting m, int i) {
       (final x, final y) => x ?? y,
     },
     unsure: [...a.unsure, ...b.unsure],
+    translation: a.translation == null && b.translation == null
+        ? null
+        : joinText(a.translation ?? '', b.translation ?? ''),
+    lang: a.lang ?? b.lang,
+    translationDoubt: a.translationDoubt || b.translationDoubt,
   );
   m.segments = [...m.segments]
     ..[i] = joined
@@ -94,6 +99,10 @@ void splitLine(Meeting m, int i, int at) {
         for (final w in s.unsure)
           if (first.contains(w)) w,
       ],
+      // Where to cut it is not known: it stays whole with the first part.
+      translation: s.translation,
+      lang: s.lang,
+      translationDoubt: s.translationDoubt,
     )
     ..insert(
       i + 1,
@@ -107,6 +116,7 @@ void splitLine(Meeting m, int i, int at) {
           for (final w in s.unsure)
             if (second.contains(w)) w,
         ],
+        lang: s.lang,
       ),
     );
   m.doubts = [

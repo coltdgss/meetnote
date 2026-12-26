@@ -19,6 +19,15 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - **Windows:** chỉ nhắc khi app đang mở.
 - Cuộc họp đã chuẩn bị sẵn có đặt giờ từ trước cũng được nhắc trước 10 phút.
 
+### Dịch song ngữ trực tiếp khi ghi âm (Android, miễn phí)
+- Bấm nút dịch ở góc trên bên phải màn đang ghi: bản dịch hiện ngay dưới từng câu gốc. Câu gốc luôn còn nguyên ở trên. Tên, số và thuật ngữ được in đậm ở cả hai dòng để dò cho nhanh.
+- Dịch bằng Google ML Kit ngay trên điện thoại, miễn phí cho mọi người, không cần API key. Lần đầu tải khoảng 35 đến 50 MB cho mỗi ngôn ngữ. Lời nói không gửi cho Google; Google nhận số liệu kỹ thuật về tính năng dịch.
+- **Hạn chế lệch ý, cho mọi cặp ngôn ngữ:** bỏ tiếng ậm ừ trước khi dịch; giữ nguyên tên người và thuật ngữ; nếu bản dịch làm rơi thuật ngữ hoặc con số thì ghi thêm ở cuối câu; dịch ngược lại để so với câu gốc và đánh dấu câu có thể lệch ý.
+- **Bảng thuật ngữ** cho từng dự án hoặc dùng chung: thêm tay, nhập từ Excel hay CSV. Đang họp mà thấy một từ dịch sai thì chạm vào câu, chọn từ đó và sửa; các câu có từ đó được dịch lại. Bảng này đi theo khi đồng bộ.
+- Một nút bật tắt, app nhớ cho lần sau. Có ở màn đang ghi và ở Cài đặt → Gói ngôn ngữ.
+- Mỗi lần bật, bảng thông báo về bản dịch tự động tự mở từ nút chuông ở góc trên bên phải; có ô "Không hiển thị lại lần sau". Dòng "powered by Google Translate" luôn nằm cạnh bản dịch.
+- Bản dịch được lưu cùng bản chép lời để xem lại sau cuộc họp, chưa có trong file xuất ra.
+
 ### Cắm thêm mic ngoài
 - **Android tự dùng mic ngoài khi cắm:** mic cúc áo, mic không dây (cục thu cắm USB), mic chân 3.5 mm. Cắm giữa lúc đang ghi thì app chuyển sang mic đó; rút ra thì ghi tiếp bằng mic của máy.
 - **Chọn mic trong app** (Cài đặt → Ghi âm, bảng trước khi ghi, hoặc ngay lúc đang ghi). App nhớ mic đã chọn. Trên Windows mặc định theo cài đặt của Windows; mic USB cắm thêm lúc đang ghi thì được dùng luôn.

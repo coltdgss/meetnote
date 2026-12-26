@@ -2437,4 +2437,124 @@ const Map<String, List<String>> _strings = {
   'auto_price': ['Báo giá, hợp đồng', '見積・契約'],
   'auto_progress': ['Tiến độ', '進捗'],
   'auto_ideas': ['Chạm để chọn tên', 'タップして名前を選択'],
+  'translate': [
+    'Dịch',
+    '翻訳',
+  ],
+  'translate_live': [
+    'Dịch song ngữ trực tiếp',
+    'リアルタイム対訳',
+  ],
+  'translate_live_desc': [
+    'Khi ghi âm, bản dịch hiện ngay dưới câu gốc. Dịch trên điện thoại bằng Google Translate, miễn phí, lời nói không rời máy. Lần đầu tải khoảng {mb} MB mỗi ngôn ngữ. Lựa chọn được nhớ cho lần sau.',
+    '録音中、発言のすぐ下に訳文を表示します。Google 翻訳により端末内で翻訳し、無料で、発言内容は端末の外に出ません。初回は1言語につき約{mb} MBをダウンロードします。設定は次回も保持されます。',
+  ],
+  'translate_to': [
+    'Dịch sang',
+    '翻訳先',
+  ],
+  'translate_to_desc': [
+    'Câu nói bằng chính ngôn ngữ này được dịch sang ngôn ngữ còn lại của cuộc họp.',
+    'この言語の発言は、会議のもう一方の言語に翻訳します。',
+  ],
+  'translate_notice_title': [
+    'Về bản dịch tự động',
+    '自動翻訳について',
+  ],
+  'translate_notice': [
+    'Bản dịch tự động bởi Google Translate, có thể sai hoặc thiếu. Hãy đối chiếu với câu gốc trước khi dùng cho quyết định quan trọng. Nhà phát hành MeetNote không chịu trách nhiệm về nội dung bản dịch.',
+    '訳文は Google 翻訳による自動翻訳で、誤りや抜けが含まれる場合があります。重要な判断に使う前に、必ず原文と照らし合わせてください。MeetNote の発行元は翻訳内容について責任を負いません。',
+  ],
+  'translate_privacy': [
+    'Câu nói được dịch ngay trên điện thoại, không gửi cho Google. Google nhận số liệu kỹ thuật về hiệu năng và mức sử dụng tính năng dịch.',
+    '発言は端末内で翻訳され、Google には送信されません。翻訳機能の性能と利用状況に関する技術データは Google に送信されます。',
+  ],
+  'translate_google_text': [
+    'Thông báo của Google',
+    'Google からのお知らせ',
+  ],
+  'dont_show_again': [
+    'Không hiển thị lại lần sau',
+    '次回から表示しない',
+  ],
+  'translate_getting': [
+    'Đang tải gói dịch {x}, khoảng {mb} MB',
+    '{x}の翻訳データをダウンロード中（約{mb} MB）',
+  ],
+  'translate_no_model': [
+    'Chưa tải được gói dịch {x}. Hãy kiểm tra mạng.',
+    '{x}の翻訳データを取得できません。ネットワークを確認してください。',
+  ],
+  'translate_doubt': [
+    'Có thể lệch ý, hãy xem câu gốc',
+    '意味がずれている可能性あり。原文をご確認ください',
+  ],
+  'translate_machine': [
+    'Dịch máy, chỉ để tham khảo',
+    '機械翻訳・参考用',
+  ],
+  'term_pairs': [
+    'Bảng thuật ngữ',
+    '対訳用語集',
+  ],
+  'term_pairs_desc': [
+    'Từ có cách dịch cố định, dùng khi dịch trực tiếp.',
+    '訳語を固定する用語。リアルタイム対訳で使います。',
+  ],
+  'term_empty': [
+    'Chưa có thuật ngữ nào.\nThêm từng từ hoặc nhập từ file Excel, CSV.',
+    '用語はまだありません。\n1語ずつ追加するか、Excel・CSV から取り込めます。',
+  ],
+  'term_add': [
+    'Thêm từ',
+    '用語を追加',
+  ],
+  'term_edit': [
+    'Sửa thuật ngữ',
+    '用語を編集',
+  ],
+  'term_import': [
+    'Nhập từ file',
+    'ファイルから取り込む',
+  ],
+  'term_shared': [
+    'Dùng chung',
+    '共通',
+  ],
+  'term_note': [
+    'Ghi chú',
+    'メモ',
+  ],
+  'term_found': [
+    'Tìm thấy {n} cặp từ. Cột: {x}',
+    '{n}組の用語が見つかりました。列：{x}',
+  ],
+  'term_none_found': [
+    'Không tìm thấy cặp từ nào. File cần ít nhất 2 cột, mỗi cột một ngôn ngữ.',
+    '用語の組が見つかりません。1列に1言語、2列以上のファイルが必要です。',
+  ],
+  'term_exists': [
+    'Đã có, giữ bản cũ',
+    '登録済み・既存を維持',
+  ],
+  'term_import_add': [
+    'Thêm {n} từ',
+    '{n}語を追加',
+  ],
+  'term_fix': [
+    'Dịch từ này thế nào?',
+    'この語の訳は？',
+  ],
+  'term_fix_pick': [
+    'Chạm vào từ trong câu gốc',
+    '原文の語をタップ',
+  ],
+  'term_fix_save': [
+    'Dùng từ này từ giờ',
+    '今後この訳を使う',
+  ],
+  'term_for': [
+    'Lưu cho: {x}',
+    '保存先：{x}',
+  ],
 };

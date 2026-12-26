@@ -17,6 +17,9 @@ class Segment {
     this.original,
     this.confidence,
     this.unsure = const [],
+    this.translation,
+    this.lang,
+    this.translationDoubt = false,
   });
 
   /// Raw speaker label from the speech-to-text provider (A, B, C...).
@@ -37,16 +40,48 @@ class Segment {
   /// Words speech recognition was unsure of.
   final List<String> unsure;
 
-  /// A copy said by another speaker label.
-  Segment withSpeaker(String label) => Segment(
-    speaker: label,
-    text: text,
+  /// The line in another language, from live translation. Null when there
+  /// is none.
+  final String? translation;
+
+  /// Language this line was spoken in, when known.
+  final String? lang;
+
+  /// Whether [translation] may have drifted from what was said: a number or
+  /// term is missing, or translating it back gives something else.
+  final bool translationDoubt;
+
+  /// A copy with some fields changed.
+  Segment copyWith({String? speaker, String? text}) => Segment(
+    speaker: speaker ?? this.speaker,
+    text: text ?? this.text,
     start: start,
     end: end,
     original: original,
     confidence: confidence,
     unsure: unsure,
+    translation: translation,
+    lang: lang,
+    translationDoubt: translationDoubt,
   );
+
+  /// A copy said by another speaker label.
+  Segment withSpeaker(String label) => copyWith(speaker: label);
+
+  /// A copy with its translation; null takes the translation away.
+  Segment withTranslation(String? text, {String? lang, bool doubt = false}) =>
+      Segment(
+        speaker: speaker,
+        text: this.text,
+        start: start,
+        end: end,
+        original: original,
+        confidence: confidence,
+        unsure: unsure,
+        translation: text,
+        lang: lang ?? this.lang,
+        translationDoubt: text != null && doubt,
+      );
 
   /// A copy with new text that remembers the first recognised text.
   Segment withText(String newText) => Segment(
@@ -60,6 +95,10 @@ class Segment {
       for (final w in unsure)
         if (newText.contains(w)) w,
     ],
+    translation: translation,
+    lang: lang,
+    // Translated from the old text.
+    translationDoubt: translation != null,
   );
 
   Map<String, dynamic> toJson() => {
@@ -70,6 +109,9 @@ class Segment {
     if (original != null) 'original': original,
     if (confidence != null) 'conf': confidence,
     if (unsure.isNotEmpty) 'unsure': unsure,
+    if (translation != null) 'tr': translation,
+    if (lang != null) 'lang': lang,
+    if (translationDoubt) 'trDoubt': true,
   };
 
   factory Segment.fromJson(Map<String, dynamic> j) => Segment(
@@ -80,6 +122,9 @@ class Segment {
     original: j['original'] as String?,
     confidence: (j['conf'] as num?)?.toDouble(),
     unsure: [for (final w in (j['unsure'] as List?) ?? const []) '$w'],
+    translation: j['tr'] as String?,
+    lang: j['lang'] as String?,
+    translationDoubt: j['trDoubt'] == true,
   );
 }
 
