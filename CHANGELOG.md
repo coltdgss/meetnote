@@ -9,6 +9,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - 32 loại báo cáo cho 6 nhóm nghề (dùng chung, kinh doanh, sản xuất, xây dựng – IT, nhân sự – đào tạo, chuyên môn khác), trình bày kiểu báo cáo Nhật: khung thông tin đầu trang, kết luận trước, kẻ bảng, khổ A4 để in, ô ký duyệt cho loại trang trọng. Xem được prompt trước khi dùng; mẫu riêng trong Cài đặt → Biên bản cũng nằm trong danh sách.
 - **Không hỏi lại:** tích "Luôn dùng loại này" trong danh sách loại báo cáo và "Luôn mở app này" khi chọn app AI. Từ đó bấm Gửi sang AI là gửi luôn. Đổi lại ngay cạnh nút gửi, hoặc trong Cài đặt → Biên bản.
 - **Sửa prompt:** chạm vào bút chì cạnh từng loại báo cáo (hoặc Cài đặt → Biên bản) để xem, sửa và lưu. Prompt luôn khoá khi mở ra và khoá lại sau khi lưu, nên không sửa nhầm; có nút lấy lại bản gốc. Bản đã sửa được đồng bộ sang máy khác.
+- **Dòng "MeetNote · wtemple.app"** ở cuối mỗi trang PDF và Word, chạm vào là mở trang web. Tắt cùng watermark. Prompt và mục gửi nhiều cuộc họp ưu tiên file PDF.
 - Hai mục cũ "Báo cáo trợ lý giám đốc bằng app AI" và "Phân tích bằng app ChatGPT / Claude / Gemini" gộp vào đây.
 - **Hướng dẫn kiểu spotlight:** cả màn hình tối đi, chỉ sáng chỗ cần bấm trong vài giây. Dùng cho hai nút trên, tải gói ngôn ngữ, tải gói dịch, gợi ý Bối cảnh của tôi và Lịch họp. Mỗi hướng dẫn hiện một lần, chạm đâu cũng đóng, không bao giờ hiện khi đang ghi âm. Xem lại: Cài đặt → Giới thiệu.
 - **Watermark MeetNote** mờ sau nội dung của file PDF và Word. Tắt được ở Cài đặt → Biên bản; bản Google Play chỉ tắt được khi có gói trả phí.

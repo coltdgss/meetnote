@@ -2789,7 +2789,7 @@ const Map<String, List<String>> _strings = {
   'ai_r_realestate': ['Bất động sản', '不動産相談・内見報告'],
   'ai_r_event': ['Hội thảo, sự kiện', 'セミナー・イベント報告'],
   'mark_title': ['Watermark MeetNote trên file xuất', '出力ファイルのMeetNote透かし'],
-  'mark_desc': ['Chữ MeetNote mờ sau nội dung của file PDF, Word và dòng tên ở cuối. Prompt gửi sang app AI cũng yêu cầu như vậy.', 'PDF・Wordの背景に薄い「MeetNote」の文字、末尾に名前を入れます。AIアプリへのプロンプトでも同じ指定をします。'],
+  'mark_desc': ['Chữ MeetNote mờ sau nội dung của file PDF, Word và dòng "MeetNote · wtemple.app" bấm được ở cuối trang. Prompt gửi sang app AI cũng yêu cầu như vậy.', 'PDF・Wordの背景に薄い「MeetNote」の文字、各ページの下にリンク付きの「MeetNote · wtemple.app」を入れます。AIアプリへのプロンプトでも同じ指定をします。'],
   'mark_locked': ['Bản miễn phí luôn có watermark. Gói trả phí tắt được ở đây.', '無料版では常に透かしが入ります。有料プランではここでオフにできます。'],
   'chat_app': ['Làm báo cáo bằng app AI (chọn loại)', 'AIアプリで報告書を作成（種類を選ぶ）'],
   'chat_app_hint': ['Prompt đã có trong ô chat, chỉ cần bấm gửi. Nếu ô trống: nhấn giữ rồi Dán.', 'プロンプトはチャット欄に入っています。送信するだけです。空の場合は長押しして貼り付けてください。'],

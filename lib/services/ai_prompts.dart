@@ -5,6 +5,7 @@
 /// facts on top, the conclusion first, ruled tables, ready to print on A4.
 library;
 
+import '../brand.dart';
 import '../languages.dart';
 
 /// Groups of reports by trade, in the order they are offered.
@@ -964,7 +965,7 @@ QUY TẮC
 - Câu ngắn; giữ đúng số liệu, tên riêng, ngày tháng.$rule
 
 TRÌNH BÀY (kiểu báo cáo Nhật Bản)
-- Tạo file Word hoặc PDF, ${a3 ? 'A3 ngang, 1 trang' : 'A4 dọc, 1–2 trang'}, lề 2 cm, có số trang.
+- Xuất file PDF (không được thì Word), ${a3 ? 'A3 ngang, 1 trang' : 'A4 dọc, 1–2 trang'}, lề 2 cm, có số trang.
 - Đầu trang: tên báo cáo ở giữa, 16pt đậm; ngày lập ở góc phải; dưới là khung thông tin 2 cột (nhãn nền xám | nội dung): cuộc họp, ngày giờ, thành phần, thời lượng.${r.stamp ? '\n- Góc phải trên có ô ký 3 cột để trống: Người lập (作成) | Kiểm tra (確認) | Phê duyệt (承認).' : ''}
 - Mục đánh số, đề mục 12pt đậm có nền xám nhạt; nội dung 10,5pt; một phông chữ.
 - Bảng kẻ viền mảnh, rộng hết khổ, dòng đầu nền xám; không cắt dòng của bảng khi sang trang.${mark ? '\n${_markLine(uiLang)}' : ''}
@@ -982,7 +983,7 @@ RULES
 - Short sentences; keep figures, names and dates exact.$rule
 
 LAYOUT (Japanese business report)
-- Make a Word or PDF file: ${a3 ? 'A3 landscape, 1 page' : 'A4 portrait, 1-2 pages'}, 2 cm margins, page numbers.
+- Make a PDF file (Word if you cannot): ${a3 ? 'A3 landscape, 1 page' : 'A4 portrait, 1-2 pages'}, 2 cm margins, page numbers.
 - Top: report title centred, 16pt bold; date at the right; below it a two-column box (grey label | content): meeting, date and time, participants, duration.${r.stamp ? '\n- Top right: three empty signature boxes: Prepared (作成) | Checked (確認) | Approved (承認).' : ''}
 - Numbered sections, 12pt bold headings on light grey; text 10.5pt; one font.
 - Tables with thin borders over the full width, grey header row; never split a row across pages.${mark ? '\n${_markLine(uiLang)}' : ''}
@@ -991,8 +992,8 @@ LAYOUT (Japanese business report)
 
 /// The line that asks for the MeetNote mark.
 String _markLine(String uiLang) => uiLang == 'vi'
-    ? '- Watermark: chữ "MeetNote" xám rất nhạt, chéo giữa mỗi trang, nằm sau nội dung.'
-    : '- Watermark: the word "MeetNote" in very pale grey, diagonal, behind the content of every page.';
+    ? '- Cuối mỗi trang, bên trái: dòng "MeetNote · ${Brand.site}" 9pt xám, gắn link ${Brand.siteUrl}; số trang bên phải. Watermark: chữ "MeetNote" xám rất nhạt, chéo giữa trang, sau nội dung.'
+    : '- Foot of every page, left: "MeetNote · ${Brand.site}" in 9pt grey, linked to ${Brand.siteUrl}; page number at the right. Watermark: the word "MeetNote" in very pale grey, diagonal, behind the content.';
 
 /// The report language as the instructions name it.
 String aiReportLang(String outputLang, String uiLang) {

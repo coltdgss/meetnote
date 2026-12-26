@@ -36,10 +36,12 @@ void main() {
     };
     final on = parts(mark: true);
     expect(on['word/header1.xml'], contains('string="MeetNote"'));
+    expect(on['word/footer1.xml'], contains('https://wtemple.app'));
     expect(on['word/document.xml'], contains('r:id="rId3"'));
     expect(on['word/_rels/document.xml.rels'], contains('header1.xml'));
     expect(on['[Content_Types].xml'], contains('header1.xml'));
     final off = parts(mark: false);
+    expect(off['word/footer1.xml'], isNot(contains('wtemple')));
     expect(off.containsKey('word/header1.xml'), isFalse);
     expect(off['word/document.xml'], isNot(contains('headerReference')));
     expect(off['[Content_Types].xml'], isNot(contains('header1.xml')));
@@ -52,6 +54,14 @@ void main() {
       mark: mark,
     )).length;
     expect(await size(true), greaterThan(await size(false)));
+  });
+
+  test('the foot of a PDF links to the site, only with the mark', () async {
+    Future<String> text(bool mark) async => latin1.decode(
+      await markdownToPdf('# T\n\nx', fonts: PdfFonts.builtIn(), mark: mark),
+    );
+    expect(await text(true), contains('https://wtemple.app'));
+    expect(await text(false), isNot(contains('wtemple')));
   });
 
   test('the text of a report loses the name lines with the mark', () {

@@ -1427,7 +1427,7 @@ const Map<String, String> ptStrings = {
   'ai_r_realestate': 'Imóveis',
   'ai_r_event': 'Seminário ou evento',
   'mark_title': "Marca-d'água MeetNote nos arquivos",
-  'mark_desc': 'Letras MeetNote claras atrás das páginas PDF e Word e o nome no fim. Os prompts para apps de IA pedem o mesmo.',
+  'mark_desc': 'Letras MeetNote claras atrás das páginas PDF e Word e “MeetNote · wtemple.app” com link no rodapé. Os prompts para apps de IA pedem o mesmo.',
   'mark_locked': "A versão gratuita sempre tem a marca-d'água. Com um plano pago, dá para desligar aqui.",
   'chat_app': 'Relatório com um app de IA (escolher tipo)',
   'chat_app_hint': 'O prompt já está no chat: é só enviar. Se estiver vazio, mantenha pressionado e cole.',

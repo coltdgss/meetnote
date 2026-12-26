@@ -1427,7 +1427,7 @@ const Map<String, String> koStrings = {
   'ai_r_realestate': '부동산 상담',
   'ai_r_event': '세미나·행사 보고',
   'mark_title': '내보낸 파일의 MeetNote 워터마크',
-  'mark_desc': 'PDF·Word 배경에 옅은 MeetNote 글자와 끝부분의 이름을 넣습니다. AI 앱용 프롬프트에도 같은 요청이 들어갑니다.',
+  'mark_desc': 'PDF·Word 배경에 옅은 MeetNote 글자를, 아래쪽에 링크가 있는 MeetNote · wtemple.app을 넣습니다. AI 앱용 프롬프트에도 같은 요청이 들어갑니다.',
   'mark_locked': '무료 버전에는 항상 워터마크가 들어갑니다. 유료 요금제에서는 여기서 끌 수 있습니다.',
   'chat_app': 'AI 앱으로 보고서 만들기 (유형 선택)',
   'chat_app_hint': '프롬프트가 채팅 창에 있으니 보내기만 하세요. 비어 있으면 길게 눌러 붙여넣으세요.',

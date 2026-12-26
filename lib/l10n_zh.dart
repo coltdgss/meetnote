@@ -1405,7 +1405,7 @@ const Map<String, String> zhStrings = {
   'ai_r_realestate': '不動產諮詢',
   'ai_r_event': '研討會與活動',
   'mark_title': '匯出檔案的 MeetNote 浮水印',
-  'mark_desc': '在 PDF、Word 頁面背景加上淡色 MeetNote 字樣，並在結尾標示名稱。傳給 AI App 的提示詞也會提出相同要求。',
+  'mark_desc': '在 PDF、Word 頁面背景加上淡色 MeetNote 字樣，頁尾加上可點的「MeetNote · wtemple.app」。傳給 AI App 的提示詞也會提出相同要求。',
   'mark_locked': '免費版一律有浮水印。付費方案可在此關閉。',
   'chat_app': '用 AI App 製作報告（選擇類型）',
   'chat_app_hint': '提示詞已在聊天框，直接送出即可。若是空的，請長按後貼上。',

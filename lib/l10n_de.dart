@@ -1432,7 +1432,7 @@ const Map<String, String> deStrings = {
   'ai_r_realestate': 'Immobilien',
   'ai_r_event': 'Seminar oder Event',
   'mark_title': 'MeetNote-Wasserzeichen auf Dateien',
-  'mark_desc': 'Blasser MeetNote-Schriftzug hinter PDF- und Word-Seiten und der Name am Ende. Prompts für KI-Apps verlangen dasselbe.',
+  'mark_desc': 'Blasser MeetNote-Schriftzug hinter PDF- und Word-Seiten, unten „MeetNote · wtemple.app“ mit Link. Prompts für KI-Apps verlangen dasselbe.',
   'mark_locked': 'Die kostenlose Version hat immer das Wasserzeichen. Mit einem Bezahlplan lässt es sich hier ausschalten.',
   'chat_app': 'Bericht mit einer KI-App (Art wählen)',
   'chat_app_hint': 'Der Prompt steht im Chatfeld: einfach senden. Ist es leer: gedrückt halten und einfügen.',

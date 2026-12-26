@@ -115,7 +115,7 @@ class _PackDialog extends StatefulWidget {
 }
 
 class _PackDialogState extends State<_PackDialog> {
-  String _format = 'docx';
+  String _format = 'pdf';
   bool _audio = false;
   late bool _zip = widget.count > 1;
 
@@ -152,8 +152,8 @@ class _PackDialogState extends State<_PackDialog> {
                 runSpacing: 4,
                 children: [
                   for (final (f, label) in [
-                    ('docx', 'Word'),
                     ('pdf', 'PDF'),
+                    ('docx', 'Word'),
                     ('md', 'Markdown'),
                     ('txt', t('format_txt')),
                   ])

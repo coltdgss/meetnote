@@ -99,7 +99,9 @@ Uint8List markdownToDocx(
       ArchiveFile.string('word/styles.xml', compact ? _compactStyles : _styles),
     )
     ..addFile(ArchiveFile.string('docProps/core.xml', _core(title)))
-    ..addFile(ArchiveFile.string('word/footer1.xml', _footer(title, width)))
+    ..addFile(
+      ArchiveFile.string('word/footer1.xml', _footer(title, width, marked)),
+    )
     ..addFile(ArchiveFile.string('word/document.xml', doc));
   if (marked) a.addFile(ArchiveFile.string('word/header1.xml', _markHeader));
   return Uint8List.fromList(ZipEncoder().encode(a));
@@ -110,8 +112,9 @@ const _r =
     'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
 /// Footer on every page: the title on the left, "page / pages" on the
-/// right, so printed pages stay in order and say what they belong to.
-String _footer(String title, int width) {
+/// right, so printed pages stay in order and say what they belong to. With
+/// the mark, "MeetNote · wtemple.app" stands below, linked to the site.
+String _footer(String title, int width, bool mark) {
   String field(String code) =>
       '<w:r><w:fldChar w:fldCharType="begin"/></w:r>'
       '<w:r><w:instrText xml:space="preserve"> $code </w:instrText></w:r>'
@@ -125,8 +128,15 @@ String _footer(String title, int width) {
       '<w:r><w:t xml:space="preserve">${_esc(short)}</w:t></w:r>'
       '<w:r><w:tab/></w:r>${field('PAGE')}'
       '<w:r><w:t xml:space="preserve"> / </w:t></w:r>${field('NUMPAGES')}'
-      '</w:p></w:ftr>';
+      '</w:p>${mark ? _siteLine : ''}</w:ftr>';
 }
+
+const _siteLine =
+    '<w:p><w:pPr><w:pStyle w:val="Footer"/></w:pPr>'
+    '<w:r><w:t xml:space="preserve">${Brand.name} · </w:t></w:r>'
+    '<w:fldSimple w:instr=" HYPERLINK &quot;${Brand.siteUrl}&quot; ">'
+    '<w:r><w:rPr><w:color w:val="7E2A8E"/><w:u w:val="single"/></w:rPr>'
+    '<w:t>${Brand.site}</w:t></w:r></w:fldSimple></w:p>';
 
 String _esc(String s) => s
     .replaceAll('&', '&amp;')

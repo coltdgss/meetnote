@@ -1432,7 +1432,7 @@ const Map<String, String> enStrings = {
   'ai_r_realestate': 'Real estate',
   'ai_r_event': 'Seminar or event',
   'mark_title': 'MeetNote watermark on files',
-  'mark_desc': 'Pale MeetNote letters behind PDF and Word pages and the name at the end. Prompts for AI apps ask for the same.',
+  'mark_desc': 'Pale MeetNote letters behind PDF and Word pages, and "MeetNote · wtemple.app" with a link at the foot. Prompts for AI apps ask for the same.',
   'mark_locked': 'The free plan always has the watermark. A paid plan can turn it off here.',
   'chat_app': 'Report with an AI app (choose type)',
   'chat_app_hint': 'The prompt is in the chat box: just send. If it is empty, press and hold, then Paste.',
