@@ -6,7 +6,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ### Đủ bản dịch ở cả 8 ngôn ngữ, sửa các chỗ chưa khớp
 - Nội dung 32 prompt báo cáo gửi sang app AI nay có đủ 8 ngôn ngữ giao diện (trước đây chỉ tiếng Việt và tiếng Anh), kèm dòng tóm tắt các mục trong danh sách chọn loại.
-- Theo ngôn ngữ của app: dòng "Phát triển bởi…", trang báo kết nối Google và OpenRouter trên trình duyệt, thông báo khi ghi âm thanh máy, nghĩa của từ tiếng Nhật do AI ghi (nghĩa đã lưu trước đó giữ nguyên). Phần giải thích micro Bluetooth ở 6 ngôn ngữ có lại cảnh báo nhận diện kém hơn.
+- Theo ngôn ngữ của app: dòng "Phát triển bởi…", trang báo kết nối Google và OpenRouter trên trình duyệt, thông báo khi ghi âm thanh máy, tên nhóm thông báo "Ghi âm và xử lý" trong cài đặt Android, nghĩa của từ tiếng Nhật do AI ghi (nghĩa đã lưu trước đó giữ nguyên). Phần giải thích micro Bluetooth ở 6 ngôn ngữ có lại cảnh báo nhận diện kém hơn.
 - Tên MeetNote không còn bị cắt trên điện thoại: Nhập file ghi âm và Từ điển nằm trong nút ba chấm ở góc phải.
 - Ngôn ngữ nói chọn ở màn hình chính và trong Cài đặt nay luôn giống nhau.
 - Màn đang ghi: chữ "Dừng & tổng hợp" nằm ngay dưới nút Dừng. Khi hỏi huỷ bản ghi, nút còn lại là "Ghi tiếp" thay cho "Huỷ".

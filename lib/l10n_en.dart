@@ -1474,6 +1474,8 @@ const Map<String, String> enStrings = {
   'auth_failed_next': 'Go back to MeetNote and try again.',
   'discard_keep': 'Keep recording',
   'notif_channel_results': 'Meeting results',
+  'notif_channel_rec': 'Recording and processing',
+  'notif_channel_rec_desc': 'Shown while a meeting is being recorded or processed',
   'notif_channel_sound': 'Device sound recording',
   'notif_sound_text': 'Recording the sound of this device.',
 };

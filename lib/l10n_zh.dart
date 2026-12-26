@@ -1448,6 +1448,8 @@ const Map<String, String> zhStrings = {
   'auth_failed_next': '請回到 MeetNote 再試一次。',
   'discard_keep': '繼續錄音',
   'notif_channel_results': '會議處理結果',
+  'notif_channel_rec': '錄音與處理',
+  'notif_channel_rec_desc': '在錄製或處理會議時顯示',
   'notif_channel_sound': '錄製裝置聲音',
   'notif_sound_text': '正在錄製裝置的聲音。',
 };

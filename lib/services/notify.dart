@@ -89,5 +89,20 @@ class Notify {
     }
   }
 
+  /// Gives a notification channel that already exists its name in the app's
+  /// language. The user's own choices for the channel stay.
+  static Future<void> nameChannel(String id, String name, String about) async {
+    if (!isAndroid) return;
+    try {
+      await _ch.invokeMethod('nameChannel', {
+        'id': id,
+        'name': name,
+        'about': about,
+      });
+    } catch (e) {
+      debugPrint('notify: $e');
+    }
+  }
+
   static final Map<String, int> _ids = {};
 }

@@ -2832,6 +2832,8 @@ const Map<String, List<String>> _strings = {
   'auth_failed_next': ['Hãy quay lại MeetNote và thử lại.', 'MeetNoteに戻って、もう一度お試しください。'],
   'discard_keep': ['Ghi tiếp', '録音を続ける'],
   'notif_channel_results': ['Kết quả cuộc họp', '会議の処理結果'],
+  'notif_channel_rec': ['Ghi âm và xử lý', '録音と処理'],
+  'notif_channel_rec_desc': ['Hiện khi đang ghi âm hoặc xử lý cuộc họp', '会議の録音中または処理中に表示されます'],
   'notif_channel_sound': ['Ghi âm thanh máy', '端末の音声の録音'],
   'notif_sound_text': ['Đang ghi âm thanh của máy.', '端末の音声を録音しています。'],
 };

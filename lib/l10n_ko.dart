@@ -1470,6 +1470,8 @@ const Map<String, String> koStrings = {
   'auth_failed_next': 'MeetNote로 돌아가 다시 시도하세요.',
   'discard_keep': '계속 녹음',
   'notif_channel_results': '회의 처리 결과',
+  'notif_channel_rec': '녹음 및 처리',
+  'notif_channel_rec_desc': '회의를 녹음하거나 처리하는 동안 표시됩니다',
   'notif_channel_sound': '기기 소리 녹음',
   'notif_sound_text': '기기의 소리를 녹음하고 있습니다.',
 };

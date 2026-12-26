@@ -1469,6 +1469,8 @@ const Map<String, String> ptStrings = {
   'auth_failed_next': 'Volte ao MeetNote e tente de novo.',
   'discard_keep': 'Continuar gravando',
   'notif_channel_results': 'Resultados das reuniões',
+  'notif_channel_rec': 'Gravação e processamento',
+  'notif_channel_rec_desc': 'Aparece enquanto uma reunião está sendo gravada ou processada',
   'notif_channel_sound': 'Gravação do som do aparelho',
   'notif_sound_text': 'Gravando o som deste aparelho.',
 };

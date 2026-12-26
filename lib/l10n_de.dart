@@ -1474,6 +1474,8 @@ const Map<String, String> deStrings = {
   'auth_failed_next': 'Kehre zu MeetNote zurück und versuche es erneut.',
   'discard_keep': 'Weiter aufnehmen',
   'notif_channel_results': 'Besprechungsergebnisse',
+  'notif_channel_rec': 'Aufnahme und Verarbeitung',
+  'notif_channel_rec_desc': 'Erscheint, während eine Besprechung aufgenommen oder verarbeitet wird',
   'notif_channel_sound': 'Aufnahme des Gerätetons',
   'notif_sound_text': 'Der Ton dieses Geräts wird aufgenommen.',
 };
