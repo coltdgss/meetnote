@@ -31,6 +31,8 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Sửa lỗi: đóng bảng thanh toán của Google Play giữa chừng thì nút mua không còn bị khóa.
 - T-HUB đọc số liệu và đổi giới hạn qua `/v1/hub`; khai báo app ở `gss-app.yaml`.
 - Tên app ở màn chính không còn bị cắt trên điện thoại hẹp.
+- Có thêm bốn phần của bản đầy đủ: gói Cohere Nano cho máy từ 8 GB RAM, tên cuộc họp tự đặt, lịch họp có nhắc giờ và dịch song ngữ trực tiếp (miễn phí, không cần gói Pro). Chính sách, trang Hỗ trợ và bản khai Google Play nháp đã ghi các phần này.
+- Cuộc họp đã hẹn giờ và có nhắc riêng thì lời nhắc theo thói quen không nhắc thêm lần nữa.
 - Bản đầy đủ (APK, Windows) không đổi cách dùng.
 
 ### Chọn ngôn ngữ ghi âm bằng bảng ô tích
@@ -44,6 +46,39 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 ### Màn đang ghi: khu thông tin tự ẩn thành một nút
 - Khu có sóng âm, nguồn ghi, loại cuộc họp và ngôn ngữ chỉ hiện khi bấm nút ở góc trên bên phải. Chạm hoặc kéo ở bất kỳ chỗ nào khác thì ẩn ngay; không chạm gì thì tự ẩn sau 6 giây. Đang chọn trong hộp thoại mở từ khu này thì không bị ẩn giữa chừng.
 
+### Tự đặt tên cuộc họp trên máy, không cần AI
+- Chép lời xong là cuộc họp có tên theo nội dung, ví dụ "Phỏng vấn: đối ngoại, đơn hàng, gọi điện", thay cho "Cuộc họp 2026-12-23 14:13". Gồm loại cuộc họp (khi lời nói cho thấy rõ) và 2–3 chủ đề được nhắc nhiều nhất. Chạy ngay trên máy, không tốn tiền, không cần mạng. Đọc được chủ đề tiếng Việt, Nhật, Anh.
+- Chưa có lời hoặc nói quá ít: đặt theo buổi, ví dụ "Ghi âm sáng thứ Bảy".
+- Tên bạn gõ không bao giờ bị ghi đè. Tên trong lịch và tên do AI viết vẫn được ưu tiên hơn tên này.
+- Khi đổi tên có sẵn vài gợi ý để chạm chọn, dùng được cả cho cuộc họp cũ. App không tự đổi tên cuộc họp cũ.
+
+### Lịch họp và hẹn giờ họp
+- Menu bên trái có thêm hai mục dưới "Chuẩn bị cuộc họp":
+  - **Lịch họp:** xem cả tháng, ngày nào có họp thì có chấm. Chạm vào ngày để xem cuộc họp đã ghi, cuộc họp đã hẹn và (nếu cho phép) sự kiện trong lịch của điện thoại hoặc Google. Vuốt ngang để đổi tháng.
+  - **Hẹn giờ họp:** chọn ngày giờ và lúc nhắc (đúng giờ, 5, 10, 15, 30 phút, 1 giờ, 1 ngày trước, hoặc không nhắc). Mặc định nhắc trước 10 phút.
+- **Android báo cả khi app đã đóng.** Chạm thông báo để xem cuộc họp, hoặc bấm "Bắt đầu ghi" ngay trên thông báo. Màn hình khoá không hiện tên cuộc họp. App không tự bật ghi âm khi đang đóng.
+- Android có thể nhắc trễ vài phút nếu chưa cho phép báo đúng giờ; màn hẹn giờ có nút để cho phép.
+- **Windows:** chỉ nhắc khi app đang mở.
+- Cuộc họp đã chuẩn bị sẵn có đặt giờ từ trước cũng được nhắc trước 10 phút.
+
+### Dịch song ngữ trực tiếp khi ghi âm (Android, miễn phí)
+- Bấm nút dịch ở góc trên bên phải màn đang ghi: bản dịch hiện ngay dưới từng câu gốc. Câu gốc luôn còn nguyên ở trên. Tên, số và thuật ngữ được in đậm ở cả hai dòng để dò cho nhanh.
+- Dịch bằng Google ML Kit ngay trên điện thoại, miễn phí cho mọi người, không cần API key. Lần đầu tải khoảng 35 đến 50 MB cho mỗi ngôn ngữ. Lời nói không gửi cho Google; Google nhận số liệu kỹ thuật về tính năng dịch.
+- **Hạn chế lệch ý, cho mọi cặp ngôn ngữ:** bỏ tiếng ậm ừ trước khi dịch; giữ nguyên tên người và thuật ngữ; nếu bản dịch làm rơi thuật ngữ hoặc con số thì ghi thêm ở cuối câu; dịch ngược lại để so với câu gốc và đánh dấu câu có thể lệch ý.
+- **Bảng thuật ngữ** cho từng dự án hoặc dùng chung: thêm tay, nhập từ Excel hay CSV. Đang họp mà thấy một từ dịch sai thì chạm vào câu, chọn từ đó và sửa; các câu có từ đó được dịch lại. Bảng này đi theo khi đồng bộ.
+- Một nút bật tắt, app nhớ cho lần sau. Có ở màn đang ghi và ở Cài đặt → Gói ngôn ngữ.
+- Mỗi lần bật, bảng thông báo về bản dịch tự động tự mở từ nút chuông ở góc trên bên phải; có ô "Không hiển thị lại lần sau". Dòng "powered by Google Translate" luôn nằm cạnh bản dịch.
+- Bản dịch được lưu cùng bản chép lời để xem lại sau cuộc họp, chưa có trong file xuất ra.
+
+### Sửa lỗi trên Windows: họp Việt + Nhật chỉ dùng gói Dolphin
+- Từ khi có gói Cohere Nano, app Windows chưa cài gói này lại bỏ qua gói Tiếng Việt và gói tiếng Nhật trong cuộc họp trộn, nên chép kém hẳn. Nay các gói đó được dùng lại như trước.
+
+### Điện thoại Android mạnh cũng dùng được gói Cohere Transcribe 2 Nano
+- Có trong Gói ngôn ngữ trên điện thoại 64-bit từ 8 GB RAM (tải khoảng 516 MB, chiếm 955 MB). App không tự tải.
+- Trong lúc họp vẫn dùng gói nhẹ, nên không tốn thêm pin và không lo thiếu bộ nhớ khi đang ghi. Họp xong, app nghe lại cả cuộc họp bằng gói này và thay phần chữ đã chép.
+- Nếu máy chép chậm hơn thời gian nói, hoặc lần nghe lại bị ngắt, app giữ lời chép lúc họp.
+- Gói cần ít bộ nhớ hơn trước: khoảng 1,2 GB. Trong Gói ngôn ngữ, gói được đưa lên phần gợi ý.
+
 ### Cắm thêm mic ngoài
 - **Android tự dùng mic ngoài khi cắm:** mic cúc áo, mic không dây (cục thu cắm USB), mic chân 3.5 mm. Cắm giữa lúc đang ghi thì app chuyển sang mic đó; rút ra thì ghi tiếp bằng mic của máy.
 - **Chọn mic trong app** (Cài đặt → Ghi âm, bảng trước khi ghi, hoặc ngay lúc đang ghi). App nhớ mic đã chọn. Trên Windows mặc định theo cài đặt của Windows; mic USB cắm thêm lúc đang ghi thì được dùng luôn.
@@ -51,6 +86,12 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Với mic ngoài, app không bật lọc ồn và lọc tiếng vang của điện thoại.
 - Có hướng dẫn đặt mic khi phòng họp chỉ nghe được qua loa.
 - Sửa lỗi: rút mic hoặc tai nghe khi đang ghi thẳng ra file nén thì bản ghi bị tạm dừng mà không báo.
+
+### Gói nghe mới cho Windows: Cohere Transcribe 2 Nano (tùy chọn)
+- Trong Gói ngôn ngữ trên Windows có thêm gói này (tải khoảng 516 MB, chiếm 955 MB trên ổ cứng, cần RAM từ 8 GB). Chạy ngay trên máy, không gửi gì lên mạng. App không tự tải: bạn chọn thì mới dùng, xóa đi là app quay lại các gói cũ.
+- Gói này tự nhận ra tiếng Việt, Nhật, Anh, kể cả khi đổi giữa câu. Đo với câu đọc rõ: khoảng 4 lỗi trên 100 từ tiếng Việt, 3 lỗi trên 100 chữ tiếng Nhật, 5 lỗi trên 100 từ tiếng Anh.
+- Nghe được cả người nói nhỏ hoặc ngồi xa. Câu app không chắc được đánh dấu; câu rất ngắn mà app gần như chỉ đoán thì bỏ.
+- Danh sách thuật ngữ chưa giúp được gói này lúc nghe.
 
 ### Nâng cấp lấy từ bản thương mại
 Vẫn dùng API key của bạn. Không có phần gói cước, máy chủ hay đăng ký.

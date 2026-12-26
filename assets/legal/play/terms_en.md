@@ -6,7 +6,7 @@ These terms are an agreement between you and GLOBAL SOLUTION SERVICE COMPANY LIM
 
 ## 1. The app
 
-Meet Note records meetings, turns speech into text on your device, and uses an online AI service to write summaries, logic evaluations, timelines, minutes and translations. Recording and on-device transcription are free. AI features need a Pro subscription and use "AI minutes": the free trial of Pro includes a smaller amount in all, and paid Pro includes an amount every month. The app shows the current amounts before you subscribe.
+Meet Note records meetings, turns speech into text on your device, and uses an online AI service to write summaries, logic evaluations, timelines, minutes and translations. Recording, on-device transcription and live translation on the device are free. AI features need a Pro subscription and use "AI minutes": the free trial of Pro includes a smaller amount in all, and paid Pro includes an amount every month. The app shows the current amounts before you subscribe.
 
 ## 2. Who may use it
 
@@ -53,7 +53,7 @@ You must not extract our service's keys, resell it, or use it from anything othe
 
 ## 8. Third-party services
 
-AI answers come from Anthropic, hosting from Cloudflare, payments from Google Play and optional backup from Google Drive. You must not use the app in ways that break the usage policy of the AI provider (https://www.anthropic.com/legal/aup). These services can change or be interrupted, and AI features may then be slow or unavailable. If AI features you paid for are unavailable for a long time, contact us and we will help you with a fair remedy, including a refund where the law provides for one.
+Live translation on the device is provided by Google Translate through Google ML Kit. AI answers come from Anthropic, hosting from Cloudflare, payments from Google Play and optional backup from Google Drive. You must not use the app in ways that break the usage policy of the AI provider (https://www.anthropic.com/legal/aup). These services can change or be interrupted, and AI features may then be slow or unavailable. If AI features you paid for are unavailable for a long time, contact us and we will help you with a fair remedy, including a refund where the law provides for one.
 
 ## 9. Your content and backups
 

@@ -22,6 +22,15 @@ void main() {
     expect(of(ReminderKind.due, next)!.at, DateTime(2027, 1, 1, 10, 20));
   });
 
+  test('a meeting set for that time has its own reminder: one is enough', () {
+    final plan = planReminders(
+      now: now,
+      meetings: fridays,
+      announced: [DateTime(2026, 12, 25, 10, 30)],
+    );
+    expect(of(ReminderKind.due, plan)!.at, DateTime(2027, 1, 1, 10, 15));
+  });
+
   test('says nothing without a rhythm, or when use is going up', () {
     final odd = [ago(1, 9), ago(9, 15), ago(17, 11), ago(25, 16)];
     expect(

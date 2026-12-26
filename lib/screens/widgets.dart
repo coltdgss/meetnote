@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 
+import '../services/auto_name.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/http_util.dart';
@@ -29,16 +30,41 @@ String displayTitle(Meeting m) =>
 /// when cancelled, left empty or unchanged.
 Future<String?> askMeetingName(BuildContext context, Meeting m) async {
   final c = TextEditingController(text: displayTitle(m));
+  final ideas = nameSuggestions(m);
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(t('rename')),
-      content: TextField(
-        key: const ValueKey('meeting_name'),
-        controller: c,
-        autofocus: true,
-        textCapitalization: TextCapitalization.sentences,
-        onSubmitted: (_) => Navigator.pop(ctx, true),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              key: const ValueKey('meeting_name'),
+              controller: c,
+              // With names to tap, the keyboard waits until it is wanted.
+              autofocus: ideas.isEmpty,
+              textCapitalization: TextCapitalization.sentences,
+              onSubmitted: (_) => Navigator.pop(ctx, true),
+            ),
+            if (ideas.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(t('auto_ideas'), style: Theme.of(ctx).textTheme.bodySmall),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final x in ideas)
+                    ActionChip(
+                      label: Text(x, softWrap: true, maxLines: 2),
+                      onPressed: () => c.text = x,
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
       ),
       actions: [
         TextButton(

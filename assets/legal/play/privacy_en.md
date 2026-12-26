@@ -1,15 +1,16 @@
 # Meet Note Privacy Policy
 
-Version 1 · Last updated 24 December 2026
+Version 1 · Last updated 26 December 2026
 
 Meet Note ("the app") records meetings, turns speech into text on your device and writes reports with AI. It is published by GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), "we" below. This policy covers the edition of the app sold on Google Play and the server behind it.
 
 ## 1. Summary
 
 - Recordings, transcripts and reports are stored on your device. Speech becomes text on your device: we never receive audio.
-- When you ask for a report, a translation or an answer, the text needed for it goes through our server to our AI provider. Our server passes it on and does not store it. The one exception is text you choose to send us in a report of bad AI content.
+- When you ask AI for a report, a translation or an answer, the text needed for it goes through our server to our AI provider. Our server passes it on and does not store it. The one exception is text you choose to send us in a report of bad AI content.
 - You need no account. The app uses a random key made for each installation, and we do not ask for your name or email.
-- There are no ads and no tracking, and we do not sell personal data. Anonymous usage counts are sent only if you turn them on.
+- Live translation while you record runs on your device with Google ML Kit. What is said is not sent to Google, but Google receives technical data about how the translation is used (section 6).
+- There are no ads and no advertising tracking, and we do not sell personal data. We receive anonymous usage counts only if you turn them on.
 
 ## 2. Who is responsible for what
 
@@ -23,14 +24,15 @@ Meet Note ("the app") records meetings, turns speech into text on your device an
 - Meeting preparation: names, roles and organisations, agenda, goals and documents you add.
 - People you save: name, and the role or organisation you add. The app does not make voice prints and does not recognise people by their voice.
 - When you confirmed that participants agreed to be recorded, and when you accepted the terms.
-- Glossary, corrections, projects, search history and settings.
+- Meetings you schedule and their reminders.
+- Glossary, translated terms, corrections, projects, search history and settings.
 - A technical log for bug reports.
 
 You can delete any of this in the app. A deleted meeting stays in the app's trash for 30 days and is then removed. Uninstalling removes the app's data from the device, except files you saved elsewhere.
 
 ## 4. Text sent to our server and our AI provider
 
-When you make a report, a translation or notes during recording, or ask a question, the app sends over an encrypted connection:
+When you make a report, an AI translation or AI notes during recording, or ask a question, the app sends over an encrypted connection:
 
 - the transcript text, or the part needed;
 - meeting details you entered or allowed: title, participants' names, roles and organisations, agenda and notes, the calendar event title and invitees, and glossary terms;
@@ -40,7 +42,7 @@ It does not send audio.
 
 Our server passes this to **Anthropic, PBC** (United States), which runs the Claude AI models, and returns the answer. We do not write the text or the answer to our database or logs. Anthropic normally deletes inputs and outputs within 30 days. It may keep them longer to enforce its usage policy (up to 2 years for content its safety systems flag) or where the law requires. See https://www.anthropic.com/legal/privacy and https://privacy.claude.com
 
-If you do not want any text to leave the device, use only recording and on-device transcription. They work without the AI features.
+If you do not want any text to leave the device, use only recording, on-device transcription and live translation. They work without the AI features.
 
 ## 5. Data our server keeps
 
@@ -56,8 +58,9 @@ To stop abuse we use your IP address for a moment to limit how many installation
 ## 6. Other features that use the network
 
 - **Google Drive backup (optional):** copies your meetings to your own Drive, limited to files the app created and its hidden app folder (scopes drive.file and drive.appdata). We cannot see your Drive.
-- **Calendar (optional):** the app reads events on your device to name a meeting and list its attendees. The title and invitees are included in the text of section 4 when you make a report.
-- **Downloads:** language packs are downloaded from GitHub, which receives your IP address and standard request data.
+- **Live translation (optional):** Google ML Kit, a part of the app made by Google, translates on your device. What is said and its translation are not sent to Google. ML Kit does send Google technical data for diagnostics and usage analytics: device maker, model and Android version, app name and version, an identifier of this installation, speed, size of the input and output, errors, the source and target languages, and the languages it recognised. Google processes it under its own privacy policy: https://policies.google.com/privacy. We do not receive it. Details: https://developers.google.com/ml-kit/android-data-disclosure
+- **Calendar (optional):** the app reads events on your device to show them in the meeting calendar, name a meeting and list its attendees. The title and invitees are included in the text of section 4 when you make a report.
+- **Downloads:** speech language packs are downloaded from GitHub and translation languages from Google. Each receives your IP address and standard request data.
 - **Google user data:** Meet Note's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements (https://developers.google.com/terms/api-services-user-data-policy). It is not used for advertising, not sold and not used to train AI models.
 - **Sharing and bug reports:** go only to the app or person you choose, when you choose. A bug report contains no audio, transcript or meeting title unless you add them.
 
@@ -67,12 +70,14 @@ To stop abuse we use your IP address for a moment to limit how many installation
 - **Screen / system audio capture:** only when you choose to record the sound playing on the device.
 - **Calendar:** read-only, as above.
 - **Notifications and foreground service:** to keep recording, to tell you when results are ready and, unless you turn it off, to remind you when a regular meeting time passes or after a long break. The app works out these reminders on your device from the dates of your recordings and sends nothing about them to us.
+- **Exact alarms (optional):** to remind you on time of a meeting you scheduled. Reminders are planned on your device. Without this permission they can come a few minutes late. The app never starts a recording by itself.
 - **Google Play billing:** to buy and restore a subscription, and to buy extra AI minutes.
 
 ## 8. Legal bases (where the GDPR or similar laws apply)
 
 - Providing the AI features and your subscription: performing our contract with you.
 - Statistics about subscribers: our legitimate interest in understanding how the app is used and improving it. You may object by writing to us.
+- Technical data that Google ML Kit sends when you use live translation: your choice to turn live translation on, and our legitimate interest in offering translation that keeps what is said on your device.
 - Preventing abuse, controlling cost and acting on reports of AI content: our legitimate interest in keeping the service running and safe.
 - Anonymous usage counts: your consent, which you can withdraw in Settings.
 - Records of sales: legal obligations.
@@ -81,7 +86,7 @@ For the people recorded in your meetings, you choose the legal basis.
 
 ## 9. Transfers to other countries
 
-We are in Vietnam, and Anthropic and Cloudflare are based in the United States, so data in sections 4 and 5 is processed outside your country. Where the law requires, transfers rely on safeguards such as the European Commission's standard contractual clauses.
+We are in Vietnam, and Anthropic, Cloudflare and Google are based in the United States, so data in sections 4 to 6 may be processed outside your country. Where the law requires, transfers rely on safeguards such as the European Commission's standard contractual clauses.
 
 ## 10. How long data is kept
 

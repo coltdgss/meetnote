@@ -8,8 +8,10 @@
 library;
 
 import 'dart:async';
+import 'dart:ffi' show Abi;
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' as math;
 
 import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
@@ -21,6 +23,7 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 import '../edition.dart';
 import '../languages.dart';
 import '../models.dart';
+import 'cohere_nano.dart';
 import 'lang_guard.dart';
 import 'live_stt.dart';
 import 'stt.dart';
@@ -45,6 +48,10 @@ enum LocalModelKind {
 
   /// Meta Omnilingual ASR CTC (1,600 languages, detects it itself).
   omnilingual,
+
+  /// Cohere Transcribe 2.0 Nano: hears which language it is, also when it
+  /// changes within a sentence. Not run by sherpa-onnx (cohere_nano.dart).
+  cohereNano,
 }
 
 /// Where a pack's speakers are, so people see at a glance which pack is
@@ -65,6 +72,7 @@ class LocalPack {
     this.moreLanguages = 0,
     this.heavy = false,
     this.minRamMb = 0,
+    this.demanding = false,
   });
 
   /// Folder name, and the archive name in sherpa-onnx's asr-models release.
@@ -90,6 +98,10 @@ class LocalPack {
   /// Memory a device needs to run it comfortably. With less, a lighter
   /// pack is suggested; once installed it is used all the same.
   final int minRamMb;
+
+  /// Offered only where it fits: on Windows and on phones with the memory
+  /// for it (see [LocalPacks.strongPhone]).
+  final bool demanding;
   final int downloadBytes;
 
   /// Space it takes once installed.
@@ -140,6 +152,27 @@ const hugePackRamMb = 7000;
 /// archive, disk = the files kept). SenseVoice stays on the 2024-07-17
 /// build: the 2025-09-09 one wrote Japanese test speech as kanji only.
 const _everyPack = [
+  // The user's own choice (heavy), so the best there is once installed.
+  // Measured 24/12/2026 as above: Vietnamese 4/9, Japanese 3/5, English
+  // 5/11. 0.1 s of work a second of speech on 4 cores, 1.2 GB of memory.
+  LocalPack(
+    id: 'sherpa-onnx-cohere-transcribe-2.0-nano-int8',
+    name: 'Cohere Transcribe 2 Nano',
+    kind: LocalModelKind.cohereNano,
+    group: PackGroup.world,
+    languages: nanoLanguages,
+    moreLanguages: 1,
+    heavy: true,
+    demanding: true,
+    minRamMb: hugePackRamMb,
+    downloadBytes: 515904224,
+    diskMb: 955,
+    files: {
+      'encoder': 'cohere-encoder.int8.onnx',
+      'decoder': 'cohere-decoder.int8.onnx',
+      'tokens': 'tokens.txt',
+    },
+  ),
   LocalPack(
     id: 'sherpa-onnx-zipformer-vi-int8-2025-04-20',
     name: 'Zipformer · Tiếng Việt',
@@ -299,18 +332,30 @@ final List<LocalPack> localPacks = [
       p,
 ];
 
+/// The packs offered on this device, in the order of [localPacks].
+List<LocalPack> get offeredPacks => [
+  for (final p in localPacks)
+    if (!p.demanding || LocalPacks.onWindows || LocalPacks.strongPhone) p,
+];
+
+/// Whether [p] only hears meetings again once they are over. On a phone a
+/// model this big would drain the battery during the meeting, and running
+/// out of memory then would cost the recording; afterwards it costs
+/// nothing but the better transcript.
+bool afterwardsOnly(LocalPack p) => p.demanding && !LocalPacks.onWindows;
+
 /// Packs that transcribe meeting language [lang], best first. A mix takes
 /// the packs that know all its languages, then those that detect any
 /// language.
 List<LocalPack> localPacksFor(String lang) {
   final exact = [
-    for (final p in localPacks)
+    for (final p in offeredPacks)
       if (p.covers(lang)) p,
   ];
   if (mixParts(lang).isEmpty) return exact;
   return [
     ...exact,
-    for (final p in localPacks)
+    for (final p in offeredPacks)
       if (!exact.contains(p) && p.covers('auto')) p,
   ];
 }
@@ -346,11 +391,16 @@ bool _hasPair(String lang, Set<String> installed) {
 /// The pack for meeting language [lang]: the best one of [installed], or
 /// else the one to suggest downloading.
 LocalPack? localPackFor(String lang, [Set<String> installed = const {}]) {
-  if (_hasPair(lang, installed)) return pairFor(lang).first;
-  final all = localPacksFor(lang);
-  for (final p in all) {
-    if (installed.contains(p.id)) return p;
+  // What transcribes during the meeting: a pack for afterwards comes on top.
+  final all = [
+    for (final p in localPacksFor(lang))
+      if (!afterwardsOnly(p)) p,
+  ];
+  final best = all.where((p) => installed.contains(p.id)).firstOrNull;
+  if (best?.kind != LocalModelKind.cohereNano && _hasPair(lang, installed)) {
+    return pairFor(lang).first;
   }
+  if (best != null) return best;
   return _suggested(all);
 }
 
@@ -389,7 +439,10 @@ Map<SpokenScript, LocalPack> expertPacksFor(
 Map<SpokenScript, List<LocalPack>> _expertChoices(String lang) {
   final mix = mixParts(lang);
   final ram = LocalPacks.ramMb;
-  if (localPacksFor(lang).firstOrNull?.kind != LocalModelKind.dolphin ||
+  // Whether Dolphin hears this mix does not depend on the big optional pack
+  // being offered on this device.
+  final first = localPacksFor(lang).where((p) => !p.demanding).firstOrNull;
+  if (first?.kind != LocalModelKind.dolphin ||
       (ram != null && ram < bigPackRamMb)) {
     return const {};
   }
@@ -523,6 +576,14 @@ class LocalPacks extends ChangeNotifier {
     }
   }
 
+  /// Whether this is a Windows PC. Tests set it.
+  static bool onWindows = Platform.isWindows;
+
+  /// Whether this is a 64-bit Android phone sold with 8 GB of memory or
+  /// more. Tests set it.
+  static bool strongPhone =
+      Abi.current() == Abi.androidArm64 && (ramMb ?? 0) >= hugePackRamMb;
+
   /// Pack id -> 0-1 while it downloads (1 while it unpacks).
   final Map<String, double> downloading = {};
 
@@ -553,7 +614,7 @@ class LocalPacks extends ChangeNotifier {
   /// Reads which packs are installed.
   Future<Set<String>> refresh() async {
     _installed = {
-      for (final p in localPacks)
+      for (final p in offeredPacks)
         if (await _ready(p)) p.id,
     };
     notifyListeners();
@@ -561,11 +622,27 @@ class LocalPacks extends ChangeNotifier {
   }
 
   /// The best installed pack for meeting language [lang], if any.
-  Future<LocalPack?> _packFor(String lang) async {
+  /// During the meeting ([live]) one for afterwards only when there is no
+  /// other.
+  Future<LocalPack?> _packFor(String lang, {bool live = false}) async {
+    LocalPack? later;
     for (final p in localPacksFor(lang)) {
-      if (await _ready(p)) return p;
+      if (!await _ready(p)) continue;
+      if (!live || !afterwardsOnly(p)) return p;
+      later ??= p;
     }
-    return null;
+    return later;
+  }
+
+  /// The model that hears a meeting in [lang] again once it is over, better
+  /// than what transcribed it live. Null when there is none, or when it is
+  /// used live already.
+  Future<LocalModel?> modelForAfterwards(String lang) async {
+    final p = await _packFor(lang);
+    if (p == null || !afterwardsOnly(p)) return null;
+    final live = await _packFor(lang, live: true);
+    if (live == p && !await _pairReady(lang)) return null;
+    return _model(p, lang);
   }
 
   /// Whether meeting language [lang] can be transcribed on this device.
@@ -581,9 +658,13 @@ class LocalPacks extends ChangeNotifier {
   }
 
   /// Recogniser files for meeting language [lang], or null when no pack
-  /// for it is installed.
-  Future<LocalModel?> modelFor(String lang) async {
-    if (await _pairReady(lang)) {
+  /// for it is installed; [live] for use during the meeting.
+  Future<LocalModel?> modelFor(String lang, {bool live = false}) async {
+    var p = await _packFor(lang, live: live);
+    if (live && p != null && afterwardsOnly(p) && await _pairReady(lang)) {
+      p = null;
+    }
+    if (p?.kind != LocalModelKind.cohereNano && await _pairReady(lang)) {
       final [vi, others] = pairFor(lang);
       return _model(
         vi,
@@ -594,7 +675,6 @@ class LocalPacks extends ChangeNotifier {
         ),
       );
     }
-    final p = await _packFor(lang);
     if (p == null) return null;
     final mix = mixParts(lang);
     final ready = {
@@ -906,6 +986,7 @@ sherpa.OfflineRecognizer _recognizer(LocalModel m) {
       numThreads: 2,
       debug: false,
     ),
+    LocalModelKind.cohereNano => throw StateError('not a sherpa-onnx model'),
   };
   return sherpa.OfflineRecognizer(sherpa.OfflineRecognizerConfig(model: model));
 }
@@ -916,7 +997,9 @@ sherpa.VoiceActivityDetector _vad(LocalModel m) => sherpa.VoiceActivityDetector(
       model: m.vad,
       // Below the usual 0.5 so a voice far from the microphone still counts
       // as speech; live sound also arrives lifted (live_gain.dart).
-      threshold: .4,
+      // Cohere's model writes nothing for noise, so it may hear fainter
+      // sound still: a third more text in a quiet phone meeting.
+      threshold: m.kind == LocalModelKind.cohereNano ? .2 : .4,
       minSilenceDuration: .5,
       minSpeechDuration: .25,
       // A sentence is cut at 15 s, so a line never waits long.
@@ -928,40 +1011,108 @@ sherpa.VoiceActivityDetector _vad(LocalModel m) => sherpa.VoiceActivityDetector(
   bufferSizeInSeconds: 60,
 );
 
+/// A line of speech: start and end in seconds, the text, and how sure the
+/// model is of it (0-1) when it says.
+typedef HeardLine = (double start, double end, String text, double? sure);
+
 /// The recognisers of one transcription: the pack's own, and those of the
 /// specialists of a mix, loaded when first needed.
 class _Hearing {
-  _Hearing(this.model) : _main = _recognizer(model);
+  _Hearing(this.model) {
+    if (model.kind == LocalModelKind.cohereNano) {
+      final known = _langs.length == 1 ? _langs.single : null;
+      _nano = CohereNano(
+        encoder: model.files['encoder']!,
+        decoder: model.files['decoder']!,
+        tokens: model.files['tokens']!,
+        language: known,
+      );
+    } else {
+      _main = _recognizer(model);
+    }
+  }
   final LocalModel model;
-  final sherpa.OfflineRecognizer _main;
+  late final sherpa.OfflineRecognizer _main;
+  CohereNano? _nano;
   final Map<SpokenScript, sherpa.OfflineRecognizer?> _experts = {};
   late final sherpa.OfflineRecognizer? _other = model.other == null
       ? null
       : _recognizer(model.other!);
   late final _langs = spokenParts(model.language);
 
-  /// Lines (start and end in seconds, text) of one stretch of speech:
-  /// one, or two when the talk goes over to the other language in it.
-  List<(double, double, String)> lines(Float32List samples) {
+  /// Lines of one stretch of speech: one, or two when the talk goes over to
+  /// the other language in it.
+  List<HeardLine> lines(Float32List samples) {
     final end = samples.length / liveSampleRate;
     if (end > _maxLineSec) {
       final cut = quietestMiddle(samples);
       final at = cut / liveSampleRate;
       return [
         ...lines(Float32List.sublistView(samples, 0, cut)),
-        for (final (a, b, text) in lines(Float32List.sublistView(samples, cut)))
-          (at + a, at + b, text),
+        for (final (a, b, text, sure) in lines(
+          Float32List.sublistView(samples, cut),
+        ))
+          (at + a, at + b, text, sure),
       ];
     }
+    if (_nano != null) return _nanoLines(samples);
     final turn = _turn(samples);
     if (turn != null) {
       final at = turn / liveSampleRate;
       final a = text(Float32List.sublistView(samples, 0, turn));
       final b = text(Float32List.sublistView(samples, turn));
-      if (a.isNotEmpty && b.isNotEmpty) return [(0, at, a), (at, end, b)];
+      if (a.isNotEmpty && b.isNotEmpty) {
+        return [(0, at, a, null), (at, end, b, null)];
+      }
     }
     final all = text(samples);
-    return [if (all.isNotEmpty) (0, end, all)];
+    return [if (all.isNotEmpty) (0, end, all, null)];
+  }
+
+  /// [lines] with Cohere's model, which hears every language itself. Only a
+  /// sentence that comes out in two writings is parted, where one speaker
+  /// (an interpreter, mostly) takes over from the other.
+  List<HeardLine> _nanoLines(Float32List samples) {
+    final end = samples.length / liveSampleRate;
+    final all = _nanoText(samples);
+    if (all.text.isEmpty) return const [];
+    if (samples.length >= 2 * minTurnSec * liveSampleRate &&
+        inTwoScripts(all.text)) {
+      final edges = [0, ...quietPoints(samples), samples.length];
+      final turn = edges.length < 3
+          ? null
+          : languageTurn([
+              for (var i = 0; i + 1 < edges.length; i++)
+                (
+                  edges[i],
+                  scriptOf(
+                    _nanoText(
+                      Float32List.sublistView(samples, edges[i], edges[i + 1]),
+                    ).text,
+                  ),
+                ),
+            ], samples.length);
+      if (turn != null) {
+        final at = turn / liveSampleRate;
+        final a = _nanoText(Float32List.sublistView(samples, 0, turn));
+        final b = _nanoText(Float32List.sublistView(samples, turn));
+        if (a.text.isNotEmpty && b.text.isNotEmpty) {
+          return [(0, at, a.text, a.sure), (at, end, b.text, b.sure)];
+        }
+      }
+    }
+    return [(0, end, all.text, all.sure)];
+  }
+
+  ({String text, double sure}) _nanoText(Float32List samples) {
+    final r = _nano!.hear(samples);
+    if (madeUp(r.sure, samples.length / liveSampleRate)) {
+      return (text: '', sure: 0);
+    }
+    return (
+      text: cleanLocalText(keepSpoken(r.text, _langs), allCaps: false),
+      sure: r.sure,
+    );
   }
 
   /// The sample where one language gives way to the other, or null. An
@@ -1040,7 +1191,8 @@ class _Hearing {
   }
 
   void free() {
-    _main.free();
+    _nano?.free();
+    if (_nano == null) _main.free();
     for (final r in _experts.values) {
       r?.free();
     }
@@ -1148,15 +1300,29 @@ int? languageTurn(List<(int, SpokenScript?)> pieces, int length) {
 /// Tidies a recogniser's text: no spaces at the ends or doubled, and no
 /// lines that are only punctuation (models write those for noise).
 /// Text in capitals only (the Vietnamese model writes that way) becomes
-/// ordinary sentence case.
-String cleanLocalText(String text) {
+/// ordinary sentence case. Not with [allCaps] off, for models that write
+/// capitals where they belong ("AI" in a Japanese sentence).
+String cleanLocalText(String text, {bool allCaps = true}) {
   var t = text.replaceAll(RegExp(r'\s+'), ' ').trim();
   if (!RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(t)) return '';
-  if (t.toUpperCase() == t && t.toLowerCase() != t) {
+  if (allCaps && t.toUpperCase() == t && t.toLowerCase() != t) {
     t = t.toLowerCase();
     t = t[0].toUpperCase() + t.substring(1);
   }
   return t;
+}
+
+/// Whether a line Cohere's model is only [sure] (0-1) of is left out: for a
+/// second or two of unclear sound it writes stock phrases, at times in a
+/// language nobody speaks. Longer lines stay and are marked as unsure.
+bool madeUp(double sure, double seconds) => sure < .5 && seconds < 4;
+
+/// Whether [text] holds a fair share of both Latin and East Asian writing:
+/// two languages, not a name or a borrowed word.
+bool inTwoScripts(String text) {
+  final latin = _latinLetter.allMatches(text).length;
+  final east = _eastLetter.allMatches(text).length * 2;
+  return latin > 0 && east > 0 && math.min(latin, east) * 5 >= latin + east;
 }
 
 /// Converts little-endian 16-bit PCM to samples in -1..1.
@@ -1169,8 +1335,8 @@ Float32List pcmToFloat(Uint8List pcm) {
   return out;
 }
 
-/// Lines (start, end, text) of [samples], seconds counted from [offset].
-List<(double, double, String)> transcribeSamples(
+/// Lines of [samples], seconds counted from [offset].
+List<HeardLine> transcribeSamples(
   LocalModel m,
   Float32List samples, {
   double offset = 0,
@@ -1178,14 +1344,14 @@ List<(double, double, String)> transcribeSamples(
   sherpa.initBindings();
   final hearing = _Hearing(m);
   final vad = _vad(m);
-  final out = <(double, double, String)>[];
+  final out = <HeardLine>[];
   void drain() {
     while (!vad.isEmpty()) {
       final seg = vad.front();
       vad.pop();
       final at = offset + seg.start / liveSampleRate;
-      for (final (a, b, text) in hearing.lines(seg.samples)) {
-        out.add((at + a, at + b, text));
+      for (final (a, b, text, sure) in hearing.lines(seg.samples)) {
+        out.add((at + a, at + b, text, sure));
       }
     }
   }
@@ -1205,11 +1371,20 @@ List<(double, double, String)> transcribeSamples(
   return out;
 }
 
+/// The device is too slow for a model (see [LocalStt.slowest]).
+class TooSlow implements Exception {
+  const TooSlow();
+}
+
 /// After-meeting transcription with an installed pack. Lines get one
 /// speaker; the pipeline tells voices apart afterwards when it can.
 class LocalStt implements SpeechToText {
-  LocalStt(this.model);
+  LocalStt(this.model, {this.slowest = double.infinity});
   final LocalModel model;
+
+  /// Seconds of work a second of sound may take. When a long recording goes
+  /// slower than this, [TooSlow] is thrown after the first piece.
+  final double slowest;
 
   /// Seconds decoded and recognised at a time: bounded memory on long
   /// meetings, and one model load per piece.
@@ -1232,6 +1407,7 @@ class LocalStt implements SpeechToText {
     final m = model.withTerms(keyterms);
     final out = <Segment>[];
     for (var a = 0.0; a < total; a += pieceSec) {
+      final clock = Stopwatch()..start();
       final b = a + pieceSec;
       final samples = wav
           ? await readWavRange(audio.path, a, b)
@@ -1239,9 +1415,14 @@ class LocalStt implements SpeechToText {
       if (samples.isEmpty) break;
       final lines = await _runTranscribe(m, samples, a);
       out.addAll([
-        for (final (s, e, t) in lines)
-          Segment(speaker: 'A', text: t, start: s, end: e),
+        for (final (s, e, t, sure) in lines)
+          Segment(speaker: 'A', text: t, start: s, end: e, confidence: sure),
       ]);
+      if (a == 0 &&
+          b < total &&
+          clock.elapsedMilliseconds / 1000 > pieceSec * slowest) {
+        throw const TooSlow();
+      }
     }
     return out;
   }
@@ -1264,7 +1445,7 @@ class LocalLive extends LiveConnection {
 
   @override
   Future<void> open() async {
-    final model = await LocalPacks.instance.modelFor(language);
+    final model = await LocalPacks.instance.modelFor(language, live: true);
     if (model == null) throw StateError('no_local_pack');
     final from = ReceivePort();
     final ready = Completer<SendPort>();
@@ -1272,8 +1453,16 @@ class LocalLive extends LiveConnection {
       switch (msg) {
         case SendPort p:
           ready.complete(p);
-        case (double a, double b, String text):
-          onFinal?.call([Segment(speaker: 'A', text: text, start: a, end: b)]);
+        case (double a, double b, String text, double? sure):
+          onFinal?.call([
+            Segment(
+              speaker: 'A',
+              text: text,
+              start: a,
+              end: b,
+              confidence: sure,
+            ),
+          ]);
         case bool speaking:
           onInterim?.call(speaking ? '…' : '');
         case 'ended':
@@ -1352,8 +1541,8 @@ void _liveWorker((SendPort, LocalModel) start) {
       final seg = vad.front();
       vad.pop();
       final at = seg.start / liveSampleRate;
-      for (final (a, b, text) in hearing.lines(seg.samples)) {
-        out.send((at + a, at + b, text));
+      for (final (a, b, text, sure) in hearing.lines(seg.samples)) {
+        out.send((at + a, at + b, text, sure));
       }
     }
   }
@@ -1387,7 +1576,7 @@ void _liveWorker((SendPort, LocalModel) start) {
 Future<void> _runExtract(String from, String to) =>
     Isolate.run(() => extractFileToDisk(from, to));
 
-Future<List<(double, double, String)>> _runTranscribe(
+Future<List<HeardLine>> _runTranscribe(
   LocalModel model,
   Float32List samples,
   double offset,

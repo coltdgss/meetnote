@@ -122,6 +122,10 @@ void main() {
         LocalModelKind.dolphin => ('Dolphin', 'Apache License 2.0'),
         LocalModelKind.omnilingual => ('Omnilingual', 'Apache License 2.0'),
         LocalModelKind.whisper => ('Whisper', 'MIT License'),
+        LocalModelKind.cohereNano => (
+          'Cohere Transcribe 2.0 Nano',
+          'Apache License 2.0',
+        ),
       };
       final entry = credits.entries.firstWhere((e) => e.key.contains(name));
       expect(entry.value, contains(licence), reason: pack.id);
@@ -144,6 +148,18 @@ void main() {
     expect(interview, contains('Do not rate or rank the candidate'));
     expect(interview, isNot(contains('strengths/concerns')));
     expect(meetingTypeRule('sales'), contains('sales/client'));
+  });
+
+  test('the legal texts name what live translation sends to Google', () {
+    final privacy = File(LegalDoc.privacy.asset('en')).readAsStringSync();
+    expect(privacy, contains('ML Kit'));
+    expect(privacy, contains('source and target languages'));
+    expect(privacy, contains('not sent to Google'));
+    final support = File('assets/legal/play/support_en.md').readAsStringSync();
+    expect(support, contains('https://cloud.google.com/translate'));
+    final store = File('docs/PLAY_STORE_COMMERCIAL.md').readAsStringSync();
+    expect(store, contains('SCHEDULE_EXACT_ALARM'));
+    expect(store, contains('powered by Google Translate'));
   });
 
   test('the legal texts promise no voice recognition', () {

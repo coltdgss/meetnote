@@ -294,7 +294,11 @@ Map<String, dynamic> mergeLearned(
     String key(String x) => x.trim().toLowerCase();
     final a = list(mine, k), b = list(theirs, k);
     final all = _dedupe([...a, ...b]);
-    if (base == null) return all;
+    // A list missing from one side comes from an older version of the app,
+    // which does not know it: nothing was removed there.
+    if (base == null || !mine.containsKey(k) || !theirs.containsKey(k)) {
+      return all;
+    }
     final inA = {for (final x in a) key(x)}, inB = {for (final x in b) key(x)};
     final was = {for (final x in list(base, k)) key(x)};
     return [
@@ -321,7 +325,12 @@ Map<String, dynamic> mergeLearned(
 
   return {
     'glossary': glossary(),
-    for (final k in const ['learnedTerms', 'knownPeople', 'lessons'])
+    for (final k in const [
+      'learnedTerms',
+      'knownPeople',
+      'lessons',
+      'termPairs',
+    ])
       k: lists(k),
     for (final k in const ['learnedFixes', 'termMeanings']) k: maps(k),
   };
@@ -334,6 +343,7 @@ Map<String, dynamic> learnedFromSettings(Settings s) => {
   'lessons': s.lessons,
   'learnedFixes': s.learnedFixes,
   'termMeanings': s.termMeanings,
+  'termPairs': s.termPairs,
 };
 
 Future<void> applyLearned(Settings s, Map<String, dynamic> j) async {
@@ -352,6 +362,8 @@ Future<void> applyLearned(Settings s, Map<String, dynamic> j) async {
   await s.setLessons(list('lessons'));
   await s.setLearnedFixes(map('learnedFixes'));
   await s.setTermMeanings(map('termMeanings'));
+  // Written by an older version of the app: it knows no pairs.
+  if (j.containsKey('termPairs')) await s.setTermPairs(list('termPairs'));
 }
 
 /// Writes the files that only exist for the backup: learned.json and a

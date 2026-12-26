@@ -1,6 +1,6 @@
 # Google Play declarations – Meet Note, commercial edition
 
-Draft of 24 December 2026 for `com.gsslabs.meetnote`, matching this code. It replaces `PLAY_DATA_SAFETY.md` for this edition (that file describes an edition without a server). Drafted with AI: the publisher, ideally with a lawyer, checks it before submitting.
+Draft of 26 December 2026 for `com.gsslabs.meetnote`, matching this code. It replaces `PLAY_DATA_SAFETY.md` for this edition (that file describes an edition without a server). Drafted with AI: the publisher, ideally with a lawyer, checks it before submitting.
 
 ## 1. Data safety form
 
@@ -19,10 +19,15 @@ Draft of 24 December 2026 for `com.gsslabs.meetnote`, matching this code. It rep
 | Device or other IDs (random installation number) | Yes | No | No | App functionality, fraud prevention | No |
 | App activity > App interactions (per meeting processed with AI: scrambled number, length, day) | Yes | No | Yes | App functionality, analytics | No: 90 days |
 | App activity > App interactions (anonymous totals) | Yes | No | Yes, off by default | Analytics | No |
+| Device or other IDs (installation identifier of Google ML Kit) | Yes | Lawyer to confirm | Yes: only with live translation | Analytics (diagnostics and usage, by Google) | No |
+| App info and performance > Diagnostics (ML Kit: device model, Android version, speed, input and output size, error codes) | Yes | Lawyer to confirm | Yes: only with live translation | Analytics | No |
+| App activity > App interactions (ML Kit: use of the feature, source, target and recognised languages) | Yes | Lawyer to confirm | Yes: only with live translation | Analytics | No |
 | Files and docs, voice recordings (Google Drive backup the user turns on) | Yes | No | Yes | App functionality | No |
 | Location, contacts, messages, photos, health, browsing | No | No | – | – | – |
 
 Audio is transcribed on the device and is never sent to our server. The app makes no voice prints and has no guide to recording calls.
+
+Live translation (Google ML Kit, `Translate.kt`): the text stays on the device, but the library sends Google the data in the three ML Kit rows. Read on 26 December 2026: https://developers.google.com/ml-kit/android-data-disclosure and https://developers.google.com/ml-kit/terms, which makes the developer responsible for telling users. Google says it does not pass this data on. The lawyer confirms two things: whether it also counts as "shared", since Google uses it for its own diagnostics, and whether the EEA and the UK need consent before it is sent. The translators are only created once live translation is on; whether the library sends anything before that has not been measured on a phone.
 
 Google asks to declare data that carries no name but still belongs to one install or purchase, so the meeting counter and the purchase history are declared for analytics too: the server turns them into counts of how often subscribers use the app. The counts themselves cover at least 10 people. The billing country comes from Google Play, not from the device's position or IP address, so it is listed under purchase history and not as approximate location. The form does not mention this case: have the lawyer confirm it.
 
@@ -34,6 +39,7 @@ Google asks to declare data that carries no name but still belongs to one instal
 - **Ads:** no. **Target audience:** 18 and over.
 - **AI-generated content:** the app writes reports and answers questions with AI. Customers report offensive or wrong content without leaving the app: "Report AI content" under every report tab written as text (report, summary, logic), under every answer of Ask, and in the meeting's menu. Google's policy asks for this and expects the reports to be used for filtering and moderation, so somebody reads `GET /v1/hub/reports` regularly. Checked on 24 December 2026: https://support.google.com/googleplay/android-developer/answer/13985936 and https://support.google.com/googleplay/android-developer/answer/14094294. The second page leaves out apps that only summarise documents, but Ask is close to a chatbot, so the button is there.
 - **Foreground service** types `microphone`, `mediaProjection`, `dataSync`: attach a short video for each.
+- **Exact alarms:** the app asks for `SCHEDULE_EXACT_ALARM`, which the user grants, for reminders of meetings they scheduled. It does not use `USE_EXACT_ALARM`, the one Google reviews with a declaration. Checked on 26 December 2026: https://support.google.com/googleplay/android-developer/answer/16558241
 - **Countries:** exclude Vietnam.
 - **One-time products** `meetnote_minutes_60` ("60 AI minutes", USD 1.49), `meetnote_minutes_120` ("120 AI minutes", USD 2.79) and `meetnote_minutes_300` ("300 AI minutes", USD 5.99), multi-quantity off (the server adds one pack per purchase, whatever the quantity). The app offers them only to paying Pro subscribers, and hides those that do not exist and all of them while `pack_sales_enabled` is off, as it is at first. The listing must say that the app has in-app purchases.
 - **Subscription** `meetnote_pro`: base plan ids must be exactly `monthly` and `yearly`. The app shows only a free trial followed by one price; an introductory price is ignored. AI works only with a subscription, so the listing must say that AI reports need Pro (7-day free trial, up to 120 AI minutes, then the price), and set the trial offer's eligibility to new customers, once per subscription.
@@ -41,6 +47,8 @@ Google asks to declare data that carries no name but still belongs to one instal
 ## 3. Store text that must be true
 
 - Say "on-device transcription". Do not say "nothing leaves your device" or "works fully offline": reports need our server.
+- Google requires the description to say that translation is powered by Google Translate, with a link (https://docs.cloud.google.com/translate/attribution). Use: "Live translation in this application is powered by Google Translate (https://cloud.google.com/translate)."
+- Say "live translation on your phone", free for everyone. Do not say that no data at all goes to Google.
 - Say that Pro renews until cancelled.
 - "450 AI minutes a month" is true only while a meeting hour costs at most $0.40 of AI (limit $3 per customer). Do not open sales before this is measured: see "Before sales open" in `server/README.md`.
 

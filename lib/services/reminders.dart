@@ -15,6 +15,7 @@ import '../l10n.dart';
 import '../platform.dart';
 import '../screens/recording_host.dart';
 import '../storage.dart';
+import 'prep_store.dart';
 
 enum ReminderKind {
   /// The time of a regular meeting has passed without a recording.
@@ -39,10 +40,13 @@ const _slotMinutes = 75;
 
 /// The reminders to plan at [now], soonest first. [meetings]: when each
 /// one was recorded. [sent]: the reminders shown so far. Each kind comes at
-/// most once until the next recording, so three in all.
+/// most once until the next recording, so three in all. [announced]: when
+/// the meetings start that have a reminder of their own (meeting_alarms.dart);
+/// about those nothing more is said.
 List<Reminder> planReminders({
   required DateTime now,
   required Iterable<DateTime> meetings,
+  Iterable<DateTime> announced = const [],
   Iterable<Reminder> sent = const [],
 }) {
   final past = [
@@ -62,7 +66,7 @@ List<Reminder> planReminders({
 
   final out = <Reminder>[];
   if (!done.contains(ReminderKind.due) && !_rising(past, now)) {
-    final at = _nextDue(past, now, free);
+    final at = _nextDue(past, now, free, announced);
     if (at != null) out.add((kind: ReminderKind.due, at: at));
   }
   var from = now;
@@ -120,7 +124,12 @@ double usualPause(List<DateTime> past, DateTime now) {
 
 /// The next time a regular meeting would have started and was not recorded:
 /// same weekday, about the same time, in at least 3 of the last 4 weeks.
-DateTime? _nextDue(List<DateTime> past, DateTime now, DateTime free) {
+DateTime? _nextDue(
+  List<DateTime> past,
+  DateTime now,
+  DateTime free,
+  Iterable<DateTime> announced,
+) {
   final recent = [
     for (final m in past)
       if (_age(m, now) < 28) m,
@@ -139,11 +148,11 @@ DateTime? _nextDue(List<DateTime> past, DateTime now, DateTime free) {
     var day = _plusDays(now, (m.weekday - now.weekday) % 7);
     while (true) {
       final at = DateTime(day.year, day.month, day.day, 0, start);
-      final recorded = past.any(
-        (o) => o.difference(at).inMinutes.abs() <= _slotMinutes,
-      );
+      final known = past
+          .followedBy(announced)
+          .any((o) => o.difference(at).inMinutes.abs() <= _slotMinutes);
       final remind = at.add(dueAfter);
-      if (!recorded && remind.isAfter(now) && !remind.isBefore(free)) {
+      if (!known && remind.isAfter(now) && !remind.isBefore(free)) {
         if (best == null || remind.isBefore(best)) best = remind;
         break;
       }
@@ -189,6 +198,7 @@ class Reminders extends ChangeNotifier with WidgetsBindingObserver {
     _prefs = await SharedPreferences.getInstance();
     WidgetsBinding.instance.addObserver(this);
     RecordingHost.instance.addListener(refresh);
+    PrepStore.instance.addListener(refresh);
     await refresh();
   }
 
@@ -203,6 +213,7 @@ class Reminders extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _refresh() async {
     try {
       final now = DateTime.now();
+      await PrepStore.instance.load();
       final plan = !on
           ? const <Reminder>[]
           : planReminders(
@@ -211,6 +222,10 @@ class Reminders extends ChangeNotifier with WidgetsBindingObserver {
                 for (final m in await MeetingStore.instance.list()) m.createdAt,
                 // The meeting being recorded may not be in the list yet.
                 if (RecordingHost.instance.active) now,
+              ],
+              announced: [
+                for (final p in PrepStore.instance.preps)
+                  if (p.startAt case final at? when p.remind >= 0) at,
               ],
               sent: [
                 for (final r

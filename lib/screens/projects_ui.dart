@@ -5,7 +5,9 @@ import '../models.dart';
 import '../projects.dart';
 import 'add_meetings_screen.dart';
 import 'people_screen.dart';
+import 'meeting_calendar_screen.dart';
 import 'prep_list_screen.dart';
+import 'schedule_screen.dart';
 import 'project_order_screen.dart';
 import 'sync_screen.dart';
 import 'trash_screen.dart';
@@ -345,6 +347,68 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
     return out;
   }
 
+  /// The other parts of the app, under the projects.
+  List<Widget> _links() => [
+    ListTile(
+      leading: const Icon(Icons.groups_outlined),
+      title: Text(t('people')),
+      onTap: () {
+        _close();
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const PeopleScreen()));
+      },
+    ),
+    ListTile(
+      leading: const Icon(Icons.fact_check_outlined),
+      title: Text(t('prep_title')),
+      onTap: () {
+        _close();
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const PrepListScreen()));
+      },
+    ),
+    ListTile(
+      key: const ValueKey('menu_calendar'),
+      leading: const Icon(Icons.calendar_month_outlined),
+      title: Text(t('cal_title')),
+      onTap: () {
+        _close();
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const MeetingCalendarScreen()),
+        );
+      },
+    ),
+    ListTile(
+      key: const ValueKey('menu_schedule'),
+      leading: const Icon(Icons.alarm_add),
+      title: Text(t('cal_add')),
+      onTap: () {
+        _close();
+        showScheduleMeeting(context);
+      },
+    ),
+    ListTile(
+      leading: const Icon(Icons.delete_outline),
+      title: Text(t('trash')),
+      onTap: () async {
+        final changed = widget.onTrashChanged;
+        final nav = Navigator.of(context);
+        _close();
+        await nav.push(MaterialPageRoute(builder: (_) => const TrashScreen()));
+        changed?.call();
+      },
+    ),
+    ListTile(
+      leading: const Icon(Icons.backup_outlined),
+      title: Text(t('drive_backup')),
+      onTap: () {
+        _close();
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const SyncScreen()));
+      },
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -358,120 +422,88 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
       child: SafeArea(
         child: ListenableBuilder(
           listenable: _store,
-          builder: (context, _) => Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 12, 0, 4),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              t('projects'),
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                          ),
-                          if (_store.tree.projects.values
-                                  .where((p) => !p.deleted)
-                                  .length >
-                              1)
-                            IconButton(
-                              key: const ValueKey('project_order'),
-                              tooltip: t('project_order'),
-                              icon: const Icon(Icons.swap_vert),
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const ProjectOrderScreen(),
+          builder: (context, _) => LayoutBuilder(
+            builder: (context, box) {
+              // A phone on its side: the links scroll with the projects.
+              final low = box.maxHeight < 600;
+              return Column(
+                children: [
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 12, 0, 4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  t('projects'),
+                                  style: Theme.of(context).textTheme.titleLarge,
                                 ),
                               ),
-                            ),
-                          IconButton(
-                            tooltip: t('project_new'),
-                            icon: const Icon(Icons.create_new_folder_outlined),
-                            onPressed: () => _addChild(null),
+                              if (_store.tree.projects.values
+                                      .where((p) => !p.deleted)
+                                      .length >
+                                  1)
+                                IconButton(
+                                  key: const ValueKey('project_order'),
+                                  tooltip: t('project_order'),
+                                  icon: const Icon(Icons.swap_vert),
+                                  onPressed: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const ProjectOrderScreen(),
+                                    ),
+                                  ),
+                                ),
+                              IconButton(
+                                tooltip: t('project_new'),
+                                icon: const Icon(
+                                  Icons.create_new_folder_outlined,
+                                ),
+                                onPressed: () => _addChild(null),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    ),
-                    ListTile(
-                      dense: true,
-                      selected: _store.current == null && !_store.unfiledOnly,
-                      selectedTileColor: scheme.secondaryContainer,
-                      leading: const Icon(Icons.all_inbox),
-                      title: Text(t('all_meetings')),
-                      trailing: Text('${widget.meetingIds.length}'),
-                      onTap: () => _pick(null),
-                    ),
-                    ListTile(
-                      dense: true,
-                      selected: _store.unfiledOnly,
-                      selectedTileColor: scheme.secondaryContainer,
-                      leading: const Icon(Icons.inbox_outlined),
-                      title: Text(t('project_none')),
-                      trailing: Text('$unfiled'),
-                      onTap: () => _pick(null, unfiled: true),
-                    ),
-                    const Divider(),
-                    if (_store.tree.children(null).isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Text(
-                          t('projects_empty'),
-                          style: Theme.of(context).textTheme.bodySmall,
                         ),
-                      ),
-                    ..._rows(null, 0),
-                  ],
-                ),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.groups_outlined),
-                title: Text(t('people')),
-                onTap: () {
-                  _close();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PeopleScreen()),
-                  );
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.fact_check_outlined),
-                title: Text(t('prep_title')),
-                onTap: () {
-                  _close();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PrepListScreen()),
-                  );
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.delete_outline),
-                title: Text(t('trash')),
-                onTap: () async {
-                  final changed = widget.onTrashChanged;
-                  final nav = Navigator.of(context);
-                  _close();
-                  await nav.push(
-                    MaterialPageRoute(builder: (_) => const TrashScreen()),
-                  );
-                  changed?.call();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.backup_outlined),
-                title: Text(t('drive_backup')),
-                onTap: () {
-                  _close();
-                  Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute(builder: (_) => const SyncScreen()));
-                },
-              ),
-            ],
+                        ListTile(
+                          dense: true,
+                          selected:
+                              _store.current == null && !_store.unfiledOnly,
+                          selectedTileColor: scheme.secondaryContainer,
+                          leading: const Icon(Icons.all_inbox),
+                          title: Text(t('all_meetings')),
+                          trailing: Text('${widget.meetingIds.length}'),
+                          onTap: () => _pick(null),
+                        ),
+                        ListTile(
+                          dense: true,
+                          selected: _store.unfiledOnly,
+                          selectedTileColor: scheme.secondaryContainer,
+                          leading: const Icon(Icons.inbox_outlined),
+                          title: Text(t('project_none')),
+                          trailing: Text('$unfiled'),
+                          onTap: () => _pick(null, unfiled: true),
+                        ),
+                        const Divider(),
+                        if (_store.tree.children(null).isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Text(
+                              t('projects_empty'),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                        ..._rows(null, 0),
+                        if (low) ...[const Divider(), ..._links()],
+                      ],
+                    ),
+                  ),
+                  if (!low) ...[const Divider(height: 1), ..._links()],
+                ],
+              );
+            },
           ),
         ),
       ),

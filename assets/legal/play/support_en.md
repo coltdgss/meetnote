@@ -26,6 +26,20 @@ Tap "Report AI content" under a report or an answer, or choose it from the meeti
 - Ask everyone for permission before you record.
 - If a recording stops in the background, open Settings, then Recording, and follow the battery steps for your phone.
 
+## Live translation
+
+- Translation in this application is powered by Google Translate (https://translate.google.com). More about the technology: https://cloud.google.com/translate
+- It is free and runs on your phone. Turn it on or off with the translate button while recording, or in Settings under the language packs. The first time, each language is downloaded (about 50 MB).
+- What is said is not sent to Google. Google receives technical data about the performance and use of the feature; see section 6 of the Privacy Policy.
+- Machine translation can be wrong or incomplete. The original line always stays above it: check it before you rely on a translation. If a term is translated wrongly, tap the line and save the right translation.
+- THIS SERVICE MAY CONTAIN TRANSLATIONS POWERED BY GOOGLE. GOOGLE DISCLAIMS ALL WARRANTIES RELATED TO THE TRANSLATIONS, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTIES OF ACCURACY, RELIABILITY, AND ANY IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+
+## Meeting reminders
+
+- **A reminder comes late:** open the scheduled meeting and tap "Remind on time", then allow alarms for Meet Note.
+- **No reminder comes:** allow notifications for Meet Note in the phone's settings.
+- A reminder never starts a recording by itself. "Start recording" opens the app, which first asks whether everyone agreed.
+
 ## Delete your data
 
 - **On the phone:** delete meetings in the app, or uninstall it.

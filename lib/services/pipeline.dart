@@ -10,6 +10,7 @@ import '../languages.dart';
 import '../models.dart';
 import '../screens/ready_tips.dart' show prefetchPackFor;
 import '../screens/widgets.dart' show errorKind, friendlyError;
+import 'auto_name.dart';
 import 'calendar.dart';
 import 'channel_split.dart';
 import '../edition.dart';
@@ -132,7 +133,7 @@ class Pipeline extends ChangeNotifier {
     // so the phone does not stop it when the screen goes off.
     await KeepAlive.instance.beginProcessing(
       title: t('processing_notif'),
-      text: m.title.startsWith('#') ? t('processing_notif_text') : m.title,
+      text: shownTitle(m).isEmpty ? t('processing_notif_text') : shownTitle(m),
     );
     final total = Stopwatch()..start();
     try {
@@ -200,7 +201,7 @@ class Pipeline extends ChangeNotifier {
       // What earlier meetings of the same project tell about this one.
       final memory = await memoryFor(m);
       final follow = memory.toFollow;
-      _titles[id] = m.title.startsWith('#') ? '' : m.title;
+      _titles[id] = shownTitle(m);
       _plans[id] = [
         if (newTranscript && needsStt) 'transcribe',
         if (fresh &&
@@ -349,6 +350,9 @@ class Pipeline extends ChangeNotifier {
         if (m.durationSec == 0 && m.segments.isNotEmpty) {
           m.durationSec = m.segments.last.end.round();
         }
+        // A name from what was said, until the report brings a better one.
+        nameFromTranscript(m);
+        _titles[id] = shownTitle(m);
         await store.save(m);
       }
       if (m.segments.isEmpty) {
@@ -555,12 +559,12 @@ class Pipeline extends ChangeNotifier {
         await compressMeetingAudio(m);
       }
       unseen.add(id);
-      _finished.add(PipelineResult(id: id, title: m.title));
+      _finished.add(PipelineResult(id: id, title: shownTitle(m)));
       if (!Notify.appVisible) {
         await Notify.show(
           meetingId: id,
           title: t('notif_done_title'),
-          text: m.title.startsWith('#') ? t('notif_done_text') : m.title,
+          text: shownTitle(m).isEmpty ? t('notif_done_text') : shownTitle(m),
           shareLabel: t('share'),
         );
       }
@@ -579,7 +583,7 @@ class Pipeline extends ChangeNotifier {
       _finished.add(
         PipelineResult(
           id: id,
-          title: m.title,
+          title: shownTitle(m),
           error: friendlyError('$e').split('\n').first,
           retrying: retry,
         ),
@@ -590,7 +594,7 @@ class Pipeline extends ChangeNotifier {
           meetingId: id,
           title: t('notif_error_title'),
           text: [
-            if (!m.title.startsWith('#')) m.title,
+            if (shownTitle(m).isNotEmpty) shownTitle(m),
             why,
             retry ? t('notif_retry_online') : t('notif_tap_retry'),
           ].join('\n'),
@@ -1118,6 +1122,12 @@ class Pipeline extends ChangeNotifier {
       return out;
     }
     m.sttProvider = m.liveStt;
+    final again = await _hearAgain(m, audio, s, keyterms, total);
+    if (again != null) {
+      m.liveGaps = [];
+      m.livePending = false;
+      return again;
+    }
     final left = <MicGap>[];
     if (m.liveGaps.isNotEmpty) {
       _step(id, 'gaps');
@@ -1172,6 +1182,48 @@ class Pipeline extends ChangeNotifier {
     m.liveGaps = left;
     m.livePending = false;
     return segs;
+  }
+
+  /// Makes the pack for afterwards, when there is one.
+  @visibleForTesting
+  static SpeechToText Function(LocalModel) hearAgainWith = (model) =>
+      LocalStt(model, slowest: 1);
+
+  /// Transcribes a meeting that was transcribed live on the device once
+  /// more, with the better pack a phone only uses afterwards. Null when
+  /// there is none or it did not work out: the live lines then stay.
+  Future<List<Segment>?> _hearAgain(
+    Meeting m,
+    File audio,
+    Settings s,
+    List<String> keyterms,
+    double total,
+  ) async {
+    if (m.liveStt != 'local' || m.heardAgain) return null;
+    // The translations belong to the live lines and would be lost with them.
+    if (m.segments.any((x) => x.translation != null)) return null;
+    final lang = m.wholeLang ?? s.meetingLang;
+    try {
+      final model = await LocalPacks.instance.modelForAfterwards(lang);
+      if (model == null) return null;
+      m.heardAgain = true;
+      await MeetingStore.instance.save(m);
+      _step(m.id, 'rehear');
+      final out = await hearAgainWith(model).transcribe(
+        audio,
+        language: lang,
+        keyterms: keyterms,
+        durationSec: total,
+      );
+      int letters(List<Segment> l) => l.fold(0, (n, x) => n + x.text.length);
+      // Far less than was heard live: something went wrong.
+      if (letters(out) * 2 < letters(m.segments)) return null;
+      _step(m.id, 'voices');
+      return await groupByVoice(out, audio.path);
+    } catch (e) {
+      debugPrint('not heard again: $e');
+      return null;
+    }
   }
 
   /// Finds the meeting's names and terms, fixes clear mishearings of them in
@@ -1374,7 +1426,7 @@ class Pipeline extends ChangeNotifier {
     // "Step 2/4: ..." in the processing notification.
     final plan = _plans[id] ?? const [];
     final group = switch (step) {
-      'upload' || 'transcribe' || 'gaps' => 'transcribe',
+      'upload' || 'transcribe' || 'gaps' || 'rehear' => 'transcribe',
       _ => step,
     };
     final n = plan.indexOf(group) + 1;

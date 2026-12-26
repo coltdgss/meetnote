@@ -240,6 +240,21 @@ class Settings extends ChangeNotifier {
   /// Extra context sent with every analysis, e.g. company or project names.
   String glossary = '';
 
+  /// Live translation while recording. The last state is kept, so it is on
+  /// again in the next recording.
+  bool liveTranslate = false;
+
+  /// The language the user reads: lines in other languages are translated
+  /// into it, and lines in it into the meeting's other language. Empty: the
+  /// language of the interface.
+  String translateTo = '';
+
+  /// Whether turning live translation on opens its notice by itself.
+  bool translateNotice = true;
+
+  /// Terms with a fixed translation (services/term_pairs.dart), as JSON.
+  List<String> termPairs = [];
+
   /// Let the app find names and terms in each meeting, fix clear mishearings
   /// and remember the terms for later recordings.
   bool autoGlossary = true;
@@ -313,6 +328,10 @@ class Settings extends ChangeNotifier {
     llmAutoSwitch = _prefs.getBool('llmAutoSwitch') ?? llmAutoSwitch;
     readyTips = _prefs.getBool('readyTips') ?? readyTips;
     glossary = _prefs.getString('glossary') ?? glossary;
+    liveTranslate = _prefs.getBool('liveTranslate') ?? liveTranslate;
+    translateTo = _prefs.getString('translateTo') ?? translateTo;
+    translateNotice = _prefs.getBool('translateNotice') ?? translateNotice;
+    termPairs = _prefs.getStringList('termPairs') ?? termPairs;
     autoGlossary = _prefs.getBool('autoGlossary') ?? autoGlossary;
     learnedTerms = _prefs.getStringList('learnedTerms') ?? learnedTerms;
     knownPeople = _prefs.getStringList('knownPeople') ?? knownPeople;
@@ -444,6 +463,8 @@ class Settings extends ChangeNotifier {
         openrouterFastModel = value.trim();
       case 'glossary':
         glossary = value;
+      case 'translateTo':
+        translateTo = value;
       case 'analysisMode':
         analysisMode = value;
       case 'meetingType':
@@ -477,6 +498,12 @@ class Settings extends ChangeNotifier {
   Future<void> setMeetingLang(String value) async {
     await set('meetingLang', value);
     await set('quickLang', value);
+  }
+
+  Future<void> setTermPairs(List<String> pairs) async {
+    termPairs = pairs;
+    await _prefs.setStringList('termPairs', pairs);
+    notifyListeners();
   }
 
   /// Puts new terms first, drops duplicates (ignoring case) and keeps the
@@ -628,6 +655,10 @@ class Settings extends ChangeNotifier {
         llmAutoSwitch = v;
       case 'readyTips':
         readyTips = v;
+      case 'liveTranslate':
+        liveTranslate = v;
+      case 'translateNotice':
+        translateNotice = v;
       default:
         throw ArgumentError('Unknown setting $name');
     }

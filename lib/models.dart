@@ -17,6 +17,9 @@ class Segment {
     this.original,
     this.confidence,
     this.unsure = const [],
+    this.translation,
+    this.lang,
+    this.translationDoubt = false,
   });
 
   /// Raw speaker label from the speech-to-text provider (A, B, C...).
@@ -37,16 +40,48 @@ class Segment {
   /// Words speech recognition was unsure of.
   final List<String> unsure;
 
-  /// A copy said by another speaker label.
-  Segment withSpeaker(String label) => Segment(
-    speaker: label,
-    text: text,
+  /// The line in another language, from live translation. Null when there
+  /// is none.
+  final String? translation;
+
+  /// Language this line was spoken in, when known.
+  final String? lang;
+
+  /// Whether [translation] may have drifted from what was said: a number or
+  /// term is missing, or translating it back gives something else.
+  final bool translationDoubt;
+
+  /// A copy with some fields changed.
+  Segment copyWith({String? speaker, String? text}) => Segment(
+    speaker: speaker ?? this.speaker,
+    text: text ?? this.text,
     start: start,
     end: end,
     original: original,
     confidence: confidence,
     unsure: unsure,
+    translation: translation,
+    lang: lang,
+    translationDoubt: translationDoubt,
   );
+
+  /// A copy said by another speaker label.
+  Segment withSpeaker(String label) => copyWith(speaker: label);
+
+  /// A copy with its translation; null takes the translation away.
+  Segment withTranslation(String? text, {String? lang, bool doubt = false}) =>
+      Segment(
+        speaker: speaker,
+        text: this.text,
+        start: start,
+        end: end,
+        original: original,
+        confidence: confidence,
+        unsure: unsure,
+        translation: text,
+        lang: lang ?? this.lang,
+        translationDoubt: text != null && doubt,
+      );
 
   /// A copy with new text that remembers the first recognised text.
   Segment withText(String newText) => Segment(
@@ -60,6 +95,10 @@ class Segment {
       for (final w in unsure)
         if (newText.contains(w)) w,
     ],
+    translation: translation,
+    lang: lang,
+    // Translated from the old text.
+    translationDoubt: translation != null,
   );
 
   Map<String, dynamic> toJson() => {
@@ -70,6 +109,9 @@ class Segment {
     if (original != null) 'original': original,
     if (confidence != null) 'conf': confidence,
     if (unsure.isNotEmpty) 'unsure': unsure,
+    if (translation != null) 'tr': translation,
+    if (lang != null) 'lang': lang,
+    if (translationDoubt) 'trDoubt': true,
   };
 
   factory Segment.fromJson(Map<String, dynamic> j) => Segment(
@@ -80,6 +122,9 @@ class Segment {
     original: j['original'] as String?,
     confidence: (j['conf'] as num?)?.toDouble(),
     unsure: [for (final w in (j['unsure'] as List?) ?? const []) '$w'],
+    translation: j['tr'] as String?,
+    lang: j['lang'] as String?,
+    translationDoubt: j['trDoubt'] == true,
   );
 }
 
@@ -345,6 +390,7 @@ class Meeting {
     List<LiveChunk>? liveChunks,
     this.liveStt,
     this.livePending = false,
+    this.heardAgain = false,
     this.analysis,
     this.sttProvider,
     this.llmProvider,
@@ -366,6 +412,7 @@ class Meeting {
     this.toConfirm = false,
     this.otherLangDismissed = false,
     this.voiced,
+    this.autoTitle,
   }) : attendees = attendees ?? [],
        timings = timings ?? {},
        llmSkipped = llmSkipped ?? [],
@@ -384,6 +431,10 @@ class Meeting {
 
   final String id;
   String title;
+
+  /// The last name the app made by itself (see auto_name.dart); [title] is
+  /// still that name when it is this with '# ' in front.
+  String? autoTitle;
   final DateTime createdAt;
 
   /// File name of the audio inside the meeting folder.
@@ -435,6 +486,11 @@ class Meeting {
   /// transcription missed ([liveGaps]) and, without live speaker labels,
   /// grouping the lines by voice.
   bool livePending;
+
+  /// A better pack was given its try at the whole recording after live
+  /// transcription. Set before it starts, so that a phone that runs out of
+  /// memory over it does not try again and again.
+  bool heardAgain;
 
   /// Parts of the recording live transcription did not cover.
   List<MicGap> liveGaps;
@@ -541,6 +597,7 @@ class Meeting {
   /// object others hold (see MeetingStore.hold) changes in place.
   void assignFrom(Meeting o) {
     title = o.title;
+    autoTitle = o.autoTitle;
     audioFile = o.audioFile;
     durationSec = o.durationSec;
     status = o.status;
@@ -556,6 +613,7 @@ class Meeting {
     micGaps = o.micGaps;
     liveStt = o.liveStt;
     livePending = o.livePending;
+    heardAgain = o.heardAgain;
     liveGaps = o.liveGaps;
     liveChunks = o.liveChunks;
     voiced = o.voiced;
@@ -586,6 +644,7 @@ class Meeting {
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,
+    if (autoTitle != null) 'autoTitle': autoTitle,
     'createdAt': createdAt.toIso8601String(),
     'audioFile': audioFile,
     'durationSec': durationSec,
@@ -603,6 +662,7 @@ class Meeting {
     if (micGaps.isNotEmpty) 'micGaps': micGaps.map((g) => g.toJson()).toList(),
     if (liveStt != null) 'liveStt': liveStt,
     if (livePending) 'livePending': true,
+    if (heardAgain) 'heardAgain': true,
     if (liveGaps.isNotEmpty)
       'liveGaps': liveGaps.map((g) => g.toJson()).toList(),
     if (liveChunks.isNotEmpty)
@@ -638,6 +698,7 @@ class Meeting {
   factory Meeting.fromJson(Map<String, dynamic> j) => Meeting(
     id: j['id'] as String,
     title: j['title'] as String? ?? '',
+    autoTitle: j['autoTitle'] as String?,
     createdAt: DateTime.parse(j['createdAt'] as String),
     audioFile: j['audioFile'] as String? ?? 'audio.m4a',
     durationSec: (j['durationSec'] as num?)?.toInt() ?? 0,
@@ -679,6 +740,7 @@ class Meeting {
     ],
     liveStt: j['liveStt'] as String?,
     livePending: j['livePending'] == true,
+    heardAgain: j['heardAgain'] == true,
     liveGaps: [
       for (final g in (j['liveGaps'] as List?) ?? const [])
         if (g is Map) MicGap.fromJson(Map<String, dynamic>.from(g)),
