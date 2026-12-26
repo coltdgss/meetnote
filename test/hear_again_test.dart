@@ -83,7 +83,11 @@ void main() {
     packs.deleteSync(recursive: true);
   });
 
-  Future<Meeting> finish({String live = 'local', bool tried = false}) async {
+  Future<Meeting> finish({
+    String live = 'local',
+    bool tried = false,
+    String? translation,
+  }) async {
     final m = Meeting(
       id: 'm',
       title: 'T',
@@ -94,7 +98,15 @@ void main() {
       liveStt: live,
       livePending: true,
       heardAgain: tried,
-      segments: [Segment(speaker: 'A', text: 'câu lúc họp', start: 0, end: 4)],
+      segments: [
+        Segment(
+          speaker: 'A',
+          text: 'câu lúc họp',
+          start: 0,
+          end: 4,
+          translation: translation,
+        ),
+      ],
     );
     await store.save(m);
     File('${dir.path}/m/audio.wav').writeAsBytesSync(Uint8List(44 + 4 * 32000));
@@ -130,6 +142,15 @@ void main() {
       expect(m.segments.single.text, 'câu lúc họp', reason: '$bad');
       expect(m.livePending, isFalse);
     }
+  });
+
+  test('lines translated during the meeting keep their translation', () async {
+    install(_nano);
+    final m = await finish(translation: '会議中の文');
+    expect(asked, isEmpty);
+    expect(m.segments.single.text, 'câu lúc họp');
+    expect(m.segments.single.translation, '会議中の文');
+    expect(m.livePending, isFalse);
   });
 
   test('not without the pack, a second time, on a PC or online', () async {

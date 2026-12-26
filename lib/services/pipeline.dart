@@ -1000,6 +1000,8 @@ class Pipeline extends ChangeNotifier {
     double total,
   ) async {
     if (m.liveStt != 'local' || m.heardAgain) return null;
+    // The translations belong to the live lines and would be lost with them.
+    if (m.segments.any((x) => x.translation != null)) return null;
     final lang = m.wholeLang ?? s.meetingLang;
     try {
       final model = await LocalPacks.instance.modelForAfterwards(lang);
