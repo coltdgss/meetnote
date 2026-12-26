@@ -312,7 +312,6 @@ void main() {
       expect(s.hasKey(k), isFalse);
     }
     expect(cloudServices(s), ['Meet Note AI']);
-    expect(localPacks.where((p) => p.kind == LocalModelKind.senseVoice), []);
     // Every language that has a pack in the full edition keeps one or is
     // answered with an empty list, never a crash.
     for (final l in ['ja', 'en', 'ko', 'zh', 'de', 'es', 'pt', 'en+ja']) {

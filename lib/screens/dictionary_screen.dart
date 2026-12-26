@@ -402,8 +402,15 @@ Future<void> showTermLookup(BuildContext context, String term) {
             return const Center(child: CircularProgressIndicator());
           }
           final r = snap.data;
-          if (r == null) return _Unavailable();
           final ai = Settings.instance.termMeanings[term];
+          if (r == null) {
+            if (ai == null) return _Unavailable();
+            return ListView(
+              controller: scroll,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+              children: [AiMeaningCard(term, ai)],
+            );
+          }
           final exact = [
             ...r.ja.where(
               (e) => e.kanji.contains(term) || e.kana.contains(term),

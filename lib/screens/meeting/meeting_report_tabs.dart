@@ -426,12 +426,17 @@ class _SummaryTab extends StatelessWidget {
             runSpacing: 6,
             children: [
               for (final term in m.terms)
-                ActionChip(
-                  visualDensity: VisualDensity.compact,
-                  label: Text(term),
-                  tooltip: t('dict_lookup'),
-                  onPressed: () => showTermLookup(context, term),
-                ),
+                // Without the dictionary only the AI's meaning can open.
+                if (isPlayEdition &&
+                    Settings.instance.termMeanings[term] == null)
+                  Chip(visualDensity: VisualDensity.compact, label: Text(term))
+                else
+                  ActionChip(
+                    visualDensity: VisualDensity.compact,
+                    label: Text(term),
+                    tooltip: isPlayEdition ? null : t('dict_lookup'),
+                    onPressed: () => showTermLookup(context, term),
+                  ),
             ],
           ),
         ],
@@ -1054,8 +1059,15 @@ class _ExecTabState extends State<_ExecTab> {
 
   Future<void> _write() async {
     final messenger = ScaffoldMessenger.of(context);
-    if (await Pipeline.instance.writeExecReport(widget.m.id)) return;
-    messenger.showSnackBar(SnackBar(content: Text(t('exec_failed'))));
+    final noKey = Settings.instance.llmChain.isEmpty;
+    if (!noKey && await Pipeline.instance.writeExecReport(widget.m.id)) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          noKey ? friendlyError('missing_llm_key') : t('exec_failed'),
+        ),
+      ),
+    );
   }
 
   Widget _button(
@@ -1238,10 +1250,7 @@ class _ExecTabState extends State<_ExecTab> {
             ),
         ],
         const SizedBox(height: 16),
-        ReportAiButton(
-          place: 'report',
-          text: () => plainAiText(x),
-        ),
+        ReportAiButton(place: 'report', text: () => plainAiText(x)),
         const SizedBox(height: 24),
         const Center(child: Watermark()),
         const SizedBox(height: 16),

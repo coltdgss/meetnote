@@ -152,6 +152,7 @@ List<_SearchEntry> _searchIndex() {
     if (!isPlayEdition) e(t('consent_check'), _PageId.recording, true),
     e(t('ready_tips'), _PageId.recording, true),
     e(t('legal_center'), _PageId.about),
+    if (isAndroid) e(t('rem_setting'), _PageId.recording, true),
     e(t('legal_guide'), _PageId.about),
     e(t('auto_process'), _PageId.recording),
     e(t('lang_packs'), _PageId.recording, s.liveStt != 'local'),
@@ -629,6 +630,18 @@ List<Widget> _recordingAdvanced(BuildContext context) {
       value: s.readyTips,
       onChanged: (v) => s.setBool('readyTips', v),
     ),
+    if (isAndroid)
+      ListenableBuilder(
+        listenable: Reminders.instance,
+        builder: (context, _) => SwitchListTile(
+          key: const ValueKey('habit_reminders'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(t('rem_setting')),
+          subtitle: Text(t('rem_setting_desc')),
+          value: Reminders.instance.on,
+          onChanged: Reminders.instance.setOn,
+        ),
+      ),
   ];
 }
 
@@ -693,15 +706,16 @@ List<Widget> _peopleBasic(BuildContext context) {
           Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => const PeopleScreen())),
     ),
-    ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.translate),
-      title: Text(t('dictionary')),
-      subtitle: Text(t('dict_settings_desc')),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => const DictSourcesScreen())),
-    ),
+    if (!isPlayEdition)
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.translate),
+        title: Text(t('dictionary')),
+        subtitle: Text(t('dict_settings_desc')),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const DictSourcesScreen())),
+      ),
     const SizedBox(height: 8),
     _TextSetting(
       label: t('glossary_hint'),

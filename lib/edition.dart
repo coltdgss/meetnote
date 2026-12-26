@@ -4,8 +4,7 @@
 /// "play" is the Google Play build (`flutter build appbundle --flavor play`):
 /// no offline dictionary, no update check against GitHub (Play updates the
 /// app itself, and its policy forbids apps that update themselves), no voice
-/// recognition, no guide to recording calls, no model whose licence for sale
-/// is unclear (see local_speech.dart), and no direct "ignore battery optimisation" request (Play limits that
+/// recognition, no guide to recording calls, and no direct "ignore battery optimisation" request (Play limits that
 /// permission, so the app opens the system settings page instead).
 library;
 

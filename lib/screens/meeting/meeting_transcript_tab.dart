@@ -103,14 +103,15 @@ class _TranscriptTabState extends State<_TranscriptTab> {
                   widget.delete(i);
                 },
               ),
-              ListTile(
-                leading: const Icon(Icons.translate),
-                title: Text(t('dict_lookup')),
-                onTap: () {
-                  Navigator.pop(c);
-                  showWordsInText(context, s.text);
-                },
-              ),
+              if (!isPlayEdition)
+                ListTile(
+                  leading: const Icon(Icons.translate),
+                  title: Text(t('dict_lookup')),
+                  onTap: () {
+                    Navigator.pop(c);
+                    showWordsInText(context, s.text);
+                  },
+                ),
               ListTile(
                 leading: const Icon(Icons.swap_horiz),
                 title: Text(t('change_speaker')),

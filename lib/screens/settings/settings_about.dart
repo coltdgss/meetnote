@@ -99,23 +99,21 @@ class _About extends StatelessWidget {
                     style: theme.textTheme.bodySmall,
                   ),
                   if (!isPlayEdition) const _UpdateButton(),
-                  if (isPlayEdition)
-                    TextButton.icon(
-                      key: const ValueKey('licenses'),
-                      onPressed: () {
-                        addModelCredits();
-                        showLicensePage(
-                          context: context,
-                          applicationName: Brand.name,
-                          applicationVersion: versionLabel(),
-                        );
-                      },
-                      icon: const Icon(Icons.copyright),
-                      label: Text(
-                        MaterialLocalizations.of(context)
-                            .viewLicensesButtonLabel,
-                      ),
+                  TextButton.icon(
+                    key: const ValueKey('licenses'),
+                    onPressed: () {
+                      addModelCredits();
+                      showLicensePage(
+                        context: context,
+                        applicationName: Brand.name,
+                        applicationVersion: versionLabel(),
+                      );
+                    },
+                    icon: const Icon(Icons.copyright),
+                    label: Text(
+                      MaterialLocalizations.of(context).viewLicensesButtonLabel,
                     ),
+                  ),
                   const _BugReportButton(),
                 ],
               ),

@@ -157,6 +157,7 @@ abstract class Analyzer {
             s.key(Settings.keyFor(p))!,
             fast ? s.fastModelFor(p) : s.modelFor(p),
             fallbackModel: s.modelFor(p),
+            ofReport: ofReport,
           ),
         ),
     ];
@@ -169,11 +170,12 @@ abstract class Analyzer {
     String key,
     String model, {
     String? fallbackModel,
+    bool ofReport = false,
   }) => switch (p) {
     'gemini' => GeminiAnalyzer(key, model, fallbackModel: fallbackModel),
     'openai' => OpenAiAnalyzer(key, model),
     'openrouter' => OpenAiAnalyzer.openRouter(key, model),
-    _ => ClaudeAnalyzer(key, model),
+    _ => ClaudeAnalyzer(key, model, ofReport: ofReport),
   };
 }
 
@@ -311,9 +313,16 @@ bool isLasting(Object e) {
 }
 
 /// Claude Messages API (raw HTTP: there is no official Dart SDK) with
-/// structured outputs, so the reply always matches [analysisSchema].
+/// structured outputs, so the reply always matches its schema.
+///
+/// The parts of one report ([ofReport]) share their transcript. Claude
+/// keeps it cached only while the output format stays the same, so a part
+/// tells its shape in words instead of sending its own schema, which would
+/// pay for the whole transcript again. An answer that does not fit is asked
+/// for once more, with the schema enforced.
 class ClaudeAnalyzer extends Analyzer {
-  ClaudeAnalyzer(this.apiKey, this.model);
+  ClaudeAnalyzer(this.apiKey, this.model, {this.ofReport = false});
+  final bool ofReport;
   final String apiKey;
   final String model;
   static const provider = 'Claude';
@@ -337,6 +346,33 @@ class ClaudeAnalyzer extends Analyzer {
     String? task,
     int? maxTokens,
   }) async {
+    if (ofReport) {
+      try {
+        final r = await _ask(
+          system,
+          user,
+          [?task, hint].join('\n\n'),
+          null,
+          mode,
+          maxTokens,
+        );
+        if (fitsSchema(r, schema)) return r;
+      } on ApiException catch (e) {
+        if (!e.message.contains('JSON')) rethrow;
+      }
+      debugPrint('answer did not fit its shape: asked again');
+    }
+    return _ask(system, user, task, schema, mode, maxTokens);
+  }
+
+  Future<Map<String, dynamic>> _ask(
+    String system,
+    String user,
+    String? task,
+    Map<String, dynamic>? schema,
+    String mode,
+    int? maxTokens,
+  ) async {
     final budget = modeBudget(mode);
     final useFallback = _fallbackModels.contains(model);
     final res = await postJsonStreamed(
@@ -354,7 +390,8 @@ class ClaudeAnalyzer extends Analyzer {
         'system': system,
         'output_config': {
           'effort': budget.effort,
-          'format': {'type': 'json_schema', 'schema': schema},
+          if (schema != null)
+            'format': {'type': 'json_schema', 'schema': schema},
         },
         if (useFallback) 'fallbacks': 'default',
         'messages': [

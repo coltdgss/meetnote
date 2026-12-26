@@ -1,3 +1,5 @@
+import 'vietnamese.dart';
+
 /// Numbers written as words, as many speech engines write them
 /// ("one thousand and twenty", "một nghìn không trăm hai mươi", "二千"),
 /// as plain digits. English, Vietnamese, Japanese and Chinese.
@@ -7,6 +9,8 @@
 Set<String> spokenNumbers(String text) => {
   ..._wordNumbers(text.toLowerCase()),
   ..._kanjiNumbers(text),
+  // Quick speech too: "hai lăm", "một triệu rưỡi".
+  ...vietnameseNumbers(text),
 };
 
 const _small = {

@@ -10,6 +10,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meetnote/edition.dart';
+import 'package:meetnote/l10n.dart';
+import 'package:meetnote/languages.dart';
 import 'package:meetnote/legal.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/screens/consent_check.dart';
@@ -92,18 +94,47 @@ void main() {
     expect(m.speakerPrints, isEmpty);
   });
 
-  test('only models cleared for sale are offered', () {
-    expect(
-      localPacks.map((p) => p.kind),
-      isNot(
-        anyOf(
-          contains(LocalModelKind.transducer),
-          contains(LocalModelKind.senseVoice),
+  test('every speech model offered is credited, with its licence', () async {
+    expect(localPackFor('vi')!.kind, LocalModelKind.transducer);
+    expect(expertPacksFor('vi+ko').values.map((p) => p.kind), [
+      LocalModelKind.transducer,
+      LocalModelKind.senseVoice,
+    ]);
+    addModelCredits();
+    final credits = {
+      await for (final e in LicenseRegistry.licenses)
+        for (final p in e.packages)
+          if (p.startsWith('Speech model: '))
+            p: e.paragraphs.map((x) => x.text).join(' '),
+    };
+    for (final pack in localPacks) {
+      final (name, licence) = switch (pack.kind) {
+        LocalModelKind.transducer => (
+          'Zipformer for Vietnamese',
+          'Apache License 2.0',
         ),
-      ),
-    );
-    expect(localPackFor('vi')!.kind, LocalModelKind.dolphin);
-    expect(expertPacksFor('vi+ja'), isEmpty);
+        LocalModelKind.senseVoice => (
+          'SenseVoiceSmall',
+          'FunASR Model Open Source License Agreement 1.1',
+        ),
+        LocalModelKind.nemoTransducer => ('0.6B v3', 'CC BY 4.0'),
+        LocalModelKind.nemoCtc => ('0.6B for Japanese', 'CC BY 4.0'),
+        LocalModelKind.dolphin => ('Dolphin', 'Apache License 2.0'),
+        LocalModelKind.omnilingual => ('Omnilingual', 'Apache License 2.0'),
+        LocalModelKind.whisper => ('Whisper', 'MIT License'),
+      };
+      final entry = credits.entries.firstWhere((e) => e.key.contains(name));
+      expect(entry.value, contains(licence), reason: pack.id);
+    }
+  });
+
+  test('no text promises the dictionary or telling voices apart', () {
+    for (final l in languageCodes) {
+      Settings.instance.uiLang = l;
+      for (final k in ['about_text', 'lang_packs_desc', 'term_meanings_desc']) {
+        expect(t(k), t('${k}_play'), reason: '$l $k');
+      }
+    }
   });
 
   test('reports never rate a person', () {
@@ -229,15 +260,5 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
-  });
-
-  test('the speech models are credited', () async {
-    addModelCredits();
-    final names = [
-      await for (final e in LicenseRegistry.licenses) ...e.packages,
-    ];
-    for (final m in ['Parakeet', 'Dolphin', 'Omnilingual', 'Whisper']) {
-      expect(names.where((n) => n.contains(m)), hasLength(1), reason: m);
-    }
   });
 }

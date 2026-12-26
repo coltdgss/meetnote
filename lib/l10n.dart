@@ -458,6 +458,7 @@ const Map<String, List<String>> _strings = {
   'ui_lang': ['Ngôn ngữ giao diện', '表示言語'],
   'meeting_lang': ['Ngôn ngữ cuộc họp', '会議の言語'],
   'lang_auto': ['Tự động nhận diện', '自動判定'],
+  'lang_other': ['Ngôn ngữ khác…', 'ほかの言語…'],
   'lang_mix': ['Trộn: {x}', '混在: {x}'],
   'lang_mix_other': ['Trộn các ngôn ngữ khác…', 'ほかの言語を混在で選ぶ…'],
   'lang_mix_title': ['Ngôn ngữ nói trong cuộc họp', '会議で話される言語'],
@@ -651,8 +652,8 @@ const Map<String, List<String>> _strings = {
     '2つまたは3つ選んでください。録音中もワンタップで切り替わります。',
   ],
   'quick_lang_help': [
-    'Nút cạnh nút ghi âm chuyển giữa 2 hoặc 3 ngôn ngữ này chỉ với 1 lần bấm, cả trước và trong khi ghi.',
-    '録音ボタンの横のボタンで、録音前も録音中もこの2つまたは3つの言語をワンタップで切り替えられます。',
+    'Nút cạnh nút ghi âm chuyển giữa 2 hoặc 3 ngôn ngữ này chỉ với 1 lần bấm, cả trước và trong khi ghi. Đang ghi còn chuyển được sang trộn các ngôn ngữ.',
+    '録音ボタンの横のボタンで、録音前も録音中もこの2つまたは3つの言語をワンタップで切り替えられます。録音中は複数言語の混在にも切り替えられます。',
   ],
   'rec_details': [
     'Chi tiết ghi âm',
@@ -709,6 +710,10 @@ const Map<String, List<String>> _strings = {
     'Mỗi gói là một mô hình nhận diện giọng nói chạy ngay trên máy, chỉ cần tải một lần. Khi bật "Trên máy", cuộc họp được chép lời trực tiếp bằng gói của ngôn ngữ đã chọn cho cuộc họp đó; ngôn ngữ chưa có gói thì được chép sau khi họp như bình thường. Để phân biệt người nói, hãy tải thêm mô hình giọng nói ở mục Người tham gia & giọng nói.',
     '各パックは端末上で動く音声認識モデルで、ダウンロードは一度だけです。「端末上」をオンにすると、その会議で選んだ言語のパックでリアルタイムに文字起こしします。パックがない言語は、これまで通り会議後に文字起こしします。話者を区別するには「参加者と声」で声のモデルもダウンロードしてください。',
   ],
+  'lang_packs_desc_play': [
+    'Mỗi gói là một mô hình nhận diện giọng nói chạy ngay trên máy, chỉ cần tải một lần. Khi bật "Trên máy", cuộc họp được chép lời trực tiếp bằng gói của ngôn ngữ đã chọn cho cuộc họp đó; ngôn ngữ chưa có gói thì được chép sau khi họp như bình thường.',
+    '各パックは端末上で動く音声認識モデルで、ダウンロードは一度だけです。「端末上」をオンにすると、その会議で選んだ言語のパックでリアルタイムに文字起こしします。パックがない言語は、これまで通り会議後に文字起こしします。',
+  ],
   'pack_download': ['Tải ({mb} MB)', 'ダウンロード（{mb} MB）'],
   'pack_delete_confirm': [
     'Xoá gói {x}? Muốn dùng lại sẽ phải tải lại.',
@@ -751,6 +756,10 @@ const Map<String, List<String>> _strings = {
   'pack_for_parakeet': [
     'Họp ở châu Âu, châu Mỹ: Anh, Pháp, Đức, Tây Ban Nha, Bồ Đào Nha, Ý, Nga… Rất chính xác, có dấu câu; gói nặng.',
     'ヨーロッパ・南北アメリカの会議に（英・仏・独・西・葡・伊・露など）。とても正確で句読点付き。大きなパックです。',
+  ],
+  'pack_for_parakeet_ja': [
+    'Họp tiếng Nhật: đúng hơn SenseVoice ở tên riêng và khi nói nhanh; gói nặng.',
+    '日本語の会議に。固有名詞や早口は SenseVoice より正確です。大きなパックです。',
   ],
   'pack_for_whisper_base': [
     'Họp nhiều thứ tiếng hoặc ngôn ngữ chưa có gói riêng, máy cấu hình vừa. Tự nhận diện ngôn ngữ; độ chính xác trung bình.',
@@ -1178,6 +1187,10 @@ const Map<String, List<String>> _strings = {
     'Ghi âm, chép lời, tách người nói, tổng hợp và đánh giá logic cuộc họp bằng nhiều ngôn ngữ.',
     '多言語の会議を録音し、文字起こし・話者分離・要約・論理評価を行います。',
   ],
+  'about_text_play': [
+    'Ghi âm, chép lời, tổng hợp và đánh giá logic cuộc họp bằng nhiều ngôn ngữ.',
+    '多言語の会議を録音し、文字起こし・要約・論理評価を行います。',
+  ],
   'speaker_guess': ['AI đoán từ nội dung, hãy kiểm tra', '内容からの推測です。確認してください'],
   'feedback': ['Góp ý cho AI', 'AIにフィードバック'],
   'feedback_hint': [
@@ -1246,6 +1259,10 @@ const Map<String, List<String>> _strings = {
   'term_meanings_desc': [
     'Mỗi dòng: thuật ngữ = 【cách đọc】 nghĩa. AI ghi ở mỗi buổi họp, bạn sửa được. Từ điển và các lần phân tích sau dùng những nghĩa này.',
     '1行に「用語 = 【読み】 意味」。会議ごとにAIが記録し、編集できます。辞書と今後の分析で使います。',
+  ],
+  'term_meanings_desc_play': [
+    'Mỗi dòng: thuật ngữ = 【cách đọc】 nghĩa. AI ghi ở mỗi buổi họp, bạn sửa được. Các lần phân tích sau dùng những nghĩa này.',
+    '1行に「用語 = 【読み】 意味」。会議ごとにAIが記録し、編集できます。今後の分析で使います。',
   ],
   'doubt_sound': ['Nghe giống', '同音の可能性'],
   'doubt_unknown': ['Từ lạ', '辞書にない語'],
@@ -2221,6 +2238,14 @@ const Map<String, List<String>> _strings = {
   'tip_more': ['Thêm {n} gợi ý', 'ほか {n} 件'],
   'tip_later': ['Để sau', '後で'],
   'ready_tips': ['Gợi ý khi thiếu thứ gì', '不足しているものを案内'],
+  'rem_setting': ['Nhắc theo thói quen', '習慣に合わせたお知らせ'],
+  'rem_setting_desc': ['Nhắc khi tới giờ họp quen thuộc mà chưa ghi, hoặc khi lâu không dùng. Nhiều nhất mỗi tuần một lần, tối đa ba lần rồi thôi. Tính ngay trên máy, không gửi đi đâu.', 'いつもの会議の時刻に録音がないときや、しばらく使っていないときにお知らせします。多くても週1回、3回で終わります。端末内で判断し、どこにも送信しません。'],
+  'rem_due_title': ['Có họp vào giờ này không?', 'この時間に会議はありますか？'],
+  'rem_due': ['Bạn thường ghi âm vào khoảng này. Chạm để mở và bắt đầu.', 'いつもこの頃に録音しています。タップして開き、録音を始められます。'],
+  'rem_quiet_title': ['Cuộc họp tới, để app ghi giúp', '次の会議の記録はおまかせください'],
+  'rem_quiet': ['Ghi âm khi họp, xong là có biên bản và việc cần làm.', '会議を録音すると、終了後に議事録とやることがまとまります。'],
+  'rem_last_title': ['Biên bản của bạn vẫn ở đây', '議事録はいつでも見られます'],
+  'rem_last': ['Các cuộc họp đã ghi vẫn nằm trong máy, mở lại lúc nào cũng được. Đây là lời nhắc cuối.', 'これまでの会議は端末に残っていて、いつでも開けます。お知らせはこれが最後です。'],
   'ready_tips_desc': [
     'Báo khi thiếu gói ngôn ngữ, chỗ trống, mạng, key AI hoặc hết hạn mức, kèm nút đến đúng chỗ cần làm. "Để sau" ẩn một gợi ý trong 1 ngày.',
     '言語パック・空き容量・通信・AI キー・上限の不足を知らせ、対処画面へのボタンを表示します。「後で」で1日非表示。',
@@ -2344,6 +2369,12 @@ const Map<String, List<String>> _strings = {
   'follow_not_mentioned': ['Chưa nhắc tới', '今回は話題なし'],
   'time_follow_up': ['So với lần trước', '前回との比較'],
   'confirm_title': ['Xác nhận nhanh', 'かんたん確認'],
+  'other_lang_banner': [
+    'Khoảng {n} phút nghe như ngôn ngữ khác (từ {t}). Cuộc họp còn nói tiếng nào?',
+    '約{n}分が別の言語のようです（{t}から）。ほかに何語が話されましたか？',
+  ],
+  'other_lang_more': ['Tiếng khác…', 'その他…'],
+  'other_lang_none': ['Không có tiếng khác', 'ほかの言語はない'],
   'confirm_banner': ['{n} câu hỏi nhanh, chạm chọn là xong', '{n}件の質問にタップで答えると、次回の精度が上がります'],
   'confirm_start': ['Bắt đầu', '始める'],
   'confirm_dismiss': ['Không hỏi về cuộc họp này nữa', 'この会議では今後聞かない'],
@@ -2439,14 +2470,6 @@ const Map<String, List<String>> _strings = {
   'limit_service': ['Meet Note AI đang tạm dừng. Bản ghi âm và chép lời vẫn an toàn. Vui lòng thử lại sau.', 'Meet Note AI は一時停止中です。録音と文字起こしは保存されています。後でもう一度お試しください。'],
   'tip_plan_out': ['Hết phút AI', 'AI 分数が残っていません'],
   'tip_plan_out_desc': ['Ghi âm và chép lời vẫn dùng được. Báo cáo chờ tới khi có phút AI.', '録音と文字起こしは使えます。レポートは AI 分数が戻るまで待ちます。'],
-  'rem_setting': ['Nhắc theo thói quen', '習慣に合わせたお知らせ'],
-  'rem_setting_desc': ['Nhắc khi tới giờ họp quen thuộc mà chưa ghi, hoặc khi lâu không dùng. Nhiều nhất mỗi tuần một lần, tối đa ba lần rồi thôi. Tính ngay trên máy, không gửi đi đâu.', 'いつもの会議の時刻に録音がないときや、しばらく使っていないときにお知らせします。多くても週1回、3回で終わります。端末内で判断し、どこにも送信しません。'],
-  'rem_due_title': ['Có họp vào giờ này không?', 'この時間に会議はありますか？'],
-  'rem_due': ['Bạn thường ghi âm vào khoảng này. Chạm để mở và bắt đầu.', 'いつもこの頃に録音しています。タップして開き、録音を始められます。'],
-  'rem_quiet_title': ['Cuộc họp tới, để app ghi giúp', '次の会議の記録はおまかせください'],
-  'rem_quiet': ['Ghi âm khi họp, xong là có biên bản và việc cần làm.', '会議を録音すると、終了後に議事録とやることがまとまります。'],
-  'rem_last_title': ['Biên bản của bạn vẫn ở đây', '議事録はいつでも見られます'],
-  'rem_last': ['Các cuộc họp đã ghi vẫn nằm trong máy, mở lại lúc nào cũng được. Đây là lời nhắc cuối.', 'これまでの会議は端末に残っていて、いつでも開けます。お知らせはこれが最後です。'],
   'share_counts': ['Gửi số đếm sử dụng ẩn danh', '匿名の利用回数を共有'],
   'share_counts_desc': ['Giúp chúng tôi biết tính năng nào được dùng. Chỉ có tổng số, không có gì từ cuộc họp. Mặc định tắt.', 'どの機能が使われているかの把握に役立ちます。合計回数のみで、会議の内容は含みません。初期設定はオフです。'],
   'air_button': ['Báo cáo nội dung AI', 'AI の内容を報告'],

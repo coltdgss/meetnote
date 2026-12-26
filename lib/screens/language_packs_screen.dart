@@ -27,6 +27,7 @@ String packFor(LocalPack p) => t(switch (p.kind) {
   LocalModelKind.transducer => 'pack_for_vi',
   LocalModelKind.senseVoice => 'pack_for_sensevoice',
   LocalModelKind.nemoTransducer => 'pack_for_parakeet',
+  LocalModelKind.nemoCtc => 'pack_for_parakeet_ja',
   LocalModelKind.dolphin => 'pack_for_dolphin',
   LocalModelKind.omnilingual => 'pack_for_omni',
   LocalModelKind.whisper =>

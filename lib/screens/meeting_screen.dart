@@ -31,6 +31,7 @@ import 'memo_screen.dart';
 import 'prep_screen.dart';
 import '../services/export.dart';
 import '../services/ics.dart';
+import '../services/vietnamese.dart';
 import '../services/confirm.dart';
 import '../services/follow_up.dart';
 import '../services/learning.dart';
@@ -940,6 +941,33 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     _chooseModeAndRun(transcribe: true);
   }
 
+  /// Languages offered when another one seems to have been spoken: those the
+  /// user mixes, then Japanese and English.
+  List<String> _otherLangs(Meeting m) {
+    final now = spokenParts(m.wholeLang ?? Settings.instance.meetingLang);
+    return [
+      for (final l in {...mixParts(Settings.instance.mixLang), 'ja', 'en'})
+        if (!now.contains(l)) l,
+    ];
+  }
+
+  /// [code] was spoken too: adds it to the meeting's languages (undoable)
+  /// and opens the run dialog to transcribe again.
+  Future<void> _addLang(String code) async {
+    final m = _m!;
+    final now = spokenParts(m.wholeLang ?? Settings.instance.meetingLang);
+    _remember(t('meeting_lang'));
+    setState(() => m.setMeetingLang(mixCode([...now, code])));
+    await MeetingStore.instance.save(m);
+    if (mounted) _chooseModeAndRun(transcribe: true);
+  }
+
+  Future<void> _dismissOtherLang() async {
+    final m = _m!;
+    setState(() => m.otherLangDismissed = true);
+    await MeetingStore.instance.save(m);
+  }
+
   /// Chooses the summary template for this meeting and, when it already
   /// has a report, offers to analyse it again with the new one.
   Future<void> _changeType() async {
@@ -1014,10 +1042,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
         reportAi(
           context,
           place: 'report',
-          text: plainAiText([
-            m.analysis?['overview'],
-            m.analysis?['summary'],
-          ]),
+          text: plainAiText([m.analysis?['overview'], m.analysis?['summary']]),
         );
       case 'retranscribe':
         // Asks the spoken language too, and says that the
@@ -1201,12 +1226,16 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       child: Focus(
         autofocus: true,
         child: DefaultTabController(
-          length: isPlayEdition ? 5 : 4,
+          length: 5,
           // Only a transcript yet (no AI key): open it rather than an
           // empty summary.
           initialIndex: m.analysis == null && m.segments.isNotEmpty
-              ? (isPlayEdition ? 4 : 3)
-              : 0,
+              ? 4
+              // The report for the director first, once there is one; the
+              // commercial edition also offers there to write it.
+              : isPlayEdition || execOf(m) != null
+              ? 0
+              : 1,
           child: Scaffold(
             appBar: AppBar(
               // The pencil shows that the name can be changed with a tap.
@@ -1281,7 +1310,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
               bottom: TabBar(
                 isScrollable: true,
                 tabs: [
-                  if (isPlayEdition) Tab(text: t('tab_exec')),
+                  Tab(text: t('tab_exec')),
                   Tab(text: t('tab_summary')),
                   Tab(text: t('tab_logic')),
                   Tab(text: t('tab_timeline')),
@@ -1376,6 +1405,22 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                                   onStart: _confirm,
                                   onDismiss: _dismissConfirm,
                                 ),
+                              if (running == null &&
+                                  m.status == MeetingStatus.done &&
+                                  !m.otherLangDismissed &&
+                                  !SyncService.instance.isOffloaded(m))
+                                if (otherSpeech(
+                                      m,
+                                      Settings.instance.meetingLang,
+                                    )
+                                    case final found when found.isNotEmpty)
+                                  _OtherLangBanner(
+                                    windows: found,
+                                    choices: _otherLangs(m),
+                                    onPick: _addLang,
+                                    onMore: _changeMeetingLang,
+                                    onDismiss: _dismissOtherLang,
+                                  ),
                               if (silentGaps(m) case final gaps
                                   when gaps.isNotEmpty)
                                 _MicGapsBanner(gaps: gaps, seek: _seek),
@@ -1386,8 +1431,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                       Expanded(
                         child: TabBarView(
                           children: [
-                            if (isPlayEdition)
-                              _ExecTab(m: m, seek: _seek, send: _sendExec),
+                            _ExecTab(m: m, seek: _seek, send: _sendExec),
                             _SummaryTab(
                               m: m,
                               seek: _seek,

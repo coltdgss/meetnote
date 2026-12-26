@@ -340,6 +340,7 @@ class Pipeline extends ChangeNotifier {
         m.speakerGuesses = {};
         m.doubts = [];
         m.toConfirm = true;
+        m.otherLangDismissed = false;
         // Fixes the user taught the app in earlier meetings.
         if (s.autoGlossary) {
           m.segments = applyLearnedFixes(m.segments, s.learnedFixes).segments;
@@ -436,16 +437,20 @@ class Pipeline extends ChangeNotifier {
           );
           _step(id, 'analyze');
         }
-        // Written at the same time as the other parts, so it adds no
-        // waiting, but after the first: that one puts the transcript in the
-        // cache the others read it from.
+        // The director's report. On the paid plan it is written at the same
+        // time as the other parts, so it adds no waiting, but after the
+        // first: that one puts the transcript in Claude's cache. The free
+        // plan has few requests a day: there it is written when the user
+        // asks for it, and from then on again with the rest.
         final execBefore = m.analysis?['exec'];
         Future<Map<String, dynamic>?>? exec;
-        void startExec() {
-          if (isPlayEdition) {
-            exec = _execReport(m, s, transcript, reportSystem: system);
-          }
-        }
+        void startExec() => exec ??= _execReport(
+          m,
+          s,
+          transcript,
+          mode: useMode,
+          reportSystem: _sharesTranscript(s) ? system : null,
+        );
 
         // Two models share the report, when the server says so.
         final mixed =
@@ -477,10 +482,12 @@ class Pipeline extends ChangeNotifier {
             useTitle,
             llmUsed,
             llmSkipped,
-            onOverview: startExec,
+            onOverview: () {
+              if (!s.isFree) startExec();
+            },
           );
         } else {
-          startExec();
+          if (!s.isFree) startExec();
           final clock = Stopwatch()..start();
           final ai = Analyzer.fromSettings(s, meeting: m);
           final result = await ai.analyze(
@@ -507,9 +514,14 @@ class Pipeline extends ChangeNotifier {
         await _followUp(m, s, system, transcript, useMode, follow, followed);
         if (mixed) {
           // Saved as soon as it was there.
-        } else if (await exec ?? execBefore case final x?
-            when m.analysis != null) {
-          m.analysis = verifyAnalysis({...m.analysis!, 'exec': x}, m.segments);
+        } else {
+          if (execBefore != null) startExec();
+          if (await exec ?? execBefore case final x? when m.analysis != null) {
+            m.analysis = verifyAnalysis({
+              ...m.analysis!,
+              'exec': x,
+            }, m.segments);
+          }
         }
         m.analysisMode = useMode;
         m.analysisStale = false;
@@ -831,6 +843,11 @@ class Pipeline extends ChangeNotifier {
     if (errors.isNotEmpty) throw errors.first;
   }
 
+  /// Whether every part of a report is sent with the same start, so that
+  /// Claude reads the transcript from its cache at a tenth of the price.
+  bool _sharesTranscript(Settings s) =>
+      isPlayEdition || (s.splitReport && s.effectiveLlm == 'claude');
+
   /// The director's report of [m]. The meeting is complete without it, so a
   /// failure is null: the report tab then offers to write it.
   /// [reportSystem]: the instructions the other parts of the report have,
@@ -885,12 +902,17 @@ class Pipeline extends ChangeNotifier {
     var transcript = transcriptForPrompt(m, glossary: s.glossary);
     final limit = contextLimit(s.llmChain);
     if (transcript.length > limit) {
-      transcript = await condenseTranscript(
-        m,
-        Analyzer.fromSettings(s, fast: true, meeting: m),
-        limit: limit,
-        header: '',
-      );
+      try {
+        transcript = await condenseTranscript(
+          m,
+          Analyzer.fromSettings(s, fast: true, meeting: m),
+          limit: limit,
+          header: '',
+        );
+      } catch (e) {
+        debugPrint('director report: transcript not shortened: $e');
+        return false;
+      }
     }
     final x = await _execReport(m, s, transcript);
     if (x == null) return false;
@@ -925,16 +947,17 @@ class Pipeline extends ChangeNotifier {
       final rules = followUpSystem(
         reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
       );
+      final shared = _sharesTranscript(s);
       final r =
           await Analyzer.fromSettings(
             s,
-            ofReport: true,
+            ofReport: shared,
             meeting: m,
             part: 'follow_up',
           ).requestJson(
-            system: isPlayEdition ? reportSystem : rules,
+            system: shared ? reportSystem : rules,
             user: transcript,
-            task: isPlayEdition
+            task: shared
                 ? '${separateTask(rules)}\n\n${followUpTask(items)}'
                 : followUpTask(items),
             schema: followUpSchema,

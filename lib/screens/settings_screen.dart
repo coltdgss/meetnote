@@ -22,6 +22,7 @@ import '../services/calendar.dart';
 import '../services/google_desktop_auth.dart';
 import '../services/prompts.dart';
 import '../services/recorder.dart';
+import '../services/reminders.dart';
 import '../services/system_audio.dart';
 import '../services/sync.dart';
 import '../services/update_check.dart';

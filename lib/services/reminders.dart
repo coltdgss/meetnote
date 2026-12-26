@@ -1,4 +1,4 @@
-/// Reminders from the user's own rhythm (commercial edition). The phone
+/// Reminders from the user's own rhythm (Android). The phone
 /// works out when somebody usually records and plans a few notifications
 /// ahead; nothing about it leaves the phone. Every time the app is used
 /// the plan is made again from scratch, so who comes back is not reminded
@@ -11,7 +11,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../edition.dart';
 import '../l10n.dart';
 import '../platform.dart';
 import '../screens/recording_host.dart';
@@ -185,7 +184,7 @@ class Reminders extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> attach() async {
-    if (!isPlayEdition || !isAndroid || _attached) return;
+    if (!isAndroid || _attached) return;
     _attached = true;
     _prefs = await SharedPreferences.getInstance();
     WidgetsBinding.instance.addObserver(this);

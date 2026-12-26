@@ -125,6 +125,18 @@ class Settings extends ChangeNotifier {
     if (!all.contains(quickLang)) await set('quickLang', all[0]);
   }
 
+  /// The mix offered next to [current] while recording, for a meeting that
+  /// turns out to be in more languages: the mix last chosen when [current]
+  /// is part of it, else [current] with the quick-switch language.
+  String mixFor(String current) {
+    if (isMixLang(current)) return current;
+    if (languageOf(current) == null || mixParts(mixLang).contains(current)) {
+      return mixLang;
+    }
+    final mix = mixCode([current, ...spokenParts(quickNext(current))]);
+    return isMixLang(mix) ? mix : mixLang;
+  }
+
   /// Language of the report: a code in [languageCodes] or both
   /// (Vietnamese + Japanese).
   String outputLang = isPlayEdition ? 'meeting' : 'vi';

@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../edition.dart';
+import 'local_speech.dart';
+
 /// Credits for the speech models, which are downloaded and so are not in
 /// the licence list Flutter gathers from packages. CC BY 4.0 (Parakeet)
 /// asks for the author, the licence and a note of what was changed.
@@ -11,6 +14,28 @@ const _credits = {
       'Source: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3\n\n'
       'Changed: converted to ONNX and quantised to 8 bits by the '
       'sherpa-onnx project.',
+  'NVIDIA Parakeet TDT-CTC 0.6B for Japanese':
+      'By the NVIDIA NeMo team. Licensed under Creative Commons Attribution '
+      '4.0 International (CC BY 4.0): '
+      'https://creativecommons.org/licenses/by/4.0/\n\n'
+      'Source: https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja\n\n'
+      'Changed: converted to ONNX and quantised to 8 bits by the '
+      'sherpa-onnx project.',
+  if (!isPlayEdition || senseVoiceCleared)
+    'SenseVoiceSmall':
+        'SenseVoiceSmall by FunAudioLLM / FunASR, Alibaba Group. Licensed '
+        'under the FunASR Model Open Source License Agreement 1.1, with the '
+        'SenseVoiceSmall clarification: '
+        'https://github.com/FunAudioLLM/SenseVoice/blob/main/MODEL_LICENSE.md\n\n'
+        'Source: https://huggingface.co/FunAudioLLM/SenseVoiceSmall\n\n'
+        'Changed: converted to ONNX and quantised to 8 bits by the '
+        'sherpa-onnx project.',
+  if (!isPlayEdition || zipformerViCleared)
+    'Zipformer for Vietnamese':
+        'By zzasdf. Licensed under the Apache License 2.0: '
+        'https://www.apache.org/licenses/LICENSE-2.0\n\n'
+        'Source: https://huggingface.co/zzasdf/viet_iter3_pseudo_label\n\n'
+        'Changed: quantised to 8 bits by the sherpa-onnx project.',
   'Dolphin':
       'By DataoceanAI. Licensed under the Apache License 2.0: '
       'https://www.apache.org/licenses/LICENSE-2.0\n\n'

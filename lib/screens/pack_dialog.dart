@@ -82,10 +82,7 @@ Future<void> sendMeetings(BuildContext context, List<Meeting> meetings) async {
             ),
           ),
           duration: const Duration(seconds: 10),
-          action: SnackBarAction(
-            label: t('share_file'),
-            onPressed: share,
-          ),
+          action: SnackBarAction(label: t('share_file'), onPressed: share),
         ),
       );
     } else {
