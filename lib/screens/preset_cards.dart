@@ -16,6 +16,7 @@ class PresetCards extends StatelessWidget {
     required this.onPick,
     required this.onNew,
     required this.onChanged,
+    this.onDefault,
   });
 
   final List<RecordPreset> presets;
@@ -28,6 +29,10 @@ class PresetCards extends StatelessWidget {
   /// A set was renamed or deleted.
   final VoidCallback onChanged;
 
+  /// Goes back to no set. When given, a first card for it is shown, marked
+  /// while no set is [selected].
+  final VoidCallback? onDefault;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
@@ -36,6 +41,18 @@ class PresetCards extends StatelessWidget {
         spacing: 8,
         runSpacing: 8,
         children: [
+          if (onDefault case final use?)
+            SizedBox(
+              width: width,
+              height: 84,
+              child: _choice(
+                context,
+                on: selected == null,
+                title: t('meeting_setup_default'),
+                subtitle: t('meeting_setup_default_sub'),
+                onTap: use,
+              ),
+            ),
           for (final p in presets)
             SizedBox(width: width, height: 84, child: _card(context, p)),
           SizedBox(width: width, height: 84, child: _newCard(context)),
@@ -44,10 +61,35 @@ class PresetCards extends StatelessWidget {
     },
   );
 
-  Widget _card(BuildContext context, RecordPreset p) {
+  Widget _card(BuildContext context, RecordPreset p) => _choice(
+    context,
+    on: p.id == selected,
+    title: p.name,
+    subtitle:
+        '${t('type_${p.meetingType}')} · ${meetingLangName(p.meetingLang)}',
+    onTap: () => onPick(p),
+    menu: (color) => PopupMenuButton<String>(
+      iconColor: color,
+      onSelected: (v) =>
+          v == 'rename' ? _rename(context, p) : _delete(context, p),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: 'rename', child: Text(t('preset_rename'))),
+        PopupMenuItem(value: 'delete', child: Text(t('delete'))),
+      ],
+    ),
+  );
+
+  /// One card to tap, marked when [on].
+  Widget _choice(
+    BuildContext context, {
+    required bool on,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+    Widget Function(Color? color)? menu,
+  }) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final on = p.id == selected;
     return Semantics(
       selected: on,
       button: true,
@@ -63,7 +105,7 @@ class PresetCards extends StatelessWidget {
           ),
         ),
         child: InkWell(
-          onTap: () => onPick(p),
+          onTap: onTap,
           child: Row(
             children: [
               const SizedBox(width: 12),
@@ -73,7 +115,7 @@ class PresetCards extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      p.name,
+                      title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(
@@ -81,8 +123,7 @@ class PresetCards extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${t('type_${p.meetingType}')} · '
-                      '${meetingLangName(p.meetingLang)}',
+                      subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -94,18 +135,10 @@ class PresetCards extends StatelessWidget {
                   ],
                 ),
               ),
-              PopupMenuButton<String>(
-                iconColor: on ? scheme.onPrimaryContainer : null,
-                onSelected: (v) =>
-                    v == 'rename' ? _rename(context, p) : _delete(context, p),
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'rename',
-                    child: Text(t('preset_rename')),
-                  ),
-                  PopupMenuItem(value: 'delete', child: Text(t('delete'))),
-                ],
-              ),
+              if (menu != null)
+                menu(on ? scheme.onPrimaryContainer : null)
+              else
+                const SizedBox(width: 12),
             ],
           ),
         ),
@@ -144,7 +177,7 @@ class PresetCards extends StatelessWidget {
   Future<void> _rename(BuildContext context, RecordPreset p) async {
     final name = await askPresetName(context, initial: p.name, except: p.id);
     if (name == null) return;
-    await Settings.instance.savePreset(p.renamed(name));
+    await Settings.instance.savePreset(p.copyWith(name: name));
     onChanged();
   }
 

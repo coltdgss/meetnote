@@ -143,6 +143,7 @@ List<_SearchEntry> _searchIndex() {
     e(t('ui_lang'), _PageId.language),
     e(t('meeting_lang'), _PageId.language),
     e(t('output_lang'), _PageId.language),
+    e(t('meeting_setup'), _PageId.recording),
     e(t('mic_mode'), _PageId.recording),
     e(t('live_stt'), _PageId.recording),
     e(t('ask_before_record'), _PageId.recording),
@@ -469,6 +470,18 @@ Widget _langPacksTile(BuildContext context) => ListTile(
           .push(MaterialPageRoute(builder: (_) => const LanguagePacksScreen())),
 );
 
+Widget _meetingSetupTile(BuildContext context) => ListTile(
+  key: const ValueKey('meeting_setup'),
+  contentPadding: EdgeInsets.zero,
+  leading: const Icon(Icons.tune),
+  title: Text(t('meeting_setup')),
+  subtitle: Text(t('meeting_setup_sub')),
+  trailing: const Icon(Icons.chevron_right),
+  onTap: () =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const MeetingSetupScreen())),
+);
+
 Widget _callGuideTile(BuildContext context) => ListTile(
   key: const ValueKey('call_guide'),
   contentPadding: EdgeInsets.zero,
@@ -489,6 +502,8 @@ String micModeLabel(String m) => m == recommendedMicMode
 List<Widget> _recordingBasic(BuildContext context) {
   final s = Settings.instance;
   return [
+    _meetingSetupTile(context),
+    const SizedBox(height: 12),
     _Choice(
       label: t('mic_mode'),
       value: s.micMode,
