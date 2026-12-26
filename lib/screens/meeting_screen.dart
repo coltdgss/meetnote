@@ -1347,7 +1347,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                                 )
                               else if (m.status == MeetingStatus.error)
                                 _ErrorBanner(
-                                  message: friendlyError(m.error),
+                                  error: m.error ?? '',
                                   onRetry: () => Pipeline.instance.process(
                                     m.id,
                                     transcribe: m.needsTranscript,

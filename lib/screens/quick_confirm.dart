@@ -14,7 +14,7 @@ import '../services/speaker_suggest.dart';
 import '../services/voice_engine.dart';
 import '../settings.dart';
 import '../storage.dart';
-import 'widgets.dart' show friendlyError;
+import 'widgets.dart' show ErrorNote;
 
 /// What came out of the questions; [finished] when none is left.
 typedef ConfirmOutcome = ({ConfirmAnswers answers, bool finished});
@@ -432,7 +432,7 @@ class _QuickConfirmSheetState extends State<QuickConfirmSheet> {
       await recognizeVoices(_m, await MeetingStore.instance.audioPath(_m));
       _voiceReady = true;
     } catch (e) {
-      _error = friendlyError('$e');
+      _error = '$e';
     }
     if (!mounted) return;
     setState(() => _busy = false);
@@ -442,7 +442,6 @@ class _QuickConfirmSheetState extends State<QuickConfirmSheet> {
   }
 
   Widget _voices(ThemeData theme) {
-    final scheme = theme.colorScheme;
     if (!_voiceReady) {
       return _page(t('confirm_voice'), hint: t('voice_model_missing'), [
         if (_busy)
@@ -453,8 +452,7 @@ class _QuickConfirmSheetState extends State<QuickConfirmSheet> {
             ),
           )
         else ...[
-          if (_error case final e?)
-            Text(e, style: TextStyle(color: scheme.error)),
+          if (_error case final e?) ErrorNote(e),
           FilledButton.icon(
             icon: const Icon(Icons.download),
             onPressed: _getModel,

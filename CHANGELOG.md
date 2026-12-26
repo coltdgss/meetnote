@@ -4,6 +4,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Thông báo lỗi dễ hiểu, tải gói ngôn ngữ không phải tải lại từ đầu
+- Khi có lỗi, app chỉ hiện một câu dễ hiểu và việc cần làm. Nội dung kỹ thuật nằm sau nút "Chi tiết kỹ thuật" (sao chép được) và trong file "Gửi báo lỗi", đã bỏ key, chữ ký và mã đăng nhập trong đường link.
+- Câu báo đúng việc hơn: hết chỗ trống, Drive đầy, mô hình AI không dùng được, máy không đọc được file âm thanh. Lỗi khi tải gói không còn nhắc tới bản ghi âm hay API key.
+- Tải gói ngôn ngữ và mô hình nhận giọng: mất mạng thì app tự thử lại và tải tiếp từ chỗ đã dừng, kể cả sau khi đóng app. Nếu vẫn chưa được, có nút "Tải tiếp (còn … MB)", và app tự tải tiếp khi vào lại Wi-Fi. Phần tải dở quá 7 ngày được xoá.
+
 ### Tự đặt tên cuộc họp trên máy, không cần AI
 - Chép lời xong là cuộc họp có tên theo nội dung, ví dụ "Phỏng vấn: đối ngoại, đơn hàng, gọi điện", thay cho "Cuộc họp 2026-12-23 14:13". Gồm loại cuộc họp (khi lời nói cho thấy rõ) và 2–3 chủ đề được nhắc nhiều nhất. Chạy ngay trên máy, không tốn tiền, không cần mạng. Đọc được chủ đề tiếng Việt, Nhật, Anh.
 - Chưa có lời hoặc nói quá ít: đặt theo buổi, ví dụ "Ghi âm sáng thứ Bảy".

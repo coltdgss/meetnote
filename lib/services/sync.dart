@@ -25,6 +25,7 @@ import '../screens/meeting_screen.dart';
 import '../screens/record_screen.dart';
 import '../settings.dart';
 import '../storage.dart';
+import 'app_log.dart';
 import 'data_folder.dart';
 import 'drive.dart';
 import 'export.dart';
@@ -796,7 +797,8 @@ class SyncService extends ChangeNotifier {
       await _prefs.setString('driveLastSync', lastSync!.toIso8601String());
       await _prefs.remove('driveLastError');
     } catch (e) {
-      lastError = '$e';
+      lastError = redactSecrets('$e');
+      debugPrint('sync failed: $e');
       await _prefs.setString('driveLastError', lastError!);
     } finally {
       running = false;
