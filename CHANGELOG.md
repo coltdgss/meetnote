@@ -73,6 +73,9 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 ### Sửa lỗi trên Windows: họp Việt + Nhật chỉ dùng gói Dolphin
 - Từ khi có gói Cohere Nano, app Windows chưa cài gói này lại bỏ qua gói Tiếng Việt và gói tiếng Nhật trong cuộc họp trộn, nên chép kém hẳn. Nay các gói đó được dùng lại như trước.
 
+### Sửa lỗi trên Android: thỉnh thoảng không đọc lại được một đoạn ghi âm
+- Lúc nghe lại cuộc họp để chép kỹ hơn hoặc để nhận người nói, máy chậm có khi báo lỗi giải mã. Nay app chờ bộ giải mã sẵn sàng.
+
 ### Điện thoại Android mạnh cũng dùng được gói Cohere Transcribe 2 Nano
 - Có trong Gói ngôn ngữ trên điện thoại 64-bit từ 8 GB RAM (tải khoảng 516 MB, chiếm 955 MB). App không tự tải.
 - Trong lúc họp vẫn dùng gói nhẹ, nên không tốn thêm pin và không lo thiếu bộ nhớ khi đang ghi. Họp xong, app nghe lại cả cuộc họp bằng gói này và thay phần chữ đã chép.
