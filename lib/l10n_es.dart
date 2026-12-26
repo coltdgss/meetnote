@@ -1247,4 +1247,8 @@ const Map<String, String> esStrings = {
   'term_fix_pick': 'Toca las palabras del original',
   'term_fix_save': 'Usar desde ahora',
   'term_for': 'Se guarda en: {x}',
+  'translate_pack_need': 'Para ver la traducción al grabar, descarga: {x}. Gratis y una sola vez.',
+  'translate_pack_get': 'Descargar (unos {mb} MB)',
+  'translate_off': 'Desactivar la traducción',
+  'translate_need_live': 'La traducción necesita el texto en directo, así que tampoco aparece.',
 };

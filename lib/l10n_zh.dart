@@ -1235,4 +1235,8 @@ const Map<String, String> zhStrings = {
   'term_fix_pick': '點選原文中的詞',
   'term_fix_save': '今後都這樣翻',
   'term_for': '儲存至：{x}',
+  'translate_pack_need': '錄音時要顯示雙語翻譯，請下載翻譯資料：{x}。免費，只需下載一次。',
+  'translate_pack_get': '下載（約 {mb} MB）',
+  'translate_off': '關閉翻譯',
+  'translate_need_live': '雙語翻譯需要即時文字，因此也不會顯示。',
 };

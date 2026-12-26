@@ -2446,4 +2446,20 @@ const Map<String, List<String>> _strings = {
     'Lưu cho: {x}',
     '保存先：{x}',
   ],
+  'translate_pack_need': [
+    'Để có bản dịch song ngữ khi ghi âm, hãy tải gói dịch: {x}. Miễn phí, chỉ tải một lần.',
+    '録音中に対訳を表示するには、翻訳データ（{x}）が必要です。無料で、ダウンロードは一度だけです。',
+  ],
+  'translate_pack_get': [
+    'Tải về (khoảng {mb} MB)',
+    'ダウンロード（約{mb} MB）',
+  ],
+  'translate_off': [
+    'Tắt phần dịch',
+    '翻訳をオフにする',
+  ],
+  'translate_need_live': [
+    'Bản dịch song ngữ cần có chữ trực tiếp nên cũng chưa hiện.',
+    '対訳も、リアルタイムの文字が出ないと表示されません。',
+  ],
 };

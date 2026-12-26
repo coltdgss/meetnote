@@ -1263,4 +1263,8 @@ const Map<String, String> deStrings = {
   'term_fix_pick': 'Wörter im Original antippen',
   'term_fix_save': 'Ab jetzt so übersetzen',
   'term_for': 'Gespeichert für: {x}',
+  'translate_pack_need': 'Für die Live-Übersetzung bei der Aufnahme bitte laden: {x}. Kostenlos und nur einmal.',
+  'translate_pack_get': 'Laden (etwa {mb} MB)',
+  'translate_off': 'Übersetzung ausschalten',
+  'translate_need_live': 'Auch die Übersetzung braucht den Live-Text und fehlt daher.',
 };

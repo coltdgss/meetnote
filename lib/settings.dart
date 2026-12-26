@@ -204,9 +204,13 @@ class Settings extends ChangeNotifier {
   /// Extra context sent with every analysis, e.g. company or project names.
   String glossary = '';
 
-  /// Live translation while recording. The last state is kept, so it is on
-  /// again in the next recording.
-  bool liveTranslate = false;
+  /// Live translation while recording: on from the start, and kept as the
+  /// user last left it.
+  bool liveTranslate = true;
+
+  /// The notice about it has been read. Nothing is translated, and no pack
+  /// is looked for or downloaded, before.
+  bool translateNoticeSeen = false;
 
   /// The language the user reads: lines in other languages are translated
   /// into it, and lines in it into the meeting's other language. Empty: the
@@ -294,6 +298,8 @@ class Settings extends ChangeNotifier {
     liveTranslate = _prefs.getBool('liveTranslate') ?? liveTranslate;
     translateTo = _prefs.getString('translateTo') ?? translateTo;
     translateNotice = _prefs.getBool('translateNotice') ?? translateNotice;
+    translateNoticeSeen =
+        _prefs.getBool('translateNoticeSeen') ?? translateNoticeSeen;
     termPairs = _prefs.getStringList('termPairs') ?? termPairs;
     autoGlossary = _prefs.getBool('autoGlossary') ?? autoGlossary;
     learnedTerms = _prefs.getStringList('learnedTerms') ?? learnedTerms;
@@ -599,6 +605,8 @@ class Settings extends ChangeNotifier {
         liveTranslate = v;
       case 'translateNotice':
         translateNotice = v;
+      case 'translateNoticeSeen':
+        translateNoticeSeen = v;
       default:
         throw ArgumentError('Unknown setting $name');
     }

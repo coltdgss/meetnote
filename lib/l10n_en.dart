@@ -1264,4 +1264,8 @@ const Map<String, String> enStrings = {
   'term_fix_pick': 'Tap the words in the original',
   'term_fix_save': 'Use this from now on',
   'term_for': 'Saved for: {x}',
+  'translate_pack_need': 'To see live translation while recording, download: {x}. Free, only once.',
+  'translate_pack_get': 'Download (about {mb} MB)',
+  'translate_off': 'Turn translation off',
+  'translate_need_live': 'Live translation needs the live text, so it does not show either.',
 };

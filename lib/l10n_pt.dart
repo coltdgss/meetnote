@@ -1257,4 +1257,8 @@ const Map<String, String> ptStrings = {
   'term_fix_pick': 'Toque nas palavras do original',
   'term_fix_save': 'Usar a partir de agora',
   'term_for': 'Salvo em: {x}',
+  'translate_pack_need': 'Para ver a tradução durante a gravação, baixe: {x}. Grátis e uma única vez.',
+  'translate_pack_get': 'Baixar (cerca de {mb} MB)',
+  'translate_off': 'Desativar a tradução',
+  'translate_need_live': 'A tradução precisa do texto ao vivo, por isso também não aparece.',
 };

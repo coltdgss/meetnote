@@ -42,6 +42,7 @@ import 'schedule_screen.dart';
 import 'upcoming_card.dart';
 import 'ready_tips.dart';
 import 'settings_screen.dart';
+import 'translate_ui.dart';
 import 'widgets.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -912,6 +913,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   const Padding(
                     padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
                     child: ReadyTipsCard(max: 1),
+                  ),
+                if (!_picking)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: TranslatePackTip(),
                   ),
                 Expanded(
                   child: _loading
