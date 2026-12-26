@@ -4,6 +4,13 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Bộ prompt làm báo cáo bằng app AI, có dẫn hướng
+- Cuối màn hình cuộc họp có hai nút cạnh nhau: **Chọn loại** và **Gửi sang AI**. Chọn loại xong là prompt được chép sẵn; bấm Gửi sang AI thì chọn ChatGPT, Claude, Gemini… có trên máy, app đó mở ra với file chép lời và prompt. Ô chat trống thì chỉ cần dán.
+- 32 loại báo cáo cho 6 nhóm nghề (dùng chung, kinh doanh, sản xuất, xây dựng – IT, nhân sự – đào tạo, chuyên môn khác), trình bày kiểu báo cáo Nhật: khung thông tin đầu trang, kết luận trước, kẻ bảng, khổ A4 để in, ô ký duyệt cho loại trang trọng. Xem được prompt trước khi dùng; mẫu riêng trong Cài đặt → Biên bản cũng nằm trong danh sách.
+- Hai mục cũ "Báo cáo trợ lý giám đốc bằng app AI" và "Phân tích bằng app ChatGPT / Claude / Gemini" gộp vào đây.
+- **Hướng dẫn kiểu spotlight:** cả màn hình tối đi, chỉ sáng chỗ cần bấm trong vài giây. Dùng cho hai nút trên, tải gói ngôn ngữ, tải gói dịch, gợi ý Bối cảnh của tôi và Lịch họp. Mỗi hướng dẫn hiện một lần, chạm đâu cũng đóng, không bao giờ hiện khi đang ghi âm. Xem lại: Cài đặt → Giới thiệu.
+- **Watermark MeetNote** mờ sau nội dung của file PDF và Word. Tắt được ở Cài đặt → Biên bản; bản Google Play chỉ tắt được khi có gói trả phí.
+
 ### Điều khoản, quyền riêng tư và dữ liệu
 - Mở app lần đầu (và lần đầu sau khi cập nhật) có màn đọc và đồng ý Điều khoản sử dụng, Chính sách quyền riêng tư. App lưu phiên bản và thời điểm bạn đồng ý. Xem lại ở Cài đặt → Giới thiệu.
 - Chính sách nói rõ dữ liệu của các tính năng mới: dịch trực tiếp, Bối cảnh của tôi, lịch họp và nhắc giờ, sao lưu điện thoại của Android, phông chữ PDF, thùng rác.

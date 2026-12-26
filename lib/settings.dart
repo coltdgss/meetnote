@@ -204,6 +204,29 @@ class Settings extends ChangeNotifier {
   /// Record from a connected Bluetooth headset instead of the phone microphones.
   bool useBluetoothMic = false;
 
+  /// Print the MeetNote mark on documents; see services/export_mark.dart
+  /// for who may turn it off.
+  bool exportMark = true;
+
+  /// Kinds of report last sent to an AI app, newest first (ids of
+  /// services/ai_prompts.dart, separated by commas).
+  String aiRecent = '';
+
+  /// Hints (screens/spotlight.dart) already shown on this device.
+  Set<String> hintsSeen = {};
+
+  Future<void> seeHint(String id) async {
+    hintsSeen = {...hintsSeen, id};
+    await _prefs.setStringList('hintsSeen', hintsSeen.toList());
+  }
+
+  /// Shows every hint once more.
+  Future<void> resetHints() async {
+    hintsSeen = {};
+    await _prefs.remove('hintsSeen');
+    notifyListeners();
+  }
+
   /// Whether the battery optimisation guide was already shown once.
   bool batteryGuideShown = false;
 
@@ -383,6 +406,9 @@ class Settings extends ChangeNotifier {
     meetingType = _prefs.getString('meetingType') ?? meetingType;
     customTemplate = _prefs.getString('customTemplate') ?? customTemplate;
     emailTo = _prefs.getString('emailTo') ?? emailTo;
+    aiRecent = _prefs.getString('aiRecent') ?? '';
+    hintsSeen = {...?_prefs.getStringList('hintsSeen')};
+    exportMark = _prefs.getBool('exportMark') ?? true;
     audioKeepDays = _prefs.getInt('audioKeepDays') ?? audioKeepDays;
     autoProcess = _prefs.getBool('autoProcess') ?? autoProcess;
     askBeforeRecord = _prefs.getBool('askBeforeRecord') ?? askBeforeRecord;
@@ -484,6 +510,8 @@ class Settings extends ChangeNotifier {
         customTemplate = value;
       case 'emailTo':
         emailTo = value;
+      case 'aiRecent':
+        aiRecent = value;
       case 'lastPreset':
         lastPreset = value;
       case 'micMode':
@@ -679,6 +707,8 @@ class Settings extends ChangeNotifier {
         llmAutoSwitch = v;
       case 'readyTips':
         readyTips = v;
+      case 'exportMark':
+        exportMark = v;
       case 'liveTranslate':
         liveTranslate = v;
       case 'translateNotice':

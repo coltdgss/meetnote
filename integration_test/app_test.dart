@@ -23,6 +23,7 @@ import 'package:meetnote/services/http_util.dart';
 import 'package:meetnote/services/speech_gate.dart';
 import 'package:meetnote/services/voice_engine.dart';
 import 'package:meetnote/services/system_audio.dart';
+import 'package:meetnote/screens/spotlight.dart';
 import 'package:meetnote/settings.dart';
 import 'package:meetnote/storage.dart';
 
@@ -226,6 +227,8 @@ void _step(String s) => print('E2E step: $s');
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  // Hints darken the page and would take the test's taps.
+  Spotlight.enabled = false;
 
   // The model itself is too large for the emulator.
   test('the runtime of the Cohere pack opens on Android', () {

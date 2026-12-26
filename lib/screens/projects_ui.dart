@@ -13,6 +13,7 @@ import 'project_order_screen.dart';
 import 'sync_screen.dart';
 import 'trash_screen.dart';
 import 'widgets.dart';
+import 'spotlight.dart';
 
 /// Asks for a project name. Returns null when cancelled.
 Future<String?> askProjectName(
@@ -352,6 +353,12 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
     return out;
   }
 
+  void _openCalendar() {
+    _close();
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const MeetingCalendarScreen()));
+  }
+
   /// The other parts of the app, under the projects.
   List<Widget> _links() => [
     ListTile(
@@ -372,16 +379,17 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
             .push(MaterialPageRoute(builder: (_) => const PrepListScreen()));
       },
     ),
-    ListTile(
-      key: const ValueKey('menu_calendar'),
-      leading: const Icon(Icons.calendar_month_outlined),
-      title: Text(t('cal_title')),
-      onTap: () {
-        _close();
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const MeetingCalendarScreen()),
-        );
-      },
+    Spotlight(
+      id: 'calendar',
+      text: t('spot_calendar'),
+      radius: 8,
+      onTap: _openCalendar,
+      child: ListTile(
+        key: const ValueKey('menu_calendar'),
+        leading: const Icon(Icons.calendar_month_outlined),
+        title: Text(t('cal_title')),
+        onTap: _openCalendar,
+      ),
     ),
     ListTile(
       key: const ValueKey('menu_schedule'),

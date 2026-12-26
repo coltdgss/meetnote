@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meetnote/services/ai_prompts.dart';
 import 'package:meetnote/l10n.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/services/prompts.dart';
@@ -24,7 +25,7 @@ void main() {
     expect(p, contains('Chia theo Tiến độ, Rủi ro'));
     expect(meetingTypeRule('custom'), isEmpty);
     expect(
-      chatAppAnalysisPrompt('vi', meetingType: 'custom', customTemplate: 'X1'),
+      aiPrompt(aiReportOf('custom', customTemplate: 'X1')!, 'vi'),
       contains('X1'),
     );
   });

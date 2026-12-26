@@ -13,6 +13,7 @@ import '../settings.dart';
 import '../storage.dart';
 import 'settings_screen.dart';
 import 'widgets.dart';
+import 'spotlight.dart';
 
 void openMyContext(BuildContext context) =>
     Navigator.of(context)
@@ -400,28 +401,34 @@ class _ContextSuggestCardState extends State<ContextSuggestCard> {
   @override
   Widget build(BuildContext context) {
     if (_found.isEmpty) return const SizedBox.shrink();
-    return Card.outlined(
-      key: const ValueKey('ctx_home'),
-      margin: const EdgeInsets.only(top: 4, bottom: 4),
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        dense: true,
-        leading: Icon(
-          Icons.lightbulb_outline,
-          color: Theme.of(context).colorScheme.primary,
+    return Spotlight(
+      id: 'context',
+      text: t('spot_context'),
+      radius: 12,
+      onTap: () => openMyContext(context),
+      child: Card.outlined(
+        key: const ValueKey('ctx_home'),
+        margin: const EdgeInsets.only(top: 4, bottom: 4),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          dense: true,
+          leading: Icon(
+            Icons.lightbulb_outline,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          title: Text(t('ctx_home').replaceAll('{n}', '${_found.length}')),
+          subtitle: Text(
+            _found.map((x) => contextLabel(x.item)).join(', '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: IconButton(
+            tooltip: t('later'),
+            icon: const Icon(Icons.close),
+            onPressed: () => _s.setContextChecked(DateTime.now()),
+          ),
+          onTap: () => openMyContext(context),
         ),
-        title: Text(t('ctx_home').replaceAll('{n}', '${_found.length}')),
-        subtitle: Text(
-          _found.map((x) => contextLabel(x.item)).join(', '),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: IconButton(
-          tooltip: t('later'),
-          icon: const Icon(Icons.close),
-          onPressed: () => _s.setContextChecked(DateTime.now()),
-        ),
-        onTap: () => openMyContext(context),
       ),
     );
   }

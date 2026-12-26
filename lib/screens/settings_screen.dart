@@ -18,6 +18,7 @@ import '../services/openrouter_auth.dart';
 import '../services/learning.dart';
 import '../services/calendar.dart';
 import '../services/google_desktop_auth.dart';
+import '../services/export_mark.dart';
 import '../services/prompts.dart';
 import '../services/model_credits.dart';
 import '../services/recorder.dart';

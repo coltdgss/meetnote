@@ -17,6 +17,7 @@ import '../services/translate_packs.dart';
 import '../services/translator.dart';
 import '../settings.dart';
 import 'term_pairs_screen.dart';
+import 'spotlight.dart';
 
 /// What Google's badge says. It is shown next to every translation, as Google
 /// asks (docs.cloud.google.com/translate/attribution).
@@ -410,12 +411,17 @@ class _TranslatePackCardState extends State<TranslatePackCard> {
                         onPressed: widget.onLater,
                         child: Text(t('tip_later')),
                       ),
-                    FilledButton(
-                      key: const ValueKey('translate_pack_get'),
-                      onPressed: () => _get(missing),
-                      child: Text(
-                        t('translate_pack_get')
-                            .replaceAll('{mb}', _mb(missing)),
+                    Spotlight(
+                      id: 'translate',
+                      text: t('spot_translate'),
+                      onTap: () => _get(missing),
+                      child: FilledButton(
+                        key: const ValueKey('translate_pack_get'),
+                        onPressed: () => _get(missing),
+                        child: Text(
+                          t('translate_pack_get')
+                              .replaceAll('{mb}', _mb(missing)),
+                        ),
                       ),
                     ),
                   ],

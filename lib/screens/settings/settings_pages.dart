@@ -94,7 +94,12 @@ enum _PageId {
     minutes => _minutesBasic(),
     people => _peopleBasic(context),
     backup => const [],
-    about => [const _About(), _legalCenterTile(context), _legalTile(context)],
+    about => [
+      const _About(),
+      _legalCenterTile(context),
+      _legalTile(context),
+      _hintsTile(context),
+    ],
   };
 
   List<Widget> advanced(BuildContext context) => switch (this) {
@@ -145,6 +150,7 @@ List<_SearchEntry> _searchIndex() {
     if (isAndroid) e(t('rem_setting'), _PageId.recording, true),
     e(t('legal_center'), _PageId.about),
     e(t('legal_guide'), _PageId.about),
+    e(t('spot_again'), _PageId.about),
     e(t('auto_process'), _PageId.recording),
     e(t('lang_packs'), _PageId.recording, s.liveStt != 'local'),
     e(t('sound_source'), _PageId.recording, true),
@@ -155,6 +161,7 @@ List<_SearchEntry> _searchIndex() {
     e(t('analysis_mode'), _PageId.minutes),
     e(t('meeting_type'), _PageId.minutes),
     if (!s.isFree) e(t('analyse_when'), _PageId.minutes),
+    e(t('mark_title'), _PageId.minutes),
     e(t('custom_template'), _PageId.minutes, true),
     e(t('people'), _PageId.people),
     e(t('ctx_title'), _PageId.people),
@@ -620,6 +627,15 @@ List<Widget> _minutesBasic() {
           if (s.liveNotes && s.liveStt == 'off') t('analyse_live_needs'),
         ].join('\n'),
       ),
+    SwitchListTile(
+      key: const ValueKey('export_mark'),
+      contentPadding: EdgeInsets.zero,
+      secondary: const Icon(Icons.branding_watermark_outlined),
+      title: Text(t('mark_title')),
+      subtitle: Text(t(mayHideExportMark() ? 'mark_desc' : 'mark_locked')),
+      value: exportMarkOn,
+      onChanged: mayHideExportMark() ? (v) => s.setBool('exportMark', v) : null,
+    ),
   ];
 }
 
@@ -746,6 +762,19 @@ Widget _legalCenterTile(BuildContext context) => ListTile(
   onTap: () =>
       Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => const LegalCenterScreen())),
+);
+
+/// Shows the guided tips (screens/spotlight.dart) once more.
+Widget _hintsTile(BuildContext context) => ListTile(
+  key: const ValueKey('hints_again'),
+  contentPadding: EdgeInsets.zero,
+  leading: const Icon(Icons.assistant_outlined),
+  title: Text(t('spot_again')),
+  onTap: () async {
+    final messenger = ScaffoldMessenger.of(context);
+    await Settings.instance.resetHints();
+    messenger.showSnackBar(SnackBar(content: Text(t('spot_again_done'))));
+  },
 );
 
 /// Opens the guide to recording lawfully.

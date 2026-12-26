@@ -22,6 +22,7 @@ import '../services/usage.dart';
 import '../settings.dart';
 import 'language_packs_screen.dart';
 import 'settings_screen.dart';
+import 'spotlight.dart';
 
 /// Where the app can tell whether the phone is online (and tests are not).
 bool get _netKnown => Platform.isAndroid || Platform.isWindows;
@@ -542,10 +543,17 @@ class ReadyTipTile extends StatelessWidget {
                     child: Text(tip.secondLabel!),
                   ),
                 if (tip.action != null)
-                  FilledButton.tonal(
-                    onPressed: () =>
+                  Spotlight(
+                    id: 'pack',
+                    text: t('spot_pack'),
+                    when: tip.action == TipAction.downloadPack,
+                    onTap: () =>
                         runTipAction(context, tip.action!, pack: tip.pack),
-                    child: Text(tip.actionLabel!),
+                    child: FilledButton.tonal(
+                      onPressed: () =>
+                          runTipAction(context, tip.action!, pack: tip.pack),
+                      child: Text(tip.actionLabel!),
+                    ),
                   ),
               ],
             ),

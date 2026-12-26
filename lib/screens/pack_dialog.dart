@@ -5,10 +5,11 @@ import 'package:path_provider/path_provider.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import '../services/ai_prompts.dart';
+import '../services/export_mark.dart';
 import '../services/meeting_file.dart';
 import '../services/export.dart';
 import '../services/pack.dart';
-import '../services/prompts.dart';
 import '../services/share_ai.dart';
 import '../settings.dart';
 import '../storage.dart';
@@ -64,9 +65,11 @@ Future<void> sendMeetings(BuildContext context, List<Meeting> meetings) async {
     messenger.hideCurrentSnackBar();
     Future<void> share() => shareWithAiPrompt(
       paths: [for (final f in files) f.path],
-      aiPrompt: execReportPrompt(
+      aiPrompt: aiPrompt(
+        aiReports.first,
         docLangOf(items.first.meeting),
-        uiLang: s.uiLang,
+        uiLang: s.effectiveUiLang,
+        mark: exportMarkOn,
       ),
       subject: items.length == 1
           ? items.first.title
@@ -82,10 +85,7 @@ Future<void> sendMeetings(BuildContext context, List<Meeting> meetings) async {
             ),
           ),
           duration: const Duration(seconds: 10),
-          action: SnackBarAction(
-            label: t('share_file'),
-            onPressed: share,
-          ),
+          action: SnackBarAction(label: t('share_file'), onPressed: share),
         ),
       );
     } else {
