@@ -1003,7 +1003,7 @@ const Map<String, String> deStrings = {
   'legal_decline': 'Ablehnen',
   'legal_accept': 'Zustimmen und weiter',
   'legal_decline_title': 'Die App kann nicht genutzt werden',
-  'legal_decline_body': 'Für MeetNote müssen Sie die Nutzungsbedingungen und die Datenschutzerklärung akzeptieren. Sie können zurückgehen und sie erneut lesen oder die App beenden. Es wurden keine Daten gesendet.',
+  'legal_decline_body': 'Für MeetNote müssen Sie die Nutzungsbedingungen und die Datenschutzerklärung akzeptieren. Sie können zurückgehen und sie erneut lesen oder die App beenden.',
   'legal_back': 'Zurück',
   'legal_quit': 'App beenden',
   'legal_en_only': 'Dieser Text ist noch nicht auf Deutsch verfügbar; unten steht die englische Fassung.',

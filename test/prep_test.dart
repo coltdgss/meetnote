@@ -365,4 +365,38 @@ Công ty A:
     final b = tester.getTopLeft(find.text('Lê Hoa')).dy;
     expect(a, greaterThan(b));
   });
+
+  group('mergePreps', () {
+    String day(int d) => DateTime(2026, 12, d).toIso8601String();
+    Map<String, dynamic> p(String id, int saved, {int? used, String? name}) => {
+      'id': id,
+      'name': name ?? id,
+      'updatedAt': day(saved),
+      if (used != null) 'usedAt': day(used),
+    };
+    List<Object?> ids(List l) => [for (final x in l) (x as Map)['id']];
+
+    test('keeps both sides and the later version', () {
+      final r = mergePreps(
+        [p('a', 1, name: 'cu'), p('b', 2)],
+        [p('a', 3, name: 'moi'), p('c', 1)],
+      );
+      expect(ids(r), ['a', 'b', 'c']);
+      expect((r.first as Map)['name'], 'moi');
+    });
+
+    test('deleted on one side stays deleted unless changed since', () {
+      final base = [p('a', 1), p('b', 1)];
+      expect(ids(mergePreps([p('b', 1)], base, base: base)), ['b']);
+      expect(ids(mergePreps([], [p('a', 2), p('b', 1)], base: base)), ['a']);
+    });
+
+    test('recorded on either phone counts as recorded', () {
+      final r = mergePreps([p('a', 1)], [p('a', 1, used: 2)]);
+      expect((r.single as Map)['usedAt'], day(2));
+      // Set for a new time after that recording: coming up again.
+      final again = mergePreps([p('a', 3)], [p('a', 1, used: 2)]);
+      expect((again.single as Map)['usedAt'], isNull);
+    });
+  });
 }

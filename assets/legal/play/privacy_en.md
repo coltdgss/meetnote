@@ -6,7 +6,7 @@ Meet Note ("the app") records meetings, turns speech into text on your device an
 
 ## 1. Summary
 
-- Recordings, transcripts and reports are stored on your device. Speech becomes text on your device: we never receive audio.
+- Recordings, transcripts and reports are stored on your device. Speech becomes text on your device: we never receive audio. Android's own phone backup may also copy app data to your Google account (section 6).
 - When you ask AI for a report, a translation or an answer, the text needed for it goes through our server to our AI provider. Our server passes it on and does not store it. The one exception is text you choose to send us in a report of bad AI content.
 - You need no account. The app uses a random key made for each installation, and we do not ask for your name or email.
 - Live translation while you record runs on your device with Google ML Kit. What is said is not sent to Google, but Google receives technical data about how the translation is used (section 6).
@@ -29,7 +29,7 @@ Meet Note ("the app") records meetings, turns speech into text on your device an
 - Glossary, translated terms, corrections, projects, search history and settings.
 - A technical log for bug reports.
 
-You can delete any of this in the app. A deleted meeting stays in the app's trash for 30 days and is then removed. Uninstalling removes the app's data from the device, except files you saved elsewhere.
+You can delete any of this in the app. A deleted meeting stays in the app's trash for 30 days and is then removed. What the app learned from a meeting (terms, names, corrections and entries of "My context") is kept apart and stays until you remove it. Uninstalling removes the app's data from the device, except files you saved elsewhere. A copy made by Android's own backup is kept in your Google account (section 6).
 
 ## 4. Text sent to our server and our AI provider
 
@@ -60,9 +60,10 @@ To stop abuse we use your IP address for a moment to limit how many installation
 ## 6. Other features that use the network
 
 - **Google Drive backup (optional):** copies your meetings to your own Drive, limited to files the app created and its hidden app folder (scopes drive.file and drive.appdata). We cannot see your Drive.
+- **Android's own backup:** if backup is on in your phone's settings, Android copies the app's data, which can include meetings and recordings, to your Google account, up to 25 MB, and to a new phone when you move to one. The installation key is left out. Google stores this copy under your account and we cannot see it. You can turn it off, or delete the copy, in your phone's backup settings.
 - **Live translation (optional):** Google ML Kit, a part of the app made by Google, translates on your device. What is said and its translation are not sent to Google. ML Kit does send Google technical data for diagnostics and usage analytics: device maker, model and Android version, app name and version, an identifier of this installation, speed, size of the input and output, errors, the source and target languages, and the languages it recognised. Google processes it under its own privacy policy: https://policies.google.com/privacy. We do not receive it. Details: https://developers.google.com/ml-kit/android-data-disclosure
 - **Calendar (optional):** the app reads events on your device to show them in the meeting calendar, name a meeting and list its attendees. The title and invitees are included in the text of section 4 when you make a report.
-- **Downloads:** speech language packs are downloaded from GitHub and translation languages from Google. Each receives your IP address and standard request data.
+- **Downloads:** speech language packs are downloaded from GitHub and translation languages from Google. When you make a PDF, the fonts it needs are downloaded from Google Fonts; the content of the PDF is not sent. Each receives your IP address and standard request data.
 - **Google user data:** Meet Note's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements (https://developers.google.com/terms/api-services-user-data-policy). It is not used for advertising, not sold and not used to train AI models.
 - **Sharing and bug reports:** go only to the app or person you choose, when you choose. A bug report contains no audio, transcript or meeting title unless you add them.
 

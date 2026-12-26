@@ -61,7 +61,9 @@ App ghi âm cuộc họp cho điện thoại Android và máy tính Windows. App
 - Chính sách quyền riêng tư: [Tiếng Việt](assets/legal/privacy_vi.md) · [日本語](assets/legal/privacy_ja.md) · [English](assets/legal/privacy_en.md)
 - Trang công khai (Google Play, màn hình xin quyền Google): https://coltdgss.github.io/meetnote/ — dựng từ assets/legal/ bởi `tool/legal_pages.py`
 - Khai báo Data safety cho Google Play: [docs/PLAY_DATA_SAFETY.md](docs/PLAY_DATA_SAFETY.md)
-- Publisher: GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), 18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam · support@wtemple.app. The English texts prevail.
+- Publisher: GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), 18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam · info@wtemple.app. The English texts prevail.
+
+Văn bản do AI soạn, chưa có luật sư duyệt. Khi thêm tính năng gửi dữ liệu ra ngoài hoặc lưu thêm loại dữ liệu mới, sửa cả ba ngôn ngữ và tăng `legalVersion` trong `lib/legal.dart` nếu thay đổi quan trọng.
 
 ## Lấy API key
 

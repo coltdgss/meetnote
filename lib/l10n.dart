@@ -2085,8 +2085,8 @@ const Map<String, List<String>> _strings = {
   'legal_accept': ['Đồng ý và tiếp tục', '同意して続ける'],
   'legal_decline_title': ['Không thể dùng ứng dụng', 'アプリを利用できません'],
   'legal_decline_body': [
-    'MeetNote cần bạn đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư. Bạn có thể quay lại đọc kỹ hơn, hoặc thoát ứng dụng. Không có dữ liệu nào bị gửi đi.',
-    'MeetNoteのご利用には、利用規約とプライバシーポリシーへの同意が必要です。戻って内容を確認するか、アプリを終了してください。データは送信されていません。',
+    'MeetNote cần bạn đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư. Bạn có thể quay lại đọc kỹ hơn, hoặc thoát ứng dụng.',
+    'MeetNoteのご利用には、利用規約とプライバシーポリシーへの同意が必要です。戻って内容を確認するか、アプリを終了してください。',
   ],
   'legal_back': ['Quay lại', '戻る'],
   'legal_quit': ['Thoát ứng dụng', 'アプリを終了'],

@@ -1,12 +1,12 @@
 # Điều khoản sử dụng MeetNote
 
-Phiên bản 1 · Hiệu lực từ ngày 21/12/2026
+Phiên bản 1 · Hiệu lực từ ngày 26/12/2026
 
 Điều khoản này là thỏa thuận giữa bạn và GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), nhà phát hành MeetNote ("chúng tôi"). Khi bấm "Đồng ý" lúc mở ứng dụng lần đầu, hoặc khi sử dụng ứng dụng, bạn chấp nhận điều khoản này và Chính sách quyền riêng tư. Nếu không đồng ý, đừng dùng ứng dụng. Nếu bạn dùng ứng dụng cho một tổ chức, bạn xác nhận mình có quyền chấp nhận điều khoản này thay cho tổ chức đó.
 
 ## 1. Ứng dụng
 
-MeetNote ghi âm cuộc họp, chuyển lời nói thành văn bản (trên máy hoặc qua dịch vụ trực tuyến) và dùng AI viết tóm tắt, đánh giá logic, dòng thời gian, biên bản và bản dịch. Ứng dụng được cung cấp miễn phí. Các tính năng AI trực tuyến dùng API key bạn tự lấy từ nhà cung cấp bên thứ ba ("tự mang key").
+MeetNote ghi âm cuộc họp, chuyển lời nói thành văn bản (trên máy hoặc qua dịch vụ trực tuyến) và dùng AI viết tóm tắt, đánh giá logic, dòng thời gian, biên bản và bản dịch. Trên Android, ứng dụng còn dịch được lời nói ngay trên máy trong lúc ghi. Ứng dụng được cung cấp miễn phí. Các tính năng AI trực tuyến dùng API key bạn tự lấy từ nhà cung cấp bên thứ ba ("tự mang key").
 
 ## 2. Ai được dùng
 
@@ -34,11 +34,11 @@ Lời nhắc xin phép, câu xin phép mẫu và hướng dẫn pháp lý trong 
 
 ## 5. Kết quả AI có thể sai
 
-Chép lời, gán người nói, bản dịch, tóm tắt, đánh giá logic, điểm số, dòng thời gian và câu trả lời đều do máy tạo tự động và có thể sai, thiếu, lệch ngữ cảnh hoặc bịa ra. Đánh giá logic là ý kiến tự động, không phải kết luận về bất kỳ ai. Kết quả không phải tư vấn pháp lý, tài chính, y tế, nhân sự hay tư vấn chuyên môn khác. Trước khi dựa vào kết quả, công bố, dùng làm biên bản chính thức, chứng cứ hoặc ra quyết định về con người, hãy đối chiếu với bản ghi âm. Bạn chịu trách nhiệm về cách mình dùng kết quả.
+Chép lời, gán người nói, bản dịch, tóm tắt, đánh giá logic, điểm số, dòng thời gian và câu trả lời đều do máy tạo tự động và có thể sai, thiếu, lệch ngữ cảnh hoặc bịa ra. Đánh giá logic là ý kiến tự động, không phải kết luận về bất kỳ ai. Kết quả không phải tư vấn pháp lý, tài chính, y tế, nhân sự hay tư vấn chuyên môn khác. Trước khi dựa vào kết quả, công bố, dùng làm biên bản chính thức, chứng cứ hoặc ra quyết định về con người, hãy đối chiếu với bản ghi âm. Bản dịch trực tiếp do Google Translate tạo tự động: hãy đối chiếu với câu gốc luôn nằm ngay phía trên. Chúng tôi không chịu trách nhiệm về nội dung bản dịch. Bạn chịu trách nhiệm về cách mình dùng kết quả.
 
 ## 6. Dịch vụ bên thứ ba, API key và chi phí
 
-Các tính năng trực tuyến do bên thứ ba cung cấp, như Google, Anthropic, OpenAI, OpenRouter, AssemblyAI, Soniox, và sao lưu do Google Drive cung cấp. Chúng tôi không kiểm soát các bên này. Bạn phải chấp nhận và tuân thủ điều khoản của họ, tự chịu trách nhiệm về tài khoản và API key của mình, giữ key bí mật, và trả mọi khoản phí họ thu. Chi phí ước tính, ngân sách và giới hạn hiện trong ứng dụng chỉ là ước lượng và có thể khác hóa đơn của nhà cung cấp. Chúng tôi không chịu trách nhiệm về tính sẵn có, giá cả, kết quả hay cách xử lý dữ liệu của dịch vụ bên thứ ba.
+Các tính năng trực tuyến do bên thứ ba cung cấp, như Google, Anthropic, OpenAI, OpenRouter, AssemblyAI, Soniox, dịch trực tiếp trên máy do Google Translate cung cấp qua Google ML Kit, và sao lưu do Google Drive cung cấp. Chúng tôi không kiểm soát các bên này. Bạn phải chấp nhận và tuân thủ điều khoản của họ, tự chịu trách nhiệm về tài khoản và API key của mình, giữ key bí mật, và trả mọi khoản phí họ thu. Chi phí ước tính, ngân sách và giới hạn hiện trong ứng dụng chỉ là ước lượng và có thể khác hóa đơn của nhà cung cấp. Chúng tôi không chịu trách nhiệm về tính sẵn có, giá cả, kết quả hay cách xử lý dữ liệu của dịch vụ bên thứ ba.
 
 ## 7. Nội dung của bạn và sao lưu
 

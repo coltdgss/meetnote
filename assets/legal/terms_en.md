@@ -1,12 +1,12 @@
 # MeetNote Terms of Use
 
-Version 1 · Effective 21 December 2026
+Version 1 · Effective 26 December 2026
 
 These terms are an agreement between you and GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), the publisher of MeetNote ("we"). By pressing "Agree" when the app first opens, or by using the app, you accept these terms and the Privacy Policy. If you do not agree, do not use the app. If you use the app for an organisation, you confirm you may accept these terms for it.
 
 ## 1. The app
 
-MeetNote records meetings, turns speech into text (on the device or with online services) and uses AI to write summaries, logic evaluations, timelines, minutes and translations. The app is provided free of charge. Online AI features work with API keys you obtain from third-party providers ("bring your own key").
+MeetNote records meetings, turns speech into text (on the device or with online services) and uses AI to write summaries, logic evaluations, timelines, minutes and translations. On Android it can also translate what is said while you record, on the device. The app is provided free of charge. Online AI features work with API keys you obtain from third-party providers ("bring your own key").
 
 ## 2. Who may use it
 
@@ -34,11 +34,11 @@ The consent reminders, sample announcements and legal guide in the app are help,
 
 ## 5. AI results may be wrong
 
-Speech recognition, speaker labels, translations, summaries, logic evaluations, scores, timelines and answers are produced automatically and may be inaccurate, incomplete, out of context or invented. A logic evaluation is an automated opinion, not a finding of fact about anyone. Results are not legal, financial, medical, employment or other professional advice. Before you rely on a result, publish it, use it as official minutes or evidence, or make decisions about people, check it against the recording. You are responsible for how you use the results.
+Speech recognition, speaker labels, translations, summaries, logic evaluations, scores, timelines and answers are produced automatically and may be inaccurate, incomplete, out of context or invented. A logic evaluation is an automated opinion, not a finding of fact about anyone. Results are not legal, financial, medical, employment or other professional advice. Before you rely on a result, publish it, use it as official minutes or evidence, or make decisions about people, check it against the recording. Live translation is made automatically by Google Translate: check it against the original line, which always stays above it. We are not responsible for the content of translations. You are responsible for how you use the results.
 
 ## 6. Third-party services, API keys and costs
 
-Online features are provided by third parties such as Google, Anthropic, OpenAI, OpenRouter, AssemblyAI and Soniox, and backup by Google Drive. They are not controlled by us. You must accept and follow their terms, and you are responsible for your accounts and API keys with them, for keeping your keys secret, and for all fees they charge. Cost estimates, budgets and limits shown in the app are approximate and may not match your provider's bill. We are not responsible for the availability, prices, results or data handling of third-party services.
+Online features are provided by third parties such as Google, Anthropic, OpenAI, OpenRouter, AssemblyAI and Soniox, live translation on the device by Google Translate through Google ML Kit, and backup by Google Drive. They are not controlled by us. You must accept and follow their terms, and you are responsible for your accounts and API keys with them, for keeping your keys secret, and for all fees they charge. Cost estimates, budgets and limits shown in the app are approximate and may not match your provider's bill. We are not responsible for the availability, prices, results or data handling of third-party services.
 
 ## 7. Your content and backups
 

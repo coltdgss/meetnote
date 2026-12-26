@@ -70,6 +70,20 @@ void main() {
     expect(pages.contains("f'{doc}.html' if lang == 'en'"), isTrue);
   });
 
+  test('the privacy policy names what the features send', () {
+    for (final lang in ['vi', 'ja', 'en']) {
+      final md = File(LegalDoc.privacy.asset(lang)).readAsStringSync();
+      for (final x in [
+        'Google ML Kit',
+        'android-data-disclosure',
+        '25 MB',
+        'PDF',
+      ]) {
+        expect(md, contains(x), reason: '$lang: $x');
+      }
+    }
+  });
+
   test('parseLegal reads headings, bullets and paragraphs', () {
     final b = parseLegal(
       '# T\n\nVersion 1\n\n## H\n\n- a\n- b\nline one\nline two\n',

@@ -1,15 +1,16 @@
 # Chính sách quyền riêng tư MeetNote
 
-Phiên bản 1 · Hiệu lực từ ngày 21/12/2026
+Phiên bản 1 · Hiệu lực từ ngày 26/12/2026
 
-MeetNote ("ứng dụng") ghi âm cuộc họp, chuyển lời nói thành văn bản và dùng AI viết báo cáo. Ứng dụng do GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD) phát hành, sau đây gọi là "chúng tôi". Chính sách này nói rõ ứng dụng xử lý dữ liệu gì, dữ liệu đi đâu và bạn có những lựa chọn nào. Chính sách áp dụng cho ứng dụng Android (cả bản trên Google Play) và ứng dụng Windows.
+MeetNote ("ứng dụng") ghi âm cuộc họp, chuyển lời nói thành văn bản và dùng AI viết báo cáo. Ứng dụng do GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD) phát hành, sau đây gọi là "chúng tôi". Chính sách này nói rõ ứng dụng xử lý dữ liệu gì, dữ liệu đi đâu và bạn có những lựa chọn nào. Chính sách áp dụng cho bản Android và Windows dùng API key của chính bạn. Bản bán trên Google Play có chính sách riêng.
 
 ## 1. Tóm tắt
 
 - MeetNote không có tài khoản và không có máy chủ riêng. Chúng tôi không nhận bản ghi âm, bản chép lời, báo cáo, mẫu giọng hay API key của bạn.
-- Mọi thứ bạn tạo ra được lưu trên thiết bị của bạn. Dữ liệu chỉ rời thiết bị khi bạn dùng tính năng cần đến: dịch vụ AI trực tuyến bạn chọn, sao lưu Google Drive bạn bật, hoặc tệp bạn chia sẻ.
+- Mọi thứ bạn tạo ra được lưu trên thiết bị của bạn. Dữ liệu chỉ rời thiết bị khi bạn dùng tính năng cần đến: dịch vụ AI trực tuyến bạn chọn, sao lưu Google Drive bạn bật, hoặc tệp bạn chia sẻ. Tính năng sao lưu điện thoại của chính Android cũng có thể chép dữ liệu này (mục 5).
 - Ứng dụng kết nối thẳng từ thiết bị tới dịch vụ AI bằng API key của chính bạn. Mỗi dịch vụ xử lý dữ liệu theo điều khoản riêng của họ.
-- Ứng dụng không có quảng cáo, không có công cụ thống kê, không theo dõi, và chúng tôi không bán hay chia sẻ dữ liệu cá nhân.
+- Dịch trực tiếp khi ghi âm chạy trên thiết bị bằng Google ML Kit. Lời nói không gửi cho Google, nhưng Google nhận số liệu kỹ thuật về việc dùng tính năng dịch (mục 5).
+- Ứng dụng không có quảng cáo, không theo dõi, chúng tôi không thu thập số liệu sử dụng, không bán và không chia sẻ dữ liệu cá nhân.
 
 ## 2. Ai chịu trách nhiệm việc gì
 
@@ -20,18 +21,23 @@ MeetNote ("ứng dụng") ghi âm cuộc họp, chuyển lời nói thành văn 
 ## 3. Dữ liệu lưu trên thiết bị
 
 - Bản ghi âm, bản chép lời trực tiếp và bản cuối, báo cáo, tóm tắt, biên bản, bản dịch và ghi chú.
-- Chuẩn bị cuộc họp: các bên, tên, chức vụ và đơn vị của người tham dự, chương trình, mục tiêu và tài liệu bạn thêm.
+- Chuẩn bị cuộc họp: các bên, tên, chức vụ và đơn vị của người tham dự, chương trình, mục tiêu và tài liệu bạn thêm. Các cuộc họp bạn hẹn giờ và lời nhắc.
+- "Bối cảnh của tôi": những điều bạn xác nhận về công việc của mình, như tên, vai trò, lĩnh vực, công ty, khách hàng, dự án, người hay gặp và từ hay dùng. Mỗi tuần một lần, trong ba tháng đầu hoặc lâu hơn nếu bạn chọn, ứng dụng so trang này với các cuộc họp trong 90 ngày gần nhất ngay trên thiết bị và gợi ý thay đổi. Việc này không dùng AI, và không mục nào được thêm khi bạn chưa đồng ý.
 - Người bạn lưu, mẫu giọng, và dấu vân giọng do ứng dụng tính ngay trên thiết bị để nhận ra người nói. Dấu vân giọng là dữ liệu sinh trắc học; ứng dụng hỏi bạn xác nhận người đó đã đồng ý trước khi lưu.
 - Thời điểm bạn xác nhận người tham dự đã đồng ý ghi âm, và thời điểm, phiên bản điều khoản bạn đã chấp nhận.
-- Thuật ngữ, các sửa lỗi ứng dụng đã học, dự án, lịch sử tìm kiếm và cài đặt.
+- Thuật ngữ, thuật ngữ có bản dịch cố định, các sửa lỗi ứng dụng đã học, dự án, lịch sử tìm kiếm và cài đặt.
 - API key của bạn, lưu trong kho mã hóa của hệ thống.
 - Nhật ký kỹ thuật các bước xử lý và lỗi, giữ trên thiết bị để làm báo lỗi.
 
-Bạn có thể xóa bất kỳ cuộc họp, người hay mẫu giọng nào trong ứng dụng, và có thể đặt tự xóa bản ghi âm sau một số ngày. Gỡ ứng dụng sẽ xóa dữ liệu của ứng dụng trên thiết bị, trừ các tệp bạn đã lưu ra nơi khác.
+Bạn có thể xóa bất kỳ cuộc họp, người hay mẫu giọng nào trong ứng dụng, và có thể đặt tự xóa bản ghi âm sau một số ngày. Cuộc họp đã xóa nằm trong thùng rác 30 ngày rồi bị xóa hẳn. Những gì ứng dụng đã học từ cuộc họp (thuật ngữ, tên người, sửa lỗi, mục trong "Bối cảnh của tôi") được lưu riêng và còn đó cho tới khi bạn xóa trong Cài đặt.
+
+Gỡ ứng dụng Android sẽ xóa dữ liệu của ứng dụng trên thiết bị, trừ các tệp bạn đã lưu ra nơi khác. Trên Windows, dữ liệu nằm trong thư mục Documents\MeetNote hoặc thư mục bạn chọn, và vẫn còn sau khi gỡ: hãy tự xóa thư mục đó nếu không cần nữa.
 
 ## 4. Dữ liệu gửi tới dịch vụ AI trực tuyến
 
 Khi bạn chép lời, phân tích, dịch hoặc hỏi đáp về cuộc họp bằng dịch vụ trực tuyến, ứng dụng gửi âm thanh và/hoặc văn bản thẳng từ thiết bị tới nhà cung cấp bạn chọn, bằng API key của bạn. Trong lúc ghi âm, nếu bạn chọn chép lời trực tiếp qua mạng, âm thanh được gửi đi ngay khi ghi.
+
+Cùng với bản chép lời, ứng dụng gửi những gì giúp AI hiểu cuộc họp: tên và phần chuẩn bị cuộc họp, tên, chức vụ, đơn vị của người tham dự, tên sự kiện và khách mời trong lịch, thuật ngữ, và các mục trong "Bối cảnh của tôi", kể cả khi khách hàng hay người trong đó không dự cuộc họp này. Muốn một mục không bị gửi, hãy xóa mục đó.
 
 - Google Gemini API: https://ai.google.dev/gemini-api/terms và https://policies.google.com/privacy
 - Anthropic Claude API: https://www.anthropic.com/legal/privacy
@@ -47,9 +53,11 @@ Nhận dạng giọng nói trên máy không gửi âm thanh đi đâu. Báo cá
 ## 5. Các tính năng khác có dùng mạng
 
 - **Sao lưu Google Drive (tùy chọn):** sau khi bạn đăng nhập Google, ứng dụng chép cuộc họp vào Drive của chính bạn, chỉ trong các tệp do ứng dụng tạo và thư mục ẩn của ứng dụng (quyền drive.file và drive.appdata). Chúng tôi không xem được Drive của bạn.
-- **Lịch (tùy chọn):** để đặt tên cuộc họp và lấy danh sách người dự, ứng dụng có thể đọc sự kiện trong lịch trên điện thoại, hoặc trên Windows là Google Calendar sau khi bạn đăng nhập (chỉ đọc). Dữ liệu lịch ở lại trên thiết bị.
-- **Tải xuống:** gói ngôn ngữ, mô hình nhận diện người nói và bản cập nhật ứng dụng (ngoài Google Play) được tải từ GitHub. GitHub nhận địa chỉ IP và thông tin yêu cầu thông thường như mọi lần tải tệp.
-- **Dữ liệu người dùng Google:** Việc MeetNote sử dụng và chuyển giao thông tin nhận từ Google API tuân thủ Chính sách dữ liệu người dùng của Google API Services, gồm cả các yêu cầu Sử dụng hạn chế (Limited Use) (https://developers.google.com/terms/api-services-user-data-policy). Dữ liệu Drive và Lịch chỉ dùng để sao lưu và điền thông tin cuộc họp cho bạn, không dùng cho quảng cáo, không bán, và không dùng để huấn luyện mô hình AI.
+- **Sao lưu điện thoại của Android:** nếu bạn bật sao lưu trong cài đặt điện thoại, Android có thể chép dữ liệu của ứng dụng (cuộc họp, người, dấu vân giọng và cài đặt, không gồm API key) vào tài khoản Google của chính bạn, tối đa 25 MB. Đây là chức năng của Android, không phải của ứng dụng, và chúng tôi không xem được bản chép đó. Bạn có thể tắt trong cài đặt Android.
+- **Dịch trực tiếp (Android):** Google ML Kit, một phần của ứng dụng do Google làm, dịch ngay trên thiết bị. Lời nói và bản dịch không gửi cho Google. ML Kit có gửi cho Google số liệu kỹ thuật để chẩn đoán và thống kê sử dụng: hãng máy, đời máy và phiên bản Android, tên và phiên bản ứng dụng, mã của lần cài đặt này, tốc độ, kích thước đầu vào và đầu ra, lỗi, và các ngôn ngữ được dùng. Google xử lý theo chính sách của họ: https://policies.google.com/privacy. Chúng tôi không nhận số liệu này. Bạn có thể tắt dịch trực tiếp bất cứ lúc nào ở màn đang ghi hoặc trong Cài đặt. Chi tiết: https://developers.google.com/ml-kit/android-data-disclosure
+- **Lịch (tùy chọn):** để hiện lịch họp, đặt tên cuộc họp và lấy danh sách người dự, ứng dụng có thể đọc sự kiện trong lịch trên điện thoại, hoặc trên Windows là Google Calendar sau khi bạn đăng nhập (chỉ đọc). Khi viết báo cáo, tên sự kiện và khách mời được gửi kèm bản chép lời tới nhà cung cấp AI bạn chọn (mục 4). Dữ liệu này không gửi đi nơi nào khác.
+- **Tải xuống:** gói ngôn ngữ, mô hình nhận diện người nói và bản cập nhật ứng dụng (ngoài Google Play) được tải từ GitHub. Ngôn ngữ dịch và phông chữ cần cho tệp PDF được tải từ Google. GitHub và Google nhận địa chỉ IP và thông tin yêu cầu thông thường như mọi lần tải tệp.
+- **Dữ liệu người dùng Google:** Việc MeetNote sử dụng và chuyển giao thông tin nhận từ Google API tuân thủ Chính sách dữ liệu người dùng của Google API Services, gồm cả các yêu cầu Sử dụng hạn chế (Limited Use) (https://developers.google.com/terms/api-services-user-data-policy). Dữ liệu Drive và Lịch chỉ dùng để sao lưu, điền thông tin cuộc họp và viết báo cáo cho bạn, không dùng cho quảng cáo, không bán, và không dùng để huấn luyện mô hình AI.
 - **Chia sẻ:** tệp, email và văn bản bạn chia sẻ (Word, PDF, ZIP, "Phân tích trong ứng dụng Claude / Gemini / ChatGPT") đi tới ứng dụng hoặc người bạn chọn, theo điều khoản của họ.
 - **Báo lỗi:** chỉ khi bạn chọn gửi. Gồm phiên bản ứng dụng, đời máy, cài đặt (không có key), các bước xử lý và lỗi gần đây. Không có âm thanh hay bản chép lời trừ khi bạn tự thêm. Bạn chọn gửi đi đâu.
 
@@ -59,6 +67,7 @@ Nhận dạng giọng nói trên máy không gửi âm thanh đi đâu. Báo cá
 - **Ghi màn hình / âm thanh hệ thống:** chỉ khi bạn chọn ghi tiếng của cuộc họp trực tuyến đang phát trên máy.
 - **Dịch vụ trợ năng "hỗ trợ ghi khi gọi" (Android, không có trong bản Google Play):** chỉ để Android cho ứng dụng giữ micro trong cuộc gọi thoại và video. Dịch vụ không đọc nội dung màn hình và không theo dõi sự kiện nào. Dịch vụ tắt cho tới khi bạn tự bật.
 - **Lịch:** chỉ đọc, như trên.
+- **Báo thức đúng giờ (tùy chọn):** để nhắc đúng giờ cuộc họp bạn đã hẹn. Lời nhắc được đặt trên thiết bị. Ứng dụng không bao giờ tự bắt đầu ghi âm.
 - **Thông báo, dịch vụ chạy nền, tối ưu pin:** để việc ghi âm và xử lý không bị dừng và báo khi có kết quả.
 
 ## 7. Căn cứ pháp lý (nơi áp dụng GDPR hoặc luật tương tự)
@@ -85,7 +94,7 @@ MeetNote không dành cho trẻ em. Bạn phải từ 16 tuổi trở lên, ho�
 
 ## 12. Thay đổi
 
-Khi chính sách thay đổi ở điểm quan trọng, chúng tôi đổi số phiên bản và ứng dụng sẽ hỏi bạn đọc và chấp nhận lại. Các phiên bản cũ được giữ trong kho mã nguồn công khai của ứng dụng.
+Khi chính sách thay đổi ở điểm quan trọng, chúng tôi đổi số phiên bản và ứng dụng sẽ hỏi bạn đọc và chấp nhận lại. Bạn có thể yêu cầu chúng tôi gửi phiên bản cũ.
 
 ## 13. Liên hệ
 

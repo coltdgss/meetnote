@@ -28,6 +28,8 @@ Draft of 26 December 2026 for `com.gsslabs.meetnote`, matching this code. It rep
 
 Audio is transcribed on the device and is never sent to our server. The app makes no voice prints and has no guide to recording calls.
 
+Android's own backup copies app data (up to 25 MB, without the installation key) to the user's Google account when the user has backup on. The developer has no access to it. The privacy policy says so; the lawyer confirms whether the form needs anything more.
+
 Live translation (Google ML Kit, `Translate.kt`): the text stays on the device, but the library sends Google the data in the three ML Kit rows. Read on 26 December 2026: https://developers.google.com/ml-kit/android-data-disclosure and https://developers.google.com/ml-kit/terms, which makes the developer responsible for telling users. Google says it does not pass this data on. The lawyer confirms two things: whether it also counts as "shared", since Google uses it for its own diagnostics, and whether the EEA and the UK need consent before it is sent. The translators are only created once live translation is on; whether the library sends anything before that has not been measured on a phone.
 
 "My context" (`lib/services/my_context.dart`): the weekly suggestions are worked out on the device and send nothing. The entries go to the AI provider through our server with each report, up to 2,000 characters, and are not stored on the server. They can name customers and colleagues who were not in the meeting, so the lawyer confirms the wording in sections 3 and 4 of the privacy policy and whether role and company belong under "Other info".
@@ -64,4 +66,4 @@ Redone on 24 December 2026 for this edition, English and Japanese: files `2026-1
 - Redo an image when its screen changes: 1 report tab, 2 transcript, 3 recording with live text, 4 consent question, 5 Ask.
 - The store icon is square; Google Play rounds it.
 - Image 3 is `2026-12-26_A001_DES_screenshot-{en,ja}-3_v4.png`: older ones show the row of quick languages, now one button.
-- Image 4 is `_v3` (its `_v2` has an older announcement). It shows the sample announcement of this edition (`playAnnouncements`): text made on the device, then sent to an online AI service. The wording is an AI draft for the lawyer to check; redo image 4 if it changes.
+- Image 4 is `2026-12-26_A001_DES_screenshot-{en,ja}-4_v4.png` (older ones promise that the recording is only shared with the attendees). It shows the sample announcement of this edition (`playAnnouncements`): text made on the device, then sent to an online AI service. The wording is an AI draft for the lawyer to check; redo image 4 if it changes.

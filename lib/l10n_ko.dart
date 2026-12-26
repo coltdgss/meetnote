@@ -995,7 +995,7 @@ const Map<String, String> koStrings = {
   'legal_decline': '동의하지 않음',
   'legal_accept': '동의하고 계속',
   'legal_decline_title': '앱을 사용할 수 없습니다',
-  'legal_decline_body': 'MeetNote를 사용하려면 이용약관과 개인정보 처리방침에 동의해야 합니다. 돌아가서 다시 읽거나 앱을 종료할 수 있습니다. 어떤 데이터도 전송되지 않았습니다.',
+  'legal_decline_body': 'MeetNote를 사용하려면 이용약관과 개인정보 처리방침에 동의해야 합니다. 돌아가서 다시 읽거나 앱을 종료할 수 있습니다.',
   'legal_back': '돌아가기',
   'legal_quit': '앱 종료',
   'legal_en_only': '이 문서는 아직 한국어로 번역되지 않아 영어 원문을 표시합니다.',

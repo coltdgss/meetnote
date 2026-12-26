@@ -2,7 +2,7 @@
 
 **The Google Play edition now has its own server and subscription: use [PLAY_STORE_COMMERCIAL.md](PLAY_STORE_COMMERCIAL.md). This file describes the edition with the user's own API keys.**
 
-Draft of 21 December 2026, matching the code on `main` and the `play` flavor (`com.meetnote.play`). Publisher: GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), 18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam · support@wtemple.app. Drafted with AI: the publisher (ideally with a lawyer) should check it before submitting.
+Draft of 21 December 2026, matching the code on `main` and the `play` flavor (`com.meetnote.play`). Publisher: GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), 18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam · info@wtemple.app. Drafted with AI: the publisher (ideally with a lawyer) should check it before submitting.
 
 The app is released for customers outside Vietnam. All store and console entries are in English; the English legal texts prevail.
 
@@ -32,7 +32,7 @@ Google counts data as "collected" when it is transmitted off the device, includi
 
 - **Does your app collect or share any of the required user data types?** Yes.
 - **Is all user data encrypted in transit?** Yes (every connection uses HTTPS).
-- **Do you provide a way for users to request that their data is deleted?** Yes. Users delete meetings, people and voice samples in the app; uninstalling removes everything on the device; Drive copies are in the user's own Drive. Anything else: support@wtemple.app.
+- **Do you provide a way for users to request that their data is deleted?** Yes. Users delete meetings, people and voice samples in the app; uninstalling removes everything on the device; Drive copies are in the user's own Drive. Anything else: info@wtemple.app.
 - **Accounts:** the app has no account creation, so no account-deletion URL is needed.
 
 | Data type (Google Play) | Collected | Shared | Required/Optional | Purpose | Ephemeral |
@@ -54,7 +54,7 @@ Voice prints (biometric) never leave the device, so they are not in the Data saf
 - **Microphone and foreground service types `microphone`, `mediaProjection`, `dataSync`:** attach a short video; recording a meeting the user starts, capturing the sound of an online meeting playing on the device, backup.
 - **READ_CALENDAR:** naming the meeting and suggesting attendees.
 - **Google OAuth consent screen:** home page, privacy policy URL, justification for `drive.file`, `drive.appdata` (and `calendar.readonly` on Windows). The policy already contains the Limited Use statement.
-- **Store listing developer details:** GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), Hanoi, Vietnam, support@wtemple.app. An organisation developer account needs a D-U-N-S number.
+- **Store listing developer details:** GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), Hanoi, Vietnam, info@wtemple.app. An organisation developer account needs a D-U-N-S number.
 - **Countries:** exclude Vietnam for now if the app is not to be released there.
 
 ## 4. Turning on the public pages (once, on GitHub)

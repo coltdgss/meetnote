@@ -88,6 +88,7 @@ void openMeeting(String id, {bool share = false}) {
 /// A reminder of a prepared meeting was tapped, or came up while the app is
 /// open on a computer: shows the meeting, or records it at once.
 Future<void> openPrepared(String id, {bool record = false}) async {
+  if (!legalAccepted()) return;
   await PrepStore.instance.load();
   final p = PrepStore.instance.preps.where((x) => x.id == id).firstOrNull;
   final context = navigatorKey.currentContext;

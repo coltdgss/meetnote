@@ -991,7 +991,7 @@ const Map<String, String> esStrings = {
   'legal_decline': 'Rechazar',
   'legal_accept': 'Aceptar y continuar',
   'legal_decline_title': 'No se puede usar la app',
-  'legal_decline_body': 'MeetNote necesita que acepte los Términos de uso y la Política de privacidad. Puede volver y leerlos de nuevo, o salir de la app. No se ha enviado ningún dato.',
+  'legal_decline_body': 'MeetNote necesita que acepte los Términos de uso y la Política de privacidad. Puede volver y leerlos de nuevo, o salir de la app.',
   'legal_back': 'Volver',
   'legal_quit': 'Salir de la app',
   'legal_en_only': 'Este texto aún no está traducido al español; abajo se muestra la versión en inglés.',

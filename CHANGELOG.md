@@ -35,6 +35,8 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Cuộc họp đã hẹn giờ và có nhắc riêng thì lời nhắc theo thói quen không nhắc thêm lần nữa.
 - Có trang **Bối cảnh của tôi** như bản đầy đủ. Gợi ý hằng tuần tính trên máy, không dùng phút AI. Khi viết báo cáo, các mục được gửi kèm phần chép lời qua máy chủ, tối đa 2.000 ký tự (bỏ bớt mục xác nhận lâu nhất). Chính sách, trang Hỗ trợ và bản khai Google Play nháp đã ghi phần này.
 - Bản đầy đủ (APK, Windows) không đổi cách dùng.
+- Chính sách quyền riêng tư nói rõ thêm: sao lưu điện thoại của Android, phông chữ PDF tải từ Google, và những gì app đã học (từ ngữ, "Bối cảnh của tôi") vẫn còn sau khi xoá cuộc họp.
+- Câu mẫu để đọc trước khi ghi không còn hứa chỉ chia sẻ bản ghi với người tham dự.
 
 ### Chọn ngôn ngữ ghi âm bằng bảng ô tích
 - Cạnh nút Ghi âm chỉ còn một nút hiện ngôn ngữ đang chọn (ví dụ "VI+JA"). Bấm vào là mở bảng ô tích: tích tùy ý từ 1 đến 5 ngôn ngữ, lưu ngay khi tích. 8 ngôn ngữ chính hiện sẵn, 17 ngôn ngữ còn lại nằm trong "Thêm ngôn ngữ khác".
@@ -51,6 +53,14 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Khi có lỗi, app chỉ hiện một câu dễ hiểu và việc cần làm. Nội dung kỹ thuật nằm sau nút "Chi tiết kỹ thuật" (sao chép được) và trong file "Gửi báo lỗi", đã bỏ key, chữ ký và mã đăng nhập trong đường link.
 - Câu báo đúng việc hơn: hết chỗ trống, Drive đầy, mô hình AI không dùng được, máy không đọc được file âm thanh. Lỗi khi tải gói không còn nhắc tới bản ghi âm hay API key.
 - Tải gói ngôn ngữ và mô hình nhận giọng: mất mạng thì app tự thử lại và tải tiếp từ chỗ đã dừng, kể cả sau khi đóng app. Nếu vẫn chưa được, có nút "Tải tiếp (còn … MB)", và app tự tải tiếp khi vào lại Wi-Fi. Phần tải dở quá 7 ngày được xoá.
+
+### Điều khoản, quyền riêng tư và dữ liệu
+- Mở app lần đầu (và lần đầu sau khi cập nhật) có màn đọc và đồng ý Điều khoản sử dụng, Chính sách quyền riêng tư. App lưu phiên bản và thời điểm bạn đồng ý. Xem lại ở Cài đặt → Giới thiệu.
+- Chính sách nói rõ dữ liệu của các tính năng mới: dịch trực tiếp, Bối cảnh của tôi, lịch họp và nhắc giờ, sao lưu điện thoại của Android, phông chữ PDF, thùng rác.
+- **Sửa lỗi mất cuộc họp đã hẹn khi đồng bộ:** cuộc họp hẹn trên máy khác nay hiện ngay và được nhắc, không còn bị ghi đè. Hai máy cùng thêm thì giữ cả hai. Khôi phục từ file sao lưu cũng vậy.
+- Xoá dự án thì bảng thuật ngữ của nó chuyển theo cuộc họp lên dự án cha (hoặc dùng chung), không còn bị bỏ rơi.
+- Câu thông báo mẫu trước khi ghi không còn hứa "chỉ chia sẻ với người tham dự", vì biên bản thường còn gửi cho cấp trên.
+- Ghi đúng giấy phép của gói tiếng Việt Zipformer (Apache 2.0), gói tiếng Nhật Parakeet (CC BY 4.0) và SenseVoice.
 
 ### Tự đặt tên cuộc họp trên máy, không cần AI
 - Chép lời xong là cuộc họp có tên theo nội dung, ví dụ "Phỏng vấn: đối ngoại, đơn hàng, gọi điện", thay cho "Cuộc họp 2026-12-23 14:13". Gồm loại cuộc họp (khi lời nói cho thấy rõ) và 2–3 chủ đề được nhắc nhiều nhất. Chạy ngay trên máy, không tốn tiền, không cần mạng. Đọc được chủ đề tiếng Việt, Nhật, Anh.

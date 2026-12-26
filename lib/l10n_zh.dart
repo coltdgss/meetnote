@@ -986,7 +986,7 @@ const Map<String, String> zhStrings = {
   'legal_accept': '同意並繼續',
   'legal_decline_title': '無法使用本應用程式',
   'legal_decline_body':
-      '使用 MeetNote 需要您同意使用條款與隱私權政策。您可以返回再次閱讀，或退出應用程式。沒有任何資料被傳送。',
+      '使用 MeetNote 需要您同意使用條款與隱私權政策。您可以返回再次閱讀，或退出應用程式。',
   'legal_back': '返回',
   'legal_quit': '退出應用程式',
   'legal_en_only': '此文件尚未翻譯成您的語言，以下顯示英文版。',
