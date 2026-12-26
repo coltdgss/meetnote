@@ -48,8 +48,9 @@ Reply with one JSON object only:
  "listen_again":[{"seg":0,"text":""}]}}''';
 
 String execSystemPrompt(String outputLang) {
-  final lang = outputLang == 'both'
-      ? 'Vietnamese, with each text followed by a line break and the same text in Japanese'
+  final pair = writtenPair(outputLang);
+  final lang = pair != null
+      ? '${pair.$1}, with each text followed by a line break and the same text in ${pair.$2}'
       : writtenName(outputLang);
   return '''
 You are the director's executive assistant. From the meeting transcript, write a report for the director. Report language: $lang. Write every text value in that language, also when the transcript is in another one: translate ordinary words, and keep names, figures and product names exact.

@@ -303,12 +303,42 @@ Locale localeOf(String code) => code == 'zh'
       )
     : Locale(code);
 
-/// Written language for a report setting (`both` means Vietnamese +
-/// Japanese); unknown codes fall back to Vietnamese.
+/// Languages of report language [code]: one, the two of a bilingual report
+/// (`ja+en`; `both` is Vietnamese + Japanese), or none for `meeting` and
+/// unknown codes.
+List<String> reportLangs(String? code) =>
+    code == 'both' ? const ['vi', 'ja'] : spokenParts(code);
+
+/// Report language for [codes] ticked together. Vietnamese + Japanese keeps
+/// its older code, `both`, which saved reports and other devices know.
+String reportCode(Iterable<String> codes) {
+  final code = mixCode(codes);
+  return switch (code) {
+    'auto' => 'meeting',
+    'vi+ja' => 'both',
+    _ => code,
+  };
+}
+
+/// Whether [code] is a report language: `meeting`, one language or two.
+bool isReportLang(String? code) =>
+    code == 'meeting' || reportLangs(code).isNotEmpty;
+
+/// The two written languages of a bilingual report, in the order they are
+/// written, or null when [outputLang] is not bilingual.
+(String, String)? writtenPair(String outputLang) {
+  final parts = reportLangs(outputLang);
+  return parts.length < 2
+      ? null
+      : (languageOf(parts[0])!.written, languageOf(parts[1])!.written);
+}
+
+/// Written language for a report setting: the first one when bilingual;
+/// unknown codes fall back to Vietnamese.
 /// `meeting` means the main language spoken in the meeting.
 String writtenName(String outputLang) => outputLang == 'meeting'
     ? 'the main language spoken in the meeting'
-    : (languageOf(outputLang) ?? appLanguages.first).written;
+    : languageOf(reportLangs(outputLang).firstOrNull ?? 'vi')!.written;
 
 /// Report language actually used for a meeting: `meeting` (same as the
 /// meeting) becomes the language chosen for that meeting when one was

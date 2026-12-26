@@ -92,8 +92,9 @@ const _schema = {
 };
 
 String translateSystemPrompt(String lang) {
-  final target = lang == 'both'
-      ? 'Vietnamese followed by Japanese in the same item, as "Vietnamese / Japanese"'
+  final pair = writtenPair(lang);
+  final target = pair != null
+      ? '${pair.$1} followed by ${pair.$2} in the same item, as "${pair.$1} / ${pair.$2}"'
       : writtenName(lang);
   return '''
 You translate the texts of a meeting report into $target for people who will read it as a business document.

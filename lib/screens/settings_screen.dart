@@ -32,6 +32,7 @@ import 'battery_guide.dart';
 import 'call_guide.dart';
 import 'consent_check.dart';
 import 'dictionary_screen.dart';
+import 'lang_board.dart';
 import 'language_packs_screen.dart';
 import 'legal_screen.dart';
 import 'meeting_lang_picker.dart';

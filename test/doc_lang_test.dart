@@ -99,8 +99,10 @@ void main() {
     expect(find.text('日本語'), findsOneWidget);
     await tester.tap(find.text('日本語'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('English').last);
+    await tester.tap(find.byKey(const ValueKey('board-en')));
     await tester.pumpAndSettle();
-    expect(find.text('English'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('board-done')));
+    await tester.pumpAndSettle();
+    expect(find.text('Song ngữ: 日本語 + English'), findsOneWidget);
   });
 }
