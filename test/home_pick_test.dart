@@ -3,11 +3,13 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meetnote/brand.dart';
 import 'package:meetnote/l10n.dart';
 import 'package:meetnote/meeting_filter.dart';
 import 'package:meetnote/meeting_order.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/projects.dart';
+import 'package:meetnote/screens/dictionary_screen.dart';
 import 'package:meetnote/screens/home_screen.dart';
 import 'package:meetnote/screens/meeting_filter_bar.dart';
 import 'package:meetnote/settings.dart';
@@ -73,6 +75,31 @@ void main() {
   });
 
   tearDown(() => dir.deleteSync(recursive: true));
+
+  testWidgets('on a phone the whole name fits beside the buttons', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final width in [320.0, 360.0, 412.0]) {
+      tester.view.physicalSize = Size(width, 780);
+      await tester.pumpWidget(
+        MaterialApp(key: ValueKey(width), home: const HomeScreen()),
+      );
+      await _settleFiles(tester);
+      expect(tester.takeException(), isNull, reason: '$width');
+      final name = tester.getRect(find.text(Brand.name).first);
+      final search = tester.getRect(find.byIcon(Icons.search).first);
+      expect(name.right, lessThanOrEqualTo(search.left), reason: '$width');
+    }
+    await tester.tap(find.byKey(const ValueKey('home_more')));
+    await tester.pumpAndSettle();
+    expect(find.text(t('import_audio')), findsOneWidget);
+    await tester.tap(find.text(t('dictionary')));
+    await tester.pumpAndSettle();
+    expect(find.byType(DictionaryScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('long press picks meetings; back and X leave choosing', (
     tester,

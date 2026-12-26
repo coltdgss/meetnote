@@ -518,13 +518,15 @@ const termsSchemaHint = '''
 Reply with one JSON object only:
 {"terms":[""],"corrections":[{"seg":0,"wrong":"","right":""}],"speakers":[{"label":"","name":"","seg":0}],"meanings":[{"term":"","reading":"","vi":""}]}''';
 
-const termsSystemPrompt = '''
+/// [meaningLang]: the language the app is shown in, for the meanings. Their
+/// JSON key stays `vi`, from when they were always Vietnamese.
+String termsSystemPrompt(String meaningLang) => '''
 You read a meeting transcript made by speech recognition. It may be in Vietnamese, Japanese, English or a mix. Every line starts with [#N time], where N is the line number.
 
 1. terms: list the proper nouns and specialist terms that occur: names of people, companies, products, projects, places, acronyms and technical words, written the way they should be spelled. At most 60 items, each at most 6 words. Leave out ordinary words.
 2. corrections: list only clear recognition errors, where a word was heard as a similar-sounding word and the context proves the right spelling (for example the known terms, or the same name written correctly elsewhere). seg is the line number, wrong is copied exactly from that line, right is the replacement. Do not fix grammar, style, filler words or word order, and do not translate. When unsure, leave it out. An empty list is a good answer.
 3. speakers: for a speaker label (A, B, ...) whose name the transcript makes clear, give the name and the line number seg that shows it, for example a self-introduction ("I am Lan", "田中です") or someone answering when called by name. Prefer the spelling of a known participant. Leave out labels you are not sure about.
-4. meanings: for each Japanese item in terms that is not a person's name, its reading in hiragana and a short Vietnamese meaning as used in this meeting (at most 12 words). At most 30 items. Leave reading empty when unsure.''';
+4. meanings: for each Japanese item in terms that is not a person's name, its reading in hiragana and a short meaning in ${writtenName(meaningLang)}, as used in this meeting (at most 12 words). At most 30 items. Leave reading empty when unsure.''';
 
 /// Schema of the notes made while a meeting is recorded: the term pass for
 /// one stretch, plus short notes and topics for the draft summary.
@@ -542,16 +544,16 @@ Reply with one JSON object only:
 
 /// The term pass instructions, plus notes and topics, for one stretch of a
 /// meeting that is still being recorded.
-String chunkSystemPrompt(String outputLang) {
+String chunkSystemPrompt(String outputLang, {String meaningLang = 'vi'}) {
   final lang = writtenName(outputLang);
-  return '''$termsSystemPrompt
+  return '''${termsSystemPrompt(meaningLang)}
 
 The transcript is one stretch of a meeting that is still going on. Summaries of the earlier stretches, if any, come first and are context only: line numbers refer to this stretch.
 5. notes: 2-4 sentences in $lang on what this stretch discussed, decided or assigned. Use only what was said.
 6. topics: this stretch in order, one item per topic, with start_seg and end_seg (first and last line of the topic), a short topic and a one-sentence summary, both in $lang.''';
 }
 
-/// The term pass's Vietnamese meanings: term -> "【reading】 meaning".
+/// The term pass's meanings: term -> "【reading】 meaning".
 Map<String, String> parseMeanings(Object? raw) => {
   for (final m in (raw is List ? raw : const []))
     if (m is Map &&

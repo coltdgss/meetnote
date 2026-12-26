@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../l10n.dart';
 import '../platform.dart';
 
 /// Notifications that a meeting is ready or failed, outside the ongoing
@@ -81,6 +82,7 @@ class Notify {
         'text': text,
         'meetingId': meetingId,
         'shareLabel': ?shareLabel,
+        'channel': t('notif_channel_results'),
       });
     } catch (e) {
       debugPrint('notify: $e');

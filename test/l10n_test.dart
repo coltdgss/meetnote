@@ -93,7 +93,7 @@ void main() {
     );
     expect(
       aiPrompt(aiReports.first, 'es', uiLang: 'es'),
-      contains('Report language: Spanish.'),
+      contains('Idioma del informe: Español.'),
     );
     expect(askSystemPrompt('pt'), contains('Answer in Portuguese.'));
     expect(chunkSystemPrompt('ko'), contains('in Korean'));

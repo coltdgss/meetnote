@@ -60,12 +60,16 @@ class SystemAudioService : Service() {
     private fun startInForeground() {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "System audio", NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(
+                CHANNEL,
+                channelName ?: "System audio",
+                NotificationManager.IMPORTANCE_LOW,
+            ),
         )
         val n = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle("MeetNote")
-            .setContentText("Recording app sound / 端末の音声を録音中")
+            .setContentText(text ?: "Recording device sound")
             .setOngoing(true)
             .build()
         startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
@@ -168,6 +172,10 @@ class SystemAudioService : Service() {
         private const val RETRY_MS = 400L
         private const val CHANNEL = "system_audio"
         private const val NOTIFICATION_ID = 702
+
+        /** Texts of the notification, in the language of the app. */
+        var channelName: String? = null
+        var text: String? = null
     }
 }
 

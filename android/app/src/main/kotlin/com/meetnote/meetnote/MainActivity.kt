@@ -91,6 +91,7 @@ class MainActivity : FlutterActivity() {
                                 call.argument<String>("text") ?: "",
                                 call.argument<String>("meetingId"),
                                 call.argument<String>("shareLabel"),
+                                call.argument<String>("channel"),
                             )
                             result.success(true)
                         }
@@ -207,7 +208,11 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "supported" -> result.success(SystemAudio.supported())
-                    "start" -> startSystemAudio(result)
+                    "start" -> {
+                        SystemAudioService.channelName = call.argument<String>("channel")
+                        SystemAudioService.text = call.argument<String>("text")
+                        startSystemAudio(result)
+                    }
                     "read" -> result.success(SystemAudio.drain())
                     "capturing" -> result.success(SystemAudio.capturing)
                     "stop" -> {
@@ -395,13 +400,14 @@ class MainActivity : FlutterActivity() {
         text: String,
         meetingId: String?,
         shareLabel: String?,
+        channel: String?,
     ) {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
                 NotificationChannel(
                     "results",
-                    "Meeting results",
+                    channel ?: "Meeting results",
                     NotificationManager.IMPORTANCE_DEFAULT,
                 ),
             )
