@@ -30,6 +30,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - **Mua thêm phút AI:** khách Pro trả phí mua thêm 60, 120 hoặc 300 phút bằng một lần trả tiền (dự kiến 1,49, 2,79 và 5,99 USD), không tự gia hạn. Việc bán đang tắt cho tới khi đo được tiền AI thật. Phút mua thêm dùng sau phút hằng tháng, hạn 180 ngày, theo gói nên mọi máy của khách đều dùng được. Còn từ 60 phút trở xuống thì app báo một lần mỗi tháng; hết phút thì nói rõ ngày có phút mới và cách mua thêm.
 - Sửa lỗi: đóng bảng thanh toán của Google Play giữa chừng thì nút mua không còn bị khóa.
 - T-HUB đọc số liệu và đổi giới hạn qua `/v1/hub`; khai báo app ở `gss-app.yaml`.
+- Tên app ở màn chính không còn bị cắt trên điện thoại hẹp.
 - Bản đầy đủ (APK, Windows) không đổi cách dùng.
 
 ### Chọn ngôn ngữ ghi âm bằng bảng ô tích

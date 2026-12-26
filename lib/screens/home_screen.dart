@@ -843,6 +843,8 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: _picking
           ? _pickBar()
           : AppBar(
+              // All the room there is for the name on a narrow phone.
+              titleSpacing: MediaQuery.sizeOf(context).width < 400 ? 0 : null,
               title: const BrandTitle(),
               actions: [
                 IconButton(

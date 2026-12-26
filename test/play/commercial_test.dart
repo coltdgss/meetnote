@@ -289,6 +289,20 @@ void main() {
     expect(s.mixLang, s.quickLang);
   });
 
+  testWidgets('the whole name fits next to the buttons of a narrow phone', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: Brand.theme(Brightness.light),
+        home: const Center(child: SizedBox(width: 110, child: BrandTitle())),
+      ),
+    );
+    final box = tester.getRect(find.byType(BrandTitle));
+    final name = tester.getRect(find.text(Brand.name));
+    expect(name.right, lessThanOrEqualTo(box.right + .1));
+  });
+
   test('the logo in the app and the Android icon have the same colours', () {
     final bars = File('branding/play/icon-foreground.svg').readAsStringSync();
     final android = File(

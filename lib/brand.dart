@@ -206,23 +206,24 @@ class _MarkPainter extends CustomPainter {
 class BrandTitle extends StatelessWidget {
   const BrandTitle({super.key});
 
+  // Narrow phones with many app bar buttons: smaller, never a cut name.
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      const BrandMark(size: 30),
-      const SizedBox(width: 10),
-      // Narrow phones with many app bar buttons: shorten the name.
-      Flexible(
-        child: Text(
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const BrandMark(size: 30),
+        const SizedBox(width: 10),
+        Text(
           Brand.name,
           maxLines: 1,
-          overflow: TextOverflow.fade,
           softWrap: false,
           style: Theme.of(context).appBarTheme.titleTextStyle,
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }
 
