@@ -205,7 +205,7 @@ class MeetingPrep {
   /// Spoken language (a code or a mix such as vi+en).
   String meetingLang;
 
-  /// Report language (see outputLangOptions).
+  /// Report language (see reportLangs).
   String outputLang;
 
   /// Summary template (Meeting.meetingType).

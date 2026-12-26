@@ -78,8 +78,8 @@ class Settings extends ChangeNotifier {
     if (isMixLang(lang)) await set('mixLang', lang);
   }
 
-  /// Language of the report: a code in [languageCodes] or both
-  /// (Vietnamese + Japanese).
+  /// Language of the report: `meeting`, one language or two (see
+  /// [reportLangs]).
   String outputLang = 'vi';
 
   /// free: only Gemini on a free AI Studio key. paid: any provider, with

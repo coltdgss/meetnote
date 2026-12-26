@@ -17,6 +17,8 @@ import '../services/translate.dart';
 import '../services/usage.dart';
 import '../settings.dart';
 import '../storage.dart';
+import 'lang_board.dart';
+import 'out_lang_picker.dart';
 import 'widgets.dart';
 
 String _s(Object? v) => v == null ? '' : '$v'.trim();
@@ -77,18 +79,11 @@ class _MemoScreenState extends State<MemoScreen> {
 
   String _startLang() {
     final saved = _s(_memo?['lang']);
-    if (_langOptions.containsKey(saved)) return saved;
+    if (isReportLang(saved)) return saved;
     final s = Settings.instance;
     final l = reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang);
-    return _langOptions.containsKey(l) ? l : 'meeting';
+    return isReportLang(l) ? l : 'meeting';
   }
-
-  /// Every written language, both (vi + ja), and "same as the meeting".
-  Map<String, String> get _langOptions => {
-    ...languageOptions,
-    'meeting': t('lang_meeting'),
-    'both': t('lang_both'),
-  };
 
   Future<void> _pickFile() async {
     final picked = await FilePicker.pickFiles(
@@ -287,20 +282,21 @@ class _MemoScreenState extends State<MemoScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        DropdownButtonFormField<String>(
-          isExpanded: true,
-          initialValue: _lang,
-          decoration: InputDecoration(
-            labelText: t('memo_lang'),
-            helperText: t('memo_lang_hint'),
-            helperMaxLines: 3,
-            border: const OutlineInputBorder(),
-          ),
-          items: [
-            for (final e in _langOptions.entries)
-              DropdownMenuItem(value: e.key, child: Text(e.value)),
-          ],
-          onChanged: _busy ? null : (v) => setState(() => _lang = v ?? _lang),
+        LangField(
+          key: const ValueKey('memo-lang'),
+          label: t('memo_lang'),
+          value: reportLangName(_lang),
+          help: t('memo_lang_hint'),
+          onTap: _busy
+              ? null
+              : () async {
+                  final v = await pickReportLang(
+                    context,
+                    _lang,
+                    title: t('memo_lang'),
+                  );
+                  if (v != null && mounted) setState(() => _lang = v);
+                },
         ),
         const SizedBox(height: 16),
         FilledButton.icon(
@@ -345,36 +341,14 @@ class _MemoScreenState extends State<MemoScreen> {
     final memo = _memo!;
     final from = memoLang(memo, _lang);
     final have = _byLang;
-    final pick = await showDialog<String>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: Text(t('memo_translate')),
-        children: [
-          for (final e in _langOptions.entries)
-            if (e.key != from && e.key != 'meeting')
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(c, e.key),
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    have.containsKey(e.key)
-                        ? Icons.translate
-                        : Icons.auto_awesome_outlined,
-                  ),
-                  title: Text(e.value),
-                  subtitle: Text(
-                    t(
-                      have.containsKey(e.key)
-                          ? 'out_lang_saved'
-                          : 'out_lang_translate',
-                    ),
-                  ),
-                ),
-              ),
-        ],
-      ),
+    final pick = await pickOutLang(
+      context,
+      title: t('memo_translate'),
+      from: from,
+      saved: have.keys.toSet(),
+      original: false,
     );
-    if (pick == null || !mounted) return;
+    if (pick == null || pick == from || !mounted) return;
     setState(() {
       _busy = true;
       _error = null;
