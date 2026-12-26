@@ -1,0 +1,145 @@
+/// Everything that can be changed without a new app version. T-HUB edits
+/// these through /v1/hub/settings; the values here are the starting point.
+
+export interface Env {
+  DB: D1Database;
+  ASSETS?: Fetcher;
+  PLAY_PACKAGE: string;
+  ANTHROPIC_API_KEY?: string;
+  /** Google service account JSON with access to the Play app. */
+  GOOGLE_SERVICE_ACCOUNT?: string;
+  /** Shared secret in the Pub/Sub push address. */
+  RTDN_SECRET?: string;
+  /** Owner's key: may change every setting. */
+  HUB_OWNER_TOKEN?: string;
+  /** Key for automation: may only read, lower limits and switch off. */
+  HUB_AUTO_TOKEN?: string;
+}
+
+export const APP_CODE = 'A001';
+
+export type Plan = 'free' | 'pro';
+
+/** Play product id -> plan. */
+export const PRODUCTS: Record<string, Plan> = { meetnote_pro: 'pro' };
+
+/** One-time products in Play: extra AI minutes for subscribers, by product
+ *  id. A size stays as it is while its product is on sale, because the name
+ *  in Play says it. Owner 2026-12-24: USD 1.49, 2.79 and 5.99. */
+export const PACKS: Record<string, number> = {
+  meetnote_minutes_60: 60,
+  meetnote_minutes_120: 120,
+  meetnote_minutes_300: 300,
+};
+
+/** Always less than six months: Japan's rules for prepaid credit start
+ *  there (a lawyer still has to confirm). */
+export const PACK_DAYS = 180;
+
+export const MAX_DEVICES = 5;
+
+/** USD per million tokens: input, cache write, cache read, output. */
+export const PRICES: Record<string, [number, number, number, number]> = {
+  'claude-opus-5-6': [4, 5, 0.2, 20],
+  'claude-sonnet-5-6': [2, 2.5, 0.1, 10],
+  'claude-haiku-5-5': [0.1, 0.125, 0.01, 0.5],
+};
+
+/** Models that cost more once the prompt passes [over] tokens. */
+export const LONG_PRICES: Record<string, { over: number; price: [number, number, number, number] }> = {
+  'claude-haiku-5-5': { over: 100_000, price: [0.5, 0.625, 0.05, 2.5] },
+};
+
+/** Models that take the server-side fallback after a refusal. Haiku has
+ *  none and refuses the whole request when it is asked for. */
+export const FALLBACK_MODELS = new Set(['claude-opus-5-6', 'claude-sonnet-5-6']);
+
+/** What a request writes, as the app names it: for cost per part. */
+export const PARTS = new Set([
+  'exec',
+  'overview',
+  'summary',
+  'details',
+  'logic',
+  'timeline',
+  'synthesis',
+  'follow_up',
+  'second_language',
+  'terms',
+  'notes',
+]);
+
+export interface Settings {
+  /** AI for every subscriber, or only for those still in the free trial. */
+  ai_enabled: boolean;
+  ai_trial_enabled: boolean;
+  /** Whether the app offers the subscription. */
+  sales_enabled: boolean;
+  /** Whether subscribers can buy extra minutes. */
+  pack_sales_enabled: boolean;
+  /** Draft notes while recording; costs extra AI per hour. */
+  live_notes: boolean;
+  /** Free trial of a subscription: minutes of meetings with AI, in all.
+   *  Without a subscription there is no AI. */
+  trial_minutes: number;
+  /** Pro: minutes of meetings with AI, each calendar month (UTC). */
+  pro_minutes: number;
+  /** AI cost allowed per hour of extra minutes, in USD, for packs bought
+   *  from now on: 0.6 gives the packs $0.60, $1.20 and $3. */
+  pack_cost_per_hour_usd: number;
+  /** AI cost allowed per customer in the same span, in USD. */
+  trial_cost_usd: number;
+  pro_cost_usd: number;
+  /** AI cost allowed per day for everyone together, in USD. */
+  daily_cost_usd: number;
+  daily_trial_cost_usd: number;
+  /** New installs one address may register in a day. */
+  register_per_ip: number;
+  model_report: string;
+  model_fast: string;
+  /** Two models share a report: model_report writes the director's report
+   *  and the summary, model_mix everything lighter, at the same time. Off
+   *  until the Owner has compared both ways without knowing which is which. */
+  report_mix: boolean;
+  /** model_mix translates a bilingual report into its second language
+   *  instead of model_report writing both. Off until compared, as above. */
+  report_translate: boolean;
+  /** Takes the place of model_fast while report_mix is on, and translates
+   *  while report_translate is. */
+  model_mix: string;
+}
+
+export const DEFAULTS: Settings = {
+  ai_enabled: true,
+  ai_trial_enabled: true,
+  sales_enabled: true,
+  // Off until a real meeting hour is measured to cost no more than
+  // pack_cost_per_hour_usd: above it, bought minutes would stop early.
+  pack_sales_enabled: false,
+  live_notes: true,
+  trial_minutes: 120,
+  pro_minutes: 450,
+  pack_cost_per_hour_usd: 0.6,
+  trial_cost_usd: 2,
+  pro_cost_usd: 3,
+  daily_cost_usd: 20,
+  daily_trial_cost_usd: 5,
+  register_per_ip: 10,
+  // Sonnet keeps the yearly plan above cost; T-HUB can switch to Opus.
+  model_report: 'claude-sonnet-5-6',
+  model_fast: 'claude-sonnet-5-6',
+  report_mix: false,
+  report_translate: false,
+  model_mix: 'claude-haiku-5-5',
+};
+
+export async function loadSettings(db: D1Database): Promise<Settings> {
+  const rows = await db
+    .prepare('SELECT key, value FROM settings')
+    .all<{ key: string; value: string }>();
+  const out: Record<string, unknown> = { ...DEFAULTS };
+  for (const r of rows.results) {
+    if (r.key in DEFAULTS) out[r.key] = JSON.parse(r.value);
+  }
+  return out as unknown as Settings;
+}

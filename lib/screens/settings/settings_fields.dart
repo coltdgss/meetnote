@@ -224,7 +224,7 @@ class _KeyFieldState extends State<_KeyField> {
       msg = '${widget.label}: ${t('key_ok')}';
       if (_changed) msg += ' ${t('key_ok_unsaved')}';
     } catch (e) {
-      msg = '${widget.label}: ${friendlyError('$e')}';
+      msg = '${widget.label}: ${sayError(e)}';
     }
     if (!mounted) return;
     setState(() => _checking = false);
@@ -565,7 +565,7 @@ class _OpenRouterConnectState extends State<_OpenRouterConnect> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            t('openrouter_failed').replaceAll('{e}', friendlyError('$error')),
+            t('openrouter_failed').replaceAll('{e}', sayError(error!)),
           ),
         ),
       );

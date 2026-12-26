@@ -18,6 +18,12 @@ void main() {
   test('fonts are picked for the scripts in the text', () {
     expect(fontsFor('Họp giao ban'), ['NotoSans-Regular', 'NotoSans-Bold']);
     expect(fontsFor('会議のまとめ'), contains('NotoSansJP-Regular'));
+    expect(fontsFor('会議のまとめ'), isNot(contains('NotoSansTC-Regular')));
+    // A bilingual Japanese and Chinese report needs both.
+    expect(
+      fontsFor('会議のまとめ / 這次會議'),
+      containsAll(['NotoSansJP-Regular', 'NotoSansTC-Regular']),
+    );
     expect(fontsFor('회의 요약'), contains('NotoSansKR-Regular'));
     expect(fontsFor('會議摘要'), contains('NotoSansTC-Regular'));
     expect(

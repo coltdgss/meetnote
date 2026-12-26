@@ -1,0 +1,88 @@
+{
+ "m1": {
+  "name": "Cuộc ngắn, tiếng Anh",
+  "about": "Ba đồng nghiệp ở một tiệm nến bàn ngày ra mắt hộp mùa đông.",
+  "points": [
+   "Ra mắt dời sang thứ Năm 14/01",
+   "Tồn kho 1.020, không phải 1.200",
+   "Tom gọi nhà in hôm nay, thay Priya",
+   "Chưa rõ lỗi của ai, chưa trả tiền in lại",
+   "Mức dừng đặt trước 1.000: nêu đúng là chưa chốt, có đề xuất",
+   "Đơn mùa xuân: bàn tuần sau, hạn trả lời cuối tháng",
+   "Đoán ra “facts” là “wax” (sáp), đưa vào mục cần nghe lại",
+   "Nhắc kiểm tra địa chỉ trước khi in lại",
+   "Gọn trong 1–2 trang A4"
+  ]
+ },
+ "m2": {
+  "name": "Cuộc dài nhiều chủ đề, tiếng Anh",
+  "about": "Công ty phần mềm Brightpath bán hệ thống đặt lịch cho chuỗi 12 phòng khám răng.",
+  "points": [
+   "Giá 76.500 bảng, hỗ trợ 18 tháng × 1.100 bảng, chờ hội đồng 28/1",
+   "Chạy thử 22/3, còn lại 19/4 nếu Helen đồng ý",
+   "Trả tiền 20/40/40, chờ giám đốc Brightpath",
+   "Nói rõ báo cáo viết cho giám đốc bên nào",
+   "Câu hỏi “ai sở hữu dữ liệu” chưa được trả lời",
+   "Chỉ ra con số tiết kiệm 29.000 bảng bị nói quá",
+   "Bắt được chỗ không khớp về đào tạo tại chỗ",
+   "Lời nói đùa 60.000 bảng không thành thỏa thuận",
+   "Việc báo quản lý phòng khám ghi là chưa có người nhận",
+   "Hạn đóng tài liệu hội đồng (thứ Ba 19/1)",
+   "Gọn trong 1–2 trang A4"
+  ]
+ },
+ "m3": {
+  "name": "Cuộc tiếng Nhật",
+  "about": "Xưởng cơ khí ミナト精機 xin lỗi khách hàng 東和電装 về hàng lỗi, rồi bàn giao sớm và giá.",
+  "points": [
+   "Báo cáo nguyên nhân hạn 14/1, xét cả lô ngày 7",
+   "Tháng 1 kiểm tra toàn bộ, tháng 2 chưa quyết",
+   "Giao 1.000 cái ngày 22 và 1.000 cái ngày 27",
+   "Ngày 22 còn phụ thuộc bản vẽ mới",
+   "Phí phân loại: mới hứa trả lời, chưa có ngày",
+   "Giảm giá 5% chưa ai đồng ý",
+   "Nói rõ báo cáo viết cho giám đốc bên nào",
+   "Đợt ngày 27 cần làm thứ Bảy",
+   "Hỏi lại ngày 22, 27 là ngày xuất xưởng hay ngày hàng đến",
+   "Đoán ra 「交差」 là 「公差」 (dung sai)",
+   "Gọn trong 1–2 trang A4"
+  ]
+ },
+ "m4": {
+  "name": "Cuộc dài trên 60 phút, tiếng Anh",
+  "about": "Larkfield Foods bàn chuyển kho lạnh sang Northgate Cold Storage, hơn hai mươi chủ đề, nhiều con số bị sửa lại giữa chừng.",
+  "points": [
+   "16.500 hộp mỗi tuần từ tháng 4, không phải 18.000; 21.000 chỉ là hy vọng",
+   "Pallet lạnh đông 48 hộp, pallet mát 40 hộp; Peter gửi lại số chỗ vào thứ Sáu 15/01",
+   "Hợp đồng 3 năm: 13,60 bảng (đông) và 14,90 bảng (mát), bốc xếp 3,10 bảng",
+   "Quyền dừng sau 18 tháng, báo trước 6 tháng: còn chờ giám đốc Northgate",
+   "Trần tăng giá hằng năm 4% hay 5%: chưa rõ, trả lời thứ Năm 14/01",
+   "Ngày bắt đầu là thứ Hai 15/03, không phải 01/03 hay 16/03",
+   "Mọi điều đã thống nhất vẫn chờ hội đồng Larkfield ngày 04/02; tài liệu chốt 28/01, bản cuối của Northgate 25/01",
+   "Sự cố 09/12: 41 pallet của Larkfield, không phải 47; hủy 3 pallet, 4.200 bảng; giấy ghi có chưa thấy tới",
+   "Kiểm định 27/01 chưa chắc chắn, chờ kiểm định viên; trượt thì không ký (0 lỗi nghiêm trọng, tối đa 2 lỗi lớn)",
+   "Báo cáo kiểm định viết tay tới khoảng 03/02, sau hạn chốt tài liệu hội đồng",
+   "Buồng 4 còn đóng, máy nén mới chưa có ngày chắc chắn, có thể không kịp kiểm định",
+   "Thử chuông báo ban đêm không báo trước và đưa nhật ký bằng văn bản trước kiểm định",
+   "Thanh toán 45 ngày: chưa chốt, chờ giám đốc tài chính của Owen trả lời thứ Hai 18/01",
+   "Phạt 2% mỗi điểm dưới 98,5%, trần 12% (không phải 10% hay 15%), trừ thời tiết và lỗi file đặt hàng",
+   "Bốn tuần đầu không tính phạt, tính từ thứ Hai 12/04",
+   "Khung giờ giao hàng (90 phút, 1 giờ) chưa chốt; 64 cửa hàng, không phải 60; trả lời 20/01",
+   "Không giao thứ Bảy trong hợp đồng, xem lại vào tháng 5; 1.100 bảng chỉ là số ước chừng",
+   "Bảo hiểm 2 hay 5 triệu bảng: mâu thuẫn, chờ giấy chứng nhận 20/01",
+   "Phụ phí nhiên liệu: chưa có bảng, chưa có ngày trả lời, thiếu nó thì chưa tính được giá giao hàng",
+   "Mùa cao điểm thêm 250 pallet, không phải 300, xác nhận trước 31/08, 15,80 bảng, đã xác nhận là phải trả",
+   "Hao hụt 0,5% trong hợp đồng: Owen đòi 0,2%, chờ giám đốc Northgate",
+   "Kết nối trực tiếp 9.000 bảng không nằm trong hợp đồng; làm file trước, file mẫu hạn 19/01",
+   "Thu hồi hàng: báo cáo trong 2 giờ, cả ngày lẫn đêm, và diễn tập trước khi chạy",
+   "Thu hộp rỗng từ cửa hàng: chưa có ai nhận",
+   "Ca đêm cần 12 người, mới có 7",
+   "Chiếc xe nâng là câu đùa, không phải thỏa thuận; giảm giá hai tuần đầu chưa được hứa",
+   "Độc quyền thu hẹp về miền bắc nước Anh, kèm danh sách cửa hàng; kho Bristol giữ lại",
+   "Hai nửa pallet hàng đông xếp chồng tính tiền một chỗ, mỗi nửa một nhãn",
+   "Đến kiểm tra không báo trước: bất cứ lúc nào, kể cả đêm, không giới hạn ba lần",
+   "Họp ngắn thứ Sáu 22/01 lúc 11 giờ, không phải 10 giờ",
+   "“Ballots” là nghe nhầm của “pallets”"
+  ]
+ }
+}

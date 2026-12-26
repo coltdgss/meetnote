@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../languages.dart';
 import '../l10n.dart';
 import '../services/local_speech.dart';
+import '../services/translator.dart';
 import '../settings.dart';
 import 'meeting_lang_picker.dart' show meetingLangName;
 import 'ready_tips.dart';
+import 'translate_ui.dart';
 import 'widgets.dart';
 
 /// Names of the meeting languages a pack covers, in the picker's words
@@ -30,7 +32,8 @@ String packFor(LocalPack p) => t(switch (p.kind) {
   LocalModelKind.nemoCtc => 'pack_for_parakeet_ja',
   LocalModelKind.dolphin => 'pack_for_dolphin',
   LocalModelKind.omnilingual => 'pack_for_omni',
-  LocalModelKind.cohereNano => 'pack_for_nano',
+  LocalModelKind.cohereNano =>
+    afterwardsOnly(p) ? 'pack_for_nano_phone' : 'pack_for_nano',
   LocalModelKind.whisper =>
     p.heavy ? 'pack_for_whisper_turbo' : 'pack_for_whisper_base',
 });
@@ -102,7 +105,18 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
     final theme = Theme.of(context);
     final s = Settings.instance;
     return Scaffold(
-      appBar: AppBar(title: Text(t('lang_packs'))),
+      appBar: AppBar(
+        title: Text(t('lang_packs')),
+        actions: [
+          if (TranslateEngine.instance.available)
+            ListenableBuilder(
+              listenable: s,
+              builder: (_, _) => s.liveTranslate
+                  ? const TranslateNoticeButton()
+                  : const SizedBox.shrink(),
+            ),
+        ],
+      ),
       body: Readable(
         child: ListenableBuilder(
           listenable: Listenable.merge([_packs, s]),
@@ -118,6 +132,7 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
                 value: s.liveStt == 'local',
                 onChanged: (v) => s.set('liveStt', v ? 'local' : 'off'),
               ),
+              if (TranslateEngine.instance.available) const TranslateSettings(),
               ..._sections(s, theme),
               const SizedBox(height: 8),
               _whyOwnPacks(theme),
@@ -131,7 +146,14 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
   /// "For you" first (packs for the usual meeting languages), then every
   /// other pack under its region.
   List<Widget> _sections(Settings s, ThemeData theme) {
-    final suggested = suggestedPacks(usualMeetingLangs(s), _packs.installed);
+    final langs = usualMeetingLangs(s);
+    final suggested = {
+      // Where it fits, the most accurate one comes first. Only here: it is
+      // large, so no tip asks for it.
+      for (final p in offeredPacks)
+        if (p.demanding && langs.any(p.covers)) p: [...langs.where(p.covers)],
+      ...suggestedPacks(langs, _packs.installed),
+    };
     Widget header(String title, [String? sub]) => Padding(
       padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
       child: Column(
@@ -185,6 +207,8 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
     final progress = _packs.downloading[p.id];
     final error = _packs.errors[p.id];
     final mb = (p.downloadBytes / 1e6).round();
+    final kept = _packs.partial[p.id] ?? 0;
+    final left = ((p.downloadBytes - kept) / 1e6).ceil();
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
@@ -215,7 +239,11 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
                 else
                   FilledButton.tonal(
                     onPressed: () => _download(p),
-                    child: Text(t('pack_download').replaceAll('{mb}', '$mb')),
+                    child: Text(
+                      kept > 0
+                          ? t('pack_resume').replaceAll('{mb}', '$left')
+                          : t('pack_download').replaceAll('{mb}', '$mb'),
+                    ),
                   ),
               ],
             ),
@@ -252,13 +280,18 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
                   value: progress >= .97 ? null : progress,
                 ),
               ),
-            if (error != null)
+            if (_packs.reconnecting.contains(p.id))
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  t('pack_failed').replaceAll('{e}', friendlyError(error)),
-                  style: TextStyle(color: theme.colorScheme.error),
+                  t('pack_reconnecting'),
+                  style: theme.textTheme.bodySmall,
                 ),
+              ),
+            if (error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: ErrorNote(error),
               ),
           ],
         ),

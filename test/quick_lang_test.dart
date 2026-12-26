@@ -84,6 +84,8 @@ void main() {
     }
     expect(s.quickLang, 'vi+ja+en+ko+zh');
     expect(s.mixLang, s.quickLang);
+    // Settings shows what the home screen shows.
+    expect(s.meetingLang, s.quickLang);
     expect(find.text('5/5'), findsOneWidget);
     // Five are enough: a sixth cannot be added until one is taken out.
     await tap(tester, 'de');

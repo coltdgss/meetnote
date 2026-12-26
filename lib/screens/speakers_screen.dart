@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../brand.dart';
+import '../edition.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/people.dart';
@@ -45,7 +46,8 @@ class _SpeakersScreenState extends State<SpeakersScreen> {
   /// Labels whose voice is saved to the chosen person on save.
   late final Set<String> _saveVoice = {
     for (final s in _speakers)
-      if (widget.meeting.speakerPrints.containsKey(s.label) &&
+      if (voicePrintsAllowed &&
+          widget.meeting.speakerPrints.containsKey(s.label) &&
           s.source != 'voice')
         s.label,
   };
@@ -342,7 +344,8 @@ class _SpeakersScreenState extends State<SpeakersScreen> {
                             ),
                       ),
                       _suggestionChips(s),
-                      if (m.speakerPrints.containsKey(s.label))
+                      if (voicePrintsAllowed &&
+                          m.speakerPrints.containsKey(s.label))
                         CheckboxListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,

@@ -26,6 +26,8 @@ class ForegroundBackend implements ServiceBackend {
     required String title,
     required String text,
   }) async {
+    // Android shows the channel's name: in the language chosen by now.
+    initForegroundService();
     final r = await FlutterForegroundTask.startService(
       serviceId: 701,
       // One type only. Android 15 limits dataSync services to 6 hours a

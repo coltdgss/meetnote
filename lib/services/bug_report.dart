@@ -7,12 +7,16 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import '../brand.dart';
+import '../edition.dart';
 import '../models.dart';
 import '../platform.dart';
 import '../settings.dart';
+import 'account.dart';
 import '../storage.dart';
 import '../version.dart';
 import 'app_log.dart';
+import 'mic_devices.dart';
 
 /// The report's text: app and device, settings that matter (never keys),
 /// the latest meetings' status, steps, timings and errors, and the log.
@@ -21,7 +25,7 @@ Future<String> buildBugReport({List<Meeting>? meetings}) async {
   final list = meetings ?? await MeetingStore.instance.list();
   final recent = [...list]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   final b = StringBuffer()
-    ..writeln('MeetNote bug report')
+    ..writeln('${Brand.name} bug report')
     ..writeln('created: ${DateTime.now().toIso8601String()}')
     ..writeln('version: ${versionLabel()}')
     ..writeln(
@@ -32,7 +36,9 @@ Future<String> buildBugReport({List<Meeting>? meetings}) async {
     )
     ..writeln()
     ..writeln('## Settings (no keys)')
-    ..writeln('plan: ${s.plan}')
+    ..writeln(
+      'plan: ${isPlayEdition ? (Account.instance.isPro ? 'pro' : 'free') : s.plan}',
+    )
     ..writeln('stt: ${s.effectiveStt}, live: ${s.effectiveLive ?? 'off'}')
     ..writeln('analysis: ${s.llmChain.join(' > ')}')
     ..writeln(
@@ -46,7 +52,12 @@ Future<String> buildBugReport({List<Meeting>? meetings}) async {
     ..writeln(
       'mic: ${s.micMode}, quality ${s.audioQuality}, '
       'bluetooth ${s.useBluetoothMic}, '
-      'device ${s.micDevice.isEmpty ? 'auto' : s.micDevice}',
+      // Not its name: headsets are often named after their owner.
+      'device ${s.micDevice.isEmpty
+          ? 'auto'
+          : s.micDevice == builtInMic
+          ? builtInMic
+          : 'chosen'}',
     )
     ..writeln(
       'languages: meeting ${s.meetingLang}, output ${s.outputLang}; '

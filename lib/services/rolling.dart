@@ -65,12 +65,15 @@ class RollingNotes extends ChangeNotifier {
   }) {
     if (!s.liveNotesOn) return null;
     if (Usage.instance.overLimit(s.effectiveLlm, free: s.isFree)) return null;
-    final ai = Analyzer.fromSettings(s, fast: true);
+    final ai = Analyzer.fromSettings(s, fast: true, part: 'notes');
     final r = RollingNotes(
       lines: () => live.lines,
       clock: () => live.seconds,
       request: ai.chunkNotes,
-      system: chunkSystemPrompt(outputLang ?? s.outputLang),
+      system: chunkSystemPrompt(
+        outputLang ?? s.outputLang,
+        meaningLang: s.effectiveUiLang,
+      ),
       header: knownTermsHeader(s),
     );
     live.addListener(r.poll);
@@ -129,7 +132,7 @@ class RollingNotes extends ChangeNotifier {
 /// Known terms, participants and mishearings, for the term pass and for
 /// notes made while recording. [more] are terms found earlier in this meeting.
 String knownTermsHeader(Settings s, [List<String> more = const []]) {
-  final known = sttKeyterms(s.glossary, [...more, ...s.learnedTerms]);
+  final known = sttKeyterms(s.hearingText, [...more, ...s.learnedTerms]);
   return [
     if (known.isNotEmpty) 'Known terms: ${known.join(', ')}',
     if (s.knownPeople.isNotEmpty)

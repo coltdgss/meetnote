@@ -1,4 +1,5 @@
 import '../services/bug_report.dart';
+import '../services/model_credits.dart';
 
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
@@ -13,13 +14,14 @@ import '../brand.dart';
 import '../edition.dart';
 import '../l10n.dart';
 import '../platform.dart';
+import '../services/account.dart';
 import '../services/key_check.dart';
 import '../services/openrouter_auth.dart';
 import '../services/learning.dart';
 import '../services/calendar.dart';
 import '../services/google_desktop_auth.dart';
+import '../services/export_mark.dart';
 import '../services/prompts.dart';
-import '../services/model_credits.dart';
 import '../services/recorder.dart';
 import '../services/reminders.dart';
 import '../services/system_audio.dart';
@@ -28,15 +30,20 @@ import '../services/update_check.dart';
 import '../services/usage.dart';
 import '../settings.dart';
 import '../version.dart';
+import 'ai_send.dart';
 import 'battery_guide.dart';
 import 'call_guide.dart';
 import 'consent_check.dart';
 import 'dictionary_screen.dart';
+import 'lang_board.dart';
 import 'language_packs_screen.dart';
+import 'legal_screen.dart';
 import 'meeting_lang_picker.dart';
 import 'meeting_setup_screen.dart';
 import 'mic_picker.dart';
+import 'my_context_screen.dart';
 import 'people_screen.dart';
+import 'plans_screen.dart';
 import 'sync_screen.dart';
 import 'widgets.dart';
 import '../search.dart';
@@ -58,7 +65,12 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Settings.instance;
     return ListenableBuilder(
-      listenable: Listenable.merge([s, Usage.instance, SyncService.instance]),
+      listenable: Listenable.merge([
+        s,
+        Usage.instance,
+        SyncService.instance,
+        Account.instance,
+      ]),
       builder: (context, _) => Scaffold(
         appBar: AppBar(
           title: Text(t('settings')),
@@ -162,7 +174,9 @@ class _StatusCard extends StatelessWidget {
         if (ready) providerLabel(s.effectiveLlm),
       }.join(' + '),
       if (!ready) t('status_no_ai'),
-      if (ready)
+      if (isPlayEdition)
+        planSummary()
+      else if (ready)
         s.isFree
             ? t('status_free_left').replaceAll('{n}', '${u.freeRequestsLeft}')
             : [

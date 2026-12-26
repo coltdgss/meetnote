@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../edition.dart';
 import '../models.dart';
 import '../languages.dart';
 
@@ -277,6 +278,53 @@ const reportParts = [
   ),
 ];
 
+/// The parts of a report two models share (commercial edition, when the
+/// server has `report_mix` on). The main model writes this one, in one
+/// request, next to the director's report; there is no pass that writes the
+/// summary a second time.
+final mixedSummary = ReportPart(
+  'summary',
+  [...overviewPart.keys, ...reportParts.first.keys],
+  '${overviewPart.hintShape}\ntogether with\n${reportParts.first.hintShape}\n'
+      'as one object',
+  fast: false,
+);
+
+/// Follows the [mixedSummary] request.
+const mixedSummaryNote =
+    'Settle overview first. Then write summary as ONE connected account of '
+    'the whole meeting, the way a participant would brief a colleague who '
+    'missed it: why it happened and who was there on each side; how one '
+    'subject led to the next and why; what was decided and on what grounds; '
+    'what the other side really wants; what stays open or risky. 3-6 '
+    'paragraphs separated by a blank line, not a list of topics, and in '
+    'agreement with overview, decisions and action_items.';
+
+/// The lighter parts: the fast model writes them, all at the same time.
+final mixedParts = [
+  for (final p in reportParts.skip(1))
+    ReportPart(p.id, p.keys, p.hintShape, fast: true),
+];
+
+/// Added to the parts two models write at the same time: names, topics and
+/// notes from while the meeting was recorded, so they start from the same
+/// picture. Null when nothing was noted.
+String? notesContext(Meeting m) {
+  if (m.liveChunks.isEmpty) return null;
+  final names = m.speakerGuesses.entries.map((e) => '${e.key} = ${e.value}');
+  return [
+    'NOTES made while this meeting was recorded, by a quick first listener. '
+        'Use them only to call people and things by the same names as the '
+        'other parts of the report. They can be wrong and are not a source: '
+        'where they differ from the transcript, follow the transcript, and '
+        'take no fact, figure or quote from them.',
+    if (names.isNotEmpty) 'Speakers: ${names.join(', ')}',
+    for (final c in m.liveChunks)
+      if (c.notes.isNotEmpty)
+        '- ${fmtTime(c.start)}-${fmtTime(c.end)}: ${c.notes}',
+  ].join('\n');
+}
+
 /// How much the model writes and checks in each analysis mode.
 const _modeRules = {
   'quick': '''
@@ -320,8 +368,18 @@ String meetingTypeRule(String type, {String custom = ''}) {
         'from the user for what to focus on and how to lay out the summary, '
         'key points and action items, as long as they fit the JSON fields:\n$c';
   }
-  return _typeRules[type] ?? '';
+  return (isPlayEdition ? _playTypeRules[type] : null) ??
+      _typeRules[type] ??
+      '';
 }
+
+/// Meeting types the commercial edition words differently: it reports what
+/// was said and never rates an employee or a job candidate or infers their
+/// health, which European AI and labour law treat as high risk.
+const _playTypeRules = {
+  'one_on_one': 'MEETING TYPE: one-on-one (manager and team member). Focus on feedback given and received, workload, goals and career growth, problems raised and the support promised. action_items: commitments each side made. Write with tact. Do not rate either person, and do not infer or comment on their health, wellbeing or emotions; health matters somebody mentions stay out of the report unless they are part of an agreed action.',
+  'interview': 'MEETING TYPE: interview. Report the questions asked and the answers given, with the facts and examples the candidate named, and what is still to be checked. Do not rate or rank the candidate and do not recommend for or against hiring: people decide that. In the logic evaluation judge only whether questions were answered, not the person.',
+};
 
 /// What to look for in each kind of meeting.
 const _typeRules = {
@@ -343,8 +401,9 @@ String analysisSystemPrompt(
   String customTemplate = '',
   int durationSec = 0,
 }) {
-  final lang = outputLang == 'both'
-      ? 'Write every text value in Vietnamese, then a line break, then the same text in Japanese.'
+  final pair = writtenPair(outputLang);
+  final lang = pair != null
+      ? 'Write every text value in ${pair.$1}, then a line break, then the same text in ${pair.$2}.'
       : 'Write every text value in ${writtenName(outputLang)}.';
   return '''
 You analyse meeting transcripts for people who attend many meetings. The transcript may be in any language or a mix of languages (often Vietnamese, Japanese or English). $lang
@@ -517,13 +576,15 @@ const termsSchemaHint = '''
 Reply with one JSON object only:
 {"terms":[""],"corrections":[{"seg":0,"wrong":"","right":""}],"speakers":[{"label":"","name":"","seg":0}],"meanings":[{"term":"","reading":"","vi":""}]}''';
 
-const termsSystemPrompt = '''
+/// [meaningLang]: the language the app is shown in, for the meanings. Their
+/// JSON key stays `vi`, from when they were always Vietnamese.
+String termsSystemPrompt(String meaningLang) => '''
 You read a meeting transcript made by speech recognition. It may be in Vietnamese, Japanese, English or a mix. Every line starts with [#N time], where N is the line number.
 
 1. terms: list the proper nouns and specialist terms that occur: names of people, companies, products, projects, places, acronyms and technical words, written the way they should be spelled. At most 60 items, each at most 6 words. Leave out ordinary words.
 2. corrections: list only clear recognition errors, where a word was heard as a similar-sounding word and the context proves the right spelling (for example the known terms, or the same name written correctly elsewhere). seg is the line number, wrong is copied exactly from that line, right is the replacement. Do not fix grammar, style, filler words or word order, and do not translate. When unsure, leave it out. An empty list is a good answer.
 3. speakers: for a speaker label (A, B, ...) whose name the transcript makes clear, give the name and the line number seg that shows it, for example a self-introduction ("I am Lan", "田中です") or someone answering when called by name. Prefer the spelling of a known participant. Leave out labels you are not sure about.
-4. meanings: for each Japanese item in terms that is not a person's name, its reading in hiragana and a short Vietnamese meaning as used in this meeting (at most 12 words). At most 30 items. Leave reading empty when unsure.''';
+4. meanings: for each Japanese item in terms that is not a person's name, its reading in hiragana and a short meaning in ${writtenName(meaningLang)}, as used in this meeting (at most 12 words). At most 30 items. Leave reading empty when unsure.''';
 
 /// Schema of the notes made while a meeting is recorded: the term pass for
 /// one stretch, plus short notes and topics for the draft summary.
@@ -541,16 +602,16 @@ Reply with one JSON object only:
 
 /// The term pass instructions, plus notes and topics, for one stretch of a
 /// meeting that is still being recorded.
-String chunkSystemPrompt(String outputLang) {
+String chunkSystemPrompt(String outputLang, {String meaningLang = 'vi'}) {
   final lang = writtenName(outputLang);
-  return '''$termsSystemPrompt
+  return '''${termsSystemPrompt(meaningLang)}
 
 The transcript is one stretch of a meeting that is still going on. Summaries of the earlier stretches, if any, come first and are context only: line numbers refer to this stretch.
 5. notes: 2-4 sentences in $lang on what this stretch discussed, decided or assigned. Use only what was said.
 6. topics: this stretch in order, one item per topic, with start_seg and end_seg (first and last line of the topic), a short topic and a one-sentence summary, both in $lang.''';
 }
 
-/// The term pass's Vietnamese meanings: term -> "【reading】 meaning".
+/// The term pass's meanings: term -> "【reading】 meaning".
 Map<String, String> parseMeanings(Object? raw) => {
   for (final m in (raw is List ? raw : const []))
     if (m is Map &&
@@ -594,90 +655,3 @@ const chatWebApps = [
   ('Claude', 'https://claude.ai/new'),
   ('Gemini', 'https://gemini.google.com/app'),
 ];
-
-/// Instructions for analysing a meeting in a chat app (Claude, Gemini,
-/// ChatGPT) the user already pays for, which has no API key MeetNote could
-/// use. Same analysis as the app's own, written as a readable report.
-String chatAppAnalysisPrompt(
-  String outputLang, {
-  String meetingType = 'general',
-  String customTemplate = '',
-}) {
-  final lang = outputLang == 'both'
-      ? 'Write the report in Vietnamese, with each paragraph followed by the same text in Japanese.'
-      : 'Write the report in ${writtenName(outputLang)}.';
-  return '''
-Analyse the meeting transcript below (or attached). It may be in any language or a mix of languages, and comes from speech recognition, so some words may be misheard: interpret them from context and do not build conclusions on a likely recognition error. $lang
-Keep names, numbers and product names exactly as spoken. Use only numbers someone said; never invent facts. Every transcript line starts with [#N time]: after each point, cite the line as [#N] with a short exact quote in the original language.
-
-Write these sections, with headings:
-1. Title and summary (5-10 sentences: purpose, main discussion, outcome).
-2. Key points.
-3. Decisions.
-4. Action items: task, owner, deadline as spoken.
-5. Logic evaluation: each important claim or proposal with who said it, the evidence given and a verdict (strong / weak / unsupported); contradictions; clear logical fallacies; missing information and unaddressed risks; open questions; an overall score 0-10 with 2-4 sentences explaining it.
-6. Recommendations.
-7. Timeline: the meeting in order, one line per topic or phase with its time range and a 1-2 sentence summary.
-${meetingTypeRule(meetingType, custom: customTemplate)}''';
-}
-
-/// Short instructions that make a chat app turn the transcript into a
-/// report an executive assistant would hand to the director, laid out to
-/// be printed. The user sees this text in the chat box and may edit it, so
-/// it is in Vietnamese when the app is ([uiLang]) and in English otherwise;
-/// the report itself is in [outputLang].
-String execReportPrompt(String outputLang, {String uiLang = 'vi'}) {
-  if (uiLang == 'vi') {
-    final lang = switch (outputLang) {
-      'both' => 'tiếng Việt, mỗi đoạn kèm bản tiếng Nhật ngay dưới',
-      'meeting' => 'ngôn ngữ chính của cuộc họp',
-      'vi' => 'tiếng Việt',
-      _ => languageOf(outputLang)?.native ?? 'tiếng Việt',
-    };
-    return '''
-Bạn là trợ lý giám đốc. Từ bản chép lời cuộc họp kèm theo, lập báo cáo trình giám đốc. Ngôn ngữ báo cáo: $lang.
-
-NỘI DUNG (theo thứ tự, bỏ mục không có nội dung)
-1. Tiêu đề, ngày họp, thành phần, thời lượng; kết luận chính trong 2–3 câu.
-2. Việc cần giám đốc quyết định – bảng: Vấn đề | Tình trạng | Đề xuất.
-3. Nội dung đã thống nhất – gạch đầu dòng.
-4. Rủi ro và hướng xử lý – đánh số, quan trọng nhất trước.
-5. Việc tiếp theo – bảng: Việc | Phụ trách | Hạn.
-6. Điểm cần nghe lại – kèm mốc thời gian.
-
-QUY TẮC
-- Chỉ dùng thông tin trong bản chép; thiếu thì ghi "chưa rõ". Bản chép do máy nhận diện nên có thể sai chữ: chỗ nghi ngờ đưa vào mục 6.
-- Tách rõ điều đã chốt, điều đang bàn và đề xuất của bạn.
-- Câu ngắn; giữ đúng số liệu, tên riêng, ngày tháng.
-
-TRÌNH BÀY
-- Tạo file Word hoặc PDF, A4 dọc, lề 2 cm, gọn trong 1–2 trang, có số trang.
-- Một phông chữ: tiêu đề 16pt, đề mục 13pt đậm, nội dung và bảng 11pt, giãn dòng 1,15, ít khoảng trống.
-- Bảng rộng hết khổ, dòng đầu tô xám nhạt; không cắt ngang dòng của bảng, không để đề mục rời khỏi nội dung khi sang trang.
-- Nếu không tạo được file, trình bày ngay trong khung chat theo đúng bố cục trên.''';
-  }
-  final lang = outputLang == 'both'
-      ? 'Vietnamese, with each paragraph followed by the same text in Japanese'
-      : writtenName(outputLang);
-  return '''
-You are the director's executive assistant. From the attached meeting transcript, write a report for the director. Report language: $lang.
-
-CONTENT (in this order, headings in the report language, skip empty sections)
-1. Title, meeting date, participants, duration; main conclusion in 2-3 sentences.
-2. Decisions needed from the director - table: Issue | Status | Recommendation.
-3. What was agreed - bullets.
-4. Risks and how to handle them - numbered, most important first.
-5. Next steps - table: Task | Owner | Due.
-6. Points to listen to again - with timestamps.
-
-RULES
-- Use only what is in the transcript; write "unclear" when something is missing. It comes from speech recognition and may contain wrong words: put doubtful points in section 6.
-- Keep apart what was decided, what is still being discussed and what you recommend.
-- Short sentences; keep figures, names and dates exact.
-
-LAYOUT
-- Make a Word or PDF file: A4 portrait, 2 cm margins, 1-2 pages, page numbers.
-- One font: title 16pt, headings 13pt bold, text and tables 11pt, line spacing 1.15, little empty space.
-- Full-width tables with a light grey header row; no table row split across pages, no heading left apart from its text.
-- If you cannot make a file, answer in the chat with this same layout.''';
-}

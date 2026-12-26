@@ -1,0 +1,132 @@
+# Meet Note Privacy Policy
+
+Version 1 · Last updated 26 December 2026
+
+Meet Note ("the app") records meetings, turns speech into text on your device and writes reports with AI. It is published by GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), "we" below. This policy covers the edition of the app sold on Google Play and the server behind it.
+
+## 1. Summary
+
+- Recordings, transcripts and reports are stored on your device. Speech becomes text on your device: we never receive audio. Android's own phone backup may also copy app data to your Google account (section 6).
+- When you ask AI for a report, a translation or an answer, the text needed for it goes through our server to our AI provider. Our server passes it on and does not store it. The one exception is text you choose to send us in a report of bad AI content.
+- You need no account. The app uses a random key made for each installation, and we do not ask for your name or email.
+- Live translation while you record runs on your device with Google ML Kit. What is said is not sent to Google, but Google receives technical data about how the translation is used (section 6).
+- There are no ads and no advertising tracking, and we do not sell personal data. We receive anonymous usage counts only if you turn them on.
+
+## 2. Who is responsible for what
+
+- **You** decide who and what is recorded. For the people you record, you are the one collecting their personal data (the "controller" under laws such as the GDPR). You need a lawful basis, usually their consent, before you record.
+- **We** act on your instructions ("processor") when our server passes meeting text to the AI provider. We are the controller for the small set of server data in section 5 and for messages you send us.
+- **Google** handles your payment and your Google Play account under its own policy.
+
+## 3. Data stored on your device
+
+- Audio recordings, transcripts, reports, summaries, memos, translations and notes.
+- Meeting preparation: names, roles and organisations, agenda, goals and documents you add.
+- People you save: name, and the role or organisation you add. The app does not make voice prints and does not recognise people by their voice.
+- When you confirmed that participants agreed to be recorded, and when you accepted the terms.
+- Meetings you schedule and their reminders.
+- "My context": what you confirm about your work, such as your name, role, field and company, customers, projects, people you often meet, words you use and how you like reports. Once a week, for the first three months or for as long as you choose, the app compares it on your device with your meetings of the last 90 days and suggests changes. No AI is used for this, nothing is sent to us, and nothing is added until you agree. You can remove entries and turn the weekly suggestions off.
+- Glossary, translated terms, corrections, projects, search history and settings.
+- A technical log for bug reports.
+
+You can delete any of this in the app. A deleted meeting stays in the app's trash for 30 days and is then removed. What the app learned from a meeting (terms, names, corrections and entries of "My context") is kept apart and stays until you remove it. Uninstalling removes the app's data from the device, except files you saved elsewhere. A copy made by Android's own backup is kept in your Google account (section 6).
+
+## 4. Text sent to our server and our AI provider
+
+When you make a report, an AI translation or AI notes during recording, or ask a question, the app sends over an encrypted connection:
+
+- the transcript text, or the part needed;
+- meeting details you entered or allowed: title, participants' names, roles and organisations, agenda and notes, the calendar event title and invitees, and glossary terms;
+- the entries of "My context", also when the customers or people in them did not take part in that meeting. They help the AI understand names and references. To keep an entry from being sent, remove it from the page;
+- your instruction and the language of the answer.
+
+It does not send audio.
+
+Our server passes this to **Anthropic, PBC** (United States), which runs the Claude AI models, and returns the answer. We do not write the text or the answer to our database or logs. Anthropic normally deletes inputs and outputs within 30 days. It may keep them longer to enforce its usage policy (up to 2 years for content its safety systems flag) or where the law requires. See https://www.anthropic.com/legal/privacy and https://privacy.claude.com
+
+If you do not want any text to leave the device, use only recording, on-device transcription and live translation. They work without the AI features.
+
+## 5. Data our server keeps
+
+- A random installation number, a one-way hash of its key, the day it was made and the day it was last used.
+- AI minutes, number of requests and AI cost used per period. For each meeting: a scrambled number, its length and the day, so the same meeting is not counted twice.
+- If you subscribe: the Google Play purchase token, product, status, start of the next period, price and currency; when the trial and the first paid period began; the billing country Google Play gives us; and, if it ends, the date, whether you, the payment system or we ended it, and the reason you pick in Google Play's list (not what you type there). If you buy extra AI minutes: the purchase token, when you bought them, how many, the country, and whether the purchase was refunded. We do not receive your name, email or card details from this.
+- Statistics about subscribers: every night our server uses the subscription records and the days on which meetings were processed to count how many subscribers use the app often, less often or no longer, by starting week, plan and country. We store only the counts, for groups of at least 10 people, not which group you are in. We use them to improve the app and plan our business, not to make decisions about you.
+- Daily totals for the whole service, such as the number of reports. If you turn on "Share anonymous usage counts", your app adds to those totals. They cannot be traced to a person or an installation.
+- If you use "Report AI content": the reason you pick, whether it was a report or an answer, the day, your note, and the AI text if you choose to include it. We store it under a random report number, not with your installation number. We read these reports to improve the AI's instructions and filters. Please leave out names and other private details that are not needed.
+
+To stop abuse we use your IP address for a moment to limit how many installations it can register. We keep only a scrambled value of it, deleted the next day. Our hosting company, **Cloudflare, Inc.** (United States), processes IP addresses and technical request data to run and protect the service.
+
+## 6. Other features that use the network
+
+- **Google Drive backup (optional):** copies your meetings to your own Drive, limited to files the app created and its hidden app folder (scopes drive.file and drive.appdata). We cannot see your Drive.
+- **Android's own backup:** if backup is on in your phone's settings, Android copies the app's data, which can include meetings and recordings, to your Google account, up to 25 MB, and to a new phone when you move to one. The installation key is left out. Google stores this copy under your account and we cannot see it. You can turn it off, or delete the copy, in your phone's backup settings.
+- **Live translation (optional, off until you turn it on):** the app asks once before your first recording, and you can change your answer at any time. Google ML Kit, a part of the app made by Google, translates on your device. What is said and its translation are not sent to Google. ML Kit does send Google technical data for diagnostics and usage analytics: device maker, model and Android version, app name and version, an identifier of this installation, speed, size of the input and output, errors, the source and target languages, and the languages it recognised. Google processes it under its own privacy policy: https://policies.google.com/privacy. We do not receive it. Details: https://developers.google.com/ml-kit/android-data-disclosure
+- **Calendar (optional):** the app reads events on your device to show them in the meeting calendar, name a meeting and list its attendees. The title and invitees are included in the text of section 4 when you make a report.
+- **Downloads:** speech language packs are downloaded from GitHub and translation languages from Google. When you make a PDF, the fonts it needs are downloaded from Google Fonts; the content of the PDF is not sent. Each receives your IP address and standard request data.
+- **Google user data:** Meet Note's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements (https://developers.google.com/terms/api-services-user-data-policy). It is not used for advertising, not sold and not used to train AI models.
+- **Reports with another AI app (optional):** you can send a meeting to an AI app on your phone, such as ChatGPT, Claude or Gemini. Only when you tap "Send to AI" the app you chose receives the transcript, the meeting details (title, participants, agenda and notes), the entries of "My context" and the instructions for the report. If you tick "Always open this app, don't ask again", later meetings go to the same app each time you tap the button; you can change this next to the button or in Settings. The instructions, not the transcript, are also copied to your clipboard. This does not go through our server and we do not receive it. The company behind that app handles it under its own terms and privacy policy, and may use it to train its models unless you turn that off there. Make sure the people you recorded agreed to this. To list the apps, Meet Note checks on your device which of a few known AI apps are installed; the result stays on the device.
+- **Sharing and bug reports:** go only to the app or person you choose, when you choose. A bug report contains no audio, transcript or meeting title unless you add them.
+
+## 7. Permissions
+
+- **Microphone:** to record meetings.
+- **Screen / system audio capture:** only when you choose to record the sound playing on the device.
+- **Calendar:** read-only, as above.
+- **Notifications and foreground service:** to keep recording, to tell you when results are ready and, unless you turn it off, to remind you when a regular meeting time passes or after a long break. The app works out these reminders on your device from the dates of your recordings and sends nothing about them to us.
+- **Exact alarms (optional):** to remind you on time of a meeting you scheduled. Reminders are planned on your device. Without this permission they can come a few minutes late. The app never starts a recording by itself.
+- **Google Play billing:** to buy and restore a subscription, and to buy extra AI minutes.
+
+## 8. Legal bases (where the GDPR or similar laws apply)
+
+- Providing the AI features and your subscription: performing our contract with you.
+- Statistics about subscribers: our legitimate interest in understanding how the app is used and improving it. You may object by writing to us.
+- Technical data that Google ML Kit sends when you use live translation: your choice to turn live translation on, and our legitimate interest in offering translation that keeps what is said on your device.
+- Preventing abuse, controlling cost and acting on reports of AI content: our legitimate interest in keeping the service running and safe.
+- Anonymous usage counts: your consent, which you can withdraw in Settings.
+- Records of sales: legal obligations.
+
+For the people recorded in your meetings, you choose the legal basis.
+
+## 9. Transfers to other countries
+
+We are in Vietnam, and Anthropic, Cloudflare and Google are based in the United States, so data in sections 4 to 6 may be processed outside your country. Where the law requires, transfers rely on safeguards such as the European Commission's standard contractual clauses.
+
+## 10. How long data is kept
+
+- On your device: until you delete it, your automatic deletion removes it, or you uninstall the app.
+- Meeting counters on our server: 90 days. Installation records: 13 months after the last use.
+- Reports of AI content: 180 days.
+- Subscription and extra-minutes records: while the subscription runs and as long as tax and accounting law requires.
+- Statistics about subscribers (counts of groups, without any installation or purchase number): no fixed limit.
+- Messages you send us: as long as needed to answer, at most 2 years.
+
+## 11. Deleting your data
+
+In the app, open Settings, then "Plan & AI minutes", then "Delete my data on the server". This removes the installation record and the list of counted meetings at once. Subscription records and their usage totals, which we must keep, are not removed, and the subscription itself is cancelled in Google Play. Reports of AI content are not linked to your installation, so this does not remove them; to have one deleted before its 180 days are over, write to us with its report number. If you no longer have the app, write to info@wtemple.app; without the app we may be unable to find your record, because it carries no name.
+
+## 12. Your rights
+
+Depending on where you live (for example the EU/EEA and UK under the GDPR, Japan under the APPI, California under the CCPA/CPRA), you may have the right to access, correct, delete or export your data, to object to or restrict processing, to withdraw consent, and to complain to a data protection authority. We do not sell or share personal information for advertising. Most data is on your device, where you can do this yourself. For the rest, contact us.
+
+People who were recorded should contact the person who recorded them.
+
+## 13. Security
+
+Connections use HTTPS. The installation key is kept in the device's encrypted storage and never put in backups or bug reports. No system is perfectly secure. Protect your device with a screen lock: anyone who can unlock it can open your meetings.
+
+## 14. Children
+
+Meet Note is a work tool and is not directed at children. You must be at least 16, or have the consent of a parent or guardian where the law of your country requires it. We do not knowingly collect children's data.
+
+## 15. Changes
+
+When this policy changes in a way that matters, we change its version number and the app asks you to read and accept it again.
+
+## 16. Contact
+
+**GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD)**
+
+Address: 18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam
+
+Email: info@wtemple.app

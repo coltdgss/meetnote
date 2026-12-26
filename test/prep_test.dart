@@ -317,6 +317,27 @@ Công ty A:
     }
   }
 
+  /// Waits until the draft on disk has [goal] (null: no draft). A read
+  /// queues behind the popup's own write, and that write only goes on while
+  /// the test pumps: a read that waits is left, not awaited for ever.
+  Future<void> waitForDraft(WidgetTester tester, String? goal) async {
+    const waiting = 'still waiting';
+    String? seen = waiting;
+    for (var i = 0; i < 50 && seen != goal; i++) {
+      await settleIo(tester);
+      seen = await tester.runAsync<String?>(
+        () => PrepStore.instance
+            .loadDraft()
+            .then((d) => d?.goal)
+            .timeout(
+              const Duration(milliseconds: 100),
+              onTimeout: () => waiting,
+            ),
+      );
+    }
+    expect(seen, goal);
+  }
+
   testWidgets('an unfinished preparation is kept and offered again', (
     tester,
   ) async {
@@ -325,12 +346,7 @@ Công ty A:
     await tester.pump(const Duration(seconds: 4));
     // The draft is written with real file I/O, which can take a while on
     // a busy CI machine: wait for it (up to 5 s) instead of a fixed time.
-    MeetingPrep? draft;
-    for (var i = 0; i < 50 && draft?.goal != 'Chốt giá'; i++) {
-      await settleIo(tester);
-      draft = await tester.runAsync<MeetingPrep?>(PrepStore.instance.loadDraft);
-    }
-    expect(draft?.goal, 'Chốt giá');
+    await waitForDraft(tester, 'Chốt giá');
     // The app was killed: the popup opens again later.
     await tester.pumpWidget(const SizedBox());
     await openPopup(tester, MeetingPrep())();
@@ -343,8 +359,7 @@ Công ty A:
     // Done clears the draft.
     await tester.tap(find.text('Xong'));
     await tester.pumpAndSettle();
-    await settleIo(tester);
-    expect(await tester.runAsync(PrepStore.instance.loadDraft), isNull);
+    await waitForDraft(tester, null);
   });
 
   testWidgets('people can be dragged into another order', (tester) async {
@@ -364,5 +379,39 @@ Công ty A:
     final a = tester.getTopLeft(find.text('Nguyễn An')).dy;
     final b = tester.getTopLeft(find.text('Lê Hoa')).dy;
     expect(a, greaterThan(b));
+  });
+
+  group('mergePreps', () {
+    String day(int d) => DateTime(2026, 12, d).toIso8601String();
+    Map<String, dynamic> p(String id, int saved, {int? used, String? name}) => {
+      'id': id,
+      'name': name ?? id,
+      'updatedAt': day(saved),
+      if (used != null) 'usedAt': day(used),
+    };
+    List<Object?> ids(List l) => [for (final x in l) (x as Map)['id']];
+
+    test('keeps both sides and the later version', () {
+      final r = mergePreps(
+        [p('a', 1, name: 'cu'), p('b', 2)],
+        [p('a', 3, name: 'moi'), p('c', 1)],
+      );
+      expect(ids(r), ['a', 'b', 'c']);
+      expect((r.first as Map)['name'], 'moi');
+    });
+
+    test('deleted on one side stays deleted unless changed since', () {
+      final base = [p('a', 1), p('b', 1)];
+      expect(ids(mergePreps([p('b', 1)], base, base: base)), ['b']);
+      expect(ids(mergePreps([], [p('a', 2), p('b', 1)], base: base)), ['a']);
+    });
+
+    test('recorded on either phone counts as recorded', () {
+      final r = mergePreps([p('a', 1)], [p('a', 1, used: 2)]);
+      expect((r.single as Map)['usedAt'], day(2));
+      // Set for a new time after that recording: coming up again.
+      final again = mergePreps([p('a', 3)], [p('a', 1, used: 2)]);
+      expect((again.single as Map)['usedAt'], isNull);
+    });
   });
 }

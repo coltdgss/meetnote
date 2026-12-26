@@ -9,10 +9,11 @@ import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
+import '../edition.dart';
+import 'fetch_file.dart';
 import 'voice_match.dart';
 
 /// 3D-Speaker CAM++ (Chinese + English training data, works on any language
@@ -99,41 +100,28 @@ class VoiceEngine extends ChangeNotifier {
   }
 
   Future<bool> ready() async {
+    if (!voicePrintsAllowed) return false;
     final f = await modelFile();
     return await f.exists() && await f.length() == voiceModelBytes;
   }
 
   /// Downloads the model (about 28 MB) once.
   Future<void> download() async {
-    if (downloading != null) return;
+    if (!voicePrintsAllowed || downloading != null) return;
     downloading = 0;
     notifyListeners();
     final f = await modelFile();
-    final tmp = File('${f.path}.part');
-    final client = http.Client();
     try {
-      final res = await client.send(
-        http.Request('GET', Uri.parse(voiceModelUrl)),
+      await fetchFile(
+        voiceModelUrl,
+        f,
+        voiceModelBytes,
+        progress: (x) {
+          downloading = x;
+          notifyListeners();
+        },
       );
-      if (res.statusCode != 200) {
-        throw HttpException('(HTTP ${res.statusCode})');
-      }
-      final sink = tmp.openWrite();
-      var got = 0;
-      await for (final chunk in res.stream) {
-        sink.add(chunk);
-        got += chunk.length;
-        downloading = got / voiceModelBytes;
-        notifyListeners();
-      }
-      await sink.close();
-      if (await tmp.length() != voiceModelBytes) {
-        throw const HttpException('cut off');
-      }
-      await tmp.rename(f.path);
     } finally {
-      client.close();
-      if (await tmp.exists()) await tmp.delete();
       downloading = null;
       notifyListeners();
     }

@@ -4,6 +4,11 @@ App ghi âm cuộc họp cho điện thoại Android và máy tính Windows. App
 
 会議を録音し、ベトナム語・日本語（混在も可）を話者分離付きで文字起こしし、要約・論理評価・タイムラインを作成する Android / Windows アプリです。各自の API キーを使います。
 
+## Hai bản
+
+- **Bản đầy đủ** (`com.meetnote.app`, Windows): dùng API key của chính bạn, không có máy chủ. Phần dưới đây mô tả bản này.
+- **Bản thương mại** (`com.gsslabs.meetnote`, chưa phát hành, không bán ở Việt Nam): không cần API key, có máy chủ và gói thuê bao. Xem [server/README.md](server/README.md) và [docs/PLAY_STORE_COMMERCIAL.md](docs/PLAY_STORE_COMMERCIAL.md). Phép thử riêng: `flutter test --dart-define=MEETNOTE_PLAY=true test/play`.
+
 ## Tính năng
 
 - **Ghi âm chạy nền:** app vẫn ghi khi tắt màn hình nhờ thông báo thường trực. Có tạm dừng, tiếp tục và huỷ.
@@ -11,6 +16,7 @@ App ghi âm cuộc họp cho điện thoại Android và máy tính Windows. App
 - **Nhận diện giọng nói và tách người nói**, chọn một trong hai dịch vụ:
   - **AssemblyAI** (mặc định): dùng model `assemblyai-stt-3-7`, tự dự phòng sang `universal-2`. Hỗ trợ tiếng Việt, tiếng Nhật và trộn lẫn.
   - **Google Gemini**: một key dùng được cho cả nhận diện lẫn tổng hợp.
+- **Dịch song ngữ trực tiếp (Android, miễn phí):** bản dịch hiện dưới từng câu gốc khi đang ghi âm, có bảng thuật ngữ riêng cho từng dự án. Bật tắt ở màn đang ghi hoặc trong *Gói ngôn ngữ*. Phần dịch này do **Google Translate** cung cấp (powered by [Google Translate](https://translate.google.com), xem thêm [Cloud Translation](https://cloud.google.com/translate)) và chạy trên điện thoại bằng ML Kit: lời nói không gửi cho Google, nhưng ML Kit gửi cho Google số liệu kỹ thuật về hiệu năng và mức sử dụng. Bản dịch tự động có thể sai hoặc thiếu; hãy đối chiếu với câu gốc.
 - **Tổng hợp**, chọn một trong ba dịch vụ: **Claude**, **Gemini** hoặc **OpenAI**. Kết quả gồm:
   - Tóm tắt, ý chính, quyết định, việc cần làm (người phụ trách, hạn).
   - **Đánh giá logic**: điểm 0 đến 10, từng luận điểm được chấm Vững / Yếu / Thiếu căn cứ kèm căn cứ, các mâu thuẫn, lỗi lập luận, thiếu sót và rủi ro, câu hỏi còn bỏ ngỏ.
@@ -48,6 +54,16 @@ App ghi âm cuộc họp cho điện thoại Android và máy tính Windows. App
 - **Dự án nhiều cấp:** xếp cuộc họp vào cây dự án tối đa 3 cấp, ví dụ Công ty › Dự án › Hạng mục. Mở menu ☰ để tạo, đổi tên, chuyển hoặc xoá dự án (xoá dự án không xoá cuộc họp, chúng được chuyển lên dự án cha). Chọn một dự án để xem cuộc họp của nó và các dự án con. Cuộc họp ghi âm hoặc nhập khi đang xem một dự án sẽ tự vào dự án đó. Chuyển cuộc họp bằng menu ⋮ → *Chuyển vào dự án*.
 - **Tìm kiếm** trong tiêu đề, tóm tắt, ý chính và bản ghi, không phân biệt dấu tiếng Việt.
 - **Sao lưu và đồng bộ Google Drive** (☰ → *Sao lưu Google Drive*, hoặc trong Cài đặt): đồng bộ hai chiều thẳng với Drive của bạn, không qua máy chủ nào. Chọn thư mục "MeetNote" thấy được trong Drive hoặc vùng ẩn của app. Sao lưu file ghi âm, bản ghi, phân tích, báo cáo report.md, cây dự án, thuật ngữ và những gì app đã học. API key không được sao lưu. Đổi điện thoại: cài app, kết nối cùng tài khoản Google, mọi thứ được tải về.
+
+## Điều khoản & quyền riêng tư
+
+- Điều khoản sử dụng: [Tiếng Việt](assets/legal/terms_vi.md) · [日本語](assets/legal/terms_ja.md) · [English](assets/legal/terms_en.md)
+- Chính sách quyền riêng tư: [Tiếng Việt](assets/legal/privacy_vi.md) · [日本語](assets/legal/privacy_ja.md) · [English](assets/legal/privacy_en.md)
+- Trang công khai (Google Play, màn hình xin quyền Google): https://coltdgss.github.io/meetnote/ — dựng từ assets/legal/ bởi `tool/legal_pages.py`
+- Khai báo Data safety cho Google Play: [docs/PLAY_DATA_SAFETY.md](docs/PLAY_DATA_SAFETY.md)
+- Publisher: GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), 18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam · info@wtemple.app. The English texts prevail.
+
+Văn bản do AI soạn, chưa có luật sư duyệt. Khi thêm tính năng gửi dữ liệu ra ngoài hoặc lưu thêm loại dữ liệu mới, sửa cả ba ngôn ngữ và tăng `legalVersion` trong `lib/legal.dart` nếu thay đổi quan trọng.
 
 ## Lấy API key
 
@@ -123,7 +139,7 @@ flutter pub get
 flutter test
 flutter run --flavor full                       # cần Android SDK
 flutter build apk --release --flavor full       # bản GitHub (com.meetnote.app)
-flutter build appbundle --release --flavor play # bản Google Play (com.meetnote.play)
+flutter build appbundle --release --flavor play # bản Google Play (com.gsslabs.meetnote, thương mại)
 ```
 
 Bản `play` (xem `lib/edition.dart`) không có từ điển Nhật–Việt, không tự kiểm tra

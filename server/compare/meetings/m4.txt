@@ -1,0 +1,578 @@
+A: Right, I think we're all here. Good morning, everyone. I'm Naomi, I look after the Larkfield account at Northgate Cold Storage, and Peter, who runs our operations at the Wakefield site, is next to me.
+B: Morning, all.
+C: Morning. Grace here, head of supply at Larkfield Foods. I've got Owen from finance and Sunita, who looks after quality and food safety.
+D: Hello, Owen.
+E: Hi, Sunita. I may have to step out for five minutes at half past, there's a supplier on the line today, but I'll come straight back.
+A: No problem at all. We have booked an hour, maybe a little over. The aim is to agree as much as we can on moving your frozen and chilled meal boxes into Wakefield, so that you can take a proper paper to your board. I've got a list of about a dozen things. Shall I just go down the list?
+C: Yes, please do. Can I say one thing first, though? We are not signing anything today. Our board meets on Thursday the fourth of February, and the contract has to go to them. So anything we say yes to today is yes from this team, not yes from Larkfield.
+A: Understood, that's very clear. So the board on the fourth of February. When do you need the paper from us for that?
+C: Papers close a week before, so Thursday the twenty-eighth of January. I'd want your final version by the Monday before, the twenty-fifth, so that Owen can check the numbers.
+A: The twenty-fifth of January. I'll write that down. That's mine, the final proposal by the twenty-fifth.
+D: And please, one document this time. Last time we had a PDF, two emails and a spreadsheet, and the prices didn't match.
+A: That's fair. One document. Sorry about that.
+C: Thank you. Off you go, then.
+A: Okay, first item, volume. In the last version we planned for eighteen thousand boxes a week from April. Is that still right?
+C: No. That was from the autumn plan. We've lost the garage forecourt contract since then, so it comes down. We now expect sixteen thousand five hundred boxes a week from April.
+A: Sixteen thousand five hundred. And that's frozen and chilled together?
+C: Together, yes. About two thirds frozen, one third chilled.
+B: So something like eleven thousand frozen and five and a half thousand chilled.
+C: Yes, that's about it. And then we'd hope to grow. The plan says twenty-one thousand by the end of the year, but I'd treat that as a hope and not as a forecast.
+B: What does that mean in pallets? In our model a pallet of yours holds forty-eight boxes.
+E: Forty-eight for frozen. The chilled ones are forty, because of the height limit. We changed the sleeve in October and now they can't be stacked as high.
+B: Ah, that changes things. We had forty-eight for everything. So the chilled side needs more ballots than we planned.
+A: More pallets, yes. Peter, can you redo the space calculation with forty for chilled?
+B: Yes, I'll do it this week. Friday.
+A: Friday the fifteenth. Good.
+C: While we're on that, how many pallet positions are you actually holding for us?
+B: In the draft it's six hundred and twenty positions. Four hundred frozen, two hundred and twenty chilled. I think chilled goes up a bit with the new number. I don't want to guess, let me do the calculation.
+D: But if positions go up, our bill goes up. So I need to see that before the twenty-fifth and not on the twenty-fifth.
+B: You'll have it on Friday, I'll send it to Grace and to you, Owen.
+D: Thanks.
+A: Okay. Second item, price. The draft has fourteen pounds twenty per pallet per week for frozen storage, and handling at three pounds ten per pallet in and three pounds ten out. Chilled is fifteen pounds sixty.
+D: So I've been through this. Your competitor in Doncaster quoted us thirteen pounds forty for frozen. I'm not saying they're better, their reviews are honestly not great, but it's thirteen forty.
+A: Is that with the blast freezing included?
+D: No. I checked. They charge blast freezing separately.
+A: Right, and ours includes it for up to thirty pallets a week. So it isn't quite the same thing.
+D: I know, I know. But my board will see fourteen twenty next to thirteen forty and they won't read the footnote.
+A: Okay, so here's what I can do. If you sign for three years instead of two, I can go to thirteen pounds sixty for frozen, with the blast freezing still included. That's already signed off on our side.
+D: And chilled?
+A: Chilled would be fourteen pounds ninety on the three year term.
+D: Down from fifteen sixty.
+A: Yes.
+D: And handling?
+A: Handling stays at three ten. I can't move on that, it's basically wages.
+D: Okay. Thirteen sixty and fourteen ninety on three years. Grace, what do you think about three years?
+C: I'm nervous about three years. If the business changes, we're stuck. We'd need a way out in the middle.
+A: A break clause.
+C: Yes. After a year.
+A: After twelve months I can't do, not with that price. We're putting in racking for you. Eighteen months I can take to my director. I'd expect a yes, but it's not my decision.
+C: Eighteen months with how much notice?
+A: Six months' notice.
+C: That's effectively two years, then.
+A: No, you'd give notice at month twelve and leave at month eighteen.
+C: Oh, I see, the notice runs before the break. Okay. That's better. I can support that. Three years, break at eighteen months, six months' notice.
+D: I can support it on price. But the board decides, as Grace said.
+A: Of course. And I need my director to approve the break clause. I'll ask today, and I'll tell you by Thursday.
+C: Thursday this week, the fourteenth?
+A: The fourteenth, yes.
+D: What happens to the price after the first year? Is it fixed?
+A: It goes up each January with inflation, the CPI figure from October, with a cap of four percent.
+D: The draft says five.
+A: Does it? Let me look. Oh, yes, it does say five. It should be four. Hang on, I don't want to say something wrong here. Our standard is five, and I asked for four for you. I'm fairly sure we got four. I'll confirm that along with the break clause.
+D: Please do, because over three years that's real money.
+A: So that's open, four or five, I'll confirm by Thursday.
+D: Good.
+B: Can I mention fuel? The delivery price has a fuel surcharge on top, and it's reviewed every month.
+D: Yes, I wanted to ask. How is it calculated? There's just a sentence that says "at the prevailing rate". That's not something I can budget for.
+B: It's a table. If diesel goes above a certain price, it adds a percentage. I don't have the table in front of me.
+D: Then I need the table. And I need to know what it was in the last twelve months.
+B: I'll have to ask our transport office. I don't want to promise a date, they're in the middle of their year end.
+D: Okay, but without the table I can't give the board a delivery cost. So it does matter.
+A: We'll chase it. Let's keep it as open.
+D: Open, but urgent.
+A: Fine. Third item, the start date. The draft says first of March.
+C: That's what we want. Our current contract ends on the thirty-first of March, so starting on the first gives us four weeks of overlap.
+B: So, the first of March. The racking for the frozen side arrives in the week of the fifteenth of February. Then it takes about ten days to install, and then it needs to be inspected. If everything goes well, we're ready around the first. If anything slips, we're not.
+C: How likely is it that something slips?
+B: Honestly? The supplier was late on the last two jobs. A week late, both times.
+C: Hmm. That doesn't make me happy.
+A: What if we start with chilled on the first of March and bring frozen later?
+E: From a quality point of view I wouldn't like that. We'd have two sites running two sets of temperature records at the same time, and the recall procedure would have to cover both.
+C: You'd have that during the overlap in any case, Sunita.
+E: For four weeks, with a plan. Not open-ended.
+C: Let's come back to the date at the end, once we've talked about the systems. I've a feeling the systems will decide it anyway.
+A: Okay, I'll park it. Fourth item, and this one is not comfortable. The incident on the ninth of December.
+E: Yes. Thank you for putting it on the list, because I would have.
+A: For Owen, who wasn't in that call. We've been storing some of your overflow since November, as a trial. On the night of the ninth of December the temperature in chamber four rose above the limit. Peter, do you want to explain it?
+B: So the compressor on chamber four tripped at about ten past one in the morning. The alarm went to the on-call phone, and the on-call engineer didn't hear it. The backup alarm should go to the site manager, and it went to somebody who left the company in the summer. So nobody reacted until the day shift came in at five thirty.
+E: And the air temperature reached minus eleven.
+B: Minus eleven point four at the highest, yes. The limit is minus eighteen, with a tolerance to minus fifteen for short periods.
+D: How much of our stock was in there?
+B: Forty-seven pallets.
+E: I have forty-one in my report.
+B: Forty-seven were in the chamber. Oh, wait. Six of those belonged to another customer. So forty-one of yours, you're right.
+E: Forty-one. And we took core samples from all of them. Thirty-eight were fine, the core never went above minus sixteen. Three pallets were outside the limit and we destroyed them.
+D: What's the value of the three pallets?
+E: About four thousand two hundred pounds at cost.
+D: And who's paying for that?
+A: We are. We've accepted that one. The credit note is for four thousand two hundred, and it should have reached you before Christmas.
+D: I haven't seen it.
+A: Really? Okay. Then I'll look for it. It was approved, I saw the approval.
+D: Please send it to me directly and not to the general invoices address.
+A: I will, today.
+E: The money isn't my main point, though. My point is the alarm. I can't recommend this site to our board if the alarm goes to somebody who left in the summer.
+B: I completely agree, and it's embarrassing. So here is what we've done. The alarm now calls three phones in a row, and if nobody presses a key in ten minutes it calls the site director. We changed that on the eleventh of December. We tested it twice.
+E: Tested how? With a real alarm at night?
+B: Once in the daytime and once at eleven at night.
+E: I'd like to see one at three in the morning, not announced to the team.
+B: Fair enough. We can do an unannounced one.
+E: And I want the test log in writing.
+B: You'll get it. When do you need it?
+E: Before the audit. Which brings us to the audit, I suppose.
+A: Which is item five, so well done. The food safety audit at Wakefield.
+E: So our auditor can come on Tuesday the twenty-sixth of January. It's a full day. She'll need the temperature records of the last six months for all the chambers our stock would go in, pest control, the cleaning schedules, the training records of the staff.
+B: The twenty-sixth is difficult. We've got the fire inspection on the twenty-sixth. Could it be the twenty-seventh?
+E: She's in Leeds on the twenty-seventh. Let me check. She could do the twenty-seventh if we move Leeds. I'd have to ask her.
+B: If it has to be the twenty-sixth, we'd have two inspections on one day with one site manager.
+E: I'll ask her and let you know. For now, let's pencil in the twenty-seventh.
+A: So the audit is probably on the twenty-seventh of January, to be confirmed by Sunita.
+E: Yes. And I'd say this clearly, if the audit fails there's no contract. That has to be a condition in the paper for the board.
+A: Can we say "subject to a successful audit"?
+E: Yes, and with what successful means. No critical findings, and no more than two major ones.
+A: No critical, up to two majors. Okay.
+B: I'm comfortable with that. We passed our own certification in September with four minors.
+E: Good. I'll send the auditor's checklist over, so that nobody's surprised.
+B: That would really help.
+C: When's the report from the auditor? Because if she comes on the twenty-seventh, papers close on the twenty-eighth.
+E: Oh. That's a good point. She normally needs a week to write it up.
+C: So the board paper will go out without the audit result.
+E: She can give us a verbal summary on the day. The written report comes later, around the third of February.
+C: The day before the board. That's tight, but I can table it on the day. So the paper says the audit result will be reported at the meeting.
+A: That works for me.
+A: Item six is systems. Peter, over to you.
+B: Okay. So today you send us a spreadsheet by email every evening with the orders for the next day, and somebody here types it in. For the trial that was fine. For sixteen and a half thousand boxes a week it isn't.
+C: No, clearly not.
+B: We can do it in two ways. Either a file, a CSV file that your system puts on a server every hour, and ours picks it up. Or a real interface, where the systems talk directly. The interface is nicer, you see stock live, but it takes longer.
+C: How much longer?
+B: The file is about two weeks of work. The interface is six to eight weeks, and it depends on your people as well.
+C: Our IT is two people, and one of them is on parental leave until March.
+B: Then I'd start with the file.
+C: Me too. File first, and then we look at the interface in the second half of the year.
+D: Is there a cost for that?
+A: The file is included. The interface would be a one-off fee of nine thousand pounds. We'd quote it separately when you want it.
+D: So it's not in this contract.
+A: Not in this one, no.
+D: Good. Please write that into the paper, that it isn't included. The board always asks.
+A: Will do.
+C: Who's your contact for the file? Our person is Tomasz.
+B: On our side it's Leanne. She'll need a sample file from you, with real data in it, so not just the headings. Batch number, best before date, the lot.
+C: I'll ask Tomasz to send that. By when?
+B: To be ready by the end of February we'd need it by next Tuesday.
+C: The nineteenth. Okay, Tomasz, sample file by the nineteenth of January. I'll tell him.
+B: And then we'd test together in the week of the fifteenth of February, so we've a week to fix things.
+C: Wait, isn't that the same week your racking arrives?
+B: It is, but those are different people.
+C: All right.
+E: Does the file carry the batch number both ways? If there's a recall, I need to know within two hours which batches went to which shop.
+B: Going out, yes. Coming back to you, it's in the evening report and not live.
+E: The evening isn't good enough for a recall. I need two hours.
+B: In a recall somebody would call us and we'd run the report by hand. That takes ten minutes.
+E: At night as well?
+B: At night there's a shift leader who can run it, yes.
+E: Then I want it in the contract, a recall report within two hours, at any time of day.
+A: That's reasonable. I'll add it. Two hours, day or night.
+E: Thank you. And we should practise that once before we go live.
+B: Agreed. A recall exercise.
+E: I'm going to have to step out now, sorry. Five minutes.
+A: Of course. We'll do the commercial points while you're away.
+C: Go on.
+A: Item seven, payment terms. The draft says thirty days.
+D: We pay everybody at sixty.
+A: I know you do. We can't do sixty. We pay our drivers every week.
+D: Everybody says that.
+A: It's true, though. What about forty-five?
+D: Forty-five I could live with. I'd have to make an exception in the system. Let me ask my finance director. I'd say it's likely, but don't write it down as agreed.
+A: So forty-five, waiting for your finance director.
+D: Yes. She's back on Monday. I'll have an answer on Monday, the eighteenth.
+A: Perfect. And do you want invoices weekly or monthly?
+D: Monthly. One invoice, with the storage, handling, delivery and the fuel thing on separate lines.
+A: Monthly it is. Peter, that works for us?
+B: That's a question for our accounts team, but I don't see why not. We do it for others.
+A: Okay. Item eight, service levels and penalties.
+C: So this one is mine. At the moment, with our current warehouse, we've got a penalty that's never been used, because it's so complicated that nobody can calculate it. I want something simple. If less than ninety-eight and a half percent of the boxes arrive on time and complete in a month, we get money back.
+A: How much money?
+C: Two percent of that month's invoice for every full point below. So at ninety-seven and a half, two percent. At ninety-six and a half, four percent.
+A: With a cap?
+C: What cap would you suggest?
+A: Ten percent of the monthly invoice.
+C: I was thinking of fifteen.
+A: Fifteen is a lot for a business with our margin, Grace. If we have a bad month, it's normally because of snow, and then we've got the cost as well.
+C: I'd exclude weather. If the motorway is closed, it's closed.
+A: If weather's excluded, and it's not counting mistakes in your order files, I could go to twelve.
+C: Twelve percent. Hmm. Okay, twelve, with weather and our own errors excluded.
+A: Twelve. I'm allowed to agree to that. So that's a yes from me.
+C: And a yes from me, subject to the board like everything else.
+D: How's the ninety-eight and a half measured? By whose numbers?
+B: Our delivery app records the time and the signature at each drop.
+D: So you're marking your own homework.
+B: You'd get the raw data. Every drop, with the time.
+D: Then it's fine. As long as we can check it.
+C: And what's on time? Within which window?
+B: The draft says two hours.
+C: The shops want one hour in the morning. They've got the staff in for one hour to put things away.
+B: One hour in central Leeds at eight in the morning isn't realistic. I won't promise that.
+C: What could you promise?
+B: Ninety minutes for the shops in the city centres, and one hour for the others. I'd want to look at the routes, though, before I sign that.
+C: Okay, look at the routes. How many shops are we talking about? Sixty-four at the moment.
+B: Sixty-four, I had sixty.
+C: Four new ones opened in the autumn. Two in York, one in Hull, one in Harrogate.
+B: Can you send me the list with the addresses and the opening times?
+C: Yes. I'll send that tomorrow.
+B: Then I can answer on the windows by, let's say, the twentieth.
+C: Fine. Wednesday the twentieth.
+A: So the windows are open until Peter has checked the routes.
+C: Yes.
+A: And the Saturday deliveries, that's connected. You asked for Saturday.
+C: The shops would love Saturday. Last week we had nine shops out of stock on a Saturday afternoon.
+B: We don't run chilled vans on Saturday at the moment. I'd need two drivers and two vans. It's possible, but it isn't free.
+D: How much?
+B: I'd say somewhere around eleven hundred pounds per Saturday. That's a rough number, please don't hold me to it.
+D: Fifty-two Saturdays, that's what, fifty-seven thousand a year.
+C: Too much for nine shops.
+B: You could do every second Saturday.
+C: Or only the big shops. I don't know. Let me look at what we lose on a Saturday first. If the lost sales are more than eleven hundred, it's worth it.
+D: I can pull the sales numbers. I'd need a couple of weeks, though.
+C: Then let's leave Saturday out of the contract for now, and look at it again after we've started. In May, maybe.
+A: So no Saturday deliveries in the contract, review in May.
+C: Correct.
+A: Good. Is Sunita back?
+E: I'm back, sorry. What did I miss?
+C: Money, mostly. Penalties are two percent a point under ninety-eight and a half, with a cap of twelve percent. No Saturdays for the moment.
+E: Okay.
+A: Item nine, insurance. Your stock is worth how much, at the highest point?
+D: At Christmas about one point eight million. In a normal month, one point one.
+A: Our standard cover is two million per site, for customers' goods.
+D: Per site or per customer?
+A: Per site, I believe.
+D: Then that isn't enough. If there's a fire, we aren't the only ones in the building. If you've got ten customers with a million each, two million is nothing.
+B: I thought the policy was for five million.
+A: No, two. Or was it raised? Peter, where do you have five from?
+B: From the renewal in the summer. I remember a five. But it could be the building and not the goods.
+A: Okay. We're guessing, and we shouldn't guess about that. I'll get the certificate from our broker.
+D: I need the certificate, and it has to say goods in storage, per customer or per event, and the amount. If it's two million per site, we'll have to take out our own cover, and then I'd want that taken off the price.
+A: I can't promise that second part.
+D: I know. I'm just telling you what I'm going to ask for.
+A: Fine, noted. I'll have the certificate by the twentieth.
+D: Good.
+C: Can I say, that's the one that would worry me the most in front of the board. They remember the fire in the other warehouse, the one in Bradford, that was in the news.
+A: Understood. I'll make that a priority.
+C: Thanks.
+A: Okay, item ten. Peak season.
+B: So this is where I need something from you. Last Christmas, for the overflow, you told us two weeks before that you needed space. We managed it, but only because another customer had cancelled.
+C: That's true. That was our mistake.
+B: For this year I'd like to have the number by the end of August. How many pallets, from which week.
+C: What can you offer on top of the normal space?
+B: On top of the six hundred and twenty, I can hold another two hundred and fifty from the middle of October to the first week of January. But I've got to know by the thirty-first of August, because after that I sell the space to someone else.
+C: Two hundred and fifty. I think we'd need more like three hundred.
+B: Two fifty is what I've got. I could look for fifty more at our Goole site, but that's a different building, and it isn't audited.
+E: Not audited means not possible. Sorry.
+B: Then two fifty.
+C: Okay. Two hundred and fifty extra, and we confirm by the end of August. And the price for that?
+A: Peak space is fifteen pounds eighty per pallet per week, for both, frozen and chilled.
+D: That's higher than the normal price.
+A: Yes, because it's empty for the rest of the year.
+D: Do we pay for it if we don't use it?
+A: If you confirm in August, yes. If you don't confirm, no.
+D: So it's an option until the thirty-first of August, and then it's firm.
+A: Exactly.
+D: That's okay with me.
+C: Me too. Good.
+A: Item eleven, packaging. The insulated boxes and the ice packs.
+C: Yes. So the insulated boxes come back from the shops. Today our own van picks them up once a week. If your drivers are in the shops anyway, could they take them back?
+B: The empty ones? In principle yes. The van's empty on the way back. The problem is hygiene. I can't put dirty boxes in a chilled van and then load fresh food in the same van the next morning.
+E: They'd have to be washed, and the van cleaned in between.
+B: We don't have a box wash at Wakefield.
+C: We've got one at our kitchen in Batley.
+B: So we'd bring them to Batley? That's another stop.
+E: And who checks that the van's been cleaned? I need a record of that too.
+C: Okay, I think that needs somebody to sit down and draw the whole process. It isn't going to be solved here.
+A: Who would do that?
+C: I don't know. Somebody from both sides, I suppose.
+B: I'm quite full until the racking's in, to be honest.
+C: And I've got the board paper.
+A: Okay. So we've got nobody at the moment. Let's keep it on the list.
+C: Until then our own van goes on picking them up. That's fine for a few months.
+D: That van costs us about four hundred pounds a week, just so that everybody knows.
+C: Yes, Owen, we know.
+A: Item twelve, people. Peter?
+B: Yes, the night shift. For your volume I need twelve more people at night, for picking. I have found seven. Finding people for a freezer at night in Wakefield isn't easy.
+C: What happens if you haven't got twelve by the start?
+B: Then I use agency staff. It costs us more, that's our problem and not yours. But they're slower in the first weeks.
+E: And they need the food hygiene training before they touch anything.
+B: They get it. Level two, on the first day.
+E: I want to see the certificates in the audit.
+B: For the seven, yes. The others won't be hired by then.
+E: That's fine. Just be open about it with the auditor.
+B: I will.
+C: So there's a risk for the first weeks.
+B: There is. I'd say that for the first four weeks we shouldn't count the penalty.
+C: Hmm. A grace period.
+D: Ha, Grace's period.
+C: Very funny. Peter, four weeks without a penalty, I can understand that. But I still want the numbers from day one.
+B: You'll get the numbers.
+A: So the penalty starts after the first four weeks. Is that agreed?
+C: Agreed from my side.
+A: Good. Now, let's go back to the start date.
+C: Yes. So the racking comes in the week of the fifteenth of February, the file test's in the same week, seven out of twelve people, and the supplier's been late twice. If I add that up, the first of March isn't safe.
+B: I'd agree with that. I'd be a lot more comfortable with the middle of March.
+C: But our contract with the old warehouse ends on the thirty-first. If we start on the fifteenth of March, we've only got two weeks of overlap.
+E: Two weeks is enough if the chilled moves first. Chilled turns over in five or six days anyway. Frozen we can move over the two weeks.
+D: Could we extend with the old warehouse by a month, in case it goes wrong?
+C: I can ask them. They'll charge us for it, I'm sure.
+D: It would be good to know the price of that. As insurance.
+C: I'll ask. I'll call them this week.
+A: So do we say Monday the fifteenth of March?
+C: Yes. Let's say the fifteenth of March. It's better to start two weeks later and have it work.
+B: Thank you. That helps me a lot.
+E: Fine for me.
+D: Fine.
+A: So the start date moves from the first to the fifteenth of March. That's agreed, subject to the board, as always.
+C: As always.
+A: What does that do to the four weeks without a penalty? They run from the fifteenth of March, so to about the eleventh of April.
+B: The eleventh of April, that's a Sunday, yes.
+C: Then the penalty counts from Monday the twelfth of April. Good.
+D: And the prices, are they the same if we start later?
+A: They are the same.
+D: Good. And do we pay for the space from the fifteenth, or from when the pallets arrive?
+A: From the fifteenth, for the space we hold.
+D: Even if it's half empty?
+A: We hold it for you, Owen.
+D: Hmm. Could we pay half for the first two weeks? We're paying the other warehouse at the same time.
+A: I can't decide that now. Let me think about what I can do.
+D: Please think kindly.
+A: I always think kindly. If you sign this week, I'll throw in a forklift.
+D: Ha! I'll take a red one.
+A: Sold. No, seriously, I'll look at the first two weeks and come back to you with the final proposal.
+D: So by the twenty-fifth.
+A: By the twenty-fifth.
+C: Can I raise something that isn't on the list? Exclusivity. Your draft says that we'd store all our products with you. All of them.
+A: It says that, yes.
+C: I can't agree to that. We've got a small store in Bristol for the south-west, and that has to stay.
+A: How big is it?
+C: Tiny. Eighty pallets.
+A: I think we can write "for the north of England" instead.
+C: That would be fine. For the north.
+A: I'll change it in the draft. I don't think that anybody here will object.
+C: And what does the north mean? Is Nottingham the north?
+B: Nottingham isn't the north.
+A: Depends on who you ask. Let me define it with a list of the shops.
+C: Perfect, with a list of the shops. The sixty-four.
+E: I've got one more as well. Allergens. In our chilled range there's one line with nuts, the satay. It has to be stored separately, or at least on the lowest level and wrapped. Can you do that?
+B: Lowest level, wrapped, with a coloured label. We do that for another customer already.
+E: How many positions would that be?
+B: How many pallets do you have of it?
+E: About twelve.
+B: Then I'd give it one bay at the end. No problem.
+E: I'd like that in the operating manual and not only in our heads.
+B: Sure. The operating manual is being written anyway. You'll see a draft before we start.
+E: When?
+B: By the end of February.
+E: Good. I'll read it. I'm known for reading it.
+C: She is. She found a spelling mistake on page ninety once.
+E: It was a temperature, not a spelling mistake. It said plus eighteen.
+B: Ouch. Okay. We'll be careful with page ninety.
+C: Short-dated stock, that's another one. Things that are getting close to their date. In the old warehouse we find out when it's too late, and then we throw it away.
+B: How close is too close for you?
+C: For chilled, the shops won't take anything with less than four days left. For frozen it's three months.
+B: We can set a warning in the system. Say, six days for chilled and four months for frozen, so you've still got time to do something.
+C: I'd rather have seven days for chilled. We can sell it cheaper to the staff shop, but we need a day to organise that.
+B: Seven days, no problem. It's only a setting.
+C: And who gets the warning?
+B: Whoever you want. It's an email.
+C: Then to my team's address and not to me personally. I get two hundred emails a day.
+E: And what happens with stock that's past the date? Because it must not go out by accident. That happened to us once, in twenty twenty-four, and I never want to do that again.
+B: The system blocks it. Nobody can pick a pallet that's past its date, not even the shift leader. It goes to a cage, and you tell us in writing what to do with it.
+E: And if we want to give it to a food bank?
+B: Not past the date, surely?
+E: No, no, before. Frozen, with two months left, for example. The shops don't want it, but it's perfectly good.
+B: Then it's a normal order for us, to a different address. The delivery costs the same.
+D: How much do we throw away at the moment, does anybody know?
+C: Last year it was about one point eight percent. I'd like to get below one.
+D: One point eight percent of what we buy?
+C: Of the chilled. Frozen is almost nothing.
+D: Okay. So if the warning saves half of that, it's quite a nice line for the board paper.
+C: It is, but let's not promise it. I'd write that we expect less waste, without a number.
+D: Fine, without a number. You're the careful one today.
+A: And who pays when we have to destroy something? In the draft it's a hundred and ten pounds per tonne.
+D: That's the disposal company's price, or yours?
+A: Theirs, plus our work. We don't make money on it.
+D: Can we use our own company? We've got a contract for the kitchen already, and I think it's about eighty.
+B: They'd have to come to Wakefield and collect it, but yes, why not. You'd have to tell us who they are, for the gate.
+D: Then I'll check our contract, whether it covers another address. If it does, we use ours.
+A: So Owen checks the disposal contract. By when, roughly?
+D: I'll do it before the short paper goes to the board. Let's say by the twenty-second.
+A: By the twenty-second of January. Good.
+C: Then the vans. Leeds is talking about a clean air zone again, and two of the shops in York are in a street where you can't drive in after half past ten.
+B: York we know, we deliver there for others. We're in at seven. For Leeds, our vans are all Euro six, so they're allowed in, whatever they decide.
+C: And electric ones? Our marketing people keep asking me, they'd love to put it on the website.
+B: We've got two electric vans, for dry goods. A chilled electric van exists, but with the cooling running it does about ninety miles. The York and Harrogate route is a hundred and thirty.
+C: So no.
+B: Not for that route. In the centre of Leeds it could work. But I haven't got one, and they cost about twice as much.
+A: We're looking at it for next year, but it's not decided. Please don't put it on the website.
+C: I won't. I'll tell them that it's being looked at, and that they mustn't write anything.
+A: Thank you. And on the subject of marketing, our side would like to say in public that Larkfield's a customer. A line on our site and a logo.
+C: After we've started and it's working. Not before.
+A: After the first three months?
+C: After three months, if there's been no incident. And I want to see the text first.
+A: That's more than fair.
+E: And no photographs of the inside of the chambers with our products in them. We had that once with a supplier, and you could read the recipe card.
+A: No photographs. Understood.
+D: Is there anything in the contract about our data? The file has the shop addresses, and I think also the names and mobile numbers of the shop managers.
+C: It does, yes. The driver calls them if he's late.
+D: Then we need a data agreement. It's not complicated, but our lawyers will ask.
+A: We've got a standard one. Two pages. I'll put it in with the proposal.
+D: And how long do you keep the numbers?
+A: I don't know. I think that it's twelve months, but I'd have to look.
+D: Write it in, please, whatever it is. Our lawyers will want it shorter, they always do.
+A: I'll find out, and it'll be in there.
+B: The driver only sees the number on the day, in the app. The next day it's gone from his screen.
+D: That's good to know. Put that in as well.
+A: I will.
+C: One thing on training. Our shop people need to know how the new delivery works. The app, the signature, what to do when a box is missing. In the trial two shops signed for boxes that weren't there.
+B: Yes, I saw that. We've got a one-page sheet with pictures. It's in English.
+C: English is fine. Can it have our logo on it?
+B: Sure. Send me the logo and I'll have it changed.
+C: I'll ask marketing to send it to you. And could somebody come to our managers' meeting and show it? It's on the second of March, in Batley, in the morning.
+B: The second of March. I'll come myself, or I'll send Leanne. Half an hour?
+C: Twenty minutes. They get restless.
+B: Twenty minutes, okay.
+E: Please tell them that they have to check the temperature of the box before they sign. It's the thing that they forget the most.
+B: It's on the sheet. Number two, right after counting the boxes.
+E: Make it number one.
+B: Number one. Okay.
+C: And what do they do when something's missing? At the moment they call me.
+B: In the app they press the number they've received, and it makes a claim by itself. If it's reported by noon on the same day, we send the missing boxes with the next delivery, or you get a credit.
+C: By noon is tight for the shops that open at ten.
+B: Then by the end of the day. But not the next day, because then nobody knows any more what happened.
+C: By the end of the same day. That's good.
+D: And the credit is on the monthly invoice, on its own line?
+B: On its own line, yes.
+A: Good, I've got all of that.
+A: Is everybody all right for time? We've used most of the hour, and there are a few smaller things left.
+D: I've got until a quarter past.
+C: Me too. Let's finish it, I'd rather not book another long one.
+A: Then we'll carry on and I'll keep it moving.
+C: Labels, before I forget. Our labels have a square code, and your scanners read the old striped ones. In the trial somebody typed the numbers in by hand.
+B: The new scanners read both. We've got thirty of them, they came in November.
+C: So nobody types anything any more?
+B: Only if a label's damaged. Then they type the number and take a photo.
+E: How often are the labels damaged? In minus twenty the glue isn't great.
+B: In the trial we had about one in two hundred. It's mostly the ones on the corner of the pallet.
+E: We could put the label on the long side. I'll ask our packing team. That's an easy one.
+B: That'd help. On the long side, about a metre from the floor.
+E: A metre from the floor, long side. I'll pass it on this week.
+C: And mixed pallets? For the small shops we sometimes put five or six products on one pallet.
+B: That's fine going out. Coming in, I'd like one product per pallet, one batch per pallet. Otherwise the recall report isn't going to be right.
+E: One batch per pallet, I'd insist on that anyway.
+C: That's a change for our kitchen. They fill up the last pallet of the day with whatever's left over.
+E: They'll have to stop doing that.
+C: Easy to say. It means more pallets that are half empty, and we pay per pallet.
+D: How many would that be?
+C: One or two a day, at a guess.
+D: So up to ten a week. At thirteen sixty, that isn't the end of the world, but it's every week and they stay there for weeks.
+B: We could put two half pallets on top of each other, if they're both frozen and under a metre high. Then it counts as one position.
+C: Oh, that'd be good. Is that allowed, Sunita?
+E: If each half has its own label, yes.
+B: Then we do it like that. Two halves, two labels, one position, frozen only.
+D: And we pay for one.
+A: You pay for one. I'll put it in the price sheet, so that nobody argues about it in July.
+D: Thank you, Naomi. You're learning.
+A: I've had a good teacher.
+C: And how do you count the stock? Our old warehouse does it once a year, and every year it's a surprise.
+B: We count a part every week, so that everything's been counted once a quarter. If there's a difference, you get it in the monthly report.
+C: And who pays for a difference?
+B: Under the allowance, nobody. Over it, we do.
+D: Which is the nought point something that we're going to talk about.
+B: Yes, exactly, that one.
+D: I'll come to it in a second, because I've got it marked in yellow.
+C: Can Owen's team be there at the first count? Our accountants are going to ask for it at the end of June, for the half year.
+B: Of course. Tell me a week in advance, for the safety shoes and the jackets. People always think that they can stay in there for an hour in a suit.
+D: I did that once. Once.
+B: So, end of June, a joint count. I'll put it in the calendar for the last week, and we fix the day later.
+C: The last week of June, day to be fixed. Good.
+E: And last one from me, visits. I'd like to come without telling you beforehand. Not every week. Two or three times a year.
+B: Any time. You'll have to sign in and wear the kit, but nobody's going to stop you.
+E: Can we have that in writing as well?
+A: Unannounced visits, up to three times a year. I'll add it.
+E: Not up to three. Any time.
+A: Any time, during working hours?
+E: Including nights.
+A: Including nights. All right. I'll write any time.
+E: Thank you.
+D: A question about the reports. What do we get every month, apart from the invoice?
+B: Stock at the end of the month, movements in and out, the delivery numbers, the temperature report for each chamber, and damages.
+D: How much damage is normal?
+B: We're at about nought point two percent. In the contract we've written that anything up to nought point five percent of the pallets isn't paid for.
+D: So if you break half a percent of our stock, that's our loss?
+B: It's the usual figure in the industry.
+D: Is it? Half a percent of a million is five thousand pounds.
+B: It's half a percent of the yearly throughput, actually.
+D: That's even more! Sorry, that's a lot more. Grace, did you see that?
+C: No, I had missed it.
+D: I'd want that at nought point two, if that's what you're really doing.
+A: I hear you. I'd need to talk to our director about that. It's in all our contracts.
+D: Then please talk to him. I'm not going to recommend nought point five.
+A: Her, it's a her. And yes, I will. I'll put it with the break clause and the inflation cap.
+D: So three things for your director, the break clause, the inflation cap and the damage allowance.
+A: Exactly. All by Thursday.
+D: Thank you.
+C: What about cancelling orders? If a shop closes for a day, how late can we change the order?
+B: Until four in the afternoon on the day before.
+C: Today we can change until six.
+B: At six the pickers have already started. I could do five, if it's a change of not more than ten percent.
+C: So four o'clock in general, and five for small changes under ten percent.
+B: Yes.
+C: Okay, that's workable.
+A: I'll write that down. Good. Does anybody have anything else, before I read the list back?
+C: Can we also talk about who does what day to day? Because in the trial I called Peter for everything, and that's not fair on Peter.
+B: I didn't mind.
+C: You did mind. I could hear it.
+B: Maybe at seven on a Sunday.
+A: You'll get one contact for the daily business. We're thinking of Leanne, but she'll be doing the file first. So from the start it's Leanne, and before that it's me.
+C: Good. And if there's an emergency at night?
+B: The shift leader's phone. It's answered twenty-four hours. I'll send you the number.
+C: Today, please, because we've still got the overflow stock with you.
+B: Today.
+C: How much is in there now, by the way?
+B: Twenty-six pallets, I think, as of yesterday.
+E: Twenty-six, yes. And all in chamber two now, not in chamber four.
+B: Correct. Chamber four's still closed for frozen goods until the new compressor's in.
+E: When does that come?
+B: It's been ordered. They said the third week of January, but I haven't got a fixed day.
+E: The auditor will want to see chamber four working. It would be bad if it's still closed on the twenty-seventh.
+B: It would, yes. I'll call the supplier today and push.
+E: Tell me as soon as you know. If it's not in by then, I'd rather tell her in advance.
+B: I will.
+A: Okay. That one's important, thank you, Sunita. So let me read back what I've got, and please stop me if anything's wrong.
+C: Go ahead.
+A: Volume, sixteen thousand five hundred boxes a week from April. Forty-eight boxes on a frozen pallet, forty on a chilled one. Peter sends the new space calculation by Friday.
+B: Yes.
+A: Three years, break after eighteen months with six months' notice, if my director agrees. Thirteen sixty for frozen, fourteen ninety for chilled, handling three ten.
+D: Right.
+A: The start is Monday the sixteenth of March.
+B: Fifteenth.
+A: Sorry, the fifteenth. Monday the fifteenth of March.
+C: Yes.
+A: Penalty of two percent per point under ninety-eight and a half, up to twelve percent, not in the first four weeks, not for weather and not for mistakes in the order file.
+C: Yes.
+A: Payment at forty-five days, Owen asks his finance director, answer on Monday.
+D: Yes.
+A: The audit is on the twenty-seventh, to be confirmed. The file first, the interface later and not in this contract. A recall report within two hours. No Saturdays for now. An extra two hundred and fifty pallets at Christmas if you confirm by the end of August.
+E: And the alarm test at night, with the log in writing.
+A: And the alarm test, yes. Before the audit.
+E: Before the audit.
+A: Then what's open on our side. The break clause, the inflation cap and the damage allowance by Thursday. The insurance certificate by the twentieth. The delivery windows by the twentieth. The fuel table, no date yet. The credit note today. And the first two weeks at half price, with the final proposal.
+D: You didn't say half price like that before.
+A: The question of the first two weeks, then. I'm not promising it.
+D: I had to try.
+A: On your side, the sample file by the nineteenth, the shop list tomorrow, the price for one more month in the old warehouse, and the auditor.
+C: And the box returns, which nobody's got.
+A: And the box returns. Honestly, somebody should own that.
+C: Let's talk about it once we've started.
+A: Okay. Shall we have a short call before the final version goes out? Just half an hour, to make sure that nothing's missing.
+C: Good idea. Friday the twenty-second?
+A: Friday the twenty-second, ten o'clock?
+D: I can't do ten. Eleven?
+A: Eleven's fine for me.
+B: Fine.
+E: I'll be there.
+A: Then Friday the twenty-second of January at eleven. I'll send the invitation.
+C: Good. I have to say, I came in here a bit worried because of December. I still am, a little, but this was a good meeting.
+B: Thank you. We've got something to put right, and we know it.
+E: Send me the log and I'll sleep better.
+B: You'll have it.
+A: Thanks, everybody. That's it from me. Have a good day.
+C: Thanks, Naomi. Bye.
+D: Bye.
+E: Bye, all.
+B: Bye.

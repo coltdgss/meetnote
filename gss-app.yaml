@@ -1,0 +1,48 @@
+# GIC-1 · gss-app.yaml for A001 Meet Note (commercial edition), read by T-HUB.
+# PROPOSED values wait for the Owner; null = does not apply or not created yet.
+gic_version: 1
+app_code: A001
+slug: meetnote
+name: "Meet Note"
+archetype: A1                 # PROPOSED: subscription tool; no archetype fits exactly
+store_category: Business
+strategic: false
+package:
+  android: com.gsslabs.meetnote
+  ios: null
+repo: meetnote                # kept from before the a00x-<slug> rule
+firebase:                     # not used: counts go to the app's own server, only with consent
+  project_id: null
+  source: hub_api
+admob:                        # no ads in this app
+  app_id_android: null
+  app_id_ios: null
+  ad_units: []
+hub_api:                      # contract in server/README.md
+  base_url: https://meetnote.wtemple.app   # PROPOSED, not deployed
+  metrics: /v1/hub/metrics
+  settings: /v1/hub/settings
+  audit: /v1/hub/audit
+  reports: /v1/hub/reports    # AI content reported by customers; Owner key only
+  auth: bearer                # keys live in the T-HUB backend, never here
+core_action: meeting_processed
+iap_skus: [meetnote_pro, meetnote_minutes_60, meetnote_minutes_120, meetnote_minutes_300]   # meetnote_minutes_N: one-time, N extra AI minutes, USD 1.49, 2.79, 5.99 (Owner 2026-12-24); meetnote_pro: base plans: monthly, yearly. Owner 2026-12-24: USD 9.99 a month, 69.99 a year, 7-day trial only with a subscription, 120 AI minutes in the trial
+markets:
+  waves: [{wave: 1, countries: [US, GB, CA, AU]}, {wave: 2, countries: [JP, DE]}]   # PROPOSED
+  vn_release_locked: true
+  entries:
+    - {country: US, store: play, state: not_open, opened: null, languages: [en], age_rating: "pending"}
+    - {country: GB, store: play, state: not_open, opened: null, languages: [en], age_rating: "pending"}
+    - {country: CA, store: play, state: not_open, opened: null, languages: [en], age_rating: "pending"}
+    - {country: AU, store: play, state: not_open, opened: null, languages: [en], age_rating: "pending"}
+    - {country: JP, store: play, state: not_open, opened: null, languages: [ja, en], age_rating: "pending"}
+    - {country: DE, store: play, state: not_open, opened: null, languages: [de, en], age_rating: "pending"}
+    - {country: VN, store: play, state: blocked, opened: null, languages: ["n/a"], age_rating: "n/a"}
+age_target: "18+"             # the terms allow 16+
+hypothesis:                   # PROPOSED guesses, to lock before release
+  retention_d1: 0.30
+  retention_d7: 0.15
+  retention_d30: 0.08
+  trial_to_paid: 0.30
+cost_tag: a001
+owner: Owner

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_helper_label">MeetNote – gravar durante chamadas</string>
+    <string name="call_helper_summary">Continua gravando enquanto você está em uma chamada de telefone, Zoom, Meet ou Lark.</string>
+    <string name="call_helper_description">Durante uma chamada, o Android entrega o microfone ao app de chamadas e silencia os outros gravadores. Com esta opção ativada, o MeetNote pode continuar gravando a reunião (use o viva-voz para que o outro lado também seja ouvido).\n\nO MeetNote não lê a sua tela, não vê o que você digita e não controla outros apps. Ele só grava enquanto você grava uma reunião no MeetNote. Sempre avise as outras pessoas que a chamada está sendo gravada.</string>
+</resources>

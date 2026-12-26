@@ -1,12 +1,13 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 
+import '../services/auto_name.dart';
 import '../l10n.dart';
 import '../models.dart';
-import '../services/http_util.dart';
 import '../services/pipeline.dart';
-import '../services/usage.dart';
 import 'meeting_lang_picker.dart';
+
+export 'error_note.dart';
 
 String fmtDate(DateTime d) {
   final l = d.toLocal();
@@ -29,16 +30,41 @@ String displayTitle(Meeting m) =>
 /// when cancelled, left empty or unchanged.
 Future<String?> askMeetingName(BuildContext context, Meeting m) async {
   final c = TextEditingController(text: displayTitle(m));
+  final ideas = nameSuggestions(m);
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(t('rename')),
-      content: TextField(
-        key: const ValueKey('meeting_name'),
-        controller: c,
-        autofocus: true,
-        textCapitalization: TextCapitalization.sentences,
-        onSubmitted: (_) => Navigator.pop(ctx, true),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              key: const ValueKey('meeting_name'),
+              controller: c,
+              // With names to tap, the keyboard waits until it is wanted.
+              autofocus: ideas.isEmpty,
+              textCapitalization: TextCapitalization.sentences,
+              onSubmitted: (_) => Navigator.pop(ctx, true),
+            ),
+            if (ideas.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(t('auto_ideas'), style: Theme.of(ctx).textTheme.bodySmall),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final x in ideas)
+                    ActionChip(
+                      label: Text(x, softWrap: true, maxLines: 2),
+                      onPressed: () => c.text = x,
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
       ),
       actions: [
         TextButton(
@@ -56,58 +82,6 @@ Future<String?> askMeetingName(BuildContext context, Meeting m) async {
   disposeAfterDialog(c);
   if (ok != true || name.isEmpty || name == m.title) return null;
   return name;
-}
-
-/// Translates known error keys, otherwise shows the raw message.
-String friendlyError(String? e) {
-  if (e == null) return '';
-  final reset = nextFreeReset();
-  final resetAt =
-      '${reset.hour.toString().padLeft(2, '0')}:${reset.minute.toString().padLeft(2, '0')}';
-  if (e.contains(dailyQuotaTag) || e.contains('limit_free_day')) {
-    return t('limit_free_day').replaceAll('{time}', resetAt);
-  }
-  for (final k in ['limit_meetings_day', 'limit_budget', 'limit_credit']) {
-    if (e.startsWith(k)) {
-      return t(k).replaceAll('{x}', e.substring(k.length).trim());
-    }
-  }
-  // A language pack is needed to transcribe on the device: 'pack_wifi|Name'.
-  final pack = RegExp(r'(stt_pack_wifi|stt_pack_failed)\|(.+)').firstMatch(e);
-  if (pack != null) return t(pack[1]!).replaceAll('{x}', pack[2]!.trim());
-  for (final k in [
-    'missing_stt_key',
-    'missing_llm_key',
-    'no_speech',
-    'processing_interrupted',
-    'interrupted',
-  ]) {
-    if (e.contains(k)) return t(k);
-  }
-  final kind = errorKind(e);
-  return kind == null ? e : '${t('err_$kind')}\n\n$e';
-}
-
-/// The kind of a stored error message, for a plain-language explanation:
-/// bad_key, quota, server, network, timeout, too_long, or null.
-String? errorKind(String e) {
-  if (RegExp(r'\(HTTP 40[13]\)').hasMatch(e)) return 'bad_key';
-  // Gemini rejects a wrong key with HTTP 400.
-  if (e.contains('API key not valid') || e.contains('API_KEY_INVALID')) {
-    return 'bad_key';
-  }
-  if (e.contains('(HTTP 429)')) return 'quota';
-  if (RegExp(r'\(HTTP 5\d\d\)').hasMatch(e)) return 'server';
-  // Waited too long for an answer: not a lost connection, and trying the
-  // same request again by itself would most likely wait just as long.
-  if (e.contains('TimeoutException')) return 'timeout';
-  if (RegExp(
-    r'SocketException|ClientException|HandshakeException|Failed host lookup|Connection (reset|refused|closed)',
-  ).hasMatch(e)) {
-    return 'network';
-  }
-  if (e.contains('cut off') || e.contains('too long')) return 'too_long';
-  return null;
 }
 
 class StatusChip extends StatelessWidget {

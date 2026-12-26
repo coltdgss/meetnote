@@ -5,10 +5,11 @@ import 'package:path_provider/path_provider.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import '../services/ai_prompts.dart';
+import '../services/my_prompts.dart';
 import '../services/meeting_file.dart';
 import '../services/export.dart';
 import '../services/pack.dart';
-import '../services/prompts.dart';
 import '../services/share_ai.dart';
 import '../settings.dart';
 import '../storage.dart';
@@ -64,10 +65,7 @@ Future<void> sendMeetings(BuildContext context, List<Meeting> meetings) async {
     messenger.hideCurrentSnackBar();
     Future<void> share() => shareWithAiPrompt(
       paths: [for (final f in files) f.path],
-      aiPrompt: execReportPrompt(
-        docLangOf(items.first.meeting),
-        uiLang: s.uiLang,
-      ),
+      aiPrompt: promptFor(aiReports.first, docLangOf(items.first.meeting)),
       subject: items.length == 1
           ? items.first.title
           : t('pack_subject').replaceAll('{n}', '${items.length}'),
@@ -82,10 +80,7 @@ Future<void> sendMeetings(BuildContext context, List<Meeting> meetings) async {
             ),
           ),
           duration: const Duration(seconds: 10),
-          action: SnackBarAction(
-            label: t('share_file'),
-            onPressed: share,
-          ),
+          action: SnackBarAction(label: t('share_file'), onPressed: share),
         ),
       );
     } else {
@@ -120,7 +115,7 @@ class _PackDialog extends StatefulWidget {
 }
 
 class _PackDialogState extends State<_PackDialog> {
-  String _format = 'docx';
+  String _format = 'pdf';
   bool _audio = false;
   late bool _zip = widget.count > 1;
 
@@ -157,8 +152,8 @@ class _PackDialogState extends State<_PackDialog> {
                 runSpacing: 4,
                 children: [
                   for (final (f, label) in [
-                    ('docx', 'Word'),
                     ('pdf', 'PDF'),
+                    ('docx', 'Word'),
                     ('md', 'Markdown'),
                     ('txt', t('format_txt')),
                   ])

@@ -123,9 +123,7 @@ const _units = {
 /// "ba mươi chín nghìn" is 39000 (and 39).
 Set<String> vietnameseNumbers(String text) {
   final out = <String>{};
-  final words = [
-    for (final m in _word.allMatches(text.toLowerCase())) m[0]!,
-  ];
+  final words = [for (final m in _word.allMatches(text.toLowerCase())) m[0]!];
   var i = 0;
   while (i < words.length) {
     final (value, next) = _below1000(words, i);

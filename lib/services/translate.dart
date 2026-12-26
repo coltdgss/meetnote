@@ -92,8 +92,9 @@ const _schema = {
 };
 
 String translateSystemPrompt(String lang) {
-  final target = lang == 'both'
-      ? 'Vietnamese followed by Japanese in the same item, as "Vietnamese / Japanese"'
+  final pair = writtenPair(lang);
+  final target = pair != null
+      ? '${pair.$1} followed by ${pair.$2} in the same item, as "${pair.$1} / ${pair.$2}"'
       : writtenName(lang);
   return '''
 You translate the texts of a meeting report into $target for people who will read it as a business document.
@@ -111,9 +112,29 @@ Future<Map<String, dynamic>> translateTexts(
   Map<String, dynamic> source,
   String lang,
 ) async {
+  final done = await translateList(analyzer, textsOf(source).toList(), lang);
+  return replaceTexts(source, (s) => done[s] ?? s);
+}
+
+/// The different texts of [source] that people read.
+Set<String> textsOf(Map<String, dynamic> source) {
   final texts = <String>[];
   _collect(source, texts);
-  final unique = texts.toSet().toList();
+  return texts.toSet();
+}
+
+/// Copy of [source] with every text of [textsOf] put through [next].
+Map<String, dynamic> replaceTexts(
+  Map<String, dynamic> source,
+  String Function(String) next,
+) => _put(source, next) as Map<String, dynamic>;
+
+/// Each of [unique] in [lang].
+Future<Map<String, String>> translateList(
+  Analyzer analyzer,
+  List<String> unique,
+  String lang,
+) async {
   final done = <String, String>{};
   for (var i = 0; i < unique.length; i += translateBatch) {
     final part = unique.sublist(
@@ -137,7 +158,7 @@ Future<Map<String, dynamic>> translateTexts(
       done[s] = t.isEmpty ? s : t;
     }
   }
-  return _put(source, (s) => done[s] ?? s) as Map<String, dynamic>;
+  return done;
 }
 
 /// The meeting's report translated into [lang], or the report itself when

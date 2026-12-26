@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/bug_report.dart';
+import 'error_note.dart' show sayError;
 import '../services/transcript_feedback.dart';
 
 /// Under a transcript: "Is this right?" with thumbs up / down and a
@@ -135,11 +137,11 @@ class _ReportSheetState extends State<_ReportSheet> {
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(tmp.path)],
-          subject: 'MeetNote transcript report',
+          subject: '${Brand.name} transcript report',
         ),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(sayError(e))));
       if (mounted) setState(() => _busy = false);
     }
   }

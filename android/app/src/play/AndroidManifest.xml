@@ -6,6 +6,7 @@
      explains the loudspeaker and importing each app's own recording). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission
         android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
         tools:node="remove" />
@@ -13,5 +14,14 @@
         <service
             android:name="com.meetnote.meetnote.CallHelperService"
             tools:node="remove" />
+        <!-- Reminders from the user's own rhythm (lib/services/reminders.dart). -->
+        <receiver
+            android:name="com.meetnote.meetnote.ReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import '../services/keep_meaning.dart';
 import '../services/live_stt.dart';
+import '../services/live_translate.dart';
 
 /// Silence between two lines from which the second starts a new paragraph.
 /// A line of its own already ends after half a second.
@@ -33,6 +36,9 @@ class LiveTranscriptView extends StatefulWidget {
     required this.controls,
     required this.controlsHeight,
     this.keepControls = false,
+    this.still = false,
+    this.translator,
+    this.onFixTerm,
   });
   final LiveTranscriber live;
   final Widget controls;
@@ -41,6 +47,16 @@ class LiveTranscriptView extends StatefulWidget {
   /// Holds the controls in place, e.g. while paused, so that going on is not
   /// forgotten.
   final bool keepControls;
+
+  /// Nothing is recorded now (paused, stopping): the waiting dots stand
+  /// still.
+  final bool still;
+
+  /// Shows its translation under each line; null: the transcript alone.
+  final LiveTranslator? translator;
+
+  /// A translated line was tapped, to correct one of its terms.
+  final void Function(Segment line)? onFixTerm;
 
   /// How long the controls stay before they slide away.
   static const controlsFor = Duration(seconds: 6);
@@ -153,7 +169,9 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
     final l = _lines[i];
     final start = startsParagraph(_lines, i);
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
+    final translator = widget.translator;
+    final translated = translator != null && l.translation != null;
+    final line = Padding(
       padding: EdgeInsets.only(top: start && i > 0 ? 16 : 4),
       child: Text.rich(
         TextSpan(
@@ -171,13 +189,52 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
                   color: scheme.primary,
                 ),
               ),
-            TextSpan(text: l.text),
+            if (translated && l.lang != null)
+              ...markedWords(l.text, l.lang!, translator)
+            else
+              TextSpan(text: l.text),
           ],
         ),
         style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.5),
       ),
     );
+    if (!translated) return line;
+    final fix = widget.onFixTerm;
+    return InkWell(
+      onTap: fix == null ? null : () => fix(l),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          line,
+          TranslationLine(
+            l,
+            spans: markedWords(
+              l.translation!,
+              translator.targetOf(l) ?? '',
+              translator,
+            ),
+          ),
+        ],
+      ),
+    );
   }
+
+  /// Where the next words will appear, while they are on their way.
+  Widget _waiting(LiveWork work) => work == LiveWork.idle
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.only(top: 12, bottom: 4),
+          child: WaitingDots(
+            moving: !widget.still,
+            label: t(
+              widget.still
+                  ? 'paused'
+                  : work == LiveWork.writing
+                  ? 'live_writing'
+                  : 'live_hearing',
+            ),
+          ),
+        );
 
   @override
   Widget build(BuildContext context) {
@@ -223,9 +280,11 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
                     SliverPadding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       sliver: SliverList.builder(
-                        itemCount: later + 1,
+                        itemCount: later + 2,
                         itemBuilder: (c, k) => k < later
                             ? _line(c, _pivot + k)
+                            : k > later
+                            ? _waiting(live.work)
                             : live.interim.isEmpty
                             ? const SizedBox.shrink()
                             : Padding(
@@ -255,7 +314,9 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
             ),
           ),
         ),
-        if (_lines.isEmpty && live.interim.isEmpty)
+        if (_lines.isEmpty &&
+            live.interim.isEmpty &&
+            live.work == LiveWork.idle)
           Positioned.fill(
             bottom: widget.controlsHeight,
             child: IgnorePointer(
@@ -325,6 +386,102 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
   );
 }
 
+/// Three dots that hop one after another: words are on their way. They stand
+/// still when not [moving], or when the device asks for less motion.
+class WaitingDots extends StatefulWidget {
+  const WaitingDots({super.key, required this.moving, required this.label});
+  final bool moving;
+  final String label;
+
+  @override
+  State<WaitingDots> createState() => _WaitingDotsState();
+}
+
+class _WaitingDotsState extends State<WaitingDots>
+    with SingleTickerProviderStateMixin {
+  late final _run = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  void _sync() {
+    if (widget.moving && !MediaQuery.disableAnimationsOf(context)) {
+      if (!_run.isAnimating) _run.repeat();
+    } else {
+      _run.reset();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(WaitingDots old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _run.dispose();
+    super.dispose();
+  }
+
+  /// How far up dot [i] is, 0 to 1: each hops for half of the round, a
+  /// little after the one before it.
+  double _up(int i) {
+    final x = (_run.value - i * .15) % 1.0;
+    return _run.isAnimating && x < .5 ? math.sin(x * 2 * math.pi) : 0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: _run,
+            builder: (_, _) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < 3; i++)
+                  Transform.translate(
+                    offset: Offset(0, -6 * _up(i)),
+                    child: Container(
+                      width: 9,
+                      height: 9,
+                      margin: const EdgeInsets.only(right: 6),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: widget.moving
+                            ? scheme.primary.withValues(
+                                alpha: .45 + .55 * _up(i),
+                              )
+                            : scheme.outlineVariant,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            widget.label,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Keeps the view at the newest line when text is added or its room
 /// changes, within the same frame. Anywhere else the position is left alone.
 class _StayAtEnd extends ScrollPhysics {
@@ -351,4 +508,70 @@ class _StayAtEnd extends ScrollPhysics {
           isScrolling: isScrolling,
           velocity: velocity,
         );
+}
+
+/// [text] with its key words in bold: terms, names and numbers, so the
+/// reader finds the same ones in the line and in its translation.
+List<InlineSpan> markedWords(String text, String lang, LiveTranslator t) {
+  final out = <InlineSpan>[];
+  var at = 0;
+  for (final (a, b) in keyWords(text, lang, t.terms(), t.names)) {
+    if (a > at) out.add(TextSpan(text: text.substring(at, a)));
+    out.add(
+      TextSpan(
+        text: text.substring(a, b),
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+    );
+    at = b;
+  }
+  if (at < text.length) out.add(TextSpan(text: text.substring(at)));
+  return out;
+}
+
+/// The translation of a line, set apart from what was really said.
+class TranslationLine extends StatelessWidget {
+  const TranslationLine(this.line, {super.key, this.spans});
+  final Segment line;
+
+  /// The translation with its key words marked.
+  final List<InlineSpan>? spans;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Container(
+      margin: const EdgeInsets.only(top: 2, bottom: 6),
+      padding: const EdgeInsets.only(left: 10),
+      decoration: BoxDecoration(
+        border: Border(left: BorderSide(color: scheme.tertiary, width: 3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text.rich(
+            TextSpan(children: spans ?? [TextSpan(text: line.translation)]),
+            style: text.bodyLarge?.copyWith(
+              height: 1.45,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          if (line.translationDoubt)
+            Row(
+              children: [
+                Icon(Icons.help_outline, size: 14, color: scheme.error),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    t('translate_doubt'),
+                    style: text.bodySmall?.copyWith(color: scheme.error),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
 }

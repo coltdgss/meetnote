@@ -95,6 +95,18 @@ LiveConnection liveConnectionFor(
   _ => GeminiLive(key, language: language, terms: terms),
 };
 
+/// What live transcription is doing with the words not shown yet.
+enum LiveWork {
+  /// Nobody speaks and nothing waits.
+  idle,
+
+  /// Someone speaks; the words come when the sentence ends.
+  listening,
+
+  /// The sentence has ended and is being turned into text.
+  writing,
+}
+
 /// One connection to a live transcription service. Opened, fed audio,
 /// then ended; [LiveTranscriber] handles reconnecting and the audio clock.
 abstract class LiveConnection {
@@ -102,6 +114,10 @@ abstract class LiveConnection {
   /// audio) and the text still being heard.
   void Function(List<Segment> lines)? onFinal;
   void Function(String interim)? onInterim;
+
+  /// Called when on-device recognition starts to hear, to write or to rest.
+  /// Services on the network do not say; see [LiveTranscriber.work].
+  void Function(LiveWork work)? onWork;
 
   /// Opens the socket and finishes the provider's handshake.
   Future<void> open();
@@ -147,6 +163,7 @@ class _ConnInfo {
   double lastSpeech = -1; // last loud audio sent
   double interimAt = -1; // audio sent when the current interim began
   String interim = '';
+  LiveWork? work; // what the recogniser says it does; null: it does not say
   bool heardAny = false;
   bool ending = false; // asked to end (rotation or finish)
   bool abandoned = false; // stuck: its audio is listed as a gap instead
@@ -171,6 +188,23 @@ class LiveTranscriber extends ChangeNotifier {
 
   /// Words heard but not final yet.
   String interim = '';
+
+  /// What is going on with the words not shown yet: read from the
+  /// recogniser itself, or for a service that does not say, from speech it
+  /// was sent and has not answered. Idle while there is no connection.
+  LiveWork get work {
+    final info = _info[_conn];
+    if (info == null || !connected || _finished) return LiveWork.idle;
+    if (info.work case final w?) return w;
+    final spoke = info.lastSpeech >= 0 && _clock - info.lastSpeech < _answerSec;
+    return spoke && (info.speechAfterHeard >= 0 || _hasWords(info.interim))
+        ? LiveWork.listening
+        : LiveWork.idle;
+  }
+
+  /// Seconds after the last speech within which a service on the network is
+  /// still expected to answer.
+  static const _answerSec = 6.0;
 
   /// Parts of the recording that were not transcribed live.
   final List<MicGap> gaps = [];
@@ -356,8 +390,7 @@ class LiveTranscriber extends ChangeNotifier {
     _addGap(from, info.sentTo);
   }
 
-  /// Whether interim text holds words, not only the "…" on-device
-  /// recognition shows while someone speaks.
+  /// Whether interim text holds words, not only punctuation.
   static bool _hasWords(String text) =>
       RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(text);
 
@@ -393,6 +426,15 @@ class LiveTranscriber extends ChangeNotifier {
         _failures = 0;
         _stalls = 0;
       }
+      notifyListeners();
+    };
+    c.onWork = (work) {
+      if (info.abandoned || info.work == work) return;
+      info
+        ..work = work
+        ..heardAny = true
+        ..speechAfterHeard = -1;
+      if (_conn == c) _failures = 0;
       notifyListeners();
     };
     c.onInterim = (text) {

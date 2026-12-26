@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide KeepAlive;
+import 'package:meetnote/l10n.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/projects.dart';
 import 'package:meetnote/screens/lang_board.dart';
@@ -256,6 +257,11 @@ void main() {
       await settle(tester, 3200);
       // Everything fits a small phone, with full-size buttons.
       expect(tester.takeException(), isNull);
+      // The name of the stop button stands below that button.
+      expect(
+        tester.getCenter(find.text(t('stop_and_process'))).dx,
+        closeTo(tester.getCenter(find.byIcon(Icons.stop)).dx, 1),
+      );
       await tick(tester, ['ja', 'ko', 'zh', 'vi'], done: false);
       expect(langs, ['en', 'vi+ja+en+ko+zh']);
       expect(saved().langSwitches.single.lang, 'vi+ja+en+ko+zh');

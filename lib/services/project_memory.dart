@@ -268,7 +268,7 @@ List<String> hearingTerms(
       if (i < b.length) b[i],
     ],
   ];
-  return sttKeyterms(s.glossary, [
+  return sttKeyterms(s.hearingText, [
     ...?m.prep?.listenFor,
     for (final a in m.attendees)
       if (a.name.isNotEmpty) a.name,

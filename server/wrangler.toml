@@ -1,0 +1,28 @@
+# Meet Note commercial server: Cloudflare Worker + D1.
+# Nothing here is secret. Secrets are set by the Owner (see README.md).
+name = "meetnote-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
+
+# Legal pages, built from assets/legal by tool/legal_pages.py.
+[assets]
+directory = "public"
+binding = "ASSETS"
+run_worker_first = ["/v1/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "meetnote"
+# Filled in after `wrangler d1 create meetnote`.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["17 3 * * *"]
+
+[vars]
+PLAY_PACKAGE = "com.gsslabs.meetnote"

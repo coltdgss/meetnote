@@ -55,12 +55,23 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         launchMeeting = intent?.getStringExtra(EXTRA_MEETING)
         launchAction = intent?.getStringExtra(EXTRA_ACTION)
+        if (launchAction?.startsWith("prep") == true) {
+            // Opened from Recents, Android hands over the old intent again:
+            // that must not start another recording.
+            val again = savedInstanceState != null ||
+                intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+            if (again) launchMeeting = null
+            else launchMeeting?.let { MeetingAlarms.opened(this, it) }
+        }
         super.onCreate(savedInstanceState)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val id = intent.getStringExtra(EXTRA_MEETING) ?: return
+        if (intent.getStringExtra(EXTRA_ACTION)?.startsWith("prep") == true) {
+            MeetingAlarms.opened(this, id)
+        }
         notifyChannel?.invokeMethod(
             "open",
             mapOf("id" to id, "action" to intent.getStringExtra(EXTRA_ACTION)),
@@ -80,6 +91,7 @@ class MainActivity : FlutterActivity() {
                                 call.argument<String>("text") ?: "",
                                 call.argument<String>("meetingId"),
                                 call.argument<String>("shareLabel"),
+                                call.argument<String>("channel"),
                             )
                             result.success(true)
                         }
@@ -107,6 +119,7 @@ class MainActivity : FlutterActivity() {
             launchMeeting = null
             launchAction = null
         }
+        Translate(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/reminders")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -118,6 +131,30 @@ class MainActivity : FlutterActivity() {
                             call.argument<List<Map<String, Any>>>("items")!!,
                         )
                         result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/alarms")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "plan" -> {
+                        MeetingAlarms.plan(
+                            applicationContext,
+                            call.argument<String>("channel")!!,
+                            call.argument<List<String>>("live")!!,
+                            call.argument<List<Map<String, Any>>>("items")!!,
+                        )
+                        result.success(null)
+                    }
+                    "exact" -> result.success(MeetingAlarms.exact(this))
+                    "askExact" -> {
+                        try {
+                            MeetingAlarms.askExact(this)
+                            result.success(null)
+                        } catch (e: android.content.ActivityNotFoundException) {
+                            result.error("settings", e.toString(), null)
+                        }
                     }
                     else -> result.notImplemented()
                 }
@@ -171,7 +208,11 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "supported" -> result.success(SystemAudio.supported())
-                    "start" -> startSystemAudio(result)
+                    "start" -> {
+                        SystemAudioService.channelName = call.argument<String>("channel")
+                        SystemAudioService.text = call.argument<String>("text")
+                        startSystemAudio(result)
+                    }
                     "read" -> result.success(SystemAudio.drain())
                     "capturing" -> result.success(SystemAudio.capturing)
                     "stop" -> {
@@ -235,22 +276,38 @@ class MainActivity : FlutterActivity() {
                     )
                     return@setMethodCallHandler
                 }
+                if (call.method == "aiApps") {
+                    result.success(aiApps())
+                    return@setMethodCallHandler
+                }
                 if (call.method == "shareWithAiPrompt") {
                     val paths = call.argument<List<String>>("paths") ?: emptyList()
                     val subject = call.argument<String>("subject") ?: ""
                     val text = call.argument<String>("text")
                     val aiPrompt = call.argument<String>("aiPrompt") ?: ""
+                    val app = call.argument<String>("app")
+                    val toast = call.argument<String>("toast")
                     // Recordings can be large: copy them off the UI thread.
                     thread {
                         val intent = try {
-                            aiShareIntent(paths, subject, text, aiPrompt)
+                            aiShareIntent(paths, subject, text, aiPrompt, app)
                         } catch (e: Exception) {
                             null
                         }
                         runOnUiThread {
                             result.success(
                                 try {
-                                    intent?.let { startActivity(it) } != null
+                                    val opened = intent?.let { startActivity(it) } != null
+                                    // A system toast stays readable over the
+                                    // app that opened.
+                                    if (opened && !toast.isNullOrBlank()) {
+                                        android.widget.Toast.makeText(
+                                            this,
+                                            toast,
+                                            android.widget.Toast.LENGTH_LONG,
+                                        ).show()
+                                    }
+                                    opened
                                 } catch (e: Exception) {
                                     false
                                 },
@@ -343,13 +400,14 @@ class MainActivity : FlutterActivity() {
         text: String,
         meetingId: String?,
         shareLabel: String?,
+        channel: String?,
     ) {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
                 NotificationChannel(
                     "results",
-                    "Meeting results",
+                    channel ?: "Meeting results",
                     NotificationManager.IMPORTANCE_DEFAULT,
                 ),
             )
@@ -406,12 +464,13 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         /** AI chat apps that get the report prompt with a shared file. */
+        private const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
         private val AI_APPS = listOf(
             "com.anthropic.claude",
             "com.openai.chatgpt",
             // Gemini, and the Google app that receives shares for it.
             "com.google.android.apps.bard",
-            "com.google.android.googlequicksearchbox",
+            GOOGLE_APP,
             "com.microsoft.copilot",
             "ai.perplexity.app.android",
             "com.deepseek.chat",
@@ -587,13 +646,15 @@ class MainActivity : FlutterActivity() {
     /**
      * A share sheet for [paths] where AI apps receive [aiPrompt] as the
      * message text and every other app receives [text]. The files are
-     * copied where share_plus's file provider serves them.
+     * copied where share_plus's file provider serves them. With [app] (an id
+     * from [aiApps]) the intent opens that AI app directly.
      */
     private fun aiShareIntent(
         paths: List<String>,
         subject: String,
         text: String?,
         aiPrompt: String,
+        app: String? = null,
     ): Intent {
         require(paths.isNotEmpty())
         val dir = java.io.File(cacheDir, "share_plus")
@@ -634,6 +695,10 @@ class MainActivity : FlutterActivity() {
             }
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
+        val target = app?.let { android.content.ComponentName.unflattenFromString(it) }
+        if (target != null) {
+            return intent.setComponent(target).putExtra(Intent.EXTRA_TEXT, aiPrompt)
+        }
         val perApp = android.os.Bundle()
         for (app in AI_APPS) {
             perApp.putBundle(
@@ -644,6 +709,32 @@ class MainActivity : FlutterActivity() {
         return Intent.createChooser(intent, null)
             .putExtra(Intent.EXTRA_REPLACEMENT_EXTRAS, perApp)
     }
+
+    /**
+     * The AI apps on this phone that take a shared text file, each with the
+     * screen that receives it. The manifest lists them under <queries>.
+     */
+    private fun aiApps(): List<Map<String, String>> = AI_APPS.mapNotNull { app ->
+        val takes = packageManager.queryIntentActivities(
+            Intent(Intent.ACTION_SEND).setType("text/plain").setPackage(app),
+            0,
+        )
+        // The Google app also takes shares for search: only Gemini counts.
+        val hit = if (app == GOOGLE_APP) {
+            takes.firstOrNull { "gemini" in it.loadLabel(packageManager).toString().lowercase() }
+        } else {
+            takes.firstOrNull()
+        } ?: return@mapNotNull null
+        val name = if (app == GOOGLE_APP) {
+            "Gemini"
+        } else {
+            hit.activityInfo.applicationInfo.loadLabel(packageManager).toString()
+        }
+        mapOf(
+            "id" to android.content.ComponentName(app, hit.activityInfo.name).flattenToString(),
+            "name" to name,
+        )
+    }.distinctBy { it["name"] }
 
     private fun hasCalendarPermission(): Boolean =
         Build.VERSION.SDK_INT < 23 ||
@@ -961,7 +1052,10 @@ object AudioDecoder {
             codec.configure(format, null, null, 0)
             codec.start()
             try {
-                for (r in ranges) {
+                for ((i, r) in ranges.withIndex()) {
+                    // Not right after start(): that can throw away the setup
+                    // data the codec has not read yet.
+                    if (i > 0) codec.flush()
                     decodeRange(ex, codec, (r[0] * 1e6).toLong(), (r[1] * 1e6).toLong(), out)
                 }
             } finally {
@@ -982,9 +1076,11 @@ object AudioDecoder {
         out: ByteArrayOutputStream,
     ) {
         ex.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-        codec.flush()
-        var rate = codec.outputFormat.getIntegerOrNull(MediaFormat.KEY_SAMPLE_RATE) ?: 48000
-        var channels = codec.outputFormat.getIntegerOrNull(MediaFormat.KEY_CHANNEL_COUNT) ?: 1
+        // Read from the first sound that comes out: before that the codec may
+        // not know its format yet, and asking throws IllegalStateException.
+        var known = false
+        var rate = 48000
+        var channels = 1
         val info = MediaCodec.BufferInfo()
         val mono = ArrayList<Float>()
         var inputDone = false
@@ -1007,12 +1103,15 @@ object AudioDecoder {
             }
             val o = codec.dequeueOutputBuffer(info, 5000)
             when {
-                o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                    rate = codec.outputFormat.getIntegerOrNull(MediaFormat.KEY_SAMPLE_RATE) ?: rate
-                    channels = codec.outputFormat.getIntegerOrNull(MediaFormat.KEY_CHANNEL_COUNT) ?: channels
-                }
+                o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> known = false
                 o >= 0 -> {
                     idle = 0
+                    if (!known) {
+                        val f = codec.getOutputFormat(o)
+                        rate = f.getIntegerOrNull(MediaFormat.KEY_SAMPLE_RATE) ?: rate
+                        channels = f.getIntegerOrNull(MediaFormat.KEY_CHANNEL_COUNT) ?: channels
+                        known = true
+                    }
                     val buf: ByteBuffer = codec.getOutputBuffer(o)!!
                     buf.position(info.offset)
                     buf.limit(info.offset + info.size)

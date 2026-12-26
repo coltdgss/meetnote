@@ -7,6 +7,7 @@ import '../services/llm.dart';
 import '../services/usage.dart';
 import '../settings.dart';
 import 'meeting_screen.dart';
+import 'report_ai.dart';
 import 'widgets.dart';
 
 /// Ask a question across the meetings shown on the home screen (a project,
@@ -64,7 +65,7 @@ class _AskScreenState extends State<AskScreen> {
       );
       if (mounted) setState(() => _answer = a);
     } catch (e) {
-      if (mounted) setState(() => _error = friendlyError('$e'));
+      if (mounted) setState(() => _error = '$e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -134,13 +135,13 @@ class _AskScreenState extends State<AskScreen> {
             const SizedBox(height: 16),
             if (n == 0) Text(t('ask_no_reports')),
             if (_busy) const Center(child: CircularProgressIndicator()),
-            if (_error != null)
-              Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+            if (_error != null) ErrorNote(_error!),
             if (a != null) ...[
               SelectableText(a.answer, style: theme.textTheme.bodyLarge),
               const SizedBox(height: 12),
               _refs(t('ask_sources'), a.sources),
               _refs(t('ask_open_items'), a.openItems),
+              ReportAiButton(place: 'answer', text: () => a.answer),
             ],
           ],
         ),

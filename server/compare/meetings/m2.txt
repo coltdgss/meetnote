@@ -1,0 +1,133 @@
+A: Good morning, everyone. Thanks for making the time. I'm Dana, I look after the account at Brightpath, and Marcus here is our technical lead.
+B: Hi, morning.
+C: Morning. Helen, operations director at Harlow Dental. Raj runs our IT. Colin from finance is going to join us a bit later, he's stuck in another call.
+D: Hi, Raj here.
+A: Perfect. So the plan is to go through the online booking project, agree the scope, the dates and hopefully the price, so that you can take it to your board.
+C: Yes. And I'll be honest from the start, we've been burned before. The last supplier promised us six months and it took fourteen, and then two receptionists resigned in the middle of it. So for me it isn't really about features.
+A: Understood. What would make this one a success for you?
+C: That the front desk doesn't hate it. If my receptionists can't use it on day one, I don't care how clever it is.
+B: That's fair. We can put a pilot in front of them early.
+D: Can I jump to the data? Because that's what went wrong last time.
+B: Please.
+D: We've got about a hundred and forty thousand patient records in Chairside, that's the old system. All twelve clinics are on the same version, so the export should be one format.
+B: Good. If it's one format and around a hundred and forty thousand, I'd estimate three weeks for the migration, including checks.
+C: Three weeks from when?
+B: From when we get a sample export. I need the sample first, a few hundred rows, anonymised.
+D: I can do that. Say by Friday.
+A: Friday the fifteenth. Great.
+C: And when do we go live? The board will ask me that first.
+A: In the proposal we had the first of March for all twelve clinics.
+C: All twelve on the same day? That scares me.
+B: Me too, a bit. I'd rather start with one or two.
+A: Okay, let's come back to the date when we've talked about the scope. Reminders. You asked for text message reminders.
+C: Yes. We lose so much money on no shoes. People just don't turn up.
+D: No-shows, yes. It's around forty a month per clinic.
+A: So let me do the sum. Twelve clinics, forty no-shows, and an appointment is worth what, sixty pounds?
+C: About sixty on average, yes.
+A: So that's nearly twenty-nine thousand pounds a month that the reminders would save you. The project pays for itself in three months.
+D: Well, we did try reminders in Leeds. By hand, one of the girls sent texts for three weeks in August, and no-shows went down thirty percent.
+A: There you go. Thirty percent, proven. It'll be the same in every clinic.
+B: I'd be a little careful, it's three weeks in the summer.
+C: Still, it was noticeable. The staff liked it.
+D: What do the messages cost? Is that in the price?
+B: The building is in the price. The messages themselves are about four pence each, billed by the provider directly to you.
+D: Okay. And security. This is health data, so GDP are applies, special category and all that. Where is it hosted?
+B: The main database is in London. Encrypted at rest and in transit. Access is by named users with two-factor.
+D: And the backups?
+B: The backups, hm. I believe they're in the same region, but I don't want to say something wrong. Let me check and write to you.
+D: Please do, because our data protection officer will not sign if they're outside the UK.
+B: Understood. I'll confirm in writing by Thursday.
+C: Can patients change their own appointments online? Mrs. whoever calls at eight in the morning and the line is busy for an hour.
+B: Yes. Book, move and cancel, up to twenty-four hours before.
+C: Hm, twenty-four is short. We can't fill a gap that quickly. Could it be forty-eight?
+B: It's a setting. Forty-eight is no problem.
+C: Then forty-eight, please.
+A: Noted. Forty-eight hours.
+D: And who owns the data if we end the contract? Last time we had to pay to get it out.
+A: That's a really good question. I think what's important is that we see this as a long partnership.
+D: Mm. Okay.
+C: Is that Colin? Hello, Colin.
+E: Hello, sorry, sorry. Finance never sleeps. Where are we?
+C: We've done data and reminders. We're about to talk money.
+E: My favourite.
+A: Good timing. So the proposal is eighty-four thousand pounds for the build, the migration and the training, plus support at twelve hundred a month.
+E: That's more than I have. The budget line is seventy-five, and that was with everything in it.
+A: I hear you. If you sign a two-year support contract, I can bring the build down to seventy-eight.
+E: Two years is a long time with a supplier we don't know. No offence.
+A: None taken.
+E: What if you write sixty thousand in the minutes and we all pretend that's what we agreed?
+C: Colin.
+E: I'm joking, I'm joking.
+B: One thing that would really reduce it is moving the reminders to a second phase. It's a separate piece of work.
+C: Hm. I like the reminders, though.
+B: They'd still come, just after everybody's live. And honestly it's less for the front desk to learn at the start.
+C: That argument works on me, actually. Fewer new things at once.
+A: If reminders go to phase two, I can do seventy-six thousand five hundred for phase one.
+E: That's still fifteen hundred over.
+A: It is. But it includes the training on site.
+C: Colin, I can find fifteen hundred in my training budget.
+E: Then I can live with seventy-six five. It has to go through the board though, I can't sign anything over fifty on my own. The board is on the twenty-eighth of January.
+A: Of course. So seventy-six thousand five hundred, reminders in phase two, subject to the board on the twenty-eighth.
+E: And the support contract, not two years. Twelve months.
+A: Could we meet in the middle? Eighteen months, and I'll take the monthly fee down to eleven hundred.
+E: Eighteen months at eleven hundred. Okay. That also goes to the board.
+D: Sorry, going back to the migration. I was just looking at the numbers while you were talking. The hundred and forty thousand is only active patients. With the archived ones it's more like two hundred and ten.
+B: Two hundred and ten thousand. Do you need the archived ones in the new system?
+D: Legally we have to keep them for eleven years. Whether they have to be in the new system, I don't know.
+B: That changes my three weeks. If it's all of them I'd say four, maybe five.
+C: You see, this is how it starts.
+B: I know. Better today than in March. Could you find out whether the archive can stay in the old system, read only?
+D: I'll ask our data protection officer. Oh, and York. York never got the last update, they're still on version six. The rest are on version eight.
+B: So it's two formats, then.
+D: Two formats, yes. Sorry.
+A: Right. So what does that do to the date?
+B: The first of March isn't realistic any more. I'd say the middle of March for a pilot. The fifteenth.
+C: Not the week of the fifteenth. We have the quality inspection that week in every clinic, nobody will have time.
+B: The twenty-second, then.
+C: The twenty-second of March, with which clinics?
+B: I'd take one easy and one difficult. Leeds, because they've already tried things, and York because of the old version.
+C: Leeds and York. Fine. And the others?
+B: If the pilot goes well, four weeks later. So the nineteenth of April for the other ten.
+C: And if it doesn't go well?
+B: Then we don't roll out. We fix it first. You decide whether it's good enough, not us.
+C: Good. I want that in writing.
+A: We'll put it in the contract. Pilot on the twenty-second of March in Leeds and York, the rest on the nineteenth of April, and Helen gives the go-ahead in between.
+E: What about payment? The proposal says fifty percent up front. That's not going to happen.
+A: What would work for you?
+E: Twenty on signature, forty after the pilot, forty when all twelve are live.
+A: Could we do thirty, thirty, forty?
+E: No. After last time, no. Twenty, forty, forty.
+A: Okay. Twenty, forty, forty. I'll need my director to approve that, but I'll recommend it.
+C: Training. In the proposal there are two sessions in every clinic?
+A: Two remote sessions per clinic.
+C: Remote doesn't work for the front desk. They get interrupted every two minutes.
+B: What about on site for the two pilot clinics, and then remote for the others with somebody from Leeds helping them?
+C: So one of my own people as a trainer. That could work, they'd trust her more than you. No offence.
+B: None taken.
+C: But I'd want on site for everyone.
+A: On site for all twelve would be about six thousand more.
+E: No.
+C: Okay, okay. On site for Leeds and York, remote for the rest. And we'll look at it again after the pilot.
+D: Can the system talk to our accounting software? We had it on the wish list.
+B: Not in phase one. We can look at it after reminders.
+D: Fine, it isn't urgent.
+C: Somebody needs to tell the clinic managers about all this before they hear it from the receptionists.
+E: Definitely.
+A: Yes, good point. Communication is so important.
+D: On the sample export, actually, I'm on leave from tomorrow. Nina in my team will do it. Still Friday.
+B: Does she know it has to be anonymised, and from both versions?
+D: I'll tell her today.
+B: Great. One file from York, one from anywhere else.
+A: Then from our side, I'll send the revised proposal by Wednesday the twentieth, so you have it a week before the board.
+C: Make it the Monday, please. The board papers close on the Tuesday.
+A: Monday the eighteenth, then.
+C: Thank you. And one page at the front that I can read out. No jargon.
+A: You'll have it.
+E: Is there a penalty if you're late?
+A: We don't normally do penalties.
+E: I'd like to see something in there.
+A: Let me take that back to my director. I can't promise it.
+C: I think that's everything. I'm cautiously optimistic.
+D: Same.
+B: I'll look at the backups and send you that note by Thursday.
+A: Thank you all. Talk soon.

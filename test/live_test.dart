@@ -192,6 +192,38 @@ void main() {
       },
     );
 
+    test('says words are on their way only while they are', () async {
+      final conns = <FakeConn>[];
+      final live = LiveTranscriber('gemini', () {
+        conns.add(FakeConn());
+        return conns.last;
+      });
+      live.add(frame());
+      await Future<void>.delayed(Duration.zero);
+      expect(live.work, LiveWork.idle);
+      live.add(loud());
+      expect(live.work, LiveWork.listening);
+      final c = conns.single;
+      c.onInterim!('xin');
+      expect(live.work, LiveWork.listening);
+      c.onFinal!([Segment(speaker: 'A', text: 'xin chào', start: 0, end: .2)]);
+      expect(live.work, LiveWork.idle);
+
+      // No answer long after the last word: nothing more is promised.
+      live.add(loud());
+      expect(live.work, LiveWork.listening);
+      for (var i = 0; i < 70; i++) {
+        live.add(frame());
+      }
+      expect(live.work, LiveWork.idle);
+
+      live.add(loud());
+      c.drop();
+      await Future<void>.delayed(Duration.zero);
+      expect(live.work, LiveWork.idle);
+      await live.finish();
+    });
+
     test('audio that cannot be sent becomes a gap', () async {
       final live = LiveTranscriber('gemini', () => FakeConn(failOpen: true));
       for (var i = 0; i < 50; i++) {

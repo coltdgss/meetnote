@@ -8,6 +8,7 @@
 library;
 
 import 'dart:async';
+import 'dart:ffi' show Abi;
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
@@ -15,13 +16,15 @@ import 'dart:math' as math;
 import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
+import '../edition.dart';
 import '../languages.dart';
 import '../models.dart';
+import 'app_log.dart';
 import 'cohere_nano.dart';
+import 'fetch_file.dart';
 import 'lang_guard.dart';
 import 'live_stt.dart';
 import 'stt.dart';
@@ -70,7 +73,7 @@ class LocalPack {
     this.moreLanguages = 0,
     this.heavy = false,
     this.minRamMb = 0,
-    this.windowsOnly = false,
+    this.demanding = false,
   });
 
   /// Folder name, and the archive name in sherpa-onnx's asr-models release.
@@ -97,8 +100,9 @@ class LocalPack {
   /// pack is suggested; once installed it is used all the same.
   final int minRamMb;
 
-  /// Offered on Windows only: too big for most phones, and not tried there.
-  final bool windowsOnly;
+  /// Offered only where it fits: on Windows and on phones with the memory
+  /// for it (see [LocalPacks.strongPhone]).
+  final bool demanding;
   final int downloadBytes;
 
   /// Space it takes once installed.
@@ -148,10 +152,10 @@ const hugePackRamMb = 7000;
 /// 8/15, Dolphin 18/28, Parakeet for Japanese 5/9. Sizes checked 20/12/2026 (download =
 /// archive, disk = the files kept). SenseVoice stays on the 2024-07-17
 /// build: the 2025-09-09 one wrote Japanese test speech as kanji only.
-const localPacks = [
+const _everyPack = [
   // The user's own choice (heavy), so the best there is once installed.
   // Measured 24/12/2026 as above: Vietnamese 4/9, Japanese 3/5, English
-  // 5/11. 0.1 s of work a second of speech on 4 cores, 1.5 GB of memory.
+  // 5/11. 0.1 s of work a second of speech on 4 cores, 1.2 GB of memory.
   LocalPack(
     id: 'sherpa-onnx-cohere-transcribe-2.0-nano-int8',
     name: 'Cohere Transcribe 2 Nano',
@@ -160,7 +164,7 @@ const localPacks = [
     languages: nanoLanguages,
     moreLanguages: 1,
     heavy: true,
-    windowsOnly: true,
+    demanding: true,
     minRamMb: hugePackRamMb,
     downloadBytes: 515904224,
     diskMb: 955,
@@ -295,11 +299,51 @@ const localPacks = [
   ),
 ];
 
+/// SenseVoice in the commercial edition (Owner, 26/12/2026). Its makers
+/// state that paid and subscription apps may use it when they credit the
+/// source and the authors and keep the model's name (read on 26/12/2026:
+/// https://github.com/FunAudioLLM/SenseVoice/blob/main/MODEL_LICENSE.md);
+/// model_credits.dart does. `--dart-define=MEETNOTE_SENSEVOICE=false`
+/// leaves it out again.
+const senseVoiceCleared = bool.fromEnvironment(
+  'MEETNOTE_SENSEVOICE',
+  defaultValue: true,
+);
+
+/// The Vietnamese Zipformer in the commercial edition (Owner, 26/12/2026).
+/// The pack names its source, zzasdf/viet_iter3_pseudo_label, which is
+/// under Apache 2.0 (read on 26/12/2026). Its author does not say where the
+/// 70,000 hours of training speech come from: a lawyer looks at that before
+/// sales open. `--dart-define=MEETNOTE_ZIPFORMER_VI=false` leaves it out
+/// again, and Dolphin transcribes Vietnamese.
+const zipformerViCleared = bool.fromEnvironment(
+  'MEETNOTE_ZIPFORMER_VI',
+  defaultValue: true,
+);
+
+/// The packs of this edition.
+final List<LocalPack> localPacks = [
+  for (final p in _everyPack)
+    if (!isPlayEdition ||
+        switch (p.kind) {
+          LocalModelKind.senseVoice => senseVoiceCleared,
+          LocalModelKind.transducer => zipformerViCleared,
+          _ => true,
+        })
+      p,
+];
+
 /// The packs offered on this device, in the order of [localPacks].
 List<LocalPack> get offeredPacks => [
   for (final p in localPacks)
-    if (!p.windowsOnly || LocalPacks.onWindows) p,
+    if (!p.demanding || LocalPacks.onWindows || LocalPacks.strongPhone) p,
 ];
+
+/// Whether [p] only hears meetings again once they are over. On a phone a
+/// model this big would drain the battery during the meeting, and running
+/// out of memory then would cost the recording; afterwards it costs
+/// nothing but the better transcript.
+bool afterwardsOnly(LocalPack p) => p.demanding && !LocalPacks.onWindows;
 
 /// Packs that transcribe meeting language [lang], best first. A mix takes
 /// the packs that know all its languages, then those that detect any
@@ -325,16 +369,19 @@ List<LocalPack> localPacksFor(String lang) {
 List<LocalPack> pairFor(String lang) {
   final mix = mixParts(lang);
   final ram = LocalPacks.ramMb;
-  LocalPack of(LocalModelKind kind) =>
-      localPacks.firstWhere((p) => p.kind == kind);
+  LocalPack? of(LocalModelKind kind) =>
+      localPacks.where((p) => p.kind == kind).firstOrNull;
+  final vi = of(LocalModelKind.transducer);
   final others = of(LocalModelKind.senseVoice);
-  if (!mix.contains('vi') ||
+  if (vi == null ||
+      others == null ||
+      !mix.contains('vi') ||
       !mix.contains('en') ||
       !mix.every((l) => l == 'vi' || others.languages.contains(l)) ||
       (ram != null && ram < bigPackRamMb)) {
     return const [];
   }
-  return [of(LocalModelKind.transducer), others];
+  return [vi, others];
 }
 
 bool _hasPair(String lang, Set<String> installed) {
@@ -345,7 +392,11 @@ bool _hasPair(String lang, Set<String> installed) {
 /// The pack for meeting language [lang]: the best one of [installed], or
 /// else the one to suggest downloading.
 LocalPack? localPackFor(String lang, [Set<String> installed = const {}]) {
-  final all = localPacksFor(lang);
+  // What transcribes during the meeting: a pack for afterwards comes on top.
+  final all = [
+    for (final p in localPacksFor(lang))
+      if (!afterwardsOnly(p)) p,
+  ];
   final best = all.where((p) => installed.contains(p.id)).firstOrNull;
   if (best?.kind != LocalModelKind.cohereNano && _hasPair(lang, installed)) {
     return pairFor(lang).first;
@@ -379,33 +430,38 @@ Map<SpokenScript, LocalPack> expertPacksFor(
   Set<String> installed = const {},
 ]) => {
   for (final e in _expertChoices(lang).entries)
-    e.key:
-        e.value.where((p) => installed.contains(p.id)).firstOrNull ??
-        e.value.first,
+    // An edition may leave out the packs for one side.
+    if (e.value.isNotEmpty)
+      e.key:
+          e.value.where((p) => installed.contains(p.id)).firstOrNull ??
+          e.value.first,
 };
 
 Map<SpokenScript, List<LocalPack>> _expertChoices(String lang) {
   final mix = mixParts(lang);
   final ram = LocalPacks.ramMb;
-  if (localPacksFor(lang).firstOrNull?.kind != LocalModelKind.dolphin ||
+  // Whether Dolphin hears this mix does not depend on the big optional pack
+  // being offered on this device.
+  final first = localPacksFor(lang).where((p) => !p.demanding).firstOrNull;
+  if (first?.kind != LocalModelKind.dolphin ||
       (ram != null && ram < bigPackRamMb)) {
     return const {};
   }
-  LocalPack of(LocalModelKind kind) =>
-      localPacks.firstWhere((p) => p.kind == kind);
+  LocalPack? of(LocalModelKind kind) =>
+      localPacks.where((p) => p.kind == kind).firstOrNull;
   return {
     // Indonesian, Malay and Filipino use the same letters: with one of
     // them in the mix the writing does not give Vietnamese away.
     if (mix.contains('vi') && !mix.any(const {'id', 'ms', 'tl'}.contains))
-      SpokenScript.latin: [of(LocalModelKind.transducer)],
+      SpokenScript.latin: [?of(LocalModelKind.transducer)],
     if (mix.any(const {'ja', 'ko', 'zh'}.contains))
       SpokenScript.eastAsian: [
         // Knows Japanese only: Korean or Chinese next to it need SenseVoice.
         if (!mix.contains('ko') &&
             !mix.contains('zh') &&
             (ram == null || ram >= hugePackRamMb))
-          of(LocalModelKind.nemoCtc),
-        of(LocalModelKind.senseVoice),
+          ?of(LocalModelKind.nemoCtc),
+        ?of(LocalModelKind.senseVoice),
       ],
   };
 }
@@ -524,11 +580,22 @@ class LocalPacks extends ChangeNotifier {
   /// Whether this is a Windows PC. Tests set it.
   static bool onWindows = Platform.isWindows;
 
+  /// Whether this is a 64-bit Android phone sold with 8 GB of memory or
+  /// more. Tests set it.
+  static bool strongPhone =
+      Abi.current() == Abi.androidArm64 && (ramMb ?? 0) >= hugePackRamMb;
+
   /// Pack id -> 0-1 while it downloads (1 while it unpacks).
   final Map<String, double> downloading = {};
 
   /// Pack id -> last download error.
   final Map<String, String> errors = {};
+
+  /// Pack id -> bytes kept from a download that broke off.
+  final Map<String, int> partial = {};
+
+  /// Packs whose download lost its connection and is trying again.
+  final Set<String> reconnecting = {};
   final Set<String> _cancel = {};
   Set<String> _installed = {};
 
@@ -557,16 +624,33 @@ class LocalPacks extends ChangeNotifier {
       for (final p in offeredPacks)
         if (await _ready(p)) p.id,
     };
+    await _readPartial();
     notifyListeners();
     return _installed;
   }
 
   /// The best installed pack for meeting language [lang], if any.
-  Future<LocalPack?> _packFor(String lang) async {
+  /// During the meeting ([live]) one for afterwards only when there is no
+  /// other.
+  Future<LocalPack?> _packFor(String lang, {bool live = false}) async {
+    LocalPack? later;
     for (final p in localPacksFor(lang)) {
-      if (await _ready(p)) return p;
+      if (!await _ready(p)) continue;
+      if (!live || !afterwardsOnly(p)) return p;
+      later ??= p;
     }
-    return null;
+    return later;
+  }
+
+  /// The model that hears a meeting in [lang] again once it is over, better
+  /// than what transcribed it live. Null when there is none, or when it is
+  /// used live already.
+  Future<LocalModel?> modelForAfterwards(String lang) async {
+    final p = await _packFor(lang);
+    if (p == null || !afterwardsOnly(p)) return null;
+    final live = await _packFor(lang, live: true);
+    if (live == p && !await _pairReady(lang)) return null;
+    return _model(p, lang);
   }
 
   /// Whether meeting language [lang] can be transcribed on this device.
@@ -582,9 +666,12 @@ class LocalPacks extends ChangeNotifier {
   }
 
   /// Recogniser files for meeting language [lang], or null when no pack
-  /// for it is installed.
-  Future<LocalModel?> modelFor(String lang) async {
-    final p = await _packFor(lang);
+  /// for it is installed; [live] for use during the meeting.
+  Future<LocalModel?> modelFor(String lang, {bool live = false}) async {
+    var p = await _packFor(lang, live: live);
+    if (live && p != null && afterwardsOnly(p) && await _pairReady(lang)) {
+      p = null;
+    }
     if (p?.kind != LocalModelKind.cohereNano && await _pairReady(lang)) {
       final [vi, others] = pairFor(lang);
       return _model(
@@ -716,12 +803,17 @@ class LocalPacks extends ChangeNotifier {
       await File('${dir.path}/.ready').writeAsString(p.id);
       _installed = {..._installed, p.id};
     } catch (e) {
-      if (!_cancel.contains(p.id)) errors[p.id] = '$e';
+      if (!_cancel.contains(p.id)) {
+        errors[p.id] = redactSecrets('$e');
+        debugPrint('pack ${p.id} not downloaded: $e');
+      }
       if (await dir.exists()) await dir.delete(recursive: true);
     } finally {
       if (await archive.exists()) await archive.delete();
       _cancel.remove(p.id);
       downloading.remove(p.id);
+      reconnecting.remove(p.id);
+      await _readPartial();
       notifyListeners();
     }
   }
@@ -732,32 +824,41 @@ class LocalPacks extends ChangeNotifier {
     int bytes,
     String id,
     void Function(double) progress,
-  ) async {
-    final tmp = File('${out.path}.part');
-    final client = http.Client();
-    try {
-      final res = await client.send(http.Request('GET', Uri.parse(url)));
-      if (res.statusCode != 200) {
-        throw HttpException('(HTTP ${res.statusCode})');
-      }
-      final sink = tmp.openWrite();
-      var got = 0;
+  ) => fetchFile(
+    url,
+    out,
+    bytes,
+    cancelled: () => _cancel.contains(id),
+    progress: progress,
+    waiting: (w) {
+      if (w ? reconnecting.add(id) : reconnecting.remove(id)) notifyListeners();
+    },
+  );
+
+  /// Reads how much of each pack is waiting to be continued, and removes
+  /// what was left behind more than a week ago: up to 500 MB each.
+  Future<void> _readPartial() async {
+    final root = await _root();
+    final old = DateTime.now().subtract(const Duration(days: 7));
+    final found = <String, int>{};
+    for (final p in offeredPacks) {
+      if (downloading.containsKey(p.id)) continue;
+      final f = File('${root.path}/${p.id}.tar.bz2.part');
       try {
-        await for (final chunk in res.stream) {
-          if (_cancel.contains(id)) throw const HttpException('cancelled');
-          sink.add(chunk);
-          got += chunk.length;
-          progress(got / bytes);
+        if (!await f.exists()) continue;
+        if (_installed.contains(p.id) ||
+            (await f.lastModified()).isBefore(old)) {
+          await f.delete();
+        } else if (await f.length() case final n when n > 0) {
+          found[p.id] = n;
         }
-      } finally {
-        await sink.close();
+      } catch (e) {
+        debugPrint('unfinished pack ${p.id}: $e');
       }
-      if (await tmp.length() != bytes) throw const HttpException('cut off');
-      await tmp.rename(out.path);
-    } finally {
-      client.close();
-      if (await tmp.exists()) await tmp.delete();
     }
+    partial
+      ..clear()
+      ..addAll(found);
   }
 
   /// Deletes everything in [dir] but [keep] (test sounds, full-precision
@@ -1292,11 +1393,20 @@ List<HeardLine> transcribeSamples(
   return out;
 }
 
+/// The device is too slow for a model (see [LocalStt.slowest]).
+class TooSlow implements Exception {
+  const TooSlow();
+}
+
 /// After-meeting transcription with an installed pack. Lines get one
 /// speaker; the pipeline tells voices apart afterwards when it can.
 class LocalStt implements SpeechToText {
-  LocalStt(this.model);
+  LocalStt(this.model, {this.slowest = double.infinity});
   final LocalModel model;
+
+  /// Seconds of work a second of sound may take. When a long recording goes
+  /// slower than this, [TooSlow] is thrown after the first piece.
+  final double slowest;
 
   /// Seconds decoded and recognised at a time: bounded memory on long
   /// meetings, and one model load per piece.
@@ -1319,6 +1429,7 @@ class LocalStt implements SpeechToText {
     final m = model.withTerms(keyterms);
     final out = <Segment>[];
     for (var a = 0.0; a < total; a += pieceSec) {
+      final clock = Stopwatch()..start();
       final b = a + pieceSec;
       final samples = wav
           ? await readWavRange(audio.path, a, b)
@@ -1329,6 +1440,11 @@ class LocalStt implements SpeechToText {
         for (final (s, e, t, sure) in lines)
           Segment(speaker: 'A', text: t, start: s, end: e, confidence: sure),
       ]);
+      if (a == 0 &&
+          b < total &&
+          clock.elapsedMilliseconds / 1000 > pieceSec * slowest) {
+        throw const TooSlow();
+      }
     }
     return out;
   }
@@ -1351,7 +1467,7 @@ class LocalLive extends LiveConnection {
 
   @override
   Future<void> open() async {
-    final model = await LocalPacks.instance.modelFor(language);
+    final model = await LocalPacks.instance.modelFor(language, live: true);
     if (model == null) throw StateError('no_local_pack');
     final from = ReceivePort();
     final ready = Completer<SendPort>();
@@ -1369,14 +1485,18 @@ class LocalLive extends LiveConnection {
               confidence: sure,
             ),
           ]);
-        case bool speaking:
-          onInterim?.call(speaking ? '…' : '');
+        case LiveWork work:
+          onWork?.call(work);
         case 'ended':
           _ended?.complete();
           from.close();
           if (!_done.isCompleted) _done.complete();
         case String error:
           if (!ready.isCompleted) ready.completeError(StateError(error));
+          if (_ended case final ended? when !ended.isCompleted) {
+            cut = true;
+            ended.complete();
+          }
           from.close();
           if (!_done.isCompleted) _done.completeError(StateError(error));
       }
@@ -1435,15 +1555,18 @@ void _liveWorker((SendPort, LocalModel) start) {
   out.send(port.sendPort);
   const w = 512;
   var buf = Float32List(0);
-  var speaking = false;
+  var work = LiveWork.idle;
+
+  void tell(LiveWork now) {
+    if (now == work) return;
+    work = now;
+    out.send(now);
+  }
 
   void drain() {
-    final now = vad.isDetected();
-    if (now != speaking) {
-      speaking = now;
-      out.send(now);
-    }
     while (!vad.isEmpty()) {
+      // Said before the work: this isolate answers nothing meanwhile.
+      tell(LiveWork.writing);
       final seg = vad.front();
       vad.pop();
       final at = seg.start / liveSampleRate;
@@ -1451,9 +1574,10 @@ void _liveWorker((SendPort, LocalModel) start) {
         out.send((at + a, at + b, text, sure));
       }
     }
+    tell(vad.isDetected() ? LiveWork.listening : LiveWork.idle);
   }
 
-  port.listen((msg) {
+  void take(Object? msg) {
     if (msg is TransferableTypedData) {
       final x = pcmToFloat(msg.materialize().asUint8List());
       final all = Float32List(buf.length + x.length)
@@ -1472,6 +1596,17 @@ void _liveWorker((SendPort, LocalModel) start) {
       hearing.free();
       port.close();
       out.send('ended');
+    }
+  }
+
+  port.listen((msg) {
+    try {
+      take(msg);
+    } catch (e) {
+      // Told, so a new session starts rather than waiting for words that
+      // never come.
+      port.close();
+      out.send('$e');
     }
   });
 }

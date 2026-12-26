@@ -103,14 +103,15 @@ class _TranscriptTabState extends State<_TranscriptTab> {
                   widget.delete(i);
                 },
               ),
-              ListTile(
-                leading: const Icon(Icons.translate),
-                title: Text(t('dict_lookup')),
-                onTap: () {
-                  Navigator.pop(c);
-                  showWordsInText(context, s.text);
-                },
-              ),
+              if (!isPlayEdition)
+                ListTile(
+                  leading: const Icon(Icons.translate),
+                  title: Text(t('dict_lookup')),
+                  onTap: () {
+                    Navigator.pop(c);
+                    showWordsInText(context, s.text);
+                  },
+                ),
               ListTile(
                 leading: const Icon(Icons.swap_horiz),
                 title: Text(t('change_speaker')),
@@ -174,6 +175,22 @@ class _TranscriptTabState extends State<_TranscriptTab> {
                     ),
                     onRename: widget.renameSpeakers,
                   ),
+                  if (m.segments.any((s) => s.translation != null))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+                      child: Row(
+                        spacing: 12,
+                        children: [
+                          const GoogleAttribution(),
+                          Expanded(
+                            child: Text(
+                              t('translate_machine'),
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   if (byLine.isNotEmpty)
                     Material(
                       color: scheme.tertiaryContainer,
@@ -310,6 +327,7 @@ class _TranscriptTabState extends State<_TranscriptTab> {
                                     ),
                                   ),
                                 Text(s.text, style: theme.textTheme.bodyMedium),
+                                if (s.translation != null) TranslationLine(s),
                                 if (s.original != null)
                                   Text(
                                     '${t('original_text')}: ${s.original}',

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../edition.dart';
 import '../l10n.dart';
 import '../services/record_habits.dart';
 import '../services/usage.dart';
@@ -13,47 +14,95 @@ import 'widgets.dart';
 const announcements = {
   'vi':
       'Xin phép mọi người: cuộc họp này sẽ được ghi âm và chép lời bằng AI '
-      'để làm biên bản. Bản ghi chỉ dùng cho cuộc họp này và chỉ chia sẻ với '
-      'người tham dự. Nếu ai không đồng ý, xin cho biết để tôi không ghi âm.',
+      'để làm biên bản. Bản ghi chỉ dùng cho công việc của cuộc họp này và chỉ chia sẻ '
+      'với người có liên quan. Nếu ai không đồng ý, xin cho biết để tôi không ghi âm.',
   'ja':
       '皆さま、本日の会議は議事録作成のため録音し、AIで文字起こしいたします。'
-      '録音はこの会議の目的にのみ使い、出席者以外には共有しません。'
+      '録音はこの会議の目的にのみ使い、関係者以外には共有しません。'
       'ご都合の悪い方がいらっしゃれば、録音はいたしませんのでお知らせください。',
   'en':
       'Before we start: this meeting will be recorded and transcribed by an '
       'AI service to prepare the minutes. The recording is only used for this '
-      'meeting and only shared with the attendees. If anyone does not agree, '
+      'meeting and only shared with the people concerned. If anyone does not agree, '
       'please say so and I will not record.',
   'ko':
       '시작하기 전에 알려 드립니다. 회의록 작성을 위해 이 회의를 녹음하고 AI로 '
-      '받아 적습니다. 녹음은 이 회의 용도로만 쓰고 참석자에게만 공유합니다. '
+      '받아 적습니다. 녹음은 이 회의 용도로만 쓰고 관련된 사람에게만 공유합니다. '
       '동의하지 않으시는 분은 말씀해 주시면 녹음하지 않겠습니다.',
   'zh':
       '開始前說明一下：為了製作會議紀錄，本次會議將錄音並由AI轉寫成文字。'
-      '錄音只用於本次會議，只分享給與會者。如有人不同意，請告訴我，我就不錄音。',
+      '錄音只用於本次會議，只分享給相關人員。如有人不同意，請告訴我，我就不錄音。',
   'de':
       'Bevor wir beginnen: Dieses Meeting wird für das Protokoll aufgenommen '
       'und von einem KI-Dienst transkribiert. Die Aufnahme wird nur für dieses '
-      'Meeting verwendet und nur mit den Teilnehmenden geteilt. Wenn jemand '
+      'Meeting verwendet und nur mit den Beteiligten geteilt. Wenn jemand '
       'nicht einverstanden ist, sagen Sie es bitte, dann nehme ich nicht auf.',
   'es':
       'Antes de empezar: esta reunión se grabará y un servicio de IA la '
       'transcribirá para preparar el acta. La grabación solo se usa para esta '
-      'reunión y solo se comparte con los asistentes. Si alguien no está de '
+      'reunión y solo se comparte con las personas implicadas. Si alguien no está de '
       'acuerdo, dígalo y no grabaré.',
   'pt':
       'Antes de começarmos: esta reunião será gravada e transcrita por um '
       'serviço de IA para preparar a ata. A gravação só será usada para esta '
-      'reunião e só será partilhada com os participantes. Se alguém não '
+      'reunião e só será partilhada com as pessoas envolvidas. Se alguém não '
       'concordar, diga e eu não gravo.',
+};
+
+/// The announcement of the commercial edition: speech becomes text on the
+/// phone, and that text goes to an online AI service for the report.
+/// Draft, to be checked by a lawyer with the legal documents.
+const playAnnouncements = {
+  'vi':
+      'Xin phép mọi người: cuộc họp này sẽ được ghi âm và chép thành chữ ngay '
+      'trên máy của tôi. Phần chữ được gửi tới một dịch vụ AI trực tuyến để '
+      'viết báo cáo. Bản ghi âm chỉ chia sẻ với người có liên quan. Nếu ai '
+      'không đồng ý, xin cho biết để tôi không ghi âm.',
+  'ja':
+      '皆さま、本日の会議は録音し、私の端末で文字に起こします。'
+      '議事録と報告書を作成するため、その文字データをオンラインのAIサービスに送信します。'
+      '録音は関係者以外には共有しません。'
+      'ご都合の悪い方がいらっしゃれば、録音はいたしませんのでお知らせください。',
+  'en':
+      'Before we start: this meeting will be recorded and turned into text on '
+      'my device. The text is sent to an online AI service that writes the '
+      'report. The recording is only shared with the people concerned. If '
+      'anyone does not agree, please say so and I will not record.',
+  'ko':
+      '시작하기 전에 알려 드립니다. 이 회의를 녹음하고 제 기기에서 글로 옮깁니다. '
+      '보고서를 작성하기 위해 그 글을 온라인 AI 서비스로 보냅니다. '
+      '녹음은 관련된 사람에게만 공유합니다. '
+      '동의하지 않으시는 분은 말씀해 주시면 녹음하지 않겠습니다.',
+  'zh':
+      '開始前說明一下：本次會議將錄音，並在我的裝置上轉寫成文字。'
+      '文字會傳送到線上AI服務，用來撰寫報告。錄音只分享給相關人員。'
+      '如有人不同意，請告訴我，我就不錄音。',
+  'de':
+      'Bevor wir beginnen: Dieses Meeting wird aufgenommen und auf meinem '
+      'Gerät in Text umgewandelt. Der Text wird an einen Online-KI-Dienst '
+      'gesendet, der den Bericht schreibt. Die Aufnahme wird nur mit den '
+      'Beteiligten geteilt. Wenn jemand nicht einverstanden ist, sagen Sie '
+      'es bitte, dann nehme ich nicht auf.',
+  'es':
+      'Antes de empezar: esta reunión se grabará y se convertirá en texto en '
+      'mi dispositivo. El texto se envía a un servicio de IA en línea que '
+      'redacta el informe. La grabación solo se comparte con las personas '
+      'implicadas. Si alguien no está de acuerdo, dígalo y no grabaré.',
+  'pt':
+      'Antes de começarmos: esta reunião será gravada e convertida em texto no '
+      'meu dispositivo. O texto é enviado a um serviço de IA online que '
+      'escreve o relatório. A gravação só será partilhada com as '
+      'pessoas envolvidas. Se alguém não concordar, diga e eu não gravo.',
 };
 
 /// The announcement for [meetingLang], or for the interface language when
 /// the meeting language is automatic or has no text of its own.
-String announcementFor(String meetingLang) =>
-    announcements[meetingLang] ??
-    announcements[Settings.instance.effectiveUiLang] ??
-    announcements['en']!;
+String announcementFor(String meetingLang) {
+  const texts = isPlayEdition ? playAnnouncements : announcements;
+  return texts[meetingLang] ??
+      texts[Settings.instance.effectiveUiLang] ??
+      texts['en']!;
+}
 
 /// AI services that will receive the meeting's audio or text, as names.
 /// Speech recognition on the device sends nothing, but the report is
@@ -62,7 +111,7 @@ List<String> cloudServices(Settings s) {
   final ids = <String>{
     if (s.liveStt != 'local') ...[?s.effectiveLive, s.effectiveStt],
     s.effectiveLlm,
-  };
+  }..remove('local');
   return [for (final p in ids) providerLabel(p)];
 }
 
@@ -82,7 +131,7 @@ Future<bool> confirmRecordingConsent(
     setup.consentAt ??= DateTime.now();
     return true;
   }
-  if (!s.consentCheck && !confidential) return true;
+  if (!isPlayEdition && !s.consentCheck && !confidential) return true;
   final ok = await showDialog<bool>(
     context: context,
     builder: (_) => ConsentDialog(
@@ -203,7 +252,8 @@ class _ConsentDialogState extends State<ConsentDialog> {
                 ),
               ),
             ],
-            if (widget.askConsent)
+            // The commercial edition asks every time.
+            if (widget.askConsent && !isPlayEdition)
               CheckboxListTile(
                 key: const ValueKey('consent_dont_ask'),
                 contentPadding: EdgeInsets.zero,
@@ -281,6 +331,12 @@ void openLegalGuide(BuildContext context) =>
 /// Number of points in the legal guide (keys legal_1_t/legal_1_b ...).
 const legalPoints = 8;
 
+/// The points shown: the one on voice prints only where the app makes them.
+final legalGuidePoints = [
+  for (var i = 1; i <= legalPoints; i++)
+    if (i != 6 || voicePrintsAllowed) i,
+];
+
 /// What to do to record meetings lawfully: consent, personal data, AI
 /// services, voice prints, keeping and sharing, AI mistakes, other
 /// countries. General guidance, not legal advice.
@@ -301,7 +357,7 @@ class LegalGuideScreen extends StatelessWidget {
             children: [
               Text(t('legal_intro'), style: theme.textTheme.bodyLarge),
               const SizedBox(height: 12),
-              for (var i = 1; i <= legalPoints; i++)
+              for (final (n, i) in legalGuidePoints.indexed)
                 Card(
                   margin: const EdgeInsets.only(bottom: 10),
                   child: Padding(
@@ -313,7 +369,7 @@ class LegalGuideScreen extends StatelessWidget {
                           radius: 14,
                           backgroundColor: scheme.primaryContainer,
                           child: Text(
-                            '$i',
+                            '${n + 1}',
                             style: TextStyle(
                               color: scheme.onPrimaryContainer,
                               fontWeight: FontWeight.w600,

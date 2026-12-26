@@ -85,47 +85,15 @@ mixin _MeetingExport on State<MeetingScreen> {
     if (m.analysis == null) return m;
     final from = docLangOf(m);
     final saved = {
-      for (final l in [...languageOptions.keys, 'both'])
-        if (savedTranslation(m, l) != null) l,
+      if (m.analysis?['translations'] case final Map all)
+        for (final l in all.keys)
+          if (savedTranslation(m, '$l') != null) '$l',
     };
-    String name(String l) => l == 'both'
-        ? t('lang_both')
-        : (languageOptions[l] ?? t('lang_meeting'));
-    final pick = await showDialog<String>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: Text(t('out_lang_title')),
-        children: [
-          for (final l in [
-            from,
-            for (final x in [...languageOptions.keys, 'both'])
-              if (x != from) x,
-          ])
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(c, l),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  l == from
-                      ? Icons.check_circle_outline
-                      : saved.contains(l)
-                      ? Icons.translate
-                      : Icons.auto_awesome_outlined,
-                ),
-                title: Text(name(l)),
-                subtitle: Text(
-                  t(
-                    l == from
-                        ? 'out_lang_original'
-                        : saved.contains(l)
-                        ? 'out_lang_saved'
-                        : 'out_lang_translate',
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+    final pick = await pickOutLang(
+      context,
+      title: t('out_lang_title'),
+      from: from,
+      saved: saved,
     );
     if (pick == null || !mounted) return null;
     if (pick == from) return m;
@@ -158,9 +126,7 @@ mixin _MeetingExport on State<MeetingScreen> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(
-            content: Text('${t('out_lang_failed')} ${friendlyError('$e')}'),
-          ),
+          SnackBar(content: Text('${t('out_lang_failed')} ${sayError(e)}')),
         );
       return null;
     }
@@ -196,10 +162,7 @@ mixin _MeetingExport on State<MeetingScreen> {
       paths: [f.path],
       subject: displayTitle(m),
       text: brief.isEmpty ? displayTitle(m) : brief,
-      aiPrompt: execReportPrompt(
-        docLangOf(m),
-        uiLang: Settings.instance.uiLang,
-      ),
+      aiPrompt: _promptFor(_aiReport ?? aiReports.first, lang: docLangOf(m)),
     );
   }
 
@@ -263,33 +226,70 @@ mixin _MeetingExport on State<MeetingScreen> {
     }
   }
 
-  /// Sends the transcript with analysis instructions to a chat app the
-  /// user already pays for (Claude, Gemini, ChatGPT): their subscriptions
-  /// come without an API key, so this is how they analyse at no API cost.
-  /// With [report] the instructions ask for a printable report to the
-  /// director instead of the app's full analysis.
+  /// The kind of report chosen here for the AI app, and whether it was
+  /// sent. Until one is chosen, the kept one ("don't ask again") counts.
+  AiReport? _aiPicked;
+  AiReport? get _aiReport => _aiPicked ?? keptAiReport();
+  bool _aiSent = false;
+
+  /// The instructions for [r] about this meeting. [lang] is the language
+  /// of the report, the meeting's own choice when left out.
+  String _promptFor(AiReport r, {String? lang}) =>
+      promptFor(r, lang ?? _aiLang);
+
+  String get _aiLang => reportLangFor(
+    _m!.outputLang ?? Settings.instance.outputLang,
+    _m!.meetingLang,
+  );
+
+  /// Step 1: the kind of report. Its instructions are copied at once, so
+  /// they can be pasted anywhere, and the bar points at the send button.
+  Future<bool> _pickAiReport() async {
+    final r = await pickAiReport(context, lang: _aiLang);
+    if (r == null || !mounted) return false;
+    setState(() {
+      _aiPicked = r;
+      _aiSent = false;
+    });
+    await Clipboard.setData(ClipboardData(text: _promptFor(r)));
+    return true;
+  }
+
+  /// Step 2: sends the transcript with the chosen instructions to an AI
+  /// app the user already has (Claude, Gemini, ChatGPT): their plans come
+  /// without an API key, so this is how they analyse at no API cost.
   ///
   /// The instructions travel as the message text, so they wait in the chat
   /// box. Apps that drop the text of a shared file still find them at the
   /// top of the file and on the clipboard.
-  Future<void> _shareToChatApp({bool report = false}) async {
-    final m = _m!;
-    final s = Settings.instance;
-    final lang = reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang);
-    final prompt = report
-        ? execReportPrompt(lang, uiLang: s.uiLang)
-        : chatAppAnalysisPrompt(
-            lang,
-            meetingType: m.meetingType ?? s.meetingType,
-            customTemplate: s.customTemplate,
-          );
-    final text = '$prompt\n\n${transcriptForPrompt(m, glossary: s.glossary)}';
-    if (isDesktop) return _openChatWeb(text);
-    await Clipboard.setData(ClipboardData(text: prompt));
-    if (mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(t('chat_app_hint'))));
+  Future<void> _sendToAi() async {
+    // Sent without choosing: ask first, then the button glows.
+    if (_aiReport == null) {
+      await _pickAiReport();
+      return;
     }
+    final m = _m!;
+    final prompt = _promptFor(_aiReport!);
+    final text =
+        '$prompt\n\n'
+        '${transcriptForPrompt(m, glossary: Settings.instance.contextText)}';
+    final apps = await aiAppChoices();
+    if (!mounted) return;
+    // The kept app, unless it was removed from the phone meanwhile.
+    final kept = keptAiApp()?.id;
+    var app = apps.where((a) => a.id == kept).firstOrNull;
+    // The commercial edition always says where the text goes first.
+    if (app == null && (apps.isNotEmpty || isPlayEdition)) {
+      app = await pickAiApp(context, apps);
+      if (app == null || !mounted) return;
+    }
+    if (isDesktop) {
+      await _openChatWeb(text, app!);
+      if (mounted) setState(() => _aiSent = true);
+      return;
+    }
+    // Again: something else may have been copied since step 1.
+    await Clipboard.setData(ClipboardData(text: prompt));
     final f = await _tempFile(
       '${_fileName(m)} - transcript.txt',
       utf8Bytes(text),
@@ -299,32 +299,25 @@ mixin _MeetingExport on State<MeetingScreen> {
       subject: displayTitle(m),
       text: prompt,
       aiPrompt: prompt,
+      app: app?.id,
+      toast: t('chat_app_hint'),
     );
+    if (mounted) setState(() => _aiSent = true);
+  }
+
+  /// Another AI app than the kept one, from the next send on.
+  Future<void> _changeAiApp() async {
+    final apps = await aiAppChoices();
+    if (!mounted) return;
+    await pickAiApp(context, apps);
+    if (mounted) setState(() => _aiSent = false);
   }
 
   /// On a computer the chat apps are web pages (or apps that do not take
   /// shared files): the transcript with its instructions goes on the
   /// clipboard and the chosen chat opens in the browser, ready to paste.
-  Future<void> _openChatWeb(String text) async {
-    final pick = await showDialog<(String, String)>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: Text(t('chat_app_pick')),
-        children: [
-          for (final (name, url) in chatWebApps)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(c, (name, url)),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.open_in_new),
-                title: Text(name),
-              ),
-            ),
-        ],
-      ),
-    );
-    if (pick == null || !mounted) return;
-    final (name, url) = pick;
+  Future<void> _openChatWeb(String text, AiApp app) async {
+    final (id: url, :name) = app;
     final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: text));
     final opened = await launchUrl(

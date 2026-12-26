@@ -12,14 +12,17 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n.dart';
 import '../main.dart' show messengerKey;
 import '../models.dart';
+import '../platform.dart';
 import '../projects.dart';
 import '../services/calendar.dart';
 import '../services/local_speech.dart';
+import '../services/meeting_alarms.dart';
 import '../services/prep_store.dart';
 import '../services/system_audio.dart';
 import '../services/upcoming.dart';
 import '../settings.dart';
 import '../storage.dart';
+import 'lang_board.dart';
 import 'meeting_type_picker.dart';
 import 'prep_screen.dart';
 import 'projects_ui.dart';
@@ -29,14 +32,16 @@ import 'upcoming_card.dart';
 import 'widgets.dart' show BottomActions, Readable, confirmAction;
 
 /// Opens the preparation of a meeting ahead of time: [initial] to change
-/// one, or a new one. Returns the saved preparation, or null.
+/// one, or a new one, on [day] or from a calendar [event]. Returns the saved preparation, or null.
 Future<MeetingPrep?> showScheduleMeeting(
   BuildContext context, {
   MeetingPrep? initial,
+  DateTime? day,
+  CalendarEvent? event,
 }) => Navigator.of(context).push<MeetingPrep>(
   MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (_) => ScheduleScreen(initial: initial),
+    builder: (_) => ScheduleScreen(initial: initial, day: day, event: event),
   ),
 );
 
@@ -47,9 +52,30 @@ DateTime nextSlot(DateTime now) {
   return DateTime(t.year, t.month, t.day, t.hour).add(Duration(minutes: half));
 }
 
+/// [nextSlot], or on a later [day] at the usual start of work.
+DateTime slotOn(DateTime? day, DateTime now) {
+  if (day == null) return nextSlot(now);
+  final at = DateTime(day.year, day.month, day.day, 9);
+  final today = DateTime(now.year, now.month, now.day);
+  return DateTime(day.year, day.month, day.day).isAfter(today)
+      ? at
+      : nextSlot(now);
+}
+
+/// "10 phút trước", "Đúng giờ họp", "Không nhắc".
+String remindLabel(int minutes) => switch (minutes) {
+  < 0 => t('alarm_none'),
+  0 => t('alarm_at_start'),
+  1440 => t('alarm_day'),
+  60 => t('alarm_hour'),
+  _ => t('alarm_minutes').replaceAll('{n}', '$minutes'),
+};
+
 class ScheduleScreen extends StatefulWidget {
-  const ScheduleScreen({super.key, this.initial});
+  const ScheduleScreen({super.key, this.initial, this.day, this.event});
   final MeetingPrep? initial;
+  final DateTime? day;
+  final CalendarEvent? event;
 
   @override
   State<ScheduleScreen> createState() => _ScheduleScreenState();
@@ -62,6 +88,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   List<Meeting> _meetings = [];
   List<PastRoster> _rosters = [];
   bool _saving = false;
+
+  /// Whether the phone may show the reminder to the minute.
+  bool _exact = true;
+  late final AppLifecycleListener _life;
 
   /// Choices changed by hand; a calendar event must not overwrite them.
   final _touched = <String>{};
@@ -77,12 +107,21 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     super.initState();
     _p =
         widget.initial?.copy() ??
-        MeetingPrep(startAt: nextSlot(DateTime.now()));
+        MeetingPrep(startAt: slotOn(widget.day, DateTime.now()));
     _name.text = _p.name;
     if (!_isNew) {
       _touched.addAll(['lang', 'out', 'type', 'project']);
     }
+    if (widget.event case final e?) _useEvent(e);
     unawaited(_load());
+    unawaited(_checkExact());
+    // Back from Android's settings, where the user may have allowed it.
+    _life = AppLifecycleListener(onResume: _checkExact);
+  }
+
+  Future<void> _checkExact() async {
+    final ok = await MeetingAlarms.instance.exact();
+    if (mounted) setState(() => _exact = ok);
   }
 
   Future<void> _load() async {
@@ -133,6 +172,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
   @override
   void dispose() {
+    _life.dispose();
     _name.dispose();
     super.dispose();
   }
@@ -288,6 +328,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         ..id = keep.id
         ..startAt = keep.startAt
         ..minutes = keep.minutes
+        ..remind = keep.remind
         ..meetingLang = keep.meetingLang
         ..outputLang = keep.outputLang
         ..meetingType = keep.meetingType
@@ -313,10 +354,24 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     if (saved.meetingLang.isNotEmpty) {
       unawaited(prefetchPackFor(saved.meetingLang));
     }
+    // Without this permission Android shows no reminder at all.
+    final silent =
+        saved.scheduled &&
+        saved.remind >= 0 &&
+        !await MeetingAlarms.instance.allowed();
     if (!mounted) return;
     messengerKey.currentState?.showSnackBar(
       SnackBar(
-        content: Text(saved.scheduled ? t('sched_saved') : t('prep_saved')),
+        content: Text(
+          !saved.scheduled
+              ? t('prep_saved')
+              : silent
+              ? t('alarm_blocked')
+              : saved.remind < 0
+              ? t('sched_saved')
+              : t('alarm_saved')
+                    .replaceAll('{when}', remindLabel(saved.remind)),
+        ),
       ),
     );
     Navigator.pop(context, saved);
@@ -340,14 +395,13 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final tree = ProjectStore.instance.tree;
-    final outs = outputLangOptions();
     final pack = packLine(_p);
     final missing = _p.meetingLang.isEmpty
         ? null
         : missingPackFor(_p.meetingLang);
     return Scaffold(
       appBar: AppBar(
-        title: Text(t('sched_title')),
+        title: Text(_isNew ? t('cal_add') : t('sched_title')),
         actions: [
           if (!_isNew && _p.id.isNotEmpty)
             IconButton(
@@ -420,6 +474,49 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           onSelected: (_) => setState(() => _p.minutes = m),
                         ),
                     ],
+                  ),
+                ),
+              if (_p.startAt != null)
+                _Choice(
+                  key: const ValueKey('sched_remind'),
+                  icon: _p.remind < 0
+                      ? Icons.notifications_off_outlined
+                      : Icons.notifications_active_outlined,
+                  label: t('alarm_label'),
+                  value: remindLabel(_p.remind),
+                  onTap: () async {
+                    final v = await pickChoice(context, t('alarm_label'), {
+                      for (final m in const [0, 5, 10, 15, 30, 60, 1440, -1])
+                        '$m': remindLabel(m),
+                    }, '${_p.remind}');
+                    if (v == null || !mounted) return;
+                    setState(() => _p.remind = int.parse(v));
+                  },
+                ),
+              if (_p.startAt != null && _p.remind >= 0 && !_exact)
+                Padding(
+                  padding: const EdgeInsets.only(left: 40, bottom: 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          t('alarm_inexact'),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: MeetingAlarms.instance.askExact,
+                        child: Text(t('alarm_allow')),
+                      ),
+                    ],
+                  ),
+                ),
+              if (_p.startAt != null && isDesktop)
+                Padding(
+                  padding: const EdgeInsets.only(left: 40, bottom: 4),
+                  child: Text(
+                    t('alarm_desktop'),
+                    style: theme.textTheme.bodySmall,
                   ),
                 ),
               const Divider(),
@@ -502,14 +599,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               _Choice(
                 icon: Icons.translate,
                 label: t('output_lang'),
-                value: outs[_p.outputLang] ?? _p.outputLang,
+                value: reportLangName(_p.outputLang),
                 onTap: () async {
-                  final v = await pickChoice(
-                    context,
-                    t('output_lang'),
-                    outs,
-                    _p.outputLang,
-                  );
+                  final v = await pickReportLang(context, _p.outputLang);
                   if (v == null || !mounted) return;
                   setState(() {
                     _touched.add('out');
@@ -602,6 +694,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
 class _Choice extends StatelessWidget {
   const _Choice({
+    super.key,
     required this.icon,
     required this.label,
     required this.value,

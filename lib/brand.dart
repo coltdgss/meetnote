@@ -4,6 +4,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'edition.dart';
 import 'l10n.dart';
 import 'models.dart';
 import 'platform.dart';
@@ -11,14 +12,25 @@ import 'platform.dart';
 class Brand {
   Brand._();
 
-  static const name = 'MeetNote';
-  static const owner = 'coltdgss';
+  /// The commercial edition carries the company's name and contact; the
+  /// full edition its author's.
+  static const name = isPlayEdition ? 'Meet Note' : 'MeetNote';
+  static const owner = isPlayEdition ? 'G-SS CO.,LTD' : 'coltdgss';
+
+  /// The owner's web app, linked from the foot of every report.
+  static const site = 'wtemple.app';
+  static const siteUrl = 'https://$site';
   static const watermark = '©$owner';
 
   /// Developer credit shown under the watermark.
   static const developer = 'Nguyễn Văn Trung';
   static const developerEmail = 'decode9.0525@gmail.com';
-  static const credit = 'Phát triển bởi $developer / Email: $developerEmail';
+  static String get credit => isPlayEdition
+      ? supportEmail
+      : '${t('dev_by').replaceAll('{x}', developer)} / Email: $developerEmail';
+
+  /// The one public address for every G-SS Labs app.
+  static const supportEmail = 'info@wtemple.app';
 
   // The main brand colours follow the owner's feng shui (Canh Ngọ 1990,
   // Lộ Bàng Thổ): Hỏa colours (purple, red, orange) feed Thổ, and Thổ
@@ -30,16 +42,23 @@ class Brand {
 
   /// Logo gradient: purple into fire red.
   static const gradientStart = Color(0xFF8A2E9E);
-  static const gradientEnd = Color(0xFFC8323A);
+  static const gradientEnd = crimson;
 
   /// Ink: dark text and dark surfaces, a warm plum-brown.
   static const ink = Color(0xFF2A1630);
 
-  /// The four voice bars of the logo.
+  /// Gold: also marks a starred person.
   static const gold = Color(0xFFE0A100);
-  static const orange = Color(0xFFEA580C);
-  static const crimson = Color(0xFFC8323A);
-  static const earth = Color(0xFF8A5A2B);
+
+  /// The red of the logo. The commercial edition's is the G-SS red.
+  static const crimson = isPlayEdition ? Color(0xFFCD2424) : Color(0xFFC8323A);
+
+  /// The four voice bars of the logo, left to right. The commercial edition
+  /// has the colours of the G-SS logo: yellow, blue, red and green (Owner,
+  /// 24/12/2026).
+  static const bars = isPlayEdition
+      ? [Color(0xFFF2B600), Color(0xFF2F86C6), crimson, Color(0xFF3A9147)]
+      : [gold, Color(0xFFEA580C), crimson, Color(0xFF8A5A2B)];
 
   /// Speech bubble: warm cream rather than cold white.
   static const cream = Color(0xFFFFF8EC);
@@ -112,7 +131,8 @@ class Brand {
 }
 
 /// The MeetNote logo: a speech bubble holding four voice bars, one colour
-/// per speaker, on the purple-to-red gradient. Same drawing as branding/*.svg.
+/// per speaker, on the purple-to-red gradient. Same drawing as branding/*.svg
+/// (branding/play for the commercial edition).
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 32, this.background = true});
   final double size;
@@ -166,18 +186,18 @@ class _MarkPainter extends CustomPainter {
       ..close();
     canvas.drawPath(bubble, Paint()..color = Brand.cream);
     const bars = [
-      (37.5, 47.0, 11.0, Brand.gold),
-      (46.5, 41.0, 23.0, Brand.orange),
-      (55.5, 44.0, 17.0, Brand.crimson),
-      (64.5, 48.5, 8.0, Brand.earth),
+      (37.5, 47.0, 11.0),
+      (46.5, 41.0, 23.0),
+      (55.5, 44.0, 17.0),
+      (64.5, 48.5, 8.0),
     ];
-    for (final (x, y, h, c) in bars) {
+    for (final (i, (x, y, h)) in bars.indexed) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromLTWH(x, y, 5, h),
           const Radius.circular(2.5),
         ),
-        Paint()..color = c,
+        Paint()..color = Brand.bars[i],
       );
     }
   }
@@ -190,23 +210,24 @@ class _MarkPainter extends CustomPainter {
 class BrandTitle extends StatelessWidget {
   const BrandTitle({super.key});
 
+  // Narrow phones with many app bar buttons: smaller, never a cut name.
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      const BrandMark(size: 30),
-      const SizedBox(width: 10),
-      // Narrow phones with many app bar buttons: shorten the name.
-      Flexible(
-        child: Text(
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const BrandMark(size: 30),
+        const SizedBox(width: 10),
+        Text(
           Brand.name,
           maxLines: 1,
-          overflow: TextOverflow.fade,
           softWrap: false,
           style: Theme.of(context).appBarTheme.titleTextStyle,
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }
 

@@ -28,6 +28,12 @@ enum TipAction {
 
   /// Switch live transcription to on device.
   useOffline,
+
+  /// The plans (commercial edition).
+  openPlans,
+
+  /// The subscription in Google Play, to change the payment.
+  fixPayment,
 }
 
 /// One thing missing, in plain words, with the way to fix it.
@@ -43,6 +49,7 @@ class ReadyTip {
     this.secondLabel,
     this.pack,
     this.progress,
+    this.once = false,
   });
 
   /// Stable id: a tip the user put off stays hidden for a day.
@@ -62,6 +69,9 @@ class ReadyTip {
 
   /// 0-1 while [pack] downloads.
   final double? progress;
+
+  /// Said once: put off or followed, this id does not come back.
+  final bool once;
 }
 
 /// What the app knows right now, gathered by the caller so [readyTips]
@@ -85,6 +95,13 @@ class ReadyState {
     this.creditOut = const [],
     this.chosenLlm = '',
     this.failing = const {},
+    this.planOut = false,
+    this.planFree = false,
+    this.planReset,
+    this.planLeft,
+    this.packsOn = false,
+    this.payUntil,
+    this.payHold = false,
   });
 
   /// Live transcription choice: local, gemini, assemblyai, soniox or off.
@@ -125,6 +142,28 @@ class ReadyState {
 
   /// AIs that just failed for a lasting reason (key, credit, quota).
   final Set<String> failing;
+
+  /// No AI minutes left in the plan (commercial edition).
+  final bool planOut;
+
+  /// No subscription, so no AI (commercial edition).
+  final bool planFree;
+
+  /// The day new minutes come, as shown to the user.
+  final String? planReset;
+
+  /// AI minutes left, when few are (commercial edition).
+  final int? planLeft;
+
+  /// Extra minutes are on sale to this customer (commercial edition).
+  final bool packsOn;
+
+  /// Google Play could not take the payment and Pro works until this day,
+  /// as shown to the user (commercial edition).
+  final String? payUntil;
+
+  /// Pro stopped because the payment kept failing (commercial edition).
+  final bool payHold;
 }
 
 /// Space a pack needs while it downloads and unpacks: the archive, the
@@ -137,6 +176,20 @@ String _mb(int bytes) => '${(bytes / 1e6).round()}';
 /// The tips for [s], the ones that stop something first.
 List<ReadyTip> readyTips(ReadyState s) {
   final out = <ReadyTip>[];
+  if (s.payHold || s.payUntil != null) {
+    // Two ids: put off while Pro still works, it is said again once it stops.
+    final hold = s.payHold;
+    out.add(
+      ReadyTip(
+        id: hold ? 'pay_hold' : 'pay_grace',
+        title: t(hold ? 'tip_pay_hold' : 'tip_pay_grace'),
+        body: t(hold ? 'tip_pay_hold_desc' : 'tip_pay_grace_desc')
+            .replaceAll('{d}', s.payUntil ?? ''),
+        action: TipAction.fixPayment,
+        actionLabel: t('plan_fix_payment'),
+      ),
+    );
+  }
   final offline = s.liveStt == 'local';
   final cloudLive = {'gemini', 'assemblyai', 'soniox'}.contains(s.liveStt);
   final packs = suggestedPacks(s.langs, s.installed);
@@ -282,6 +335,38 @@ List<ReadyTip> readyTips(ReadyState s) {
         actionLabel: t('tip_add_key'),
         second: TipAction.useOffline,
         secondLabel: t('tip_use_offline'),
+      ),
+    );
+  }
+  // On hold there is a plan to repair, not one to buy.
+  if (s.planOut && !s.payHold) {
+    final buy = s.packsOn && s.planReset != null;
+    out.add(
+      ReadyTip(
+        id: 'plan_out',
+        title: t(s.planFree ? 'tip_plan_pro' : 'tip_plan_out'),
+        body: t(
+          s.planFree
+              ? 'tip_plan_pro_desc'
+              : buy
+              ? 'tip_plan_out_pack'
+              : 'tip_plan_out_desc',
+        ).replaceAll('{d}', s.planReset ?? ''),
+        action: TipAction.openPlans,
+        actionLabel: t(buy ? 'plan_more' : 'plan_see'),
+      ),
+    );
+  } else if (s.planLeft != null && s.packsOn && s.planReset != null) {
+    out.add(
+      ReadyTip(
+        // Once for each month's minutes.
+        id: 'plan_low_${s.planReset}',
+        warn: false,
+        once: true,
+        title: t('tip_plan_low').replaceAll('{n}', '${s.planLeft}'),
+        body: t('tip_plan_low_desc').replaceAll('{d}', s.planReset!),
+        action: TipAction.openPlans,
+        actionLabel: t('plan_more'),
       ),
     );
   }

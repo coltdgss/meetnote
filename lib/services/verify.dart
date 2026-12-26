@@ -2,6 +2,8 @@
 /// not have to trust the model about what was said or when.
 library;
 
+import 'package:flutter/foundation.dart' show setEquals;
+
 import '../models.dart';
 import 'spoken_numbers.dart';
 
@@ -75,6 +77,16 @@ Iterable<String> _numbers(String s) =>
         .allMatches(_asciiDigits(s))
         .map((m) => m[0]!.replaceAll(RegExp('[.,]'), ''));
 
+/// Whether two texts hold the same figures, as a translation should. Single
+/// digits do not count: one language writes them as words, another does not.
+bool sameNumbers(String a, String b) {
+  Set<String> figures(String s) => {
+    for (final n in _numbers(s))
+      if (n.length >= 2) n,
+  };
+  return setEquals(figures(a), figures(b));
+}
+
 /// All numbers said in the meeting, for [unseenNumbers].
 Set<String> transcriptNumbers(List<Segment> segments) => {
   for (final s in segments) ..._numbers(s.text),
@@ -134,6 +146,45 @@ List<String> execUnseen(Map exec, Set<String> said) => {
   ])
     ...unseenNumbers('${text ?? ''}'.replaceAll(_datesAndTimes, ' '), said),
 }.toList();
+
+/// What is wrong with one [part] of a report, as far as code can tell: how
+/// many of its quotes are not in the transcript, and which numbers anywhere
+/// in its own words nobody said. Whether it understood the meeting, code
+/// cannot tell.
+({int quotes, List<String> numbers}) partFaults(
+  Map<String, dynamic> part,
+  List<Segment> segments,
+) {
+  final said = transcriptNumbers(segments);
+  final v = verifyAnalysis(part, segments)['verification'] as Map;
+  final numbers = <String>{};
+  void walk(Object? x) {
+    switch (x) {
+      case Map():
+        for (final e in x.entries) {
+          if (e.key != 'quote') walk(e.value);
+        }
+      case List():
+        x.forEach(walk);
+      case String():
+        numbers.addAll(
+          unseenNumbers(
+            x
+                .replaceAll(_datesAndTimes, ' ')
+                // The score of the discussion: "7 out of 10", "7/10".
+                .replaceAll(RegExp(r'(?:/|out of|trên)\s*10\b'), ' '),
+            said,
+          ),
+        );
+    }
+  }
+
+  walk(part);
+  return (
+    quotes: (v['checked'] as int) - (v['verified'] as int),
+    numbers: numbers.toList(),
+  );
+}
 
 /// Returns a copy of [analysis] in which every cited item carries
 /// `time` (from the real segment start), the corrected 1-based `seg`, and

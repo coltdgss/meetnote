@@ -16,7 +16,7 @@ enum _PageId {
   final IconData icon;
 
   String get title => switch (this) {
-    ai => t('page_ai'),
+    ai => t(isPlayEdition ? 'plan_page' : 'page_ai'),
     language => t('grp_language'),
     recording => t('recording_section'),
     minutes => t('page_minutes'),
@@ -39,6 +39,7 @@ enum _PageId {
     final s = Settings.instance;
     switch (this) {
       case ai:
+        if (isPlayEdition) return planSummary();
         return [
           if (s.isFree) t('plan_free_short'),
           {
@@ -53,10 +54,7 @@ enum _PageId {
       case language:
         return [
           t('sum_meeting').replaceAll('{l}', meetingLangName(s.meetingLang)),
-          t('sum_output').replaceAll(
-            '{l}',
-            languageOptions[s.outputLang] ?? t('lang_${s.outputLang}'),
-          ),
+          t('sum_output').replaceAll('{l}', reportLangName(s.outputLang)),
         ].join(' · ');
       case recording:
         return [
@@ -91,17 +89,22 @@ enum _PageId {
   };
 
   List<Widget> basic(BuildContext context) => switch (this) {
-    ai => _aiBasic(context),
-    language => _languageBasic(),
+    ai => isPlayEdition ? planSettings(context) : _aiBasic(context),
+    language => _languageBasic(context),
     recording => _recordingBasic(context),
-    minutes => _minutesBasic(),
+    minutes => _minutesBasic(context),
     people => _peopleBasic(context),
     backup => const [],
-    about => [const _About(), _legalTile(context)],
+    about => [
+      const _About(),
+      _legalCenterTile(context),
+      _legalTile(context),
+      _hintsTile(context),
+    ],
   };
 
   List<Widget> advanced(BuildContext context) => switch (this) {
-    ai => _aiAdvanced(context),
+    ai => isPlayEdition ? const [] : _aiAdvanced(context),
     recording => _recordingAdvanced(context),
     minutes => _minutesAdvanced(),
     people => _peopleAdvanced(),
@@ -116,25 +119,29 @@ List<_SearchEntry> _searchIndex() {
       (label: label, page: page, advanced: advanced);
   final basicKeys = _neededProviders(s);
   return [
-    e(t('plan'), _PageId.ai),
-    if (!s.isFree) e(t('preset_pick'), _PageId.ai),
-    e(t('cost_section'), _PageId.ai),
-    for (final p in _keyProviders)
-      e(
-        t('api_key_for').replaceAll('{p}', providerLabel(p)),
-        _PageId.ai,
-        !basicKeys.contains(p),
-      ),
-    if (!s.isFree) ...[
-      e(t('stt_provider'), _PageId.ai, true),
-      e(t('llm_provider'), _PageId.ai, true),
-      e(t('llm_auto_switch'), _PageId.ai, true),
-      e(t('monthly_budget'), _PageId.ai, true),
-    ] else
-      e(t('free_limit'), _PageId.ai, true),
-    e(t('daily_meetings'), _PageId.ai, true),
-    e(t('models'), _PageId.ai, true),
-    e(t('fast_report'), _PageId.ai, true),
+    if (isPlayEdition)
+      e(t('plan_page'), _PageId.ai)
+    else ...[
+      e(t('plan'), _PageId.ai),
+      if (!s.isFree) e(t('preset_pick'), _PageId.ai),
+      e(t('cost_section'), _PageId.ai),
+      for (final p in _keyProviders)
+        e(
+          t('api_key_for').replaceAll('{p}', providerLabel(p)),
+          _PageId.ai,
+          !basicKeys.contains(p),
+        ),
+      if (!s.isFree) ...[
+        e(t('stt_provider'), _PageId.ai, true),
+        e(t('llm_provider'), _PageId.ai, true),
+        e(t('llm_auto_switch'), _PageId.ai, true),
+        e(t('monthly_budget'), _PageId.ai, true),
+      ] else
+        e(t('free_limit'), _PageId.ai, true),
+      e(t('daily_meetings'), _PageId.ai, true),
+      e(t('models'), _PageId.ai, true),
+      e(t('fast_report'), _PageId.ai, true),
+    ],
     e(t('ui_lang'), _PageId.language),
     e(t('meeting_lang'), _PageId.language),
     e(t('output_lang'), _PageId.language),
@@ -142,11 +149,13 @@ List<_SearchEntry> _searchIndex() {
     e(t('mic_mode'), _PageId.recording),
     e(t('live_stt'), _PageId.recording),
     e(t('ask_before_record'), _PageId.recording),
-    if (isAndroid) e(t('call_rec'), _PageId.recording),
-    e(t('consent_check'), _PageId.recording, true),
+    if (isAndroid && !isPlayEdition) e(t('call_rec'), _PageId.recording),
+    if (!isPlayEdition) e(t('consent_check'), _PageId.recording, true),
     e(t('ready_tips'), _PageId.recording, true),
+    e(t('legal_center'), _PageId.about),
     if (isAndroid) e(t('rem_setting'), _PageId.recording, true),
     e(t('legal_guide'), _PageId.about),
+    e(t('spot_again'), _PageId.about),
     e(t('auto_process'), _PageId.recording),
     e(t('lang_packs'), _PageId.recording, s.liveStt != 'local'),
     e(t('sound_source'), _PageId.recording, true),
@@ -157,11 +166,17 @@ List<_SearchEntry> _searchIndex() {
     e(t('analysis_mode'), _PageId.minutes),
     e(t('meeting_type'), _PageId.minutes),
     if (!s.isFree) e(t('analyse_when'), _PageId.minutes),
+    e(t('ai_default'), _PageId.minutes),
+    e(t('ai_default_app'), _PageId.minutes),
+    e(t('ai_prompts'), _PageId.minutes),
+    e(t('mark_title'), _PageId.minutes),
     e(t('custom_template'), _PageId.minutes, true),
     e(t('people'), _PageId.people),
+    e(t('ctx_title'), _PageId.people),
+    e(t('ctx_weekly'), _PageId.people),
     e(t('glossary_hint'), _PageId.people),
-    e(t('dictionary'), _PageId.people),
-    e(t('voice_model'), _PageId.people, true),
+    if (!isPlayEdition) e(t('dictionary'), _PageId.people),
+    if (voicePrintsAllowed) e(t('voice_model'), _PageId.people, true),
     e(t('auto_glossary'), _PageId.people, true),
     e(t('learned_terms'), _PageId.people, true),
     e(t('learned_fixes'), _PageId.people, true),
@@ -389,7 +404,7 @@ List<Widget> _aiAdvanced(BuildContext context) {
   ];
 }
 
-List<Widget> _languageBasic() {
+List<Widget> _languageBasic(BuildContext context) {
   final s = Settings.instance;
   return [
     _Choice(
@@ -398,59 +413,32 @@ List<Widget> _languageBasic() {
       options: {'system': t('lang_system'), ...languageOptions},
       onChanged: (v) => s.set('uiLang', v),
     ),
-    _Choice(
-      // Shown again when the mix changes, so its name is current.
-      key: ValueKey('meetingLang-${s.mixLang}-${s.meetingLang}'),
+    LangField(
+      key: const ValueKey('set-meeting-lang'),
       label: t('meeting_lang'),
-      value: s.meetingLang,
-      options: meetingLangOptions(also: s.meetingLang),
-      onChanged: s.setMeetingLang,
+      value: meetingLangName(s.meetingLang),
       help: t('meeting_lang_help'),
-    ),
-    const _MixLangTile(),
-    _Choice(
-      label: t('output_lang'),
-      value: s.outputLang,
-      options: {
-        ...languageOptions,
-        'meeting': t('lang_meeting'),
-        'both': t('lang_both'),
+      onTap: () async {
+        final v = await pickMeetingLang(
+          context,
+          t('meeting_lang'),
+          s.meetingLang,
+        );
+        if (v != null) await s.setMeetingLang(v);
       },
-      onChanged: (v) => s.set('outputLang', v),
     ),
+    const SizedBox(height: 16),
+    LangField(
+      key: const ValueKey('set-output-lang'),
+      label: t('output_lang'),
+      value: reportLangName(s.outputLang),
+      onTap: () async {
+        final v = await pickReportLang(context, s.outputLang);
+        if (v != null) await s.set('outputLang', v);
+      },
+    ),
+    const SizedBox(height: 16),
   ];
-}
-
-/// Which languages "mixed" means: picked once, then offered as one choice
-/// for the meeting language.
-class _MixLangTile extends StatelessWidget {
-  const _MixLangTile();
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Settings.instance;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: ListTile(
-        key: const ValueKey('mix-lang-tile'),
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.join_inner),
-        title: Text(t('lang_mix_setting')),
-        subtitle: Text(
-          mixParts(s.mixLang).map((c) => languageOf(c)!.native).join(' + '),
-        ),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () async {
-          final old = s.mixLang;
-          final v = await pickMixLangs(context, old);
-          if (v == null || v == old) return;
-          // Where the old mix was chosen, the new one takes its place.
-          if (s.meetingLang == old) await s.set('meetingLang', v);
-          if (s.quickLang == old) await s.set('quickLang', v);
-        },
-      ),
-    );
-  }
 }
 
 Widget _langPacksTile(BuildContext context) => ListTile(
@@ -514,8 +502,11 @@ List<Widget> _recordingBasic(BuildContext context) {
       options: {
         'off': t('live_off'),
         'local': t('live_local'),
-        'gemini': 'Google Gemini',
-        if (!s.isFree) ...{'assemblyai': 'AssemblyAI', 'soniox': 'Soniox'},
+        if (!isPlayEdition) 'gemini': 'Google Gemini',
+        if (!isPlayEdition && !s.isFree) ...{
+          'assemblyai': 'AssemblyAI',
+          'soniox': 'Soniox',
+        },
       },
       onChanged: (v) => s.set('liveStt', v),
       help: s.liveStt == 'off'
@@ -532,7 +523,7 @@ List<Widget> _recordingBasic(BuildContext context) {
             ].join('\n'),
     ),
     if (s.liveStt == 'local') _langPacksTile(context),
-    if (isAndroid) _callGuideTile(context),
+    if (isAndroid && !isPlayEdition) _callGuideTile(context),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(t('ask_before_record')),
@@ -584,14 +575,15 @@ List<Widget> _recordingAdvanced(BuildContext context) {
       value: s.calendarLink,
       onChanged: (v) => _setCalendarLink(context, v),
     ),
-    SwitchListTile(
-      key: const ValueKey('consent_check'),
-      contentPadding: EdgeInsets.zero,
-      title: Text(t('consent_check')),
-      subtitle: Text(t('consent_check_desc')),
-      value: s.consentCheck,
-      onChanged: (v) => s.setBool('consentCheck', v),
-    ),
+    if (!isPlayEdition)
+      SwitchListTile(
+        key: const ValueKey('consent_check'),
+        contentPadding: EdgeInsets.zero,
+        title: Text(t('consent_check')),
+        subtitle: Text(t('consent_check_desc')),
+        value: s.consentCheck,
+        onChanged: (v) => s.setBool('consentCheck', v),
+      ),
     SwitchListTile(
       key: const ValueKey('ready_tips_switch'),
       contentPadding: EdgeInsets.zero,
@@ -615,7 +607,31 @@ List<Widget> _recordingAdvanced(BuildContext context) {
   ];
 }
 
-List<Widget> _minutesBasic() {
+/// What is sent to an AI app without asking: tap to choose, the cross goes
+/// back to asking each time.
+Widget _keptTile({
+  required String name,
+  required IconData icon,
+  required String title,
+  required String? kept,
+  required VoidCallback onTap,
+}) => ListTile(
+  key: ValueKey('kept_$name'),
+  contentPadding: EdgeInsets.zero,
+  leading: Icon(icon),
+  title: Text(title),
+  subtitle: Text(kept ?? t('ai_ask')),
+  trailing: kept == null
+      ? const Icon(Icons.chevron_right)
+      : IconButton(
+          tooltip: t('ai_ask'),
+          icon: const Icon(Icons.close),
+          onPressed: () => Settings.instance.set(name, ''),
+        ),
+  onTap: onTap,
+);
+
+List<Widget> _minutesBasic(BuildContext context) {
   final s = Settings.instance;
   return [
     _Choice(
@@ -647,6 +663,65 @@ List<Widget> _minutesBasic() {
           if (s.liveNotes && s.liveStt == 'off') t('analyse_live_needs'),
         ].join('\n'),
       ),
+    _keptTile(
+      name: 'aiReport',
+      icon: Icons.checklist,
+      title: t('ai_default'),
+      kept: switch (keptAiReport()) {
+        final r? => t(r.nameKey),
+        null => null,
+      },
+      onTap: () => pickAiReport(context, keep: true, lang: s.outputLang),
+    ),
+    _keptTile(
+      name: 'aiApp',
+      icon: Icons.send_outlined,
+      title: t('ai_default_app'),
+      kept: keptAiApp()?.name,
+      onTap: () async {
+        final apps = await aiAppChoices();
+        if (context.mounted) await pickAiApp(context, apps, keep: true);
+      },
+    ),
+    ListTile(
+      key: const ValueKey('ai_prompts'),
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.edit_note),
+      title: Text(t('ai_prompts')),
+      subtitle: Text(t('ai_prompts_desc')),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => managePrompts(context, s.outputLang),
+    ),
+    ListenableBuilder(
+      listenable: Account.instance,
+      builder: (context, _) {
+        final may = mayHideExportMark();
+        const icon = Icon(Icons.branding_watermark_outlined);
+        // Without Pro the row leads to the plans.
+        if (!may && !Account.instance.isPro) {
+          return ListTile(
+            key: const ValueKey('export_mark'),
+            contentPadding: EdgeInsets.zero,
+            leading: icon,
+            title: Text(t('mark_title')),
+            subtitle: Text(t('mark_locked')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const PlansScreen()),
+            ),
+          );
+        }
+        return SwitchListTile(
+          key: const ValueKey('export_mark'),
+          contentPadding: EdgeInsets.zero,
+          secondary: icon,
+          title: Text(t('mark_title')),
+          subtitle: Text(t(may ? 'mark_desc' : 'mark_locked')),
+          value: exportMarkOn,
+          onChanged: may ? (v) => s.setBool('exportMark', v) : null,
+        );
+      },
+    ),
   ];
 }
 
@@ -664,8 +739,20 @@ List<Widget> _minutesAdvanced() {
 }
 
 List<Widget> _peopleBasic(BuildContext context) {
-  final s = Settings.instance;
   return [
+    ListTile(
+      key: const ValueKey('my_context'),
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.badge_outlined),
+      title: Text(t('ctx_title')),
+      subtitle: Text(
+        contextSummary(Settings.instance.myContext),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => openMyContext(context),
+    ),
     ListTile(
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.groups_outlined),
@@ -676,24 +763,26 @@ List<Widget> _peopleBasic(BuildContext context) {
           Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => const PeopleScreen())),
     ),
-    ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.translate),
-      title: Text(t('dictionary')),
-      subtitle: Text(t('dict_settings_desc')),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => const DictSourcesScreen())),
-    ),
-    const SizedBox(height: 8),
-    _TextSetting(
-      label: t('glossary_hint'),
-      name: 'glossary',
-      value: s.glossary,
-      maxLines: 4,
-    ),
+    if (!isPlayEdition)
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.translate),
+        title: Text(t('dictionary')),
+        subtitle: Text(t('dict_settings_desc')),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const DictSourcesScreen())),
+      ),
   ];
 }
+
+/// The user's own note for the AI, on the page "My context".
+Widget glossaryField() => _TextSetting(
+  label: t('glossary_hint'),
+  name: 'glossary',
+  value: Settings.instance.glossary,
+  maxLines: 4,
+);
 
 List<Widget> _peopleAdvanced() {
   final s = Settings.instance;
@@ -748,6 +837,32 @@ List<Widget> _peopleAdvanced() {
     ),
   ];
 }
+
+/// Opens the terms of use, the privacy policy and the accepted version.
+Widget _legalCenterTile(BuildContext context) => ListTile(
+  key: const ValueKey('legal_center'),
+  contentPadding: EdgeInsets.zero,
+  leading: const Icon(Icons.policy_outlined),
+  title: Text(t('legal_center')),
+  subtitle: Text(t('legal_center_desc')),
+  trailing: const Icon(Icons.chevron_right),
+  onTap: () =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const LegalCenterScreen())),
+);
+
+/// Shows the guided tips (screens/spotlight.dart) once more.
+Widget _hintsTile(BuildContext context) => ListTile(
+  key: const ValueKey('hints_again'),
+  contentPadding: EdgeInsets.zero,
+  leading: const Icon(Icons.assistant_outlined),
+  title: Text(t('spot_again')),
+  onTap: () async {
+    final messenger = ScaffoldMessenger.of(context);
+    await Settings.instance.resetHints();
+    messenger.showSnackBar(SnackBar(content: Text(t('spot_again_done'))));
+  },
+);
 
 /// Opens the guide to recording lawfully.
 Widget _legalTile(BuildContext context) => ListTile(

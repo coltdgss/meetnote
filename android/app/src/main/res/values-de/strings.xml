@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_helper_label">MeetNote – während Anrufen aufnehmen</string>
+    <string name="call_helper_summary">Nimmt weiter auf, während du telefonierst oder über Zoom, Meet oder Lark sprichst.</string>
+    <string name="call_helper_description">Während eines Anrufs gibt Android das Mikrofon an die Anruf-App und schaltet andere Aufnahme-Apps stumm. Mit dieser Einstellung kann MeetNote die Besprechung weiter aufnehmen (Lautsprecher einschalten, damit auch die Gegenseite zu hören ist).\n\nMeetNote liest deinen Bildschirm nicht, sieht nicht, was du tippst, und steuert keine anderen Apps. Es nimmt nur auf, während du in MeetNote eine Besprechung aufnimmst. Sage den anderen immer, dass der Anruf aufgenommen wird.</string>
+</resources>
