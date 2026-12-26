@@ -86,7 +86,7 @@ abstract class Analyzer {
   Future<Map<String, dynamic>> extractTerms(String transcript) =>
       retryTransient(
         () => requestJson(
-          system: termsSystemPrompt,
+          system: termsSystemPrompt(Settings.instance.effectiveUiLang),
           user: transcript,
           schema: termsSchema,
           hint: termsSchemaHint,

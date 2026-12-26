@@ -8,11 +8,13 @@ library;
 import '../brand.dart';
 import '../edition.dart';
 import '../languages.dart';
+import 'ai_prompt_texts.dart';
 
 /// Groups of reports by trade, in the order they are offered.
 enum AiGroup { common, business, factory, build, people, expert }
 
-/// One kind of report. Texts are (Vietnamese, English): the user sees the
+/// One kind of report. Texts here are (Vietnamese, English), the other
+/// interface languages are in ai_prompt_texts.dart: the user sees the
 /// instructions in the chat box, and the report itself comes in the report
 /// language.
 class AiReport {
@@ -47,13 +49,16 @@ class AiReport {
   /// Key of its name in the interface strings.
   String get nameKey => 'ai_r_$id';
 
-  /// Section headings on one line, to tell what is in the report. Null for
-  /// interface languages the instructions are not written in.
-  String? outline(String uiLang) {
-    if (uiLang != 'vi' && uiLang != 'en') return null;
-    return [for (final s in sections) _pick(s, uiLang).split(' – ').first]
-        .join(' · ');
-  }
+  /// Its texts in [uiLang]; null for Vietnamese and English.
+  PromptText? textsIn(String uiLang) => promptTexts[uiLang]?.reports[id];
+
+  /// Section headings on one line, to tell what is in the report.
+  String outline(String uiLang) => [
+    for (final s
+        in textsIn(uiLang)?.sections ??
+            [for (final s in sections) _pick(s, uiLang)])
+      s.split(' – ').first,
+  ].join(' · ');
 }
 
 /// The user's own template (Settings.customTemplate) as a kind of report.
@@ -944,8 +949,8 @@ AiReport? aiReportOf(String id, {String customTemplate = ''}) {
 }
 
 /// The instructions for [r]. Kept short: the user sees them in the chat box
-/// and may edit them. In Vietnamese when the app is ([uiLang]), in English
-/// otherwise; the report itself is in [outputLang]. [mark] asks for the
+/// and may edit them. In the app's language ([uiLang]), the report itself in
+/// [outputLang]. [mark] asks for the
 /// MeetNote mark, which the AI app may still leave out.
 String aiPrompt(
   AiReport r,
@@ -953,6 +958,8 @@ String aiPrompt(
   String uiLang = 'vi',
   bool mark = false,
 }) {
+  final texts = promptTexts[uiLang];
+  if (texts != null) return _promptIn(texts, r, outputLang, uiLang, mark);
   final vi = uiLang == 'vi';
   final sections = r.id == customReportId
       ? _pick(r.sections.single, uiLang)
@@ -1000,14 +1007,67 @@ LAYOUT (Japanese business report)
 - If you cannot make a file, answer in the chat with the same layout.''';
 }
 
+/// [aiPrompt] in a language of ai_prompt_texts.dart.
+String _promptIn(
+  PromptTexts texts,
+  AiReport r,
+  String outputLang,
+  String uiLang,
+  bool mark,
+) {
+  final own = r.id == customReportId;
+  final text = own
+      ? PromptText(texts.ownRole, texts.ownDoc, [r.sections.single.$1])
+      : texts.reports[r.id]!;
+  final parts = {
+    'role': text.role,
+    'doc': text.doc,
+    'langLine': _langLine(aiReportLang(outputLang, uiLang), uiLang),
+    'sections': own
+        ? text.sections.single
+        : [for (final (i, s) in text.sections.indexed) '${i + 1}. $s']
+              .join('\n'),
+    'rule': text.rule == null ? '' : '\n- ${text.rule}',
+    'page': r.id == 'a3' ? texts.pageA3 : texts.pageA4,
+    'stamp': r.stamp ? '\n${texts.stamp}' : '',
+    'mark': mark ? '\n${_markLine(uiLang)}' : '',
+  };
+  // In one pass: the user's own template may hold braces too.
+  return texts.frame.replaceAllMapped(
+    RegExp(r'\{(\w+)\}'),
+    (m) => parts[m[1]] ?? m[0]!,
+  );
+}
+
+/// The sentence that names the report language.
+String _langLine(String lang, String uiLang) => switch (uiLang) {
+  'vi' => 'Ngôn ngữ báo cáo: $lang.',
+  'ja' || 'zh' => '${promptTexts[uiLang]!.langLabel}$lang。',
+  _ => '${promptTexts[uiLang]?.langLabel ?? 'Report language: '}$lang.',
+};
+
 /// The line that asks for the MeetNote mark.
-String _markLine(String uiLang) => uiLang == 'vi'
+String _markLine(String uiLang) => promptTexts[uiLang] != null
+    ? promptTexts[uiLang]!.mark
+          .replaceAll('{site}', Brand.site)
+          .replaceAll('{url}', Brand.siteUrl)
+          .replaceAll('MeetNote', Brand.name)
+    : uiLang == 'vi'
     ? '- Cuối mỗi trang, bên trái: dòng "${Brand.name} · ${Brand.site}" 9pt xám, gắn link ${Brand.siteUrl}; số trang bên phải. Watermark: chữ "${Brand.name}" xám rất nhạt, chéo giữa trang, sau nội dung.'
     : '- Foot of every page, left: "${Brand.name} · ${Brand.site}" in 9pt grey, linked to ${Brand.siteUrl}; page number at the right. Watermark: the word "${Brand.name}" in very pale grey, diagonal, behind the content.';
 
 /// The report language as the instructions name it.
 String aiReportLang(String outputLang, String uiLang) {
   if (uiLang == 'vi') return _reportLangVi(outputLang);
+  if (promptTexts[uiLang] case final texts?) {
+    String name(String code) => languageOf(code)?.native ?? code;
+    return switch (reportLangs(outputLang)) {
+      [final a, final b] =>
+        texts.pair.replaceFirst('{a}', name(a)).replaceFirst('{b}', name(b)),
+      [final a] => name(a),
+      _ => texts.meetingLang,
+    };
+  }
   final pair = writtenPair(outputLang);
   return pair != null
       ? '${pair.$1}, with each paragraph followed by the same text in ${pair.$2}'
@@ -1021,12 +1081,11 @@ const _langSlot = '{lang}', _markSlot = '{mark}';
 /// so the same text still follows each meeting and the Settings. A
 /// language the user wrote themselves stays as written.
 String packPrompt(String text, String outputLang, {String uiLang = 'vi'}) {
-  final label = uiLang == 'vi' ? 'Ngôn ngữ báo cáo: ' : 'Report language: ';
   return text
       .trim()
       .replaceFirst(
-        '$label${aiReportLang(outputLang, uiLang)}.',
-        '$label$_langSlot.',
+        _langLine(aiReportLang(outputLang, uiLang), uiLang),
+        _langLine(_langSlot, uiLang),
       )
       .replaceFirst(_markLine(uiLang), _markSlot);
 }

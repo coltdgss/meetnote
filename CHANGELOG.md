@@ -4,6 +4,13 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Đủ bản dịch ở cả 8 ngôn ngữ, sửa các chỗ chưa khớp
+- Nội dung 32 prompt báo cáo gửi sang app AI nay có đủ 8 ngôn ngữ giao diện (trước đây chỉ tiếng Việt và tiếng Anh), kèm dòng tóm tắt các mục trong danh sách chọn loại.
+- Theo ngôn ngữ của app: dòng "Phát triển bởi…", trang báo kết nối Google và OpenRouter trên trình duyệt, tên các nhóm thông báo, thông báo khi ghi âm thanh máy, nghĩa của từ tiếng Nhật do AI ghi (nghĩa đã lưu trước đó giữ nguyên). Phần giải thích micro Bluetooth ở 6 ngôn ngữ có lại cảnh báo nhận diện kém hơn.
+- Tên MeetNote không còn bị cắt trên điện thoại: Nhập file ghi âm và Từ điển nằm trong nút ba chấm ở góc phải.
+- Ngôn ngữ nói chọn ở màn hình chính và trong Cài đặt nay luôn giống nhau.
+- Màn đang ghi: chữ "Dừng & tổng hợp" nằm ngay dưới nút Dừng. Khi hỏi huỷ bản ghi, nút còn lại là "Ghi tiếp" thay cho "Huỷ".
+
 ### Ba chấm chuyển động khi đang chờ chép lời
 - Khi có người nói mà chữ chưa ra, chỗ câu tiếp theo sẽ hiện có ba chấm nhảy lần lượt, kèm chữ "Đang nghe…" rồi "Đang chép lời…". Trước đây chỉ có dấu "…" đứng yên, và dấu này tắt đúng lúc máy đang chép nên trông như bị dừng.
 - Ba chấm theo đúng việc máy đang làm: tạm dừng thì đứng yên; im lặng, tắt mic hoặc mất kết nối thì không hiện.
@@ -52,6 +59,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Có bộ prompt làm báo cáo bằng app AI khác như bản đầy đủ, gồm 30 loại: bỏ phiếu đánh giá phỏng vấn và bản ghi buổi khám để tránh rủi ro pháp lý. Trước khi gửi, app nói rõ nội dung nào đi tới app đã chọn. Cuộc họp đã có báo cáo của Meet Note thì không nhắc nữa.
 - **Watermark Meet Note** trên file Word và PDF: gói miễn phí và kỳ dùng thử luôn có; đã trả phí Pro thì tắt được ở Cài đặt → Biên bản. Hết gói thì file mới có lại, file cũ không đổi.
 - Gói Nano nghe lại cuộc họp rồi dịch luôn phần chữ mới.
+- Bản dịch đủ 8 ngôn ngữ cũng áp dụng cho bản này: 30 loại prompt, tên app trong prompt là "Meet Note". Nút Nhập file vẫn nằm trên thanh vì bản này không có Từ điển. Điều khoản và chính sách vẫn chỉ có tiếng Anh, chờ luật sư.
 - Sửa, lưu và khoá prompt, "không hỏi lại" và dòng "Meet Note · wtemple.app" bấm được ở cuối trang như bản đầy đủ. Dòng này đi cùng watermark: gói miễn phí và kỳ dùng thử luôn có, đã trả phí Pro thì tắt được.
 
 ### Chọn ngôn ngữ ghi âm bằng bảng ô tích

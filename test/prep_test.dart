@@ -317,6 +317,27 @@ Công ty A:
     }
   }
 
+  /// Waits until the draft on disk has [goal] (null: no draft). A read
+  /// queues behind the popup's own write, and that write only goes on while
+  /// the test pumps: a read that waits is left, not awaited for ever.
+  Future<void> waitForDraft(WidgetTester tester, String? goal) async {
+    const waiting = 'still waiting';
+    String? seen = waiting;
+    for (var i = 0; i < 50 && seen != goal; i++) {
+      await settleIo(tester);
+      seen = await tester.runAsync<String?>(
+        () => PrepStore.instance
+            .loadDraft()
+            .then((d) => d?.goal)
+            .timeout(
+              const Duration(milliseconds: 100),
+              onTimeout: () => waiting,
+            ),
+      );
+    }
+    expect(seen, goal);
+  }
+
   testWidgets('an unfinished preparation is kept and offered again', (
     tester,
   ) async {
@@ -325,12 +346,7 @@ Công ty A:
     await tester.pump(const Duration(seconds: 4));
     // The draft is written with real file I/O, which can take a while on
     // a busy CI machine: wait for it (up to 5 s) instead of a fixed time.
-    MeetingPrep? draft;
-    for (var i = 0; i < 50 && draft?.goal != 'Chốt giá'; i++) {
-      await settleIo(tester);
-      draft = await tester.runAsync<MeetingPrep?>(PrepStore.instance.loadDraft);
-    }
-    expect(draft?.goal, 'Chốt giá');
+    await waitForDraft(tester, 'Chốt giá');
     // The app was killed: the popup opens again later.
     await tester.pumpWidget(const SizedBox());
     await openPopup(tester, MeetingPrep())();
@@ -343,8 +359,7 @@ Công ty A:
     // Done clears the draft.
     await tester.tap(find.text('Xong'));
     await tester.pumpAndSettle();
-    await settleIo(tester);
-    expect(await tester.runAsync(PrepStore.instance.loadDraft), isNull);
+    await waitForDraft(tester, null);
   });
 
   testWidgets('people can be dragged into another order', (tester) async {

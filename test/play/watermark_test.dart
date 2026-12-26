@@ -176,6 +176,17 @@ void main() {
     expect(find.byKey(const ValueKey('ai_send')), findsOneWidget);
   });
 
+  test('prompts in every language name this edition', () {
+    for (final ui in ['vi', 'en', 'ja', 'ko', 'zh', 'de', 'es', 'pt']) {
+      for (final r in aiReports) {
+        final p = aiPrompt(r, 'ja', uiLang: ui, mark: true);
+        expect(p, contains('Meet Note · wtemple.app'), reason: '$ui ${r.id}');
+        expect(p, isNot(contains('MeetNote')), reason: '$ui ${r.id}');
+        expect(r.outline(ui), isNotEmpty);
+      }
+    }
+  });
+
   test('an edited prompt keeps the mark on the free plan only', () async {
     final r = aiReports.first;
     await savePrompt(r, 'en', 'My own way of writing it.');

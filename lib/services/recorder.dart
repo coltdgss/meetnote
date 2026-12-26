@@ -6,6 +6,7 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:record/record.dart';
 
 import '../edition.dart';
+import '../l10n.dart';
 import '../platform.dart';
 import 'keep_alive.dart';
 
@@ -38,9 +39,8 @@ void initForegroundService() {
   FlutterForegroundTask.init(
     androidNotificationOptions: AndroidNotificationOptions(
       channelId: 'recording',
-      channelName: 'Recording & processing',
-      channelDescription:
-          'Shown while a meeting is being recorded or processed',
+      channelName: t('notif_channel_rec'),
+      channelDescription: t('notif_channel_rec_desc'),
       onlyAlertOnce: true,
     ),
     iosNotificationOptions: const IOSNotificationOptions(

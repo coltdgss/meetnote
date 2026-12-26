@@ -853,6 +853,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _scaffoldBody(BuildContext context) {
     final rows = _rows;
+    // On a phone the name and five buttons do not fit: the two used least
+    // go behind one.
+    final narrow = MediaQuery.sizeOf(context).width < 460;
+    void openDictionary() =>
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const DictionaryScreen()));
     return Scaffold(
       key: _scaffold,
       drawer: _docked
@@ -861,8 +867,8 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: _picking
           ? _pickBar()
           : AppBar(
-              // All the room there is for the name on a narrow phone.
-              titleSpacing: MediaQuery.sizeOf(context).width < 400 ? 0 : null,
+              // All the room there is for the name on a phone.
+              titleSpacing: narrow ? 0 : null,
               title: const BrandTitle(),
               actions: [
                 IconButton(
@@ -887,26 +893,44 @@ class _HomeScreenState extends State<HomeScreen> {
                     );
                   },
                 ),
-                if (!isPlayEdition)
+                if (!isPlayEdition && !narrow)
                   IconButton(
                     tooltip: t('dictionary'),
                     icon: const Icon(Icons.translate),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const DictionaryScreen(),
-                      ),
-                    ),
+                    onPressed: openDictionary,
                   ),
-                IconButton(
-                  tooltip: _tip(t('import_audio'), 'O'),
-                  icon: const Icon(Icons.upload_file),
-                  onPressed: _import,
-                ),
+                if (isPlayEdition || !narrow)
+                  IconButton(
+                    tooltip: _tip(t('import_audio'), 'O'),
+                    icon: const Icon(Icons.upload_file),
+                    onPressed: _import,
+                  ),
                 IconButton(
                   tooltip: _tip(t('settings'), ','),
                   icon: const Icon(Icons.settings),
                   onPressed: _openSettings,
                 ),
+                if (!isPlayEdition && narrow)
+                  PopupMenuButton<VoidCallback>(
+                    key: const ValueKey('home_more'),
+                    onSelected: (open) => open(),
+                    itemBuilder: (_) => [
+                      for (final (icon, name, open) in [
+                        (Icons.upload_file, 'import_audio', _import),
+                        (Icons.translate, 'dictionary', openDictionary),
+                      ])
+                        PopupMenuItem(
+                          value: open,
+                          child: Row(
+                            children: [
+                              Icon(icon),
+                              const SizedBox(width: 12),
+                              Flexible(child: Text(t(name))),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
               ],
               bottom: _docked ? null : _filterBar(),
             ),

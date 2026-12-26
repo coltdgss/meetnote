@@ -253,7 +253,7 @@ class _AiReportDialogState extends State<_AiReportDialog> {
       final outline = r.id == customReportId
           ? s.customTemplate.trim()
           : r.outline(s.effectiveUiLang);
-      final sub = [if (promptEdited(r)) t('ai_edited'), ?outline].join(' · ');
+      final sub = [if (promptEdited(r)) t('ai_edited'), outline].join(' · ');
       return ListTile(
         key: ValueKey('${again ? 'ai_again' : 'ai'}_${r.id}'),
         contentPadding: const EdgeInsets.only(left: 24, right: 12),

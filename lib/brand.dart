@@ -25,9 +25,9 @@ class Brand {
   /// Developer credit shown under the watermark.
   static const developer = 'Nguyễn Văn Trung';
   static const developerEmail = 'decode9.0525@gmail.com';
-  static const credit = isPlayEdition
+  static String get credit => isPlayEdition
       ? supportEmail
-      : 'Phát triển bởi $developer / Email: $developerEmail';
+      : '${t('dev_by').replaceAll('{x}', developer)} / Email: $developerEmail';
 
   /// The one public address for every G-SS Labs app.
   static const supportEmail = 'info@wtemple.app';
