@@ -1205,4 +1205,11 @@ const Map<String, String> zhStrings = {
   'confirm_right': '繼續',
   'confirm_voice': '要儲存聲音以便下次自動辨識嗎？',
   'confirm_voice_ok': '他們已同意，儲存',
+  'auto_time': '{day}{part}的錄音',
+  'auto_parts': '早上|中午|下午|晚上',
+  'auto_days': '星期一|星期二|星期三|星期四|星期五|星期六|星期日',
+  'auto_interview': '面試',
+  'auto_price': '報價與合約',
+  'auto_progress': '進度',
+  'auto_ideas': '點選名稱',
 };

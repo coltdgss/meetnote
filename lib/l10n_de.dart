@@ -1233,4 +1233,11 @@ const Map<String, String> deStrings = {
   'confirm_right': 'Weiter',
   'confirm_voice': 'Stimmen speichern, um sie nächstes Mal zu erkennen?',
   'confirm_voice_ok': 'Sie sind einverstanden, speichern',
+  'auto_time': 'Aufnahme {day}{part}',
+  'auto_parts': 'morgen|mittag|nachmittag|abend',
+  'auto_days': 'Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag',
+  'auto_interview': 'Vorstellungsgespräch',
+  'auto_price': 'Angebot und Vertrag',
+  'auto_progress': 'Fortschritt',
+  'auto_ideas': 'Namen antippen',
 };

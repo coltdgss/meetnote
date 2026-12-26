@@ -1234,4 +1234,11 @@ const Map<String, String> enStrings = {
   'confirm_right': 'Continue',
   'confirm_voice': 'Save voices to recognise them next time?',
   'confirm_voice_ok': 'They agreed, save',
+  'auto_time': '{day} {part} recording',
+  'auto_parts': 'morning|midday|afternoon|evening',
+  'auto_days': 'Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday',
+  'auto_interview': 'Interview',
+  'auto_price': 'Quote and contract',
+  'auto_progress': 'Progress',
+  'auto_ideas': 'Tap a name to use it',
 };

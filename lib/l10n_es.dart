@@ -1217,4 +1217,11 @@ const Map<String, String> esStrings = {
   'confirm_right': 'Continuar',
   'confirm_voice': '¿Guardar las voces para reconocerlas la próxima vez?',
   'confirm_voice_ok': 'Han dado su consentimiento, guardar',
+  'auto_time': 'Grabación del {day} por la {part}',
+  'auto_parts': 'mañana|tarde|tarde|noche',
+  'auto_days': 'lunes|martes|miércoles|jueves|viernes|sábado|domingo',
+  'auto_interview': 'Entrevista',
+  'auto_price': 'Presupuesto y contrato',
+  'auto_progress': 'Avance',
+  'auto_ideas': 'Toca un nombre para usarlo',
 };
