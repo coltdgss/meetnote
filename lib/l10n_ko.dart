@@ -1342,4 +1342,8 @@ const Map<String, String> koStrings = {
   'term_fix_pick': '원문의 단어를 누르세요',
   'term_fix_save': '앞으로 이렇게 번역',
   'term_for': '저장 위치: {x}',
+  'translate_pack_need': '녹음 중 대역 번역을 보려면 번역 데이터({x})를 내려받으세요. 무료이며 한 번만 받으면 됩니다.',
+  'translate_pack_get': '내려받기(약 {mb} MB)',
+  'translate_off': '번역 끄기',
+  'translate_need_live': '대역 번역도 실시간 자막이 있어야 표시됩니다.',
 };
