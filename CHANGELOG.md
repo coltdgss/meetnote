@@ -4,6 +4,12 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Bối cảnh của tôi
+- Ô "Ngữ cảnh / thuật ngữ" thành trang riêng (Cài đặt → Người & từ ngữ → Bối cảnh của tôi): vai trò, lĩnh vực, kiểu báo cáo muốn có, công ty, khách hàng, dự án, người hay họp cùng, từ hay dùng. Phần lớn chỉ cần chạm để chọn; ghi chú cũ được giữ nguyên ở cuối trang.
+- App xem lại các cuộc họp 90 ngày gần đây ngay trên máy (không dùng AI, không tốn lượt) và gợi ý mục nên thêm hoặc nên bỏ. Chỉ khi bạn bấm Đồng ý thì mới đổi, và hoàn tác được. Mục bạn không chọn sẽ không gợi ý lại.
+- Gợi ý mỗi tuần một lần ở màn hình chính, tự bật trong 3 tháng đầu kể từ lần mở đầu tiên có tính năng này. Sau đó tự tắt; bạn bấm "Phân tích ngay" khi cần hoặc bật lại "Tự gợi ý mỗi tuần".
+- Những mục này giúp nghe đúng tên riêng và giúp AI viết báo cáo hiểu bối cảnh; được sao lưu và đồng bộ cùng dữ liệu đã học.
+
 ### Cắm thêm mic ngoài
 - **Android tự dùng mic ngoài khi cắm:** mic cúc áo, mic không dây (cục thu cắm USB), mic chân 3.5 mm. Cắm giữa lúc đang ghi thì app chuyển sang mic đó; rút ra thì ghi tiếp bằng mic của máy.
 - **Chọn mic trong app** (Cài đặt → Ghi âm, bảng trước khi ghi, hoặc ngay lúc đang ghi). App nhớ mic đã chọn. Trên Windows mặc định theo cài đặt của Windows; mic USB cắm thêm lúc đang ghi thì được dùng luôn.

@@ -159,6 +159,8 @@ List<_SearchEntry> _searchIndex() {
     if (!s.isFree) e(t('analyse_when'), _PageId.minutes),
     e(t('custom_template'), _PageId.minutes, true),
     e(t('people'), _PageId.people),
+    e(t('ctx_title'), _PageId.people),
+    e(t('ctx_weekly'), _PageId.people),
     e(t('glossary_hint'), _PageId.people),
     e(t('dictionary'), _PageId.people),
     e(t('voice_model'), _PageId.people, true),
@@ -664,8 +666,20 @@ List<Widget> _minutesAdvanced() {
 }
 
 List<Widget> _peopleBasic(BuildContext context) {
-  final s = Settings.instance;
   return [
+    ListTile(
+      key: const ValueKey('my_context'),
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.badge_outlined),
+      title: Text(t('ctx_title')),
+      subtitle: Text(
+        contextSummary(Settings.instance.myContext),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => openMyContext(context),
+    ),
     ListTile(
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.groups_outlined),
@@ -685,15 +699,16 @@ List<Widget> _peopleBasic(BuildContext context) {
       onTap: () => Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => const DictSourcesScreen())),
     ),
-    const SizedBox(height: 8),
-    _TextSetting(
-      label: t('glossary_hint'),
-      name: 'glossary',
-      value: s.glossary,
-      maxLines: 4,
-    ),
   ];
 }
+
+/// The user's own note for the AI, on the page "My context".
+Widget glossaryField() => _TextSetting(
+  label: t('glossary_hint'),
+  name: 'glossary',
+  value: Settings.instance.glossary,
+  maxLines: 4,
+);
 
 List<Widget> _peopleAdvanced() {
   final s = Settings.instance;

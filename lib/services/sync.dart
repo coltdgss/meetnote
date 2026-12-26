@@ -31,6 +31,7 @@ import 'export.dart';
 import 'google_desktop_auth.dart';
 import 'keep_alive.dart';
 import 'people.dart';
+import 'my_context.dart';
 import 'pipeline.dart';
 import 'safe_file.dart';
 import '../platform.dart';
@@ -324,6 +325,12 @@ Map<String, dynamic> mergeLearned(
     for (final k in const ['learnedTerms', 'knownPeople', 'lessons'])
       k: lists(k),
     for (final k in const ['learnedFixes', 'termMeanings']) k: maps(k),
+    if (mine['myContext'] is Map || theirs['myContext'] is Map)
+      'myContext': mergeContext(
+        mine['myContext'],
+        theirs['myContext'],
+        base: base?['myContext'],
+      ),
   };
 }
 
@@ -334,6 +341,7 @@ Map<String, dynamic> learnedFromSettings(Settings s) => {
   'lessons': s.lessons,
   'learnedFixes': s.learnedFixes,
   'termMeanings': s.termMeanings,
+  'myContext': s.myContext.toJson(),
 };
 
 Future<void> applyLearned(Settings s, Map<String, dynamic> j) async {
@@ -346,6 +354,9 @@ Future<void> applyLearned(Settings s, Map<String, dynamic> j) async {
   };
   if ('${j['glossary'] ?? ''}' != s.glossary) {
     await s.set('glossary', '${j['glossary'] ?? ''}');
+  }
+  if (j['myContext'] is Map) {
+    await s.setMyContext(MyContext.fromJson(j['myContext']));
   }
   await s.setLearnedTerms(list('learnedTerms'));
   await s.setKnownPeople(list('knownPeople'));
