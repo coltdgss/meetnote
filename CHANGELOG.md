@@ -4,6 +4,17 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Dịch song ngữ trực tiếp khi ghi âm (Android, miễn phí)
+- Bản dịch hiện ngay dưới từng câu gốc. Câu gốc luôn còn nguyên ở trên. Tên, số và thuật ngữ được in đậm ở cả hai dòng để dò cho nhanh.
+- Dịch bằng Google ML Kit ngay trên điện thoại, miễn phí cho mọi người, không cần API key. Mỗi ngôn ngữ tải một lần khoảng 35 đến 50 MB. Lời nói không gửi cho Google; Google nhận số liệu kỹ thuật về tính năng dịch.
+- **Hạn chế lệch ý, cho mọi cặp ngôn ngữ:** bỏ tiếng ậm ừ trước khi dịch; giữ nguyên tên người và thuật ngữ; nếu bản dịch làm rơi thuật ngữ hoặc con số thì ghi thêm ở cuối câu; dịch ngược lại để so với câu gốc và đánh dấu câu có thể lệch ý.
+- **Bảng thuật ngữ** cho từng dự án hoặc dùng chung: thêm tay, nhập từ Excel hay CSV. Đang họp mà thấy một từ dịch sai thì chạm vào câu, chọn từ đó và sửa; các câu có từ đó được dịch lại. Bảng này đi theo khi đồng bộ.
+- **Bật sẵn từ đầu.** Một nút bật tắt ở màn đang ghi và ở Cài đặt → Gói ngôn ngữ, app nhớ cho lần sau; ai đã tắt thì vẫn tắt.
+- **Chưa có gói dịch thì app gợi ý tải**, ghi rõ dung lượng, ở màn chính, bảng trước khi ghi, màn đang ghi và Cài đặt. App không tự tải; đang dùng dữ liệu di động thì hỏi lại. Tải xong, các câu đã nói trước đó cũng được dịch.
+- Lần đầu ghi âm, bảng thông báo hiện trước khi dịch câu đầu tiên và có nút tắt phần dịch.
+- Mỗi lần bật, bảng thông báo về bản dịch tự động tự mở từ nút chuông ở góc trên bên phải; có ô "Không hiển thị lại lần sau". Dòng "powered by Google Translate" luôn nằm cạnh bản dịch.
+- Bản dịch được lưu cùng bản chép lời để xem lại sau cuộc họp, chưa có trong file xuất ra.
+
 ### Cắm thêm mic ngoài
 - **Android tự dùng mic ngoài khi cắm:** mic cúc áo, mic không dây (cục thu cắm USB), mic chân 3.5 mm. Cắm giữa lúc đang ghi thì app chuyển sang mic đó; rút ra thì ghi tiếp bằng mic của máy.
 - **Chọn mic trong app** (Cài đặt → Ghi âm, bảng trước khi ghi, hoặc ngay lúc đang ghi). App nhớ mic đã chọn. Trên Windows mặc định theo cài đặt của Windows; mic USB cắm thêm lúc đang ghi thì được dùng luôn.

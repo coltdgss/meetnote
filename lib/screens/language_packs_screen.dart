@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../languages.dart';
 import '../l10n.dart';
 import '../services/local_speech.dart';
+import '../services/translator.dart';
 import '../settings.dart';
 import 'meeting_lang_picker.dart' show meetingLangName;
 import 'ready_tips.dart';
+import 'translate_ui.dart';
 import 'widgets.dart';
 
 /// Names of the meeting languages a pack covers, in the picker's words
@@ -102,7 +104,18 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
     final theme = Theme.of(context);
     final s = Settings.instance;
     return Scaffold(
-      appBar: AppBar(title: Text(t('lang_packs'))),
+      appBar: AppBar(
+        title: Text(t('lang_packs')),
+        actions: [
+          if (TranslateEngine.instance.available)
+            ListenableBuilder(
+              listenable: s,
+              builder: (_, _) => s.liveTranslate
+                  ? const TranslateNoticeButton()
+                  : const SizedBox.shrink(),
+            ),
+        ],
+      ),
       body: Readable(
         child: ListenableBuilder(
           listenable: Listenable.merge([_packs, s]),
@@ -118,6 +131,7 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
                 value: s.liveStt == 'local',
                 onChanged: (v) => s.set('liveStt', v ? 'local' : 'off'),
               ),
+              if (TranslateEngine.instance.available) const TranslateSettings(),
               ..._sections(s, theme),
               const SizedBox(height: 8),
               _whyOwnPacks(theme),
