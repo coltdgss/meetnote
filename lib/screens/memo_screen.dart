@@ -147,7 +147,7 @@ class _MemoScreenState extends State<MemoScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = friendlyError('$e'));
+      if (mounted) setState(() => _error = '$e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -322,10 +322,7 @@ class _MemoScreenState extends State<MemoScreen> {
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              _error!,
-              style: TextStyle(color: theme.colorScheme.error),
-            ),
+            child: ErrorNote(_error!),
           ),
       ],
     );
@@ -406,9 +403,7 @@ class _MemoScreenState extends State<MemoScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${t('out_lang_failed')} ${friendlyError('$e')}'),
-          ),
+          SnackBar(content: Text('${t('out_lang_failed')} ${sayError(e)}')),
         );
       }
     } finally {

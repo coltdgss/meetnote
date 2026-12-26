@@ -86,7 +86,7 @@ class _SyncScreenState extends State<SyncScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${t('drive_connect_failed')}\n$e')),
+          SnackBar(content: Text(sayError(e, lead: t('drive_connect_failed')))),
         );
       }
     } finally {
@@ -192,11 +192,9 @@ class _SyncScreenState extends State<SyncScreen> {
                     if (_sync.lastError != null && !_sync.running)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          _sync.lastError!.contains('drive_signin_needed')
-                              ? t('drive_signin_needed')
-                              : '${t('drive_error')}\n${_sync.lastError}',
-                          style: TextStyle(color: theme.colorScheme.error),
+                        child: ErrorNote(
+                          _sync.lastError!,
+                          lead: t('drive_error'),
                         ),
                       ),
                     SectionTitle(t('drive_options'), icon: Icons.tune),
@@ -344,7 +342,7 @@ class _LocalSectionState extends State<_LocalSection> {
     try {
       zip = await _b.create();
     } catch (e) {
-      _snack('${t('backup_failed')}\n$e');
+      _snack(sayError(e, lead: t('backup_failed')));
       return;
     }
     if (!share) {
@@ -395,7 +393,7 @@ class _LocalSectionState extends State<_LocalSection> {
     } on FormatException {
       _snack(t('restore_not_backup'));
     } catch (e) {
-      _snack('${t('restore_failed')}\n$e');
+      _snack(sayError(e, lead: t('restore_failed')));
     }
   }
 
@@ -542,7 +540,7 @@ class _DataFolderSectionState extends State<_DataFolderSection> {
       await switchDataDir(from, to);
     } catch (e) {
       if (mounted) Navigator.of(context).pop();
-      _snack('${t('data_folder_failed')}\n$e');
+      _snack(sayError(e, lead: t('data_folder_failed')));
       return;
     }
     // Every part of the app has the old folder open or remembered:
@@ -632,7 +630,7 @@ class _StorageSectionState extends State<_StorageSection> {
         ),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(friendlyError('$e'))));
+      messenger.showSnackBar(SnackBar(content: Text(sayError(e))));
     }
     if (!mounted) return;
     setState(() => _freeing = false);

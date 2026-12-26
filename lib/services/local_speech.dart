@@ -16,13 +16,14 @@ import 'dart:math' as math;
 import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import '../languages.dart';
 import '../models.dart';
+import 'app_log.dart';
 import 'cohere_nano.dart';
+import 'fetch_file.dart';
 import 'lang_guard.dart';
 import 'live_stt.dart';
 import 'stt.dart';
@@ -549,6 +550,12 @@ class LocalPacks extends ChangeNotifier {
 
   /// Pack id -> last download error.
   final Map<String, String> errors = {};
+
+  /// Pack id -> bytes kept from a download that broke off.
+  final Map<String, int> partial = {};
+
+  /// Packs whose download lost its connection and is trying again.
+  final Set<String> reconnecting = {};
   final Set<String> _cancel = {};
   Set<String> _installed = {};
 
@@ -577,6 +584,7 @@ class LocalPacks extends ChangeNotifier {
       for (final p in offeredPacks)
         if (await _ready(p)) p.id,
     };
+    await _readPartial();
     notifyListeners();
     return _installed;
   }
@@ -755,12 +763,17 @@ class LocalPacks extends ChangeNotifier {
       await File('${dir.path}/.ready').writeAsString(p.id);
       _installed = {..._installed, p.id};
     } catch (e) {
-      if (!_cancel.contains(p.id)) errors[p.id] = '$e';
+      if (!_cancel.contains(p.id)) {
+        errors[p.id] = redactSecrets('$e');
+        debugPrint('pack ${p.id} not downloaded: $e');
+      }
       if (await dir.exists()) await dir.delete(recursive: true);
     } finally {
       if (await archive.exists()) await archive.delete();
       _cancel.remove(p.id);
       downloading.remove(p.id);
+      reconnecting.remove(p.id);
+      await _readPartial();
       notifyListeners();
     }
   }
@@ -771,32 +784,41 @@ class LocalPacks extends ChangeNotifier {
     int bytes,
     String id,
     void Function(double) progress,
-  ) async {
-    final tmp = File('${out.path}.part');
-    final client = http.Client();
-    try {
-      final res = await client.send(http.Request('GET', Uri.parse(url)));
-      if (res.statusCode != 200) {
-        throw HttpException('(HTTP ${res.statusCode})');
-      }
-      final sink = tmp.openWrite();
-      var got = 0;
+  ) => fetchFile(
+    url,
+    out,
+    bytes,
+    cancelled: () => _cancel.contains(id),
+    progress: progress,
+    waiting: (w) {
+      if (w ? reconnecting.add(id) : reconnecting.remove(id)) notifyListeners();
+    },
+  );
+
+  /// Reads how much of each pack is waiting to be continued, and removes
+  /// what was left behind more than a week ago: up to 500 MB each.
+  Future<void> _readPartial() async {
+    final root = await _root();
+    final old = DateTime.now().subtract(const Duration(days: 7));
+    final found = <String, int>{};
+    for (final p in offeredPacks) {
+      if (downloading.containsKey(p.id)) continue;
+      final f = File('${root.path}/${p.id}.tar.bz2.part');
       try {
-        await for (final chunk in res.stream) {
-          if (_cancel.contains(id)) throw const HttpException('cancelled');
-          sink.add(chunk);
-          got += chunk.length;
-          progress(got / bytes);
+        if (!await f.exists()) continue;
+        if (_installed.contains(p.id) ||
+            (await f.lastModified()).isBefore(old)) {
+          await f.delete();
+        } else if (await f.length() case final n when n > 0) {
+          found[p.id] = n;
         }
-      } finally {
-        await sink.close();
+      } catch (e) {
+        debugPrint('unfinished pack ${p.id}: $e');
       }
-      if (await tmp.length() != bytes) throw const HttpException('cut off');
-      await tmp.rename(out.path);
-    } finally {
-      client.close();
-      if (await tmp.exists()) await tmp.delete();
     }
+    partial
+      ..clear()
+      ..addAll(found);
   }
 
   /// Deletes everything in [dir] but [keep] (test sounds, full-precision

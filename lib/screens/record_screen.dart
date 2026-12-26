@@ -77,6 +77,9 @@ class _RecordScreenState extends State<RecordScreen> {
   bool _paused = false;
   bool _stopping = false;
   String? _error;
+
+  /// What the system said about [_error], for its details.
+  String? _errorDetails;
   bool _micDenied = false;
   var _silence = SilenceWatch();
 
@@ -313,10 +316,11 @@ class _RecordScreenState extends State<RecordScreen> {
       await _rec.cancel().catchError((_) {});
       await store.delete(m.id);
       if (mounted) {
+        _errorDetails = e is _SystemAudioDenied ? null : '$e';
         setState(
           () => _error = e is _SystemAudioDenied
               ? t('system_audio_denied')
-              : '${t(source.usesSystem ? 'system_audio_failed' : 'record_failed')}\n$e',
+              : t(source.usesSystem ? 'system_audio_failed' : 'record_failed'),
         );
       }
       return;
@@ -2053,10 +2057,12 @@ class _RecordScreenState extends State<RecordScreen> {
             child: _error != null
                 ? _ErrorView(
                     message: _error!,
+                    details: _errorDetails,
                     micDenied: _micDenied,
                     onRetry: () {
                       setState(() {
                         _error = null;
+                        _errorDetails = null;
                         _micDenied = false;
                       });
                       _start();
@@ -2142,10 +2148,12 @@ class _LiveOffCard extends StatelessWidget {
 class _ErrorView extends StatelessWidget {
   const _ErrorView({
     required this.message,
+    required this.details,
     required this.micDenied,
     required this.onRetry,
   });
   final String message;
+  final String? details;
   final bool micDenied;
   final VoidCallback onRetry;
 
@@ -2159,6 +2167,7 @@ class _ErrorView extends StatelessWidget {
           if (micDenied) const Icon(Icons.mic_off, size: 48),
           const SizedBox(height: 12),
           Text(message, textAlign: TextAlign.center),
+          if (details case final d?) ErrorDetailsButton(d),
           const SizedBox(height: 16),
           Wrap(
             spacing: 12,

@@ -162,7 +162,7 @@ class _BugReportButtonState extends State<_BugReportButton> {
         ShareParams(files: [XFile(tmp.path)], subject: 'MeetNote bug report'),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(sayError(e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

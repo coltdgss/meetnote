@@ -158,9 +158,7 @@ mixin _MeetingExport on State<MeetingScreen> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(
-            content: Text('${t('out_lang_failed')} ${friendlyError('$e')}'),
-          ),
+          SnackBar(content: Text('${t('out_lang_failed')} ${sayError(e)}')),
         );
       return null;
     }
