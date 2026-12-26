@@ -226,33 +226,31 @@ mixin _MeetingExport on State<MeetingScreen> {
     }
   }
 
-  /// The kind of report chosen for the AI app, and whether it was sent.
-  AiReport? _aiReport;
+  /// The kind of report chosen here for the AI app, and whether it was
+  /// sent. Until one is chosen, the kept one ("don't ask again") counts.
+  AiReport? _aiPicked;
+  AiReport? get _aiReport => _aiPicked ?? keptAiReport();
   bool _aiSent = false;
 
   /// The instructions for [r] about this meeting. [lang] is the language
   /// of the report, the meeting's own choice when left out.
-  String _promptFor(AiReport r, {String? lang}) {
-    final s = Settings.instance;
-    return aiPrompt(
-      r,
-      lang ?? reportLangFor(_m!.outputLang ?? s.outputLang, _m!.meetingLang),
-      uiLang: s.effectiveUiLang,
-      mark: exportMarkOn,
-    );
-  }
+  String _promptFor(AiReport r, {String? lang}) =>
+      promptFor(r, lang ?? _aiLang);
+
+  String get _aiLang => reportLangFor(
+    _m!.outputLang ?? Settings.instance.outputLang,
+    _m!.meetingLang,
+  );
 
   /// Step 1: the kind of report. Its instructions are copied at once, so
   /// they can be pasted anywhere, and the bar points at the send button.
   Future<bool> _pickAiReport() async {
-    final r = await pickAiReport(context, prompt: _promptFor);
+    final r = await pickAiReport(context, lang: _aiLang);
     if (r == null || !mounted) return false;
     setState(() {
-      _aiReport = r;
+      _aiPicked = r;
       _aiSent = false;
     });
-    final s = Settings.instance;
-    await s.set('aiRecent', rememberReport(s.aiRecent, r.id));
     await Clipboard.setData(ClipboardData(text: _promptFor(r)));
     return true;
   }
@@ -275,16 +273,19 @@ mixin _MeetingExport on State<MeetingScreen> {
     final text =
         '$prompt\n\n'
         '${transcriptForPrompt(m, glossary: Settings.instance.contextText)}';
-    if (isDesktop) {
-      if (await _openChatWeb(text) && mounted) setState(() => _aiSent = true);
-      return;
-    }
-    final apps = await installedAiApps();
+    final apps = await aiAppChoices();
     if (!mounted) return;
-    AiApp? app;
-    if (apps.isNotEmpty) {
+    // The kept app, unless it was removed from the phone meanwhile.
+    final kept = keptAiApp()?.id;
+    var app = apps.where((a) => a.id == kept).firstOrNull;
+    if (app == null && apps.isNotEmpty) {
       app = await pickAiApp(context, apps);
-      if (app == null) return;
+      if (app == null || !mounted) return;
+    }
+    if (isDesktop) {
+      await _openChatWeb(text, app!);
+      if (mounted) setState(() => _aiSent = true);
+      return;
     }
     // Again: something else may have been copied since step 1.
     await Clipboard.setData(ClipboardData(text: prompt));
@@ -303,30 +304,19 @@ mixin _MeetingExport on State<MeetingScreen> {
     if (mounted) setState(() => _aiSent = true);
   }
 
+  /// Another AI app than the kept one, from the next send on.
+  Future<void> _changeAiApp() async {
+    final apps = await aiAppChoices();
+    if (!mounted) return;
+    await pickAiApp(context, apps);
+    if (mounted) setState(() => _aiSent = false);
+  }
+
   /// On a computer the chat apps are web pages (or apps that do not take
   /// shared files): the transcript with its instructions goes on the
   /// clipboard and the chosen chat opens in the browser, ready to paste.
-  /// False when the user closed the question.
-  Future<bool> _openChatWeb(String text) async {
-    final pick = await showDialog<(String, String)>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: Text(t('chat_app_pick')),
-        children: [
-          for (final (name, url) in chatWebApps)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(c, (name, url)),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.open_in_new),
-                title: Text(name),
-              ),
-            ),
-        ],
-      ),
-    );
-    if (pick == null || !mounted) return false;
-    final (name, url) = pick;
+  Future<void> _openChatWeb(String text, AiApp app) async {
+    final (id: url, :name) = app;
     final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: text));
     final opened = await launchUrl(
@@ -343,7 +333,6 @@ mixin _MeetingExport on State<MeetingScreen> {
         ),
       ),
     );
-    return true;
   }
 
   /// Sends the director's report as a Word or PDF file through the system

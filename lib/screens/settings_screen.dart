@@ -29,6 +29,7 @@ import '../services/update_check.dart';
 import '../services/usage.dart';
 import '../settings.dart';
 import '../version.dart';
+import 'ai_send.dart';
 import 'battery_guide.dart';
 import 'call_guide.dart';
 import 'consent_check.dart';

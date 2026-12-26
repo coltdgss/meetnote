@@ -336,6 +336,12 @@ Map<String, dynamic> mergeLearned(
     ])
       k: lists(k),
     for (final k in const ['learnedFixes', 'termMeanings']) k: maps(k),
+    // An older version of the app does not know the edited prompts: what
+    // is missing there was not removed.
+    'aiPrompts':
+        mine.containsKey('aiPrompts') && theirs.containsKey('aiPrompts')
+        ? maps('aiPrompts')
+        : {...map(theirs, 'aiPrompts'), ...map(mine, 'aiPrompts')},
     if (mine['myContext'] is Map || theirs['myContext'] is Map)
       'myContext': mergeContext(
         mine['myContext'],
@@ -383,6 +389,7 @@ Map<String, dynamic> learnedFromSettings(Settings s) => {
   'learnedFixes': s.learnedFixes,
   'termMeanings': s.termMeanings,
   'termPairs': s.termPairs,
+  'aiPrompts': s.aiPrompts,
   'myContext': s.myContext.toJson(),
 };
 
@@ -405,6 +412,7 @@ Future<void> applyLearned(Settings s, Map<String, dynamic> j) async {
   await s.setLessons(list('lessons'));
   await s.setLearnedFixes(map('learnedFixes'));
   await s.setTermMeanings(map('termMeanings'));
+  if (j.containsKey('aiPrompts')) await s.setAiPrompts(map('aiPrompts'));
   // Written by an older version of the app: it knows no pairs.
   if (j.containsKey('termPairs')) await s.setTermPairs(list('termPairs'));
 }

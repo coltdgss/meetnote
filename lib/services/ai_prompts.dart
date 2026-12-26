@@ -953,7 +953,7 @@ String aiPrompt(
   final a3 = r.id == 'a3';
   if (vi) {
     return '''
-Bạn là ${r.role.$1}. Từ bản chép lời cuộc họp kèm theo, lập ${r.doc.$1}. Ngôn ngữ báo cáo: ${_reportLangVi(outputLang)}.
+Bạn là ${r.role.$1}. Từ bản chép lời cuộc họp kèm theo, lập ${r.doc.$1}. Ngôn ngữ báo cáo: ${aiReportLang(outputLang, uiLang)}.
 
 NỘI DUNG (đúng thứ tự, bỏ mục không có nội dung)
 $sections
@@ -967,15 +967,11 @@ TRÌNH BÀY (kiểu báo cáo Nhật Bản)
 - Tạo file Word hoặc PDF, ${a3 ? 'A3 ngang, 1 trang' : 'A4 dọc, 1–2 trang'}, lề 2 cm, có số trang.
 - Đầu trang: tên báo cáo ở giữa, 16pt đậm; ngày lập ở góc phải; dưới là khung thông tin 2 cột (nhãn nền xám | nội dung): cuộc họp, ngày giờ, thành phần, thời lượng.${r.stamp ? '\n- Góc phải trên có ô ký 3 cột để trống: Người lập (作成) | Kiểm tra (確認) | Phê duyệt (承認).' : ''}
 - Mục đánh số, đề mục 12pt đậm có nền xám nhạt; nội dung 10,5pt; một phông chữ.
-- Bảng kẻ viền mảnh, rộng hết khổ, dòng đầu nền xám; không cắt dòng của bảng khi sang trang.${mark ? '\n- Watermark: chữ "MeetNote" xám rất nhạt, chéo giữa mỗi trang, nằm sau nội dung.' : ''}
+- Bảng kẻ viền mảnh, rộng hết khổ, dòng đầu nền xám; không cắt dòng của bảng khi sang trang.${mark ? '\n${_markLine(uiLang)}' : ''}
 - Không tạo được file thì trình bày ngay trong khung chat theo bố cục trên.''';
   }
-  final pair = writtenPair(outputLang);
-  final lang = pair != null
-      ? '${pair.$1}, with each paragraph followed by the same text in ${pair.$2}'
-      : writtenName(outputLang);
   return '''
-You are ${r.role.$2}. From the attached meeting transcript, write ${r.doc.$2}. Report language: $lang.
+You are ${r.role.$2}. From the attached meeting transcript, write ${r.doc.$2}. Report language: ${aiReportLang(outputLang, uiLang)}.
 
 CONTENT (in this order, headings in the report language, skip empty sections)
 $sections
@@ -989,8 +985,57 @@ LAYOUT (Japanese business report)
 - Make a Word or PDF file: ${a3 ? 'A3 landscape, 1 page' : 'A4 portrait, 1-2 pages'}, 2 cm margins, page numbers.
 - Top: report title centred, 16pt bold; date at the right; below it a two-column box (grey label | content): meeting, date and time, participants, duration.${r.stamp ? '\n- Top right: three empty signature boxes: Prepared (作成) | Checked (確認) | Approved (承認).' : ''}
 - Numbered sections, 12pt bold headings on light grey; text 10.5pt; one font.
-- Tables with thin borders over the full width, grey header row; never split a row across pages.${mark ? '\n- Watermark: the word "MeetNote" in very pale grey, diagonal, behind the content of every page.' : ''}
+- Tables with thin borders over the full width, grey header row; never split a row across pages.${mark ? '\n${_markLine(uiLang)}' : ''}
 - If you cannot make a file, answer in the chat with the same layout.''';
+}
+
+/// The line that asks for the MeetNote mark.
+String _markLine(String uiLang) => uiLang == 'vi'
+    ? '- Watermark: chữ "MeetNote" xám rất nhạt, chéo giữa mỗi trang, nằm sau nội dung.'
+    : '- Watermark: the word "MeetNote" in very pale grey, diagonal, behind the content of every page.';
+
+/// The report language as the instructions name it.
+String aiReportLang(String outputLang, String uiLang) {
+  if (uiLang == 'vi') return _reportLangVi(outputLang);
+  final pair = writtenPair(outputLang);
+  return pair != null
+      ? '${pair.$1}, with each paragraph followed by the same text in ${pair.$2}'
+      : writtenName(outputLang);
+}
+
+const _langSlot = '{lang}', _markSlot = '{mark}';
+
+/// What to keep of instructions the user edited ([text], shown for
+/// [outputLang]): the report language and the MeetNote mark become slots,
+/// so the same text still follows each meeting and the Settings. A
+/// language the user wrote themselves stays as written.
+String packPrompt(String text, String outputLang, {String uiLang = 'vi'}) {
+  final label = uiLang == 'vi' ? 'Ngôn ngữ báo cáo: ' : 'Report language: ';
+  return text
+      .trim()
+      .replaceFirst(
+        '$label${aiReportLang(outputLang, uiLang)}.',
+        '$label$_langSlot.',
+      )
+      .replaceFirst(_markLine(uiLang), _markSlot);
+}
+
+/// The other way: kept instructions made ready for a meeting. The mark is
+/// for the Settings to decide, so it comes back at the end when its line
+/// is gone from the text.
+String unpackPrompt(
+  String kept,
+  String outputLang, {
+  String uiLang = 'vi',
+  bool mark = false,
+}) {
+  final text = kept.replaceFirst(_langSlot, aiReportLang(outputLang, uiLang));
+  if (!mark) {
+    return text.replaceFirst('\n$_markSlot', '').replaceFirst(_markSlot, '');
+  }
+  return text.contains(_markSlot)
+      ? text.replaceFirst(_markSlot, _markLine(uiLang))
+      : '$text\n${_markLine(uiLang)}';
 }
 
 /// The report language as a Vietnamese reader names it.

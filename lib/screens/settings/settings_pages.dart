@@ -91,7 +91,7 @@ enum _PageId {
     ai => _aiBasic(context),
     language => _languageBasic(context),
     recording => _recordingBasic(context),
-    minutes => _minutesBasic(),
+    minutes => _minutesBasic(context),
     people => _peopleBasic(context),
     backup => const [],
     about => [
@@ -161,6 +161,9 @@ List<_SearchEntry> _searchIndex() {
     e(t('analysis_mode'), _PageId.minutes),
     e(t('meeting_type'), _PageId.minutes),
     if (!s.isFree) e(t('analyse_when'), _PageId.minutes),
+    e(t('ai_default'), _PageId.minutes),
+    e(t('ai_default_app'), _PageId.minutes),
+    e(t('ai_prompts'), _PageId.minutes),
     e(t('mark_title'), _PageId.minutes),
     e(t('custom_template'), _PageId.minutes, true),
     e(t('people'), _PageId.people),
@@ -595,7 +598,31 @@ List<Widget> _recordingAdvanced(BuildContext context) {
   ];
 }
 
-List<Widget> _minutesBasic() {
+/// What is sent to an AI app without asking: tap to choose, the cross goes
+/// back to asking each time.
+Widget _keptTile({
+  required String name,
+  required IconData icon,
+  required String title,
+  required String? kept,
+  required VoidCallback onTap,
+}) => ListTile(
+  key: ValueKey('kept_$name'),
+  contentPadding: EdgeInsets.zero,
+  leading: Icon(icon),
+  title: Text(title),
+  subtitle: Text(kept ?? t('ai_ask')),
+  trailing: kept == null
+      ? const Icon(Icons.chevron_right)
+      : IconButton(
+          tooltip: t('ai_ask'),
+          icon: const Icon(Icons.close),
+          onPressed: () => Settings.instance.set(name, ''),
+        ),
+  onTap: onTap,
+);
+
+List<Widget> _minutesBasic(BuildContext context) {
   final s = Settings.instance;
   return [
     _Choice(
@@ -627,6 +654,35 @@ List<Widget> _minutesBasic() {
           if (s.liveNotes && s.liveStt == 'off') t('analyse_live_needs'),
         ].join('\n'),
       ),
+    _keptTile(
+      name: 'aiReport',
+      icon: Icons.checklist,
+      title: t('ai_default'),
+      kept: switch (keptAiReport()) {
+        final r? => t(r.nameKey),
+        null => null,
+      },
+      onTap: () => pickAiReport(context, keep: true, lang: s.outputLang),
+    ),
+    _keptTile(
+      name: 'aiApp',
+      icon: Icons.send_outlined,
+      title: t('ai_default_app'),
+      kept: keptAiApp()?.name,
+      onTap: () async {
+        final apps = await aiAppChoices();
+        if (context.mounted) await pickAiApp(context, apps, keep: true);
+      },
+    ),
+    ListTile(
+      key: const ValueKey('ai_prompts'),
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.edit_note),
+      title: Text(t('ai_prompts')),
+      subtitle: Text(t('ai_prompts_desc')),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => managePrompts(context, s.outputLang),
+    ),
     SwitchListTile(
       key: const ValueKey('export_mark'),
       contentPadding: EdgeInsets.zero,
