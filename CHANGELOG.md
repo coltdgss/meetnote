@@ -4,6 +4,10 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Ba chấm chuyển động khi đang chờ chép lời
+- Khi có người nói mà chữ chưa ra, chỗ câu tiếp theo sẽ hiện có ba chấm nhảy lần lượt, kèm chữ "Đang nghe…" rồi "Đang chép lời…". Trước đây chỉ có dấu "…" đứng yên, và dấu này tắt đúng lúc máy đang chép nên trông như bị dừng.
+- Ba chấm theo đúng việc máy đang làm: tạm dừng thì đứng yên; im lặng, tắt mic hoặc mất kết nối thì không hiện.
+
 ### Báo cáo song ngữ với hai ngôn ngữ bất kỳ, mọi nơi chọn ngôn ngữ dùng chung bảng ô tích
 - Ngôn ngữ báo cáo chọn trên bảng ô tích như ở màn hình chính: tích 1 ngôn ngữ, tích 2 để viết song ngữ (ví dụ Nhật + Anh), hoặc "Theo ngôn ngữ cuộc họp". Trước đây chỉ có sẵn cặp Việt + Nhật. Áp dụng ở Cài đặt, bảng trước khi ghi, cài đặt cho cuộc họp, chuẩn bị cuộc họp, phân tích lại, biên bản và lúc gửi báo cáo bằng ngôn ngữ khác.
 - Ngôn ngữ nói trong cuộc họp cũng dùng bảng này ở mọi nơi, có thêm "Tự động nhận diện". Mục "Ngôn ngữ trộn" riêng trong Cài đặt được bỏ, vì tích từ 2 ô trên bảng là trộn.

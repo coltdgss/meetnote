@@ -807,6 +807,8 @@ const Map<String, String> koStrings = {
   'live_reconnecting': '실시간 받아쓰기 다시 연결 중… 녹음은 계속됩니다.',
   'live_quiet': '목소리가 작거나 멀어 자동으로 키우는 중',
   'live_offline': '연결이 끊겼지만 녹음은 계속됩니다. 빠진 부분은 회의 후 받아씁니다.',
+  'live_hearing': '듣는 중…',
+  'live_writing': '받아 적는 중…',
   'live_waiting': '누군가 말하면 여기에 텍스트가 나타납니다.',
   'live_notif_text': '녹음하며 실시간으로 받아쓰는 중. 탭하여 보기.',
   'step_rehear': '더 정확한 팩으로 다시 듣는 중…',

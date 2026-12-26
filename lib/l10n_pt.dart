@@ -817,6 +817,8 @@ const Map<String, String> ptStrings = {
       'Reconectando a transcrição ao vivo… a gravação continua.',
   'live_quiet': 'voz baixa ou distante, amplificando automaticamente',
   'live_offline': 'Conexão perdida, a gravação continua. A parte que faltou é transcrita depois da reunião.',
+  'live_hearing': 'Ouvindo…',
+  'live_writing': 'Transcrevendo…',
   'live_waiting': 'O texto aparece aqui quando alguém fala.',
   'live_notif_text': 'Gravando e transcrevendo ao vivo. Toque para ver.',
   'step_rehear': 'Ouvindo de novo com o pacote mais preciso…',
