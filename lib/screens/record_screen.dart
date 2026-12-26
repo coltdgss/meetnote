@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:record/record.dart' show InputDevice;
 
 import '../edition.dart';
 import '../l10n.dart';
@@ -16,6 +17,7 @@ import '../services/live_stt.dart';
 import '../services/local_speech.dart';
 import '../services/rolling.dart';
 import '../services/speech_gate.dart';
+import '../services/mic_devices.dart';
 import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/notify.dart';
@@ -29,10 +31,12 @@ import '../settings.dart';
 import '../storage.dart';
 import 'battery_guide.dart';
 import 'call_guide.dart';
+import 'lang_board.dart';
 import 'language_packs_screen.dart';
 import 'live_transcript_view.dart';
 import 'settings_screen.dart';
 import 'meeting_lang_picker.dart';
+import 'mic_picker.dart';
 import 'ready_tips.dart';
 import 'recording_host.dart';
 import 'widgets.dart';
@@ -124,8 +128,13 @@ class _RecordScreenState extends State<RecordScreen> {
   Timer? _clock;
   bool _liveWasConnected = true;
 
-  /// Whether the recording details above the live text are open.
+  /// Whether the recording details above the live text are open. They fold
+  /// back into their button by themselves, or on a touch anywhere else.
   bool _details = false;
+  Timer? _detailsHide;
+
+  /// The details and their button: a touch on either is not "elsewhere".
+  final _detailsRegion = Object();
   final List<double> _levels = List.filled(48, 0, growable: true);
 
   /// Minutes of recording the free storage still holds (null: unknown).
@@ -248,6 +257,12 @@ class _RecordScreenState extends State<RecordScreen> {
         : ProjectStore.instance.current;
     if (project != null) await ProjectStore.instance.assign([m.id], project);
     RecordScreen.activeId = m.id;
+    if (source.usesMic) {
+      final mics = await _lister.list(limit: const Duration(seconds: 3));
+      _micsBefore = {for (final d in mics) d.id};
+      _micsFailed.clear();
+      _mic = chooseMic(mics, choice: s.micDevice);
+    }
     try {
       if (raw) {
         await _startRaw(m, liveProvider);
@@ -262,7 +277,8 @@ class _RecordScreenState extends State<RecordScreen> {
                 // far from the phone.
                 micMode: _micSetting == 'auto' ? 'far' : _micSetting,
                 quality: s.audioQuality,
-                bluetooth: s.useBluetoothMic,
+                bluetooth: micOverBluetooth(_mic),
+                device: _mic,
               ),
               title: t('recording'),
               text: t('notif_text'),
@@ -323,6 +339,7 @@ class _RecordScreenState extends State<RecordScreen> {
       _watchMicStream();
       _watchQuietVoices();
       await _watchDeviceSound();
+      await _watchMics();
     });
     if (!raw) {
       _ampSub = _rec.amplitude().listen((a) => _onLevel(a.current));
@@ -431,14 +448,27 @@ class _RecordScreenState extends State<RecordScreen> {
           : isAndroid && provider == null
           ? 'far'
           : 'room';
-      final stream = await _rec
+      Future<Stream<Uint8List>> open() => _rec
           .startStream(
             micMode: mode,
-            bluetooth: s.useBluetoothMic,
+            bluetooth: micOverBluetooth(_mic),
+            device: _mic,
             title: title,
             text: text,
           )
           .timeout(const Duration(seconds: 15));
+      Stream<Uint8List> stream;
+      try {
+        stream = await open();
+      } catch (e) {
+        final mic = _mic;
+        if (mic == null) rethrow;
+        // That microphone does not open: record with the device's own.
+        debugPrint('microphone ${mic.label} failed to start: $e');
+        _micsFailed.add(mic.id);
+        _mic = null;
+        stream = await open();
+      }
       _emit = emit;
       _listenMic(stream);
       // Android asks "start recording or casting?": the microphone already
@@ -621,6 +651,111 @@ class _RecordScreenState extends State<RecordScreen> {
     }
   }
 
+  final _lister = MicLister();
+
+  /// The microphone asked for (null: the device's own pick), and the one
+  /// Android says it records from.
+  InputDevice? _mic;
+  InputDevice? _micHeard;
+
+  /// Ids of the microphones there when the recording started, and of those
+  /// that did not open.
+  Set<String> _micsBefore = {};
+  final _micsFailed = <String>{};
+  int _micTick = 0;
+  bool _micsBusy = false;
+
+  /// Every 3 seconds: a microphone plugged in while recording takes over,
+  /// and when it is unplugged the device's own goes on.
+  Future<void> _watchMics({bool now = false}) async {
+    if (!now && ++_micTick % 3 != 0) return;
+    if (_micsBusy) return;
+    _micsBusy = true;
+    try {
+      bool idle() =>
+          !mounted ||
+          _stopping ||
+          _paused ||
+          _restarting ||
+          _meeting == null ||
+          !_source.usesMic;
+      if (idle()) return;
+      final mics = await _lister.list(limit: const Duration(seconds: 3));
+      final heard = await MicPlatform.recordingFrom();
+      if (mics.isEmpty || idle()) return;
+      if (heard != _micHeard) setState(() => _micHeard = heard);
+      final ids = {for (final d in mics) d.id};
+      // Plugged in again counts as new.
+      _micsBefore = _micsBefore.intersection(ids);
+      _micsFailed.removeWhere((id) => !ids.contains(id));
+      final next = chooseMic(
+        mics,
+        choice: Settings.instance.micDevice,
+        before: _micsBefore,
+        failed: _micsFailed,
+      );
+      if (next?.id == _mic?.id) return;
+      final gone = _mic != null && !ids.contains(_mic!.id);
+      if (next == null && gone) {
+        // The recorder has moved to the device's own microphone by itself.
+        setState(() => _mic = null);
+        _rec.useMic(null, bluetooth: micOverBluetooth(null));
+        _say(t('mic_dev_lost'));
+      } else if (_wav != null) {
+        await _useMic(next);
+      }
+    } finally {
+      _micsBusy = false;
+    }
+  }
+
+  /// Moves the recording to [mic] without stopping it.
+  Future<void> _useMic(InputDevice? mic) async {
+    setState(() {
+      _mic = mic;
+      _micHeard = null;
+    });
+    _quietSec = 0;
+    _rec.useMic(mic, bluetooth: micOverBluetooth(mic));
+    if (await _restartMic()) {
+      _say(t('mic_dev_switched').replaceAll('{x}', micName(mic)));
+      return;
+    }
+    if (mic == null || !mounted || _stopping) return;
+    _micsFailed.add(mic.id);
+    setState(() => _mic = null);
+    _rec.useMic(null, bluetooth: micOverBluetooth(null));
+    await _restartMic();
+    _say(t('mic_dev_failed').replaceAll('{x}', micName(mic)));
+  }
+
+  void _say(String text) {
+    if (!mounted || _stopping) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  /// The microphone in use; a tap picks another, also while recording. A
+  /// recording straight to a compressed file keeps the one it began with.
+  Widget _micChip() => ActionChip(
+    key: const ValueKey('mic_chip'),
+    avatar: const Icon(Icons.mic_none, size: 18),
+    label: Text(
+      micName(_micHeard ?? _mic),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    ),
+    tooltip: t('mic_dev'),
+    onPressed: _wav == null || _stopping
+        ? null
+        : () async {
+            if (!await pickMicDevice(context)) return;
+            _micsFailed.clear();
+            await _watchMics(now: true);
+          },
+  );
+
   /// Microphone mode the open stream uses; null before it opens.
   String? _micModeNow;
 
@@ -705,7 +840,8 @@ class _RecordScreenState extends State<RecordScreen> {
     }
   }
 
-  Future<void> _restartMic() async {
+  /// Opens the microphone again; whether it did.
+  Future<bool> _restartMic() async {
     _restarting = true;
     _lastRestart = DateTime.now();
     try {
@@ -713,11 +849,13 @@ class _RecordScreenState extends State<RecordScreen> {
       final stream = await _rec.restartStream().timeout(
         const Duration(seconds: 15),
       );
-      if (_stopping) return;
+      if (_stopping) return true;
       _listenMic(stream);
       debugPrint('microphone opened again');
+      return true;
     } catch (e) {
       debugPrint('microphone restart failed: $e');
+      return false;
     } finally {
       _restarting = false;
     }
@@ -868,10 +1006,7 @@ class _RecordScreenState extends State<RecordScreen> {
     if (lang == _lang || _stopping) return;
     setState(() => _lang = lang);
     _setup?.meetingLang = lang;
-    final s = Settings.instance;
-    if (s.quickLangs.contains(lang)) {
-      unawaited(s.set('quickLang', lang));
-    }
+    unawaited(Settings.instance.setQuickLang(lang));
     if (m == null) return;
     final at = _watch.elapsed.inMilliseconds / 1000;
     final list = m.langSwitches;
@@ -909,23 +1044,17 @@ class _RecordScreenState extends State<RecordScreen> {
       );
   }
 
-  /// Any other language or mix, for the rest of the recording.
+  /// Ticks the languages for the rest of the recording. They change once,
+  /// when the board closes: each change starts a new live session, which
+  /// must not happen at every tick.
   Future<void> _pickLang() async {
-    final v = await pickMeetingLang(context, t('meeting_lang'), _lang);
-    if (v != null && mounted) await _switchLang(v);
+    var lang = _lang;
+    await showLangBoard(context, current: lang, onChanged: (v) => lang = v);
+    if (mounted) await _switchLang(lang);
   }
 
-  /// Many languages make a wide switch: it gets smaller rather than push
-  /// Stop off the screen.
-  Widget _langSwitch() => FittedBox(
-    fit: BoxFit.scaleDown,
-    child: LiveLangSwitch(
-      current: _lang,
-      started: _meeting?.meetingLang ?? _lang,
-      onChanged: _stopping ? null : _switchLang,
-      onMore: _stopping ? null : _pickLang,
-    ),
-  );
+  Widget _langButton() =>
+      LangBoardButton(current: _lang, onPressed: _stopping ? null : _pickLang);
 
   /// Closes the recording that [_stop] left running, once the screen is gone.
   Future<void>? _finishing;
@@ -1175,6 +1304,8 @@ class _RecordScreenState extends State<RecordScreen> {
 
   @override
   void dispose() {
+    _lister.dispose();
+    _detailsHide?.cancel();
     _ticker?.cancel();
     _micPoll?.cancel();
     _storageTimer?.cancel();
@@ -1412,7 +1543,7 @@ class _RecordScreenState extends State<RecordScreen> {
         onPressed: _meeting == null ? null : _discard,
         icon: const Icon(Icons.delete_outline),
       ),
-      if (wide) Flexible(child: _langSwitch()),
+      if (wide) Flexible(child: _langButton()),
       IconButton.filled(
         iconSize: 48,
         tooltip: _paused ? t('resume') : t('pause'),
@@ -1466,6 +1597,7 @@ class _RecordScreenState extends State<RecordScreen> {
                   _levelBars(80),
                   const SizedBox(height: 8),
                   _deviceNotice() ?? _sourceLine(),
+                  if (_meeting != null && _source.usesMic) _micChip(),
                   if (_meeting case final m?) _typeChip(m),
                   const SizedBox(height: 8),
                   _notice() ??
@@ -1482,7 +1614,7 @@ class _RecordScreenState extends State<RecordScreen> {
         ),
         const SizedBox(height: 12),
         // On a phone the languages need a row of their own.
-        if (!wide) ...[_langSwitch(), const SizedBox(height: 12)],
+        if (!wide) ...[_langButton(), const SizedBox(height: 12)],
         _buttons(wide),
         if (!wide) ...[
           const SizedBox(height: 8),
@@ -1539,16 +1671,13 @@ class _RecordScreenState extends State<RecordScreen> {
                   child: LiveTranscriptView(
                     live: live,
                     keepControls: _paused || _stopping,
-                    onTap: _details
-                        ? () => setState(() => _details = false)
-                        : null,
                     controlsHeight: wide ? 88 : 156 + label,
                     controls: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                       child: Column(
                         children: [
                           if (!wide) ...[
-                            _langSwitch(),
+                            _langButton(),
                             const SizedBox(height: 12),
                           ],
                           SizedBox(height: 64, child: _buttons(wide)),
@@ -1570,7 +1699,16 @@ class _RecordScreenState extends State<RecordScreen> {
                       constraints: BoxConstraints(
                         maxHeight: area.maxHeight * .6,
                       ),
-                      child: _detailsPanel(live),
+                      child: TapRegion(
+                        groupId: _detailsRegion,
+                        // The touch also does what it was meant for, e.g.
+                        // scroll the text or pause.
+                        onTapOutside: (_) {
+                          if (_onTop) _showDetails(false);
+                        },
+                        onTapInside: (_) => _armDetails(),
+                        child: _detailsPanel(live),
+                      ),
                     ),
                   ),
               ],
@@ -1580,6 +1718,28 @@ class _RecordScreenState extends State<RecordScreen> {
       ),
     );
   }
+
+  void _showDetails(bool on) {
+    _detailsHide?.cancel();
+    if (_details != on) setState(() => _details = on);
+    if (on) _armDetails();
+  }
+
+  /// Starts the time after which the details fold away by themselves.
+  void _armDetails() {
+    _detailsHide?.cancel();
+    // Someone using a screen reader needs longer: nothing folds by itself.
+    if (MediaQuery.of(context).accessibleNavigation) return;
+    _detailsHide = Timer(LiveTranscriptView.controlsFor, () {
+      if (!mounted) return;
+      // Still choosing in a dialog opened from here.
+      if (!_onTop) return _armDetails();
+      _showDetails(false);
+    });
+  }
+
+  /// Whether no dialog or sheet lies over this screen.
+  bool get _onTop => ModalRoute.of(context)?.isCurrent ?? true;
 
   /// Sound level, source, kind of meeting, languages and draft summary.
   Widget _detailsPanel(LiveTranscriber live) {
@@ -1618,22 +1778,7 @@ class _RecordScreenState extends State<RecordScreen> {
               alignment: WrapAlignment.center,
               children: [
                 if (_meeting case final m?) _typeChip(m),
-                ActionChip(
-                  key: const ValueKey('quick_lang_pick'),
-                  avatar: const Icon(Icons.translate, size: 18),
-                  label: Text(
-                    Settings.instance.quickLangs
-                        .map(quickLangLabel)
-                        .join(' · '),
-                  ),
-                  tooltip: t('quick_lang_pick'),
-                  onPressed: () async {
-                    if (await pickQuickLangs(context) && mounted) {
-                      unawaited(prefetchQuickPacks());
-                      setState(() {});
-                    }
-                  },
-                ),
+                if (_source.usesMic) _micChip(),
                 if (notes != null)
                   ActionChip(
                     avatar: notes.busy
@@ -1716,12 +1861,15 @@ class _RecordScreenState extends State<RecordScreen> {
                 ),
           actions: [
             if (live != null)
-              IconButton(
-                key: const ValueKey('rec_details'),
-                tooltip: t('rec_details'),
-                isSelected: _details,
-                icon: const Icon(Icons.tune),
-                onPressed: () => setState(() => _details = !_details),
+              TapRegion(
+                groupId: _detailsRegion,
+                child: IconButton(
+                  key: const ValueKey('rec_details'),
+                  tooltip: t('rec_details'),
+                  isSelected: _details,
+                  icon: const Icon(Icons.tune),
+                  onPressed: () => _showDetails(!_details),
+                ),
               ),
           ],
         ),

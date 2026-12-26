@@ -137,9 +137,8 @@ List<_SearchEntry> _searchIndex() {
     e(t('fast_report'), _PageId.ai, true),
     e(t('ui_lang'), _PageId.language),
     e(t('meeting_lang'), _PageId.language),
-    e(t('quick_lang_a'), _PageId.language),
-    e(t('quick_lang_b'), _PageId.language),
     e(t('output_lang'), _PageId.language),
+    e(t('meeting_setup'), _PageId.recording),
     e(t('mic_mode'), _PageId.recording),
     e(t('live_stt'), _PageId.recording),
     e(t('ask_before_record'), _PageId.recording),
@@ -410,29 +409,6 @@ List<Widget> _languageBasic() {
     ),
     const _MixLangTile(),
     _Choice(
-      // A swap changes both: shown again with the new value.
-      key: ValueKey('quickLangA-${s.mixLang}-${s.quickLangA}'),
-      label: t('quick_lang_a'),
-      value: s.quickLangA,
-      options: _quickLangOptions(s.quickLangA),
-      onChanged: (v) => _setQuickLang(0, v),
-    ),
-    _Choice(
-      key: ValueKey('quickLangB-${s.mixLang}-${s.quickLangB}'),
-      label: t('quick_lang_b'),
-      value: s.quickLangB,
-      options: _quickLangOptions(s.quickLangB),
-      onChanged: (v) => _setQuickLang(1, v),
-    ),
-    _Choice(
-      key: ValueKey('quickLangC-${s.mixLang}-${s.quickLangC}'),
-      label: t('quick_lang_c'),
-      value: s.quickLangC,
-      options: {'': t('quick_lang_two'), ..._quickLangOptions(s.quickLangC)},
-      onChanged: (v) => _setQuickLang(2, v),
-      help: t('quick_lang_help'),
-    ),
-    _Choice(
       label: t('output_lang'),
       value: s.outputLang,
       options: {
@@ -445,16 +421,8 @@ List<Widget> _languageBasic() {
   ];
 }
 
-/// Languages the quick switch can go to: each language, and a mix (the
-/// one last chosen, or [current] when that is another).
-Map<String, String> _quickLangOptions(String current) => {
-  ...meetingLanguageOptions,
-  for (final c in {Settings.instance.mixLang, current})
-    if (isMixLang(c)) c: meetingLangName(c),
-};
-
 /// Which languages "mixed" means: picked once, then offered as one choice
-/// for the meeting language and the quick switch.
+/// for the meeting language.
 class _MixLangTile extends StatelessWidget {
   const _MixLangTile();
 
@@ -478,9 +446,6 @@ class _MixLangTile extends StatelessWidget {
           if (v == null || v == old) return;
           // Where the old mix was chosen, the new one takes its place.
           if (s.meetingLang == old) await s.set('meetingLang', v);
-          if (s.quickLangA == old) await s.set('quickLangA', v);
-          if (s.quickLangB == old) await s.set('quickLangB', v);
-          if (s.quickLangC == old) await s.set('quickLangC', v);
           if (s.quickLang == old) await s.set('quickLang', v);
         },
       ),
@@ -497,6 +462,18 @@ Widget _langPacksTile(BuildContext context) => ListTile(
   onTap: () =>
       Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => const LanguagePacksScreen())),
+);
+
+Widget _meetingSetupTile(BuildContext context) => ListTile(
+  key: const ValueKey('meeting_setup'),
+  contentPadding: EdgeInsets.zero,
+  leading: const Icon(Icons.tune),
+  title: Text(t('meeting_setup')),
+  subtitle: Text(t('meeting_setup_sub')),
+  trailing: const Icon(Icons.chevron_right),
+  onTap: () =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const MeetingSetupScreen())),
 );
 
 Widget _callGuideTile(BuildContext context) => ListTile(
@@ -519,6 +496,8 @@ String micModeLabel(String m) => m == recommendedMicMode
 List<Widget> _recordingBasic(BuildContext context) {
   final s = Settings.instance;
   return [
+    _meetingSetupTile(context),
+    const SizedBox(height: 12),
     _Choice(
       label: t('mic_mode'),
       value: s.micMode,
@@ -526,6 +505,7 @@ List<Widget> _recordingBasic(BuildContext context) {
       onChanged: (v) => s.set('micMode', v),
       help: t('mic_${s.micMode}_desc'),
     ),
+    const MicTile(always: true),
     _Choice(
       label: t('live_stt'),
       value: s.isFree && s.liveStt != 'off' && s.liveStt != 'local'

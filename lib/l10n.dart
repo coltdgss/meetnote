@@ -426,7 +426,6 @@ const Map<String, List<String>> _strings = {
   'ui_lang': ['Ngôn ngữ giao diện', '表示言語'],
   'meeting_lang': ['Ngôn ngữ cuộc họp', '会議の言語'],
   'lang_auto': ['Tự động nhận diện', '自動判定'],
-  'lang_other': ['Ngôn ngữ khác…', 'ほかの言語…'],
   'lang_mix': ['Trộn: {x}', '混在: {x}'],
   'lang_mix_other': ['Trộn các ngôn ngữ khác…', 'ほかの言語を混在で選ぶ…'],
   'lang_mix_title': ['Ngôn ngữ nói trong cuộc họp', '会議で話される言語'],
@@ -601,28 +600,6 @@ const Map<String, List<String>> _strings = {
     '{n} cuộc họp được sửa trên 2 máy cùng lúc. Mở cuộc họp có nhãn «2 bản» để chọn bản giữ lại.',
     '{n}件の会議が2台の端末で同時に編集されました。「2つの版」の付いた会議を開いて、残す版を選んでください。',
   ],
-  'quick_lang_a': ['Ngôn ngữ chuyển nhanh 1', 'クイック切替の言語 1'],
-  'quick_lang_b': ['Ngôn ngữ chuyển nhanh 2', 'クイック切替の言語 2'],
-  'quick_lang_c': [
-    'Ngôn ngữ chuyển nhanh 3',
-    'クイック切替の言語 3',
-  ],
-  'quick_lang_two': [
-    'Không dùng (chỉ 2 ngôn ngữ)',
-    '使わない（2言語のみ）',
-  ],
-  'quick_lang_pick': [
-    'Ngôn ngữ để chuyển nhanh',
-    'クイック切替の言語',
-  ],
-  'quick_lang_pick_hint': [
-    'Chọn 2 hoặc 3 ngôn ngữ. Trong khi ghi, bấm một lần là đổi.',
-    '2つまたは3つ選んでください。録音中もワンタップで切り替わります。',
-  ],
-  'quick_lang_help': [
-    'Nút cạnh nút ghi âm chuyển giữa 2 hoặc 3 ngôn ngữ này chỉ với 1 lần bấm, cả trước và trong khi ghi. Đang ghi còn chuyển được sang trộn các ngôn ngữ.',
-    '録音ボタンの横のボタンで、録音前も録音中もこの2つまたは3つの言語をワンタップで切り替えられます。録音中は複数言語の混在にも切り替えられます。',
-  ],
   'rec_details': [
     'Chi tiết ghi âm',
     '録音の詳細',
@@ -635,7 +612,22 @@ const Map<String, List<String>> _strings = {
     'Về dòng mới nhất',
     '最新の行へ',
   ],
-  'quick_lang_tip': ['Bấm để đổi ngôn ngữ nói', 'タップで話す言語を切り替え'],
+  'quick_lang_tip': ['Bấm để chọn ngôn ngữ nói', 'タップで話す言語を選択'],
+  'lang_board_hint': [
+    'Tích từ 1 đến 5 ngôn ngữ. App chỉ nghe các ngôn ngữ này.',
+    '1〜5つの言語にチェックしてください。音声認識はこれらの言語だけを聞き取ります。',
+  ],
+  'lang_board_full': [
+    'Đã tích đủ {n}. Bỏ một ô để chọn ngôn ngữ khác.',
+    '{n}つ選択済みです。ほかの言語を選ぶには1つ外してください。',
+  ],
+  'lang_board_need': ['Tích ít nhất 1 ngôn ngữ', '1つ以上チェックしてください'],
+  'lang_board_more': ['Thêm ngôn ngữ khác', 'ほかの言語'],
+  'lang_board_done': ['Xong', '完了'],
+  'lang_board_auto': [
+    'Đang tự nhận diện ngôn ngữ. Tích vào ô để app chỉ nghe các ngôn ngữ đó.',
+    '現在は言語を自動判定しています。チェックすると、その言語だけを聞き取ります。',
+  ],
   'quick_lang_switched': ['Từ đây nhận diện bằng {lang}', 'ここから{lang}で認識します'],
   'quick_lang_no_pack': [
     'Máy chưa có gói nhận diện {lang}: đoạn này sẽ được nhận diện sau buổi họp',
@@ -720,6 +712,10 @@ const Map<String, List<String>> _strings = {
   'pack_for_parakeet': [
     'Họp ở châu Âu, châu Mỹ: Anh, Pháp, Đức, Tây Ban Nha, Bồ Đào Nha, Ý, Nga… Rất chính xác, có dấu câu; gói nặng.',
     'ヨーロッパ・南北アメリカの会議に（英・仏・独・西・葡・伊・露など）。とても正確で句読点付き。大きなパックです。',
+  ],
+  'pack_for_nano': [
+    'Cuộc họp đổi qua lại nhiều thứ tiếng, kể cả giữa câu: gói chính xác nhất với tiếng Việt, Nhật và Anh khi nói rõ, biết 13 thứ tiếng. Dành cho máy tính có RAM từ 8 GB. Của Cohere Labs, giấy phép Apache 2.0.',
+    '言語が切り替わる会議向け（文の途中でも可）：はっきりした話し声の日本語・ベトナム語・英語で最も正確なパック、13言語対応。メモリ8GB以上のPC向け。Cohere Labs製、Apache 2.0ライセンス。',
   ],
   'pack_for_parakeet_ja': [
     'Họp tiếng Nhật: đúng hơn SenseVoice ở tên riêng và khi nói nhanh; gói nặng.',
@@ -807,6 +803,11 @@ const Map<String, List<String>> _strings = {
   'record_setup_enter': ['Nhấn Enter để bắt đầu', 'Enter で開始'],
   'why_calendar': ['Theo lịch', '予定から'],
   'why_time_slot': ['Hay dùng giờ này', 'この時間によく使う'],
+  'meeting_setup': ['Cài đặt cho cuộc họp', '会議ごとの設定'],
+  'meeting_setup_sub': ['Loại cuộc họp, ngôn ngữ, micro và các bộ đã lưu', '会議の種類、言語、マイク、保存したセット'],
+  'meeting_setup_hint': ['Lần ghi tới dùng thẻ đang chọn. Các mục bên dưới là của thẻ đó, đổi là lưu ngay.', '次の録音には選択中のカードを使います。下の項目はそのカードの内容で、変更はすぐ保存されます。'],
+  'meeting_setup_default': ['Mặc định', '既定'],
+  'meeting_setup_default_sub': ['Không dùng bộ nào', 'セットを使わない'],
   'preset_new': ['Tạo bộ mới', '新しいセット'],
   'preset_save': ['Lưu thành bộ mới', '新しいセットとして保存'],
   'preset_update': ['Cập nhật bộ “{x}”', '「{x}」を更新'],
@@ -942,6 +943,30 @@ const Map<String, List<String>> _strings = {
   'system_audio_failed': [
     'Không ghi được âm thanh máy. Kiểm tra loa/tai nghe đang bật rồi thử lại.',
     '端末の音を録音できませんでした。スピーカー/ヘッドホンを確認して再試行してください。',
+  ],
+  'mic_dev': ['Micro thu âm', '録音に使うマイク'],
+  'mic_dev_auto': [
+    'Tự động (có mic ngoài thì dùng mic ngoài)',
+    '自動（外部マイクがあれば使用）',
+  ],
+  'mic_dev_auto_win': ['Theo cài đặt Windows', 'Windowsの設定に従う'],
+  'mic_dev_builtin': ['Mic của điện thoại', 'スマホ本体のマイク'],
+  'mic_dev_default': ['Mic mặc định của Windows', 'Windowsの既定マイク'],
+  'mic_dev_wired': ['Mic cắm dây 3.5 mm', '有線マイク（3.5 mm）'],
+  'mic_dev_usb': ['Mic USB', 'USBマイク'],
+  'mic_dev_absent': ['{x} (chưa cắm)', '{x}（未接続）'],
+  'mic_dev_switched': ['Đang thu bằng: {x}', '録音中のマイク：{x}'],
+  'mic_dev_lost': [
+    'Mic ngoài đã bị rút. Vẫn đang ghi bằng mic của máy.',
+    '外部マイクが外れました。本体のマイクで録音を続けています。',
+  ],
+  'mic_dev_failed': [
+    'Không mở được {x}. Vẫn đang ghi bằng mic của máy.',
+    '{x}を開けません。本体のマイクで録音を続けています。',
+  ],
+  'mic_dev_tips': [
+    '• Mic cúc áo, mic không dây: cắm mic hoặc cục thu vào cổng USB.\n• Mic chân 3.5 mm: điện thoại cần chân 4 nấc (TRRS), hoặc đầu chuyển có hỗ trợ mic.\n• Phòng họp chỉ nghe được qua loa: đặt mic gần loa, cách khoảng nửa mét, và tắt lọc ồn trên bộ mic.\n• Nói thử một câu: thanh âm lượng khi ghi phải nhảy theo.',
+    '• ピンマイク・ワイヤレスマイク：マイクまたは受信機をUSB端子に接続します。\n• 3.5 mmマイク：スマホでは4極（TRRS）プラグ、またはマイク対応の変換アダプタが必要です。\n• 会議室でスピーカーの音しか聞こえない場合：マイクをスピーカーから50 cmほどの所に置き、マイク側のノイズ除去を切ってください。\n• 一言話して、録音中の音量バーが動くか確かめてください。',
   ],
   'bt_mic': ['Dùng micro tai nghe Bluetooth', 'Bluetoothヘッドセットのマイクを使う'],
   'bt_mic_desc': [

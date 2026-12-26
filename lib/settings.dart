@@ -67,49 +67,15 @@ class Settings extends ChangeNotifier {
   /// The mix of languages last chosen, offered first in the pickers.
   String mixLang = 'vi+ja';
 
-  /// The two or three spoken languages the quick switch next to the record
-  /// button goes between. The third is empty when only two are wanted.
-  String quickLangA = 'vi';
-  String quickLangB = 'ja';
-  String quickLangC = '';
-
-  /// The languages of the quick switch, in order, each once.
-  List<String> get quickLangs =>
-      {quickLangA, quickLangB, if (quickLangC.isNotEmpty) quickLangC}.toList();
-
-  /// Which of them the next recording starts in.
+  /// Spoken language the next recording starts in: the one, or the mix,
+  /// ticked last on the language board (home or recording screen).
   String quickLang = 'vi';
 
-  /// The quick-switch language after [current] (the first when [current]
-  /// is none of them).
-  String quickNext(String current) {
-    final all = quickLangs;
-    return all[(all.indexOf(current) + 1) % all.length];
-  }
-
-  /// Saves the two or three languages of the quick switch. The language the
-  /// next recording starts in stays one of them.
-  Future<void> setQuickLangs(List<String> langs) async {
-    final all = langs.where((l) => l.isNotEmpty).toSet().toList();
-    if (all.length < 2 || all.length > 3) {
-      throw ArgumentError('two or three languages: $langs');
-    }
-    await set('quickLangA', all[0]);
-    await set('quickLangB', all[1]);
-    await set('quickLangC', all.length > 2 ? all[2] : '');
-    if (!all.contains(quickLang)) await set('quickLang', all[0]);
-  }
-
-  /// The mix offered next to [current] while recording, for a meeting that
-  /// turns out to be in more languages: the mix last chosen when [current]
-  /// is part of it, else [current] with the quick-switch language.
-  String mixFor(String current) {
-    if (isMixLang(current)) return current;
-    if (languageOf(current) == null || mixParts(mixLang).contains(current)) {
-      return mixLang;
-    }
-    final mix = mixCode([current, ...spokenParts(quickNext(current))]);
-    return isMixLang(mix) ? mix : mixLang;
+  /// Keeps the languages ticked on the board for the next recordings. A mix
+  /// is also offered first in the other pickers.
+  Future<void> setQuickLang(String lang) async {
+    await set('quickLang', lang);
+    if (isMixLang(lang)) await set('mixLang', lang);
   }
 
   /// Language of the report: a code in [languageCodes] or both
@@ -225,6 +191,10 @@ class Settings extends ChangeNotifier {
   /// Audio quality: standard (16 kHz, small files) or high (48 kHz).
   String audioQuality = 'standard';
 
+  /// Microphone to record from (see services/mic_devices.dart); empty: a
+  /// plugged-in one by itself, else the device's own. Kept on this device.
+  String micDevice = '';
+
   /// Record from a connected Bluetooth headset instead of the phone microphones.
   bool useBluetoothMic = false;
 
@@ -277,9 +247,6 @@ class Settings extends ChangeNotifier {
       // Written on a new install too, so auto stays auto there.
       await _prefs.setString('mixLang', mixLang);
     }
-    quickLangA = _prefs.getString('quickLangA') ?? quickLangA;
-    quickLangB = _prefs.getString('quickLangB') ?? quickLangB;
-    quickLangC = _prefs.getString('quickLangC') ?? quickLangC;
     quickLang = _prefs.getString('quickLang') ?? quickLang;
     outputLang = _prefs.getString('outputLang') ?? outputLang;
     _plan = _prefs.getString('plan');
@@ -354,6 +321,7 @@ class Settings extends ChangeNotifier {
     voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
     micMode = _prefs.getString('micMode') ?? micMode;
     audioQuality = _prefs.getString('audioQuality') ?? audioQuality;
+    micDevice = _prefs.getString('micDevice') ?? '';
     useBluetoothMic = _prefs.getBool('useBluetoothMic') ?? useBluetoothMic;
     batteryGuideShown =
         _prefs.getBool('batteryGuideShown') ?? batteryGuideShown;
@@ -400,12 +368,6 @@ class Settings extends ChangeNotifier {
         meetingLang = value;
       case 'mixLang':
         mixLang = value;
-      case 'quickLangA':
-        quickLangA = value;
-      case 'quickLangB':
-        quickLangB = value;
-      case 'quickLangC':
-        quickLangC = value;
       case 'quickLang':
         quickLang = value;
       case 'outputLang':
@@ -450,6 +412,8 @@ class Settings extends ChangeNotifier {
         lastPreset = value;
       case 'micMode':
         micMode = value;
+      case 'micDevice':
+        micDevice = value;
       case 'audioQuality':
         audioQuality = value;
       default:
@@ -465,7 +429,7 @@ class Settings extends ChangeNotifier {
   }
 
   /// The spoken language picked in Settings: the next recording starts in
-  /// it, so the quick switch next to the record button moves to it too.
+  /// it, so the button next to the record button shows it too.
   Future<void> setMeetingLang(String value) async {
     await set('meetingLang', value);
     await set('quickLang', value);

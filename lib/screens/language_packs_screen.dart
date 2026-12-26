@@ -30,6 +30,7 @@ String packFor(LocalPack p) => t(switch (p.kind) {
   LocalModelKind.nemoCtc => 'pack_for_parakeet_ja',
   LocalModelKind.dolphin => 'pack_for_dolphin',
   LocalModelKind.omnilingual => 'pack_for_omni',
+  LocalModelKind.cohereNano => 'pack_for_nano',
   LocalModelKind.whisper =>
     p.heavy ? 'pack_for_whisper_turbo' : 'pack_for_whisper_base',
 });
@@ -38,9 +39,9 @@ String packFor(LocalPack p) => t(switch (p.kind) {
 String packGroupName(PackGroup g) => t('pack_group_${g.name}');
 
 /// The languages the user meets in most: the default meeting language and
-/// those of the quick switch, each one a language or a mix.
+/// the one ticked for recordings, each a language or a mix.
 List<String> usualMeetingLangs(Settings s) => [
-  for (final l in {s.meetingLang, ...s.quickLangs}) l,
+  for (final l in {s.meetingLang, s.quickLang}) l,
 ];
 
 /// Packs suggested for [langs]: for each, the installed pack that serves
@@ -56,7 +57,7 @@ Map<LocalPack, List<String>> suggestedPacks(
     if (p != null) (out[p] ??= []).add(l);
   }
   return {
-    for (final p in localPacks)
+    for (final p in offeredPacks)
       if (out.containsKey(p)) p: out[p]!,
   };
 }
@@ -154,11 +155,11 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
           _card(e.key, theme, forLangs: e.value),
       ],
       for (final g in PackGroup.values)
-        if (localPacks.any(
+        if (offeredPacks.any(
           (p) => p.group == g && !suggested.containsKey(p),
         )) ...[
           header(packGroupName(g)),
-          for (final p in localPacks)
+          for (final p in offeredPacks)
             if (p.group == g && !suggested.containsKey(p)) _card(p, theme),
         ],
     ];

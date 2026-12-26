@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide KeepAlive;
 import 'package:meetnote/models.dart';
 import 'package:meetnote/projects.dart';
+import 'package:meetnote/screens/lang_board.dart';
 import 'package:meetnote/screens/record_screen.dart';
 import 'package:meetnote/screens/widgets.dart';
 import 'package:meetnote/services/keep_alive.dart';
@@ -89,26 +90,9 @@ void main() {
     });
     await Settings.instance.load();
     Settings.instance
-      ..quickLangA = prefs['quickLangA'] as String? ?? 'vi'
-      ..quickLangB = prefs['quickLangB'] as String? ?? 'ja'
-      ..mixLang = prefs['mixLang'] as String? ?? 'vi+ja';
+      ..quickLang = 'vi'
+      ..mixLang = 'vi+ja';
   }
-
-  test('the mix offered has the language in use in it', () async {
-    await load();
-    final s = Settings.instance;
-    expect(s.mixFor('vi'), 'vi+ja');
-    expect(s.mixFor('ja'), 'vi+ja');
-    expect(s.mixFor('auto'), 'vi+ja');
-    // Outside the mix last chosen: with the quick-switch language.
-    expect(s.mixFor('en'), 'vi+en');
-    // Already mixed: stays the one offered.
-    expect(s.mixFor('en+ko'), 'en+ko');
-    // The mix last chosen wins over the quick-switch pair.
-    s.mixLang = 'vi+en';
-    expect(s.mixFor('vi'), 'vi+en');
-    expect(s.mixFor('ja'), 'vi+ja');
-  });
 
   group('while recording', () {
     late Directory dir;
@@ -203,10 +187,32 @@ void main() {
       await settle(tester);
     }
 
-    Finder choice(String code) => find.byKey(ValueKey('live-lang-$code'));
+    /// Opens the board, ticks [codes] with the meeting going on, and closes
+    /// it with its button, or by going back.
+    Future<void> tick(
+      WidgetTester tester,
+      List<String> codes, {
+      bool done = true,
+    }) async {
+      await tester.tap(find.byType(LangBoardButton));
+      await settle(tester, 600);
+      for (final c in codes) {
+        await tester.ensureVisible(find.byKey(ValueKey('board-$c')));
+        await settle(tester, 300);
+        await tester.tap(find.byKey(ValueKey('board-$c')));
+        await settle(tester, 100);
+      }
+      if (done) {
+        await tester.tap(find.byKey(const ValueKey('board-done')));
+      } else {
+        await tester.binding.handlePopRoute();
+      }
+      await settle(tester, 800);
+      expect(find.byType(LangBoard), findsNothing);
+    }
 
     for (final provider in ['gemini', 'soniox', 'assemblyai']) {
-      testWidgets('$provider: one tap goes on in both languages', (
+      testWidgets('$provider: ticking a second language goes on in both', (
         tester,
       ) async {
         await Settings.instance.set('liveStt', provider);
@@ -215,8 +221,7 @@ void main() {
         expect(langs, ['vi']);
         // Past the first seconds, where a change replaces the start language.
         await settle(tester, 3200);
-        await tester.tap(choice('vi+ja'));
-        await settle(tester, 600);
+        await tick(tester, ['ja']);
         // The old session gives back its last words; a new one hears both.
         expect(sessions.first.ended, isTrue);
         expect(langs, ['vi', 'vi+ja']);
@@ -228,8 +233,7 @@ void main() {
         expect(m.wholeLang, 'vi+ja');
         // And back to one.
         await settle(tester, 3200);
-        await tester.tap(choice('vi'));
-        await settle(tester, 600);
+        await tick(tester, ['ja']);
         expect(langs.last, 'vi');
         expect(saved().langSwitches.map((x) => x.lang), ['vi+ja', 'vi']);
         await close(tester);
@@ -237,7 +241,7 @@ void main() {
       });
     }
 
-    testWidgets('a language outside the quick ones mixes from the list', (
+    testWidgets('several ticks are one change, when the board closes', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(320, 568);
@@ -249,26 +253,20 @@ void main() {
       await Settings.instance.set('liveStt', 'gemini');
       await Settings.instance.setKey(ApiKey.gemini, 'k');
       await open(tester, 'en');
+      await settle(tester, 3200);
       // Everything fits a small phone, with full-size buttons.
       expect(tester.takeException(), isNull);
-      expect(choice('vi+en'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('live-lang-more')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('lang-+')));
-      await tester.pumpAndSettle();
-      // English is ticked already: one more tap makes the pair.
-      await tester.ensureVisible(find.byKey(const ValueKey('mix-ja')));
-      await tester.tap(find.byKey(const ValueKey('mix-ja')));
-      await tester.pump();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-      await settle(tester, 600);
-      expect(langs.last, 'ja+en');
-      expect(
-        tester.widget<LiveLangSwitch>(find.byType(LiveLangSwitch)).current,
-        'ja+en',
-      );
+      await tick(tester, ['ja', 'ko', 'zh', 'vi'], done: false);
+      expect(langs, ['en', 'vi+ja+en+ko+zh']);
+      expect(saved().langSwitches.single.lang, 'vi+ja+en+ko+zh');
+      expect(find.text('VI+JA+EN+KO+ZH'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      // The next recording starts in the same languages.
+      expect(Settings.instance.quickLang, 'vi+ja+en+ko+zh');
+      // Closed without a change: the live session goes on.
+      await tick(tester, []);
+      await tick(tester, ['vi', 'vi']);
+      expect(langs, hasLength(2));
       await close(tester);
       await Settings.instance.setKey(ApiKey.gemini, '');
     });

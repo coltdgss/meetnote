@@ -4,6 +4,31 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Cắm thêm mic ngoài
+- **Android tự dùng mic ngoài khi cắm:** mic cúc áo, mic không dây (cục thu cắm USB), mic chân 3.5 mm. Cắm giữa lúc đang ghi thì app chuyển sang mic đó; rút ra thì ghi tiếp bằng mic của máy.
+- **Chọn mic trong app** (Cài đặt → Ghi âm, bảng trước khi ghi, hoặc ngay lúc đang ghi). App nhớ mic đã chọn. Trên Windows mặc định theo cài đặt của Windows; mic USB cắm thêm lúc đang ghi thì được dùng luôn.
+- Màn hình ghi hiện tên mic đang thu. Trên Android tên này lấy từ hệ thống, nên biết chắc mic ngoài có được dùng thật không.
+- Với mic ngoài, app không bật lọc ồn và lọc tiếng vang của điện thoại.
+- Có hướng dẫn đặt mic khi phòng họp chỉ nghe được qua loa.
+- Sửa lỗi: rút mic hoặc tai nghe khi đang ghi thẳng ra file nén thì bản ghi bị tạm dừng mà không báo.
+
+### Gói nghe mới cho Windows: Cohere Transcribe 2 Nano (tùy chọn)
+- Trong Gói ngôn ngữ trên Windows có thêm gói này (tải khoảng 516 MB, chiếm 955 MB trên ổ cứng, cần RAM từ 8 GB). Chạy ngay trên máy, không gửi gì lên mạng. App không tự tải: bạn chọn thì mới dùng, xóa đi là app quay lại các gói cũ.
+- Gói này tự nhận ra tiếng Việt, Nhật, Anh, kể cả khi đổi giữa câu. Đo với câu đọc rõ: khoảng 4 lỗi trên 100 từ tiếng Việt, 3 lỗi trên 100 chữ tiếng Nhật, 5 lỗi trên 100 từ tiếng Anh.
+- Nghe được cả người nói nhỏ hoặc ngồi xa. Câu app không chắc được đánh dấu; câu rất ngắn mà app gần như chỉ đoán thì bỏ.
+- Danh sách thuật ngữ chưa giúp được gói này lúc nghe.
+
+### Chỉnh cài đặt cuộc họp khi không ghi âm
+- Cài đặt → Ghi âm có thêm mục "Cài đặt cho cuộc họp": chọn sẵn bộ cài đặt cho lần ghi tới, tạo, sửa, đổi tên hoặc xoá bộ, chỉnh loại cuộc họp, ngôn ngữ, chế độ micro và dự án. Trước đây chỉ mở được sau khi bấm Ghi âm.
+
+### Chọn ngôn ngữ ghi âm bằng bảng ô tích
+- Cạnh nút Ghi âm chỉ còn một nút hiện ngôn ngữ đang chọn (ví dụ "VI+JA"). Bấm vào là mở bảng ô tích: tích tùy ý từ 1 đến 5 ngôn ngữ, lưu ngay khi tích. 8 ngôn ngữ chính hiện sẵn, 17 ngôn ngữ còn lại nằm trong "Thêm ngôn ngữ khác".
+- Màn đang ghi cũng chỉ còn một nút như vậy, thay thanh "JA | VI | VI+JA". Tích bao nhiêu ô cũng chỉ đổi một lần, lúc đóng bảng, nên chữ trực tiếp không bị ngắt nhiều lần. Ngôn ngữ đổi khi đang ghi cũng dùng cho lần ghi sau.
+- Bỏ ba mục "Ngôn ngữ chuyển nhanh" trong Cài đặt và nút chọn chúng ở màn đang ghi, vì không còn thanh chuyển nhanh.
+
+### Màn đang ghi: khu thông tin tự ẩn thành một nút
+- Khu có sóng âm, nguồn ghi, loại cuộc họp và ngôn ngữ chỉ hiện khi bấm nút ở góc trên bên phải. Chạm hoặc kéo ở bất kỳ chỗ nào khác thì ẩn ngay; không chạm gì thì tự ẩn sau 6 giây. Đang chọn trong hộp thoại mở từ khu này thì không bị ẩn giữa chừng.
+
 ### Nâng cấp lấy từ bản thương mại
 Vẫn dùng API key của bạn. Không có phần gói cước, máy chủ hay đăng ký.
 - **Báo cáo trình giám đốc ngay trong app:** tab "Báo cáo" của mỗi cuộc họp có kết luận chính, bảng việc cần quyết định, nội dung đã thống nhất, rủi ro và hướng xử lý, bảng việc tiếp theo, điểm cần nghe lại (chạm giờ để nghe). Xuất Word và PDF có bảng thật. Con số không có trong bản chép lời được đánh dấu. Gói trả phí: tự viết cùng lúc với biên bản, thêm 1 lượt gọi AI mỗi cuộc họp. Gói miễn phí: bấm "Viết báo cáo này" khi cần. Cuộc họp cũ cũng viết thêm được.

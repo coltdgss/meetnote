@@ -51,6 +51,24 @@ jobs:
           --dart-define=MEETNOTE_GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
           --dart-define=MEETNOTE_GOOGLE_CLIENT_SECRET=${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
 
+      # Cohere's model is run by the app's own code on the ONNX Runtime that
+      # sherpa-onnx brings, so a change to either is tried with the real model
+      # (516 MB, only then).
+      - name: Try the Cohere pack on Windows
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch -q --depth=1 origin "$GITHUB_BASE_REF"
+          if git diff --quiet FETCH_HEAD HEAD -- lib/services/cohere_nano.dart test/cohere_nano_model_test.dart pubspec.lock; then
+            echo "Nothing about it changed."; exit 0
+          fi
+          PACK=sherpa-onnx-cohere-transcribe-2.0-nano-int8
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/pack.tar.bz2" \
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$PACK.tar.bz2"
+          (cd "$RUNNER_TEMP" && tar xjf pack.tar.bz2)
+          export NANO_DIR="$(cygpath -m "$RUNNER_TEMP")/$PACK"
+          export ORT_LIB="$(cygpath -m "$GITHUB_WORKSPACE")/build/windows/x64/runner/Release/onnxruntime.dll"
+          flutter test test/cohere_nano_model_test.dart
+
       # The Microsoft C++ runtime the app needs, so it starts on a PC that
       # has never installed it.
       - name: Add the C++ runtime and pack

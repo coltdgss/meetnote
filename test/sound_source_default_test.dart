@@ -12,6 +12,8 @@ import 'package:meetnote/screens/live_transcript_view.dart';
 import 'package:meetnote/screens/record_screen.dart';
 import 'package:meetnote/screens/record_setup.dart';
 import 'package:meetnote/services/keep_alive.dart';
+import 'package:meetnote/services/live_stt.dart';
+import 'package:meetnote/services/mic_devices.dart';
 import 'package:meetnote/services/record_habits.dart';
 import 'package:meetnote/services/record_presets.dart';
 import 'package:meetnote/services/system_audio.dart';
@@ -27,6 +29,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _FakeMic extends RecordPlatform {
   final sound = StreamController<Uint8List>.broadcast();
 
+  /// The microphone of every opening, and one that refuses to open.
+  final opened = <String?>[];
+  String? broken;
+
   @override
   Future<void> create(String recorderId) async {}
   @override
@@ -36,7 +42,14 @@ class _FakeMic extends RecordPlatform {
   Future<Stream<Uint8List>> startStream(
     String recorderId,
     RecordConfig config,
-  ) async => sound.stream;
+  ) async {
+    opened.add(config.device?.id);
+    if (broken != null && config.device?.id == broken) {
+      throw PlatformException(code: 'record');
+    }
+    return sound.stream;
+  }
+
   @override
   Stream<RecordState> onStateChanged(String recorderId) => const Stream.empty();
   @override
@@ -46,9 +59,27 @@ class _FakeMic extends RecordPlatform {
   @override
   Future<void> cancel(String recorderId) async {}
   @override
+  Future<void> pause(String recorderId) async {}
+  @override
+  Future<void> resume(String recorderId) async {}
+  @override
   Future<void> dispose(String recorderId) async {}
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+/// Live transcription that hears nothing.
+class _Silent extends LiveConnection {
+  @override
+  Future<void> open() async {}
+  @override
+  void send(Uint8List pcm) {}
+  @override
+  Future<void> end() async {}
+  @override
+  void close() {}
+  @override
+  Future<void> get done => Completer<void>().future;
 }
 
 RecordSetup _setup(String source) => RecordSetup(
@@ -239,6 +270,76 @@ void main() {
       await Settings.instance.setKey(ApiKey.gemini, '');
     });
 
+    testWidgets('the details fold back into their button', (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await Settings.instance.set('liveStt', 'gemini');
+      await Settings.instance.setKey(ApiKey.gemini, 'k');
+      RecordScreen.connectForTest = (_, _, {language = '', terms = const []}) =>
+          _Silent();
+      addTearDown(() => RecordScreen.connectForTest = null);
+      answer = true;
+      await open(tester, _setup('both'));
+      final panel = find.byKey(const ValueKey('rec_details_panel'));
+      final button = find.byKey(const ValueKey('rec_details'));
+      expect(panel, findsNothing);
+
+      // The button opens and closes them.
+      await tester.tap(button);
+      await tester.pump();
+      expect(panel, findsOneWidget);
+      await tester.tap(button);
+      await tester.pump();
+      expect(panel, findsNothing);
+
+      // The touch that closes them still does its own work.
+      await tester.tap(button);
+      await tester.pump();
+      await tester.tap(find.byTooltip(t('pause')));
+      await settle(tester);
+      expect(panel, findsNothing);
+      expect(find.byTooltip(t('resume')), findsOneWidget);
+      await tester.tap(find.byTooltip(t('resume')));
+      await settle(tester);
+
+      // A scroll of the text, or the title bar, is "elsewhere".
+      final text = find.byKey(const ValueKey('live_text'));
+      for (final away in [
+        () => tester.dragFrom(
+          tester.getBottomLeft(text) + const Offset(40, -260),
+          const Offset(0, 60),
+        ),
+        () => tester.tapAt(const Offset(200, 20)),
+      ]) {
+        await tester.tap(button);
+        await tester.pump();
+        expect(panel, findsOneWidget);
+        await away();
+        await tester.pump();
+        expect(panel, findsNothing);
+      }
+
+      // Left alone they go by themselves, but not under an open dialog.
+      await tester.tap(button);
+      await tester.pump();
+      await tester.tap(
+        find.descendant(of: panel, matching: find.byType(ActionChip)).first,
+      );
+      await settle(tester);
+      await tester.pump(LiveTranscriptView.controlsFor);
+      await tester.pump();
+      expect(panel, findsOneWidget);
+      Navigator.of(tester.element(panel)).pop();
+      await settle(tester);
+      expect(panel, findsOneWidget);
+      await tester.pump(LiveTranscriptView.controlsFor);
+      await tester.pump();
+      expect(panel, findsNothing);
+      await close(tester);
+      await Settings.instance.setKey(ApiKey.gemini, '');
+    });
+
     testWidgets('device sound that ends by itself is told', (tester) async {
       answer = true;
       await open(tester, _setup('both'));
@@ -247,6 +348,71 @@ void main() {
       expect(find.text(t('device_sound_lost')), findsOneWidget);
       // Part of the meeting has it.
       expect(saved().single.soundSource, 'both');
+      await close(tester);
+    });
+
+    testWidgets('a microphone plugged in while recording takes over, and '
+        'unplugging it does not stop the recording', (tester) async {
+      const own = InputDevice(
+        id: 'own',
+        label: 'Phone',
+        type: InputDeviceType.builtIn,
+      );
+      const usb = InputDevice(
+        id: 'usb',
+        label: 'DJI MIC MINI',
+        type: InputDeviceType.usb,
+      );
+      final mic = RecordPlatform.instance as _FakeMic;
+      var mics = [own];
+      phoneForTest = true;
+      MicLister.listForTest = () async => mics;
+      addTearDown(() {
+        phoneForTest = null;
+        MicLister.listForTest = null;
+      });
+      answer = true;
+      await open(tester, _setup('both'));
+      expect(mic.opened, [null]);
+      expect(find.text(t('mic_dev_builtin')), findsOneWidget);
+
+      mics = [own, usb];
+      await settle(tester, 4000);
+      expect(mic.opened.last, 'usb');
+      expect(find.text('DJI MIC MINI'), findsOneWidget);
+      final n = mic.opened.length;
+
+      // The recorder itself moves to the phone's microphone.
+      mics = [own];
+      await settle(tester, 4000);
+      expect(find.text(t('mic_dev_builtin')), findsOneWidget);
+      expect(find.text(t('mic_dev_lost')), findsOneWidget);
+      expect(mic.opened.skip(n), everyElement(isNull));
+
+      // One that does not open is tried once, not over and over.
+      mic.broken = 'usb';
+      mics = [own, usb];
+      await settle(tester, 9000);
+      expect(mic.opened.skip(n).where((x) => x == 'usb'), hasLength(1));
+      expect(find.text(t('mic_dev_builtin')), findsOneWidget);
+      expect(find.text(t('recording')), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('a plugged-in microphone that fails at the start: the phone '
+        'records', (tester) async {
+      const usb = InputDevice(id: 'usb', label: 'X', type: InputDeviceType.usb);
+      final mic = RecordPlatform.instance as _FakeMic..broken = 'usb';
+      phoneForTest = true;
+      MicLister.listForTest = () async => [usb];
+      addTearDown(() {
+        phoneForTest = null;
+        MicLister.listForTest = null;
+      });
+      answer = true;
+      await open(tester, _setup('both'));
+      expect(mic.opened, ['usb', null]);
+      expect(find.text(t('recording')), findsOneWidget);
       await close(tester);
     });
 

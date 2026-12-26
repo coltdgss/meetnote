@@ -21,6 +21,7 @@ import '../settings.dart';
 import 'language_packs_screen.dart';
 import 'meeting_lang_picker.dart';
 import 'meeting_type_picker.dart';
+import 'mic_picker.dart';
 import 'prep_screen.dart';
 import 'preset_cards.dart';
 import 'ready_tips.dart';
@@ -149,7 +150,7 @@ class RecordSetupSheet extends StatefulWidget {
     this.startLang,
   });
 
-  /// Spoken language picked on the quick switch; wins over habits.
+  /// Spoken language ticked on the home screen; wins over habits.
   final String? startLang;
 
   final List<Meeting> meetings;
@@ -603,8 +604,8 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
         : const [];
     final s = Settings.instance;
     unawaited(s.set('lastPreset', _preset?.id ?? ''));
-    // The quick switch follows the set's language, also one that is none
-    // of its own: it shows what the next recording starts in.
+    // The home button follows the set's language: it shows what the next
+    // recording starts in.
     final lang = _setup.meetingLang;
     if (_preset != null && lang != s.quickLang) {
       unawaited(s.set('quickLang', lang));
@@ -755,6 +756,10 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                             _summary(),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
+                          // Which microphone, once one is plugged in.
+                          if (!_advanced &&
+                              _setup.source != SoundSource.system.name)
+                            const MicTile(),
                           _packHint(),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -785,7 +790,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                           ),
                           if (_advanced) ...[
                             _prepCard(),
-                            _Option(
+                            SetupOption(
                               icon: Icons.article_outlined,
                               label: t('meeting_type'),
                               value: t('type_${_setup.meetingType}'),
@@ -802,7 +807,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                                 });
                               },
                             ),
-                            _Option(
+                            SetupOption(
                               icon: Icons.record_voice_over_outlined,
                               label: t('meeting_lang'),
                               value: meetingLangName(_setup.meetingLang),
@@ -819,14 +824,11 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                                   _setup.meetingLang = v;
                                 });
                                 _fetchPack();
-                                // The quick switch shows the same language.
-                                final s = Settings.instance;
-                                if (s.quickLangs.contains(v)) {
-                                  s.set('quickLang', v);
-                                }
+                                // The home button shows the same language.
+                                Settings.instance.set('quickLang', v);
                               },
                             ),
-                            _Option(
+                            SetupOption(
                               icon: Icons.translate,
                               label: t('output_lang'),
                               value:
@@ -846,7 +848,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                               },
                             ),
                             if (widget.systemOk)
-                              _Option(
+                              SetupOption(
                                 icon: Icons.graphic_eq,
                                 label: t('sound_source'),
                                 value: t('source_${_setup.source}'),
@@ -860,8 +862,10 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                                 },
                               ),
                             if (_setup.source != SoundSource.system.name)
-                              _Option(
-                                icon: Icons.mic_none,
+                              const MicTile(always: true),
+                            if (_setup.source != SoundSource.system.name)
+                              SetupOption(
+                                icon: Icons.settings_voice_outlined,
                                 label: t('mic_mode'),
                                 value: micModeLabel(
                                   _setup.micMode ?? Settings.instance.micMode,
@@ -880,7 +884,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                                 },
                               ),
                             if (tree.projects.values.any((p) => !p.deleted))
-                              _Option(
+                              SetupOption(
                                 icon: Icons.folder_outlined,
                                 label: t('projects'),
                                 value: _setup.projectId == null
@@ -959,8 +963,9 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
 }
 
 /// One choice: what it is, the value picked, and why it was suggested.
-class _Option extends StatelessWidget {
-  const _Option({
+class SetupOption extends StatelessWidget {
+  const SetupOption({
+    super.key,
     required this.icon,
     required this.label,
     required this.value,
