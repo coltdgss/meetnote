@@ -50,8 +50,9 @@ import 'dictionary_screen.dart';
 import 'pack_dialog.dart';
 import 'projects_ui.dart';
 import 'quick_confirm.dart';
-import 'record_setup.dart'
-    show meetingLangName, meetingLangOptions, pickMeetingLang;
+import 'lang_board.dart';
+import 'out_lang_picker.dart';
+import 'record_setup.dart' show meetingLangName, pickMeetingLang;
 import 'speakers_screen.dart';
 import 'transcript_feedback.dart';
 import 'record_screen.dart' show DraftSummary;
@@ -782,21 +783,11 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     final s = Settings.instance;
     var mode = s.analysisMode;
     var type = m.meetingType ?? s.meetingType;
-    final langs = {
-      ...languageOptions,
-      'meeting': t('lang_meeting'),
-      'both': t('lang_both'),
-    };
     var lang = m.outputLang ?? s.outputLang;
-    // A report already written in a meeting-only language (Thai…) keeps it.
-    if (languageOf(lang) case final l? when !langs.containsKey(lang)) {
-      langs[lang] = l.native;
-    }
-    if (!langs.containsKey(lang)) lang = 'vi';
+    if (!isReportLang(lang)) lang = 'vi';
     // A new transcript is made in the language spoken in this meeting.
     var spoken = m.meetingLang ?? s.meetingLang;
-    final spokenLangs = meetingLangOptions(also: spoken);
-    if (!spokenLangs.containsKey(spoken)) spoken = 'auto';
+    if (spokenParts(spoken).isEmpty) spoken = 'auto';
     final replaces =
         m.analysis != null || (transcribe && m.segments.isNotEmpty);
     final go = await showDialog<bool>(
@@ -824,18 +815,18 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                 ),
               if (transcribe) ...[
                 const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: spoken,
-                  decoration: InputDecoration(
-                    labelText: t('meeting_lang'),
-                    border: const OutlineInputBorder(),
-                  ),
-                  items: [
-                    for (final e in spokenLangs.entries)
-                      DropdownMenuItem(value: e.key, child: Text(e.value)),
-                  ],
-                  onChanged: (v) => set(() => spoken = v ?? spoken),
+                LangField(
+                  key: const ValueKey('run-meeting-lang'),
+                  label: t('meeting_lang'),
+                  value: meetingLangName(spoken),
+                  onTap: () async {
+                    final v = await pickMeetingLang(
+                      c,
+                      t('meeting_lang'),
+                      spoken,
+                    );
+                    if (v != null && c.mounted) set(() => spoken = v);
+                  },
                 ),
                 const SizedBox(height: 4),
               ],
@@ -854,18 +845,14 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                 onChanged: (v) => set(() => type = v ?? type),
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                isExpanded: true,
-                initialValue: lang,
-                decoration: InputDecoration(
-                  labelText: t('report_lang'),
-                  border: const OutlineInputBorder(),
-                ),
-                items: [
-                  for (final e in langs.entries)
-                    DropdownMenuItem(value: e.key, child: Text(e.value)),
-                ],
-                onChanged: (v) => set(() => lang = v ?? lang),
+              LangField(
+                key: const ValueKey('run-report-lang'),
+                label: t('report_lang'),
+                value: reportLangName(lang),
+                onTap: () async {
+                  final v = await pickReportLang(c, lang);
+                  if (v != null && c.mounted) set(() => lang = v);
+                },
               ),
               if (replaces)
                 Padding(

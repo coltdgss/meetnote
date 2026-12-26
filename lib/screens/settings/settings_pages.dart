@@ -53,10 +53,7 @@ enum _PageId {
       case language:
         return [
           t('sum_meeting').replaceAll('{l}', meetingLangName(s.meetingLang)),
-          t('sum_output').replaceAll(
-            '{l}',
-            languageOptions[s.outputLang] ?? t('lang_${s.outputLang}'),
-          ),
+          t('sum_output').replaceAll('{l}', reportLangName(s.outputLang)),
         ].join(' · ');
       case recording:
         return [
@@ -92,7 +89,7 @@ enum _PageId {
 
   List<Widget> basic(BuildContext context) => switch (this) {
     ai => _aiBasic(context),
-    language => _languageBasic(),
+    language => _languageBasic(context),
     recording => _recordingBasic(context),
     minutes => _minutesBasic(),
     people => _peopleBasic(context),
@@ -389,7 +386,7 @@ List<Widget> _aiAdvanced(BuildContext context) {
   ];
 }
 
-List<Widget> _languageBasic() {
+List<Widget> _languageBasic(BuildContext context) {
   final s = Settings.instance;
   return [
     _Choice(
@@ -398,59 +395,32 @@ List<Widget> _languageBasic() {
       options: {'system': t('lang_system'), ...languageOptions},
       onChanged: (v) => s.set('uiLang', v),
     ),
-    _Choice(
-      // Shown again when the mix changes, so its name is current.
-      key: ValueKey('meetingLang-${s.mixLang}-${s.meetingLang}'),
+    LangField(
+      key: const ValueKey('set-meeting-lang'),
       label: t('meeting_lang'),
-      value: s.meetingLang,
-      options: meetingLangOptions(also: s.meetingLang),
-      onChanged: s.setMeetingLang,
+      value: meetingLangName(s.meetingLang),
       help: t('meeting_lang_help'),
-    ),
-    const _MixLangTile(),
-    _Choice(
-      label: t('output_lang'),
-      value: s.outputLang,
-      options: {
-        ...languageOptions,
-        'meeting': t('lang_meeting'),
-        'both': t('lang_both'),
+      onTap: () async {
+        final v = await pickMeetingLang(
+          context,
+          t('meeting_lang'),
+          s.meetingLang,
+        );
+        if (v != null) await s.setMeetingLang(v);
       },
-      onChanged: (v) => s.set('outputLang', v),
     ),
+    const SizedBox(height: 16),
+    LangField(
+      key: const ValueKey('set-output-lang'),
+      label: t('output_lang'),
+      value: reportLangName(s.outputLang),
+      onTap: () async {
+        final v = await pickReportLang(context, s.outputLang);
+        if (v != null) await s.set('outputLang', v);
+      },
+    ),
+    const SizedBox(height: 16),
   ];
-}
-
-/// Which languages "mixed" means: picked once, then offered as one choice
-/// for the meeting language.
-class _MixLangTile extends StatelessWidget {
-  const _MixLangTile();
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Settings.instance;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: ListTile(
-        key: const ValueKey('mix-lang-tile'),
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.join_inner),
-        title: Text(t('lang_mix_setting')),
-        subtitle: Text(
-          mixParts(s.mixLang).map((c) => languageOf(c)!.native).join(' + '),
-        ),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () async {
-          final old = s.mixLang;
-          final v = await pickMixLangs(context, old);
-          if (v == null || v == old) return;
-          // Where the old mix was chosen, the new one takes its place.
-          if (s.meetingLang == old) await s.set('meetingLang', v);
-          if (s.quickLang == old) await s.set('quickLang', v);
-        },
-      ),
-    );
-  }
 }
 
 Widget _langPacksTile(BuildContext context) => ListTile(

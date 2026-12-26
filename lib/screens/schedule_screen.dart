@@ -20,6 +20,7 @@ import '../services/system_audio.dart';
 import '../services/upcoming.dart';
 import '../settings.dart';
 import '../storage.dart';
+import 'lang_board.dart';
 import 'meeting_type_picker.dart';
 import 'prep_screen.dart';
 import 'projects_ui.dart';
@@ -340,7 +341,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final tree = ProjectStore.instance.tree;
-    final outs = outputLangOptions();
     final pack = packLine(_p);
     final missing = _p.meetingLang.isEmpty
         ? null
@@ -502,14 +502,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               _Choice(
                 icon: Icons.translate,
                 label: t('output_lang'),
-                value: outs[_p.outputLang] ?? _p.outputLang,
+                value: reportLangName(_p.outputLang),
                 onTap: () async {
-                  final v = await pickChoice(
-                    context,
-                    t('output_lang'),
-                    outs,
-                    _p.outputLang,
-                  );
+                  final v = await pickReportLang(context, _p.outputLang);
                   if (v == null || !mounted) return;
                   setState(() {
                     _touched.add('out');

@@ -92,8 +92,9 @@ Reply with one JSON object only:
 {"title":"","info":{"place":"","purpose":"","attendees":"","absent":"","recorder":""},"conclusion":"","decisions":[{"text":"","by":"","seg":0}],"changes":[{"item":"","before":"","after":"","seg":0}],"parties":[{"group":"","name":"","role":""}],"abilities":[{"party":"","can":"","cannot":""}],"rules":[{"topic":"","text":"","seg":0}],"risks":[{"kind":"risk","text":"","seg":0}],"todo":[{"priority":"high","task":"","owner":"","due":"","seg":0}],"next_meeting":""}""";
 
 String memoSystemPrompt(String outputLang, {required bool hasPrevious}) {
-  final lang = outputLang == 'both'
-      ? 'Write every text value in Vietnamese, then " / ", then the same text in Japanese.'
+  final pair = writtenPair(outputLang);
+  final lang = pair != null
+      ? 'Write every text value in ${pair.$1}, then " / ", then the same text in ${pair.$2}.'
       : 'Write every text value in ${writtenName(outputLang)}.';
   final before = hasPrevious
       ? 'The user gave the PREVIOUS VERSION of this document. "before" is what it said about the item (or "—" when it said nothing); "after" is how this meeting changed, settled or added to it. List every item the meeting changed or added; leave out items it did not touch.'
@@ -486,21 +487,22 @@ const _labels = <String, Map<String, String>>{
   },
 };
 
-/// Labels for the memo language [lang] ('both' gives "vi / ja").
+/// Labels for the memo language [lang] (a bilingual one gives "vi / ja").
 Map<String, String> memoLabels(String lang) {
-  if (lang == 'both') {
-    final vi = _labels['vi']!, ja = _labels['ja']!;
+  final known = [for (final l in reportLangs(lang)) ?_labels[l]];
+  if (known.length > 1) {
+    final a = known[0], b = known[1];
     return {
-      for (final k in vi.keys)
-        k: vi[k]!.contains('|')
+      for (final k in a.keys)
+        k: a[k]!.contains('|')
             ? [
-                for (final (j, c) in vi[k]!.split('|').indexed)
-                  c == '☐' ? c : '$c / ${ja[k]!.split('|')[j]}',
+                for (final (j, c) in a[k]!.split('|').indexed)
+                  c == '☐' ? c : '$c / ${b[k]!.split('|')[j]}',
               ].join('|')
-            : '${vi[k]} / ${ja[k]}',
+            : '${a[k]} / ${b[k]}',
     };
   }
-  return _labels[lang] ??
+  return known.firstOrNull ??
       _labels[Settings.instance.effectiveUiLang] ??
       _labels['en']!;
 }
