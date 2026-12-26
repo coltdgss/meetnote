@@ -2326,4 +2326,11 @@ const Map<String, List<String>> _strings = {
   'confirm_right': ['Tiếp tục', '次へ'],
   'confirm_voice': ['Lưu giọng để lần sau tự nhận ra?', '次回の自動識別のために声を保存しますか？'],
   'confirm_voice_ok': ['Họ đã đồng ý, lưu giọng', '本人の同意あり・保存'],
+  'auto_time': ['Ghi âm {part} {day}', '{day}の{part}の録音'],
+  'auto_parts': ['sáng|trưa|chiều|tối', '朝|昼|午後|夜'],
+  'auto_days': ['thứ Hai|thứ Ba|thứ Tư|thứ Năm|thứ Sáu|thứ Bảy|Chủ nhật', '月曜日|火曜日|水曜日|木曜日|金曜日|土曜日|日曜日'],
+  'auto_interview': ['Phỏng vấn', '面接'],
+  'auto_price': ['Báo giá, hợp đồng', '見積・契約'],
+  'auto_progress': ['Tiến độ', '進捗'],
+  'auto_ideas': ['Chạm để chọn tên', 'タップして名前を選択'],
 };

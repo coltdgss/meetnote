@@ -1227,4 +1227,11 @@ const Map<String, String> koStrings = {
   'confirm_right': '계속',
   'confirm_voice': '다음에 자동으로 알아보도록 목소리를 저장할까요?',
   'confirm_voice_ok': '동의받음, 저장',
+  'auto_time': '{day} {part} 녹음',
+  'auto_parts': '아침|점심|오후|저녁',
+  'auto_days': '월요일|화요일|수요일|목요일|금요일|토요일|일요일',
+  'auto_interview': '면접',
+  'auto_price': '견적·계약',
+  'auto_progress': '진행 상황',
+  'auto_ideas': '이름을 눌러 선택',
 };

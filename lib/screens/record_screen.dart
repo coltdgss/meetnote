@@ -12,6 +12,7 @@ import '../models.dart';
 import '../platform.dart';
 import '../projects.dart';
 import 'meeting_type_picker.dart';
+import '../services/auto_name.dart';
 import '../services/channel_split.dart';
 import '../services/live_stt.dart';
 import '../services/local_speech.dart';
@@ -230,7 +231,8 @@ class _RecordScreenState extends State<RecordScreen> {
     final typed = setup?.title.trim() ?? '';
     final m = Meeting(
       id: store.newId(),
-      title: typed.isNotEmpty ? typed : '# ${t('meetings')} ${fmtDate(now)}',
+      title: typed.isNotEmpty ? typed : '# ${timeName(now)}',
+      autoTitle: typed.isNotEmpty ? null : timeName(now),
       createdAt: now,
       audioFile: 'audio.$ext',
       status: MeetingStatus.recording,

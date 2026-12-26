@@ -366,6 +366,7 @@ class Meeting {
     this.toConfirm = false,
     this.otherLangDismissed = false,
     this.voiced,
+    this.autoTitle,
   }) : attendees = attendees ?? [],
        timings = timings ?? {},
        llmSkipped = llmSkipped ?? [],
@@ -384,6 +385,10 @@ class Meeting {
 
   final String id;
   String title;
+
+  /// The last name the app made by itself (see auto_name.dart); [title] is
+  /// still that name when it is this with '# ' in front.
+  String? autoTitle;
   final DateTime createdAt;
 
   /// File name of the audio inside the meeting folder.
@@ -541,6 +546,7 @@ class Meeting {
   /// object others hold (see MeetingStore.hold) changes in place.
   void assignFrom(Meeting o) {
     title = o.title;
+    autoTitle = o.autoTitle;
     audioFile = o.audioFile;
     durationSec = o.durationSec;
     status = o.status;
@@ -586,6 +592,7 @@ class Meeting {
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,
+    if (autoTitle != null) 'autoTitle': autoTitle,
     'createdAt': createdAt.toIso8601String(),
     'audioFile': audioFile,
     'durationSec': durationSec,
@@ -638,6 +645,7 @@ class Meeting {
   factory Meeting.fromJson(Map<String, dynamic> j) => Meeting(
     id: j['id'] as String,
     title: j['title'] as String? ?? '',
+    autoTitle: j['autoTitle'] as String?,
     createdAt: DateTime.parse(j['createdAt'] as String),
     audioFile: j['audioFile'] as String? ?? 'audio.m4a',
     durationSec: (j['durationSec'] as num?)?.toInt() ?? 0,

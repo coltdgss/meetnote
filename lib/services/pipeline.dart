@@ -10,6 +10,7 @@ import '../languages.dart';
 import '../models.dart';
 import '../screens/ready_tips.dart' show prefetchPackFor;
 import '../screens/widgets.dart' show errorKind, friendlyError;
+import 'auto_name.dart';
 import 'calendar.dart';
 import 'channel_split.dart';
 import '../settings.dart';
@@ -130,7 +131,7 @@ class Pipeline extends ChangeNotifier {
     // so the phone does not stop it when the screen goes off.
     await KeepAlive.instance.beginProcessing(
       title: t('processing_notif'),
-      text: m.title.startsWith('#') ? t('processing_notif_text') : m.title,
+      text: shownTitle(m).isEmpty ? t('processing_notif_text') : shownTitle(m),
     );
     final total = Stopwatch()..start();
     try {
@@ -184,7 +185,7 @@ class Pipeline extends ChangeNotifier {
       // What earlier meetings of the same project tell about this one.
       final memory = await memoryFor(m);
       final follow = memory.toFollow;
-      _titles[id] = m.title.startsWith('#') ? '' : m.title;
+      _titles[id] = shownTitle(m);
       _plans[id] = [
         if (newTranscript && needsStt) 'transcribe',
         if (fresh &&
@@ -333,6 +334,9 @@ class Pipeline extends ChangeNotifier {
         if (m.durationSec == 0 && m.segments.isNotEmpty) {
           m.durationSec = m.segments.last.end.round();
         }
+        // A name from what was said, until the report brings a better one.
+        nameFromTranscript(m);
+        _titles[id] = shownTitle(m);
         await store.save(m);
       }
       if (m.segments.isEmpty) {
@@ -516,12 +520,12 @@ class Pipeline extends ChangeNotifier {
         await compressMeetingAudio(m);
       }
       unseen.add(id);
-      _finished.add(PipelineResult(id: id, title: m.title));
+      _finished.add(PipelineResult(id: id, title: shownTitle(m)));
       if (!Notify.appVisible) {
         await Notify.show(
           meetingId: id,
           title: t('notif_done_title'),
-          text: m.title.startsWith('#') ? t('notif_done_text') : m.title,
+          text: shownTitle(m).isEmpty ? t('notif_done_text') : shownTitle(m),
           shareLabel: t('share'),
         );
       }
@@ -540,7 +544,7 @@ class Pipeline extends ChangeNotifier {
       _finished.add(
         PipelineResult(
           id: id,
-          title: m.title,
+          title: shownTitle(m),
           error: friendlyError('$e').split('\n').first,
           retrying: retry,
         ),
@@ -551,7 +555,7 @@ class Pipeline extends ChangeNotifier {
           meetingId: id,
           title: t('notif_error_title'),
           text: [
-            if (!m.title.startsWith('#')) m.title,
+            if (shownTitle(m).isNotEmpty) shownTitle(m),
             why,
             retry ? t('notif_retry_online') : t('notif_tap_retry'),
           ].join('\n'),

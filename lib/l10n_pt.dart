@@ -1227,4 +1227,11 @@ const Map<String, String> ptStrings = {
   'confirm_right': 'Continuar',
   'confirm_voice': 'Salvar as vozes para reconhecê-las na próxima vez?',
   'confirm_voice_ok': 'Eles concordaram, salvar',
+  'auto_time': 'Gravação de {day} ({part})',
+  'auto_parts': 'manhã|meio-dia|tarde|noite',
+  'auto_days': 'segunda-feira|terça-feira|quarta-feira|quinta-feira|sexta-feira|sábado|domingo',
+  'auto_interview': 'Entrevista',
+  'auto_price': 'Orçamento e contrato',
+  'auto_progress': 'Andamento',
+  'auto_ideas': 'Toque em um nome para usar',
 };
