@@ -791,6 +791,8 @@ const Map<String, String> zhStrings = {
   'live_reconnecting': '即時轉錄重新連線中… 仍在錄音。',
   'live_quiet': '聲音小或距離遠，正在自動放大',
   'live_offline': '連線中斷，仍在錄音。缺少的部分會在會議後轉錄。',
+  'live_hearing': '聆聽中…',
+  'live_writing': '轉寫中…',
   'live_waiting': '有人說話時，文字會出現在這裡。',
   'live_notif_text': '正在錄音並即時轉錄。點一下查看。',
   'step_rehear': '正在用更準確的語言包重新聽…',

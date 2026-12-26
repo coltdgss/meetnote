@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,6 +36,7 @@ class LiveTranscriptView extends StatefulWidget {
     required this.controls,
     required this.controlsHeight,
     this.keepControls = false,
+    this.still = false,
     this.translator,
     this.onFixTerm,
   });
@@ -45,6 +47,10 @@ class LiveTranscriptView extends StatefulWidget {
   /// Holds the controls in place, e.g. while paused, so that going on is not
   /// forgotten.
   final bool keepControls;
+
+  /// Nothing is recorded now (paused, stopping): the waiting dots stand
+  /// still.
+  final bool still;
 
   /// Shows its translation under each line; null: the transcript alone.
   final LiveTranslator? translator;
@@ -213,6 +219,23 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
     );
   }
 
+  /// Where the next words will appear, while they are on their way.
+  Widget _waiting(LiveWork work) => work == LiveWork.idle
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.only(top: 12, bottom: 4),
+          child: WaitingDots(
+            moving: !widget.still,
+            label: t(
+              widget.still
+                  ? 'paused'
+                  : work == LiveWork.writing
+                  ? 'live_writing'
+                  : 'live_hearing',
+            ),
+          ),
+        );
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -257,9 +280,11 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
                     SliverPadding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       sliver: SliverList.builder(
-                        itemCount: later + 1,
+                        itemCount: later + 2,
                         itemBuilder: (c, k) => k < later
                             ? _line(c, _pivot + k)
+                            : k > later
+                            ? _waiting(live.work)
                             : live.interim.isEmpty
                             ? const SizedBox.shrink()
                             : Padding(
@@ -289,7 +314,9 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
             ),
           ),
         ),
-        if (_lines.isEmpty && live.interim.isEmpty)
+        if (_lines.isEmpty &&
+            live.interim.isEmpty &&
+            live.work == LiveWork.idle)
           Positioned.fill(
             bottom: widget.controlsHeight,
             child: IgnorePointer(
@@ -357,6 +384,102 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
       ),
     ),
   );
+}
+
+/// Three dots that hop one after another: words are on their way. They stand
+/// still when not [moving], or when the device asks for less motion.
+class WaitingDots extends StatefulWidget {
+  const WaitingDots({super.key, required this.moving, required this.label});
+  final bool moving;
+  final String label;
+
+  @override
+  State<WaitingDots> createState() => _WaitingDotsState();
+}
+
+class _WaitingDotsState extends State<WaitingDots>
+    with SingleTickerProviderStateMixin {
+  late final _run = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  void _sync() {
+    if (widget.moving && !MediaQuery.disableAnimationsOf(context)) {
+      if (!_run.isAnimating) _run.repeat();
+    } else {
+      _run.reset();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(WaitingDots old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _run.dispose();
+    super.dispose();
+  }
+
+  /// How far up dot [i] is, 0 to 1: each hops for half of the round, a
+  /// little after the one before it.
+  double _up(int i) {
+    final x = (_run.value - i * .15) % 1.0;
+    return _run.isAnimating && x < .5 ? math.sin(x * 2 * math.pi) : 0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: _run,
+            builder: (_, _) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < 3; i++)
+                  Transform.translate(
+                    offset: Offset(0, -6 * _up(i)),
+                    child: Container(
+                      width: 9,
+                      height: 9,
+                      margin: const EdgeInsets.only(right: 6),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: widget.moving
+                            ? scheme.primary.withValues(
+                                alpha: .45 + .55 * _up(i),
+                              )
+                            : scheme.outlineVariant,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            widget.label,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// Keeps the view at the newest line when text is added or its room

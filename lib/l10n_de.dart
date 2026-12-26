@@ -804,6 +804,8 @@ const Map<String, String> deStrings = {
       'Live-Transkription verbindet neu … Aufnahme läuft weiter.',
   'live_quiet': 'leise/entfernte Stimme, wird automatisch verstärkt',
   'live_offline': 'Verbindung verloren, Aufnahme läuft weiter. Der fehlende Teil wird nach der Besprechung transkribiert.',
+  'live_hearing': 'Hört zu…',
+  'live_writing': 'Wird mitgeschrieben…',
   'live_waiting': 'Hier erscheint Text, sobald jemand spricht.',
   'live_notif_text':
       'Aufnahme und Live-Transkription laufen. Tippen zum Ansehen.',
