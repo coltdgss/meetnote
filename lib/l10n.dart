@@ -4,46 +4,45 @@ import 'l10n_es.dart';
 import 'l10n_ko.dart';
 import 'l10n_pt.dart';
 import 'l10n_zh.dart';
+import 'languages.dart';
 import 'settings.dart';
 
 /// Interface strings. Vietnamese and Japanese live here; every other
 /// language has its own file (l10n_en.dart, l10n_ko.dart, ...). A key
 /// missing in another language falls back to English, then Vietnamese.
 String t(String key) {
-  final lang = _docLang ?? Settings.instance.effectiveUiLang;
-  if (lang == 'both') {
-    final vi = _strings[key]?[0], ja = _strings[key]?[1];
-    if (vi == null || ja == null) return vi ?? key;
-    return vi == ja ? vi : '$vi / $ja';
-  }
+  final langs = _docLangs ?? [Settings.instance.effectiveUiLang];
+  return {for (final l in langs) _in(l, key)}.join(' / ');
+}
+
+String _in(String lang, String key) {
   if (lang == 'vi' || lang == 'ja') {
     return (_strings[key]?[lang == 'ja' ? 1 : 0]) ?? key;
   }
   return otherStrings[lang]?[key] ?? enStrings[key] ?? _strings[key]?[0] ?? key;
 }
 
-/// Language that [t] uses while a document for others (report, memo,
+/// Languages that [t] uses while a document for others (report, memo,
 /// email, Word, PDF) is being written; null means the interface language.
-String? _docLang;
+List<String>? _docLangs;
 
 /// Runs [build] with [t] answering in [lang], so the headings of a
 /// document sent out match the language its content was written in,
-/// whatever language the app itself is shown in. 'both' gives "vi / ja".
-/// Unknown codes ('meeting' left unresolved, 'auto') keep the interface
-/// language.
+/// whatever language the app itself is shown in. A bilingual report gives
+/// both, "vi / ja". Languages without headings ('meeting' left unresolved,
+/// Thai...) keep the interface language.
 R inDocLang<R>(String lang, R Function() build) {
-  final known =
-      lang == 'both' ||
-      lang == 'vi' ||
-      lang == 'ja' ||
-      otherStrings.containsKey(lang);
-  if (!known) return build();
-  final before = _docLang;
-  _docLang = lang;
+  final known = [
+    for (final l in reportLangs(lang))
+      if (languageCodes.contains(l)) l,
+  ];
+  if (known.isEmpty) return build();
+  final before = _docLangs;
+  _docLangs = known;
   try {
     return build();
   } finally {
-    _docLang = before;
+    _docLangs = before;
   }
 }
 
@@ -427,17 +426,19 @@ const Map<String, List<String>> _strings = {
   'meeting_lang': ['Ngôn ngữ cuộc họp', '会議の言語'],
   'lang_auto': ['Tự động nhận diện', '自動判定'],
   'lang_mix': ['Trộn: {x}', '混在: {x}'],
-  'lang_mix_other': ['Trộn các ngôn ngữ khác…', 'ほかの言語を混在で選ぶ…'],
   'lang_mix_title': ['Ngôn ngữ nói trong cuộc họp', '会議で話される言語'],
-  'lang_mix_hint': [
-    'Chọn từ 2 ngôn ngữ trở lên. Nhận diện giọng nói chỉ nghe các ngôn ngữ này, kể cả khi đổi giữa câu.',
-    '2つ以上選んでください。音声認識はこれらの言語だけを聞き取り、文の途中で切り替わっても対応します。',
-  ],
-  'lang_mix_setting': ['Ngôn ngữ trộn', '混在する言語'],
-  'lang_mix_need': ['Chọn ít nhất 2 ngôn ngữ', '2つ以上選んでください'],
   'lang_system': ['Theo ngôn ngữ của máy', '端末の言語に合わせる'],
   'output_lang': ['Ngôn ngữ báo cáo', 'レポートの言語'],
-  'lang_both': ['Song ngữ Việt + Nhật', 'ベトナム語＋日本語'],
+  'lang_bilingual': ['Song ngữ: {x}', '2言語: {x}'],
+  'lang_bilingual_pick': ['Song ngữ, tự chọn 2 ngôn ngữ…', '2言語で書く（言語を選択）…'],
+  'report_board_hint': [
+    'Tích 1 hoặc 2 ngôn ngữ. Tích 2 thì viết song ngữ, dài hơn nên tốn thêm AI.',
+    '1つか2つの言語にチェックしてください。2つなら2言語で書きます（長くなり、AIの使用量も増えます）。',
+  ],
+  'report_board_meeting': [
+    'Đang theo ngôn ngữ cuộc họp. Tích vào ô để chọn ngôn ngữ khác.',
+    '現在は会議の言語に合わせています。チェックすると、その言語で書きます。',
+  ],
   'lang_meeting': ['Theo ngôn ngữ cuộc họp', '会議の言語に合わせる'],
   'report_lang': ['Ngôn ngữ báo cáo', 'レポートの言語'],
   'plan': ['Chế độ sử dụng AI', 'AIの利用プラン'],
@@ -545,6 +546,77 @@ const Map<String, List<String>> _strings = {
   'llm_provider': ['AI tổng hợp & đánh giá logic', '要約・論理分析AI'],
   'api_keys': ['API key (lưu mã hoá trên máy)', 'APIキー（端末内に暗号化保存）'],
   'models': ['Model nâng cao (để trống = mặc định)', '詳細：モデル（空欄＝既定）'],
+  'ctx_title': ['Bối cảnh của tôi', 'マイコンテキスト'],
+  'ctx_desc': [
+    'Vai trò, công ty, khách hàng, dự án… giúp AI hiểu cuộc họp của bạn',
+    '役割・会社・顧客・プロジェクトなど。AIが会議を正しく理解します',
+  ],
+  'ctx_privacy': [
+    'Bạn xem và xoá được mọi mục. Gợi ý được tính ngay trên máy, không dùng AI. Các mục bạn giữ được gửi kèm bản ghi cho AI viết báo cáo.',
+    'すべての項目を確認・削除できます。提案は端末内で計算し、AIは使いません。残した項目は、文字起こしと一緒にレポートを書くAIへ送られます。',
+  ],
+  'ctx_suggest_title': ['Gợi ý từ các cuộc họp của bạn', '会議からの提案'],
+  'ctx_suggest_hint': ['Bỏ dấu tích ở mục không đúng.', '違うものはチェックを外してください。'],
+  'ctx_seen': ['{kind} · có trong {n} cuộc họp', '{kind}・{n}件の会議に登場'],
+  'ctx_unused': [
+    '{kind} · {n} ngày qua không gặp lại, nên bỏ',
+    '{kind}・{n}日間登場なし。削除の提案',
+  ],
+  'ctx_apply': ['Đồng ý', '反映する'],
+  'ctx_applied': ['Đã cập nhật Bối cảnh của tôi', 'マイコンテキストを更新しました'],
+  'ctx_home': [
+    'Gợi ý tuần này cho Bối cảnh của tôi ({n})',
+    '今週のマイコンテキストの提案（{n}件）',
+  ],
+  'ctx_weekly': ['Tự gợi ý mỗi tuần', '毎週自動で提案'],
+  'ctx_weekly_trial': [
+    'Tự bật trong 3 tháng đầu, đến {date}. Sau đó bạn tự chọn.',
+    '最初の3か月（{date}まで）は自動でオン。その後はお好みで。',
+  ],
+  'ctx_weekly_desc': [
+    'Mỗi tuần một lần, app xem lại các cuộc họp trên máy và gợi ý ở màn hình chính.',
+    '週に1回、端末内の会議を見直し、ホーム画面で提案します。',
+  ],
+  'ctx_now': ['Phân tích ngay', '今すぐ分析'],
+  'ctx_none': [
+    'Chưa có gợi ý mới. Càng nhiều cuộc họp có tên người nói và dự án, app gợi ý càng đúng.',
+    '新しい提案はありません。話者名やプロジェクトを付けた会議が増えるほど、提案が正確になります。',
+  ],
+  'ctx_add': ['Thêm', '追加'],
+  'ctx_note': ['Điều khác AI nên biết', 'その他、AIに伝えたいこと'],
+  'ctx_count': ['{n} mục', '{n}件'],
+  'ctx_k_name': ['Tên của tôi', '自分の名前'],
+  'ctx_k_role': ['Vai trò của tôi', '自分の役割'],
+  'ctx_k_field': ['Lĩnh vực', '業界'],
+  'ctx_k_company': ['Công ty, bộ phận của tôi', '自分の会社・部署'],
+  'ctx_k_partner': ['Khách hàng, đối tác', '顧客・取引先'],
+  'ctx_k_project': ['Dự án', 'プロジェクト'],
+  'ctx_k_meetings': ['Cuộc họp thường gặp', 'よくある会議'],
+  'ctx_k_person': ['Người hay họp cùng', 'よく会う人'],
+  'ctx_k_term': ['Từ ngữ hay dùng', 'よく使う用語'],
+  'ctx_k_report': ['Báo cáo tôi muốn', '希望するレポート'],
+  'ctx_role_director': ['Giám đốc, chủ doanh nghiệp', '経営者・役員'],
+  'ctx_role_manager': ['Trưởng bộ phận', '部門長'],
+  'ctx_role_pm': ['Quản lý dự án', 'プロジェクト管理'],
+  'ctx_role_sales': ['Kinh doanh', '営業'],
+  'ctx_role_engineer': ['Kỹ sư', 'エンジニア'],
+  'ctx_role_interpreter': ['Phiên dịch, kỹ sư cầu nối', '通訳・ブリッジSE'],
+  'ctx_role_office': ['Trợ lý, nhân sự, văn phòng', '秘書・人事・事務'],
+  'ctx_role_teacher': ['Giáo viên, đào tạo', '教師・研修'],
+  'ctx_field_it': ['Phần mềm, CNTT', 'IT・ソフトウェア'],
+  'ctx_field_manufacturing': ['Sản xuất', '製造'],
+  'ctx_field_trade': ['Thương mại, dịch vụ', '商業・サービス'],
+  'ctx_field_construction': ['Xây dựng, bất động sản', '建設・不動産'],
+  'ctx_field_education': ['Giáo dục', '教育'],
+  'ctx_field_finance': ['Tài chính, kế toán', '金融・会計'],
+  'ctx_field_health': ['Y tế', '医療'],
+  'ctx_field_staffing': ['Tuyển dụng, phái cử', '人材・派遣'],
+  'ctx_report_conclusion': ['Kết luận trước', '結論を先に'],
+  'ctx_report_numbers': ['Đủ số liệu, ngày tháng', '数字と日付をもれなく'],
+  'ctx_report_tasks': ['Rõ ai làm gì, khi nào', '誰が何をいつまでに'],
+  'ctx_report_risks': ['Nêu rủi ro', 'リスクを明記'],
+  'ctx_report_customer': ['Ý khách hàng muốn', '顧客の要望'],
+  'ctx_report_plain': ['Câu ngắn, dễ hiểu', '短くわかりやすく'],
   'glossary': ['Ngữ cảnh / thuật ngữ', '背景・用語集'],
   'glossary_hint': [
     'Tên công ty, dự án, người tham gia… giúp AI hiểu đúng',
@@ -676,13 +748,8 @@ const Map<String, List<String>> _strings = {
     '{x} を削除しますか？再び使うにはダウンロードし直す必要があります。',
   ],
   'pack_ready': ['Đã tải · {mb} MB trên máy', 'ダウンロード済み · 端末上 {mb} MB'],
-  'pack_failed': ['Tải không được: {e}', 'ダウンロードできませんでした: {e}'],
   'pack_langs': ['Ngôn ngữ: {x}', '言語: {x}'],
   'pack_downloaded': ['Đã tải xong gói {x}', '{x} のダウンロードが完了しました'],
-  'lang_more_meeting': [
-    'Ngôn ngữ họp khác (giao diện app chưa có tiếng này)',
-    'その他の会議言語（アプリの表示言語にはありません）',
-  ],
   'pack_group_suggest': ['Gợi ý cho bạn', 'あなたへのおすすめ'],
   'pack_group_suggest_desc': [
     'Theo ngôn ngữ bạn hay họp (Cài đặt > Ngôn ngữ). Mỗi gói chỉ cần tải một lần.',
@@ -712,6 +779,10 @@ const Map<String, List<String>> _strings = {
   'pack_for_parakeet': [
     'Họp ở châu Âu, châu Mỹ: Anh, Pháp, Đức, Tây Ban Nha, Bồ Đào Nha, Ý, Nga… Rất chính xác, có dấu câu; gói nặng.',
     'ヨーロッパ・南北アメリカの会議に（英・仏・独・西・葡・伊・露など）。とても正確で句読点付き。大きなパックです。',
+  ],
+  'pack_for_nano_phone': [
+    'Dùng sau khi họp xong: ghi âm xong, app nghe lại cả cuộc họp bằng gói này rồi thay phần chữ đã chép lúc họp. Gói chính xác nhất với tiếng Việt, Nhật và Anh khi nói rõ, kể cả khi đổi giữa câu; biết 13 thứ tiếng. Trong lúc họp vẫn dùng gói nhẹ hơn. Của Cohere Labs, giấy phép Apache 2.0.',
+    '会議後に使うパック：録音が終わると、アプリがこのパックで聞き直し、会議中の文字を置き換えます。はっきりした話し声の日本語・ベトナム語・英語で最も正確で、文の途中で言語が変わっても対応。13言語対応。会議中は軽いパックが文字起こしします。Cohere Labs製、Apache 2.0ライセンス。',
   ],
   'pack_for_nano': [
     'Cuộc họp đổi qua lại nhiều thứ tiếng, kể cả giữa câu: gói chính xác nhất với tiếng Việt, Nhật và Anh khi nói rõ, biết 13 thứ tiếng. Dành cho máy tính có RAM từ 8 GB. Của Cohere Labs, giấy phép Apache 2.0.',
@@ -1228,16 +1299,68 @@ const Map<String, List<String>> _strings = {
     '利用上限に達したか、リクエストが多すぎます。少し待って再試行するか、残高を確認してください。',
   ],
   'err_server': [
-    'Máy chủ của nhà cung cấp đang lỗi. Bản ghi âm vẫn được giữ, hãy thử lại sau.',
-    'プロバイダーのサーバーエラーです。録音は保存されています。後で再試行してください。',
+    'Máy chủ của nhà cung cấp đang lỗi. Hãy thử lại sau ít phút.',
+    'プロバイダーのサーバーエラーです。数分後に再試行してください。',
   ],
   'err_network': [
-    'Không kết nối được mạng. Kiểm tra Internet rồi bấm Thử lại. Bản ghi âm vẫn được giữ.',
-    'ネットワークに接続できません。接続を確認して再試行してください。録音は保存されています。',
+    'Mất kết nối mạng. Kiểm tra Internet rồi thử lại.',
+    'ネットワークに接続できません。接続を確認して再試行してください。',
   ],
   'err_too_long': [
     'Cuộc họp quá dài cho một lần phân tích. Hãy thử chế độ Nhanh hoặc đổi sang mô hình khác.',
     '会議が長すぎて1回で分析できません。「クイック」モードか別のモデルをお試しください。',
+  ],
+  'pack_reconnecting': [
+    'Mạng bị ngắt, app đang tự tải tiếp…',
+    '通信が切れました。自動で続きをダウンロードします…',
+  ],
+  'pack_resume': [
+    'Tải tiếp (còn {mb} MB)',
+    '続きから（残り {mb} MB）',
+  ],
+  'err_copied': [
+    'Đã sao chép chi tiết lỗi',
+    'エラーの詳細をコピーしました',
+  ],
+  'err_details': [
+    'Chi tiết kỹ thuật',
+    '技術的な詳細',
+  ],
+  'err_download_server': [
+    'Máy chủ chưa cho tải. Hãy thử lại sau ít phút.',
+    'サーバーからダウンロードできませんでした。数分後に再試行してください。',
+  ],
+  'err_download': [
+    'Mạng bị ngắt khi đang tải. Phần đã tải vẫn được giữ, lần sau sẽ tải tiếp từ đó.',
+    'ダウンロード中に通信が切れました。途中までのデータは残っており、続きから再開できます。',
+  ],
+  'err_next': [
+    'Hãy thử lại. Nếu vẫn lỗi, bấm Gửi báo lỗi trong Cài đặt.',
+    'もう一度お試しください。続く場合は、設定の「不具合を報告」を押してください。',
+  ],
+  'err_unknown': [
+    'Có lỗi ngoài dự kiến.',
+    '予期しないエラーが発生しました。',
+  ],
+  'err_audio': [
+    'Máy không đọc được file âm thanh này. Hãy thử lại, hoặc nhập lại file ở dạng MP3 hay M4A.',
+    'この音声ファイルを読み込めませんでした。再試行するか、MP3またはM4Aで取り込み直してください。',
+  ],
+  'err_model': [
+    'Mô hình AI đang chọn không dùng được. Hãy chọn mô hình khác trong Cài đặt.',
+    '選択中のAIモデルは使えません。設定で別のモデルを選んでください。',
+  ],
+  'err_drive_full': [
+    'Google Drive hết chỗ trống. Dọn bớt Drive rồi đồng bộ lại.',
+    'Google ドライブの容量が足りません。整理してから再度同期してください。',
+  ],
+  'err_storage': [
+    'Máy hết chỗ trống. Xoá bớt video, ảnh hoặc ứng dụng không dùng rồi thử lại.',
+    '空き容量が足りません。不要な動画・写真・アプリを削除してから再試行してください。',
+  ],
+  'err_rec_kept': [
+    'Bản ghi âm vẫn được giữ.',
+    '録音は保存されています。',
   ],
   'ai_meaning': ['Nghĩa do AI ghi', 'AIによる意味'],
   'term_meanings': ['Nghĩa thuật ngữ (AI)', '用語の意味 (AI)'],
@@ -1554,6 +1677,8 @@ const Map<String, List<String>> _strings = {
     'Đang ghi âm và chép lời trực tiếp. Chạm để xem.',
     '録音とリアルタイム文字起こし中。タップで表示。',
   ],
+  'step_rehear': ['Đang nghe lại bằng gói chính xác hơn…', 'より正確なパックで聞き直しています…'],
+  'step_retranslate': ['Đang dịch lại phần chữ mới…', '新しい文字起こしを翻訳中…'],
   'step_gaps': ['Đang chép bù phần bị mất kết nối…', '接続が切れた部分を文字起こし中…'],
   'notif_step': ['Bước {n}/{total}:', 'ステップ {n}/{total}:'],
   'notif_done_title': ['Báo cáo cuộc họp đã xong', '会議レポートができました'],
@@ -1611,18 +1736,10 @@ const Map<String, List<String>> _strings = {
     '録音済みの部分は保存され、処理を続けています。次の会議の前に空き容量を増やしてください。',
   ],
   'err_timeout': [
-    'AI trả lời quá lâu nên bị hết giờ chờ. Bản ghi vẫn được giữ. Hãy bấm Thử lại, chọn chế độ Nhanh hoặc đổi mô hình.',
-    'AIの応答に時間がかかりすぎてタイムアウトしました。録音は保存されています。再試行するか、「クイック」モードや別のモデルをお試しください。',
+    'AI trả lời quá lâu nên bị hết giờ chờ. Hãy thử lại, chọn chế độ Nhanh hoặc đổi mô hình.',
+    'AIの応答に時間がかかりすぎました。再試行するか、「クイック」モードや別のモデルをお試しください。',
   ],
   'step_compress': ['Đang nén file ghi âm cho nhẹ…', '録音ファイルを圧縮中…'],
-  'exec_report': [
-    'Báo cáo trợ lý giám đốc bằng app AI',
-    'AIアプリで役員向け報告書を作成',
-  ],
-  'chat_app': [
-    'Phân tích bằng app ChatGPT / Claude / Gemini',
-    'ChatGPT / Claude / Gemini アプリで分析',
-  ],
   'chat_app_pick': ['Mở bằng app AI nào?', 'どのAIで開きますか？'],
   'chat_app_web_hint': [
     'Đã chép bản ghi kèm lời nhắc phân tích. {x} đã mở trong trình duyệt: bấm Ctrl+V vào ô chat rồi gửi.',
@@ -1658,10 +1775,6 @@ const Map<String, List<String>> _strings = {
   'openrouter_failed': [
     'Không kết nối được OpenRouter: {e}',
     'OpenRouterに接続できませんでした: {e}',
-  ],
-  'chat_app_hint': [
-    'Chọn app Claude, ChatGPT hoặc Gemini: lời nhắc đã có sẵn trong ô chat, chỉ cần bấm gửi. Nếu ô chat trống thì dán vào (lời nhắc đã được chép).',
-    'Claude・ChatGPT・Gemini のアプリを選んでください。指示はチャット欄に入っているので送信するだけです。空の場合は貼り付けてください（コピー済み）。',
   ],
   'draft_summary': ['Tóm tắt tạm', '暫定要約'],
   'draft_summary_desc': [
@@ -1869,6 +1982,59 @@ const Map<String, List<String>> _strings = {
     'Đây là hướng dẫn chung, không phải tư vấn pháp lý. Luật mỗi nước khác nhau và có thể thay đổi; khi ghi âm để làm chứng cứ, cho tranh chấp hoặc việc nhân sự, hãy hỏi luật sư.',
     'これは一般的な案内であり、法的助言ではありません。法律は国ごとに異なり、変わることもあります。証拠、紛争、人事のために録音する場合は弁護士に相談してください。',
   ],
+  'legal_welcome': ['Chào mừng bạn đến với MeetNote', 'MeetNoteへようこそ'],
+  'legal_updated_title': ['Điều khoản đã được cập nhật', '規約が更新されました'],
+  'legal_intro_first': [
+    'Trước khi bắt đầu, vui lòng đọc Điều khoản sử dụng và Chính sách quyền riêng tư, rồi xác nhận từng cam kết bên dưới. Cuộc họp của bạn được lưu trên máy; âm thanh và văn bản chỉ gửi tới dịch vụ AI bạn chọn, bằng API key của bạn.',
+    'ご利用の前に、利用規約とプライバシーポリシーをお読みいただき、下の各項目を確認してください。会議のデータは端末に保存され、音声とテキストは利用者のAPIキーで、選んだAIサービスにだけ送られます。',
+  ],
+  'legal_changed': [
+    'Điều khoản sử dụng hoặc Chính sách quyền riêng tư đã thay đổi. Vui lòng đọc lại và xác nhận để tiếp tục dùng ứng dụng.',
+    '利用規約またはプライバシーポリシーが変更されました。引き続きご利用いただくには、内容を確認して同意してください。',
+  ],
+  'legal_terms': ['Điều khoản sử dụng', '利用規約'],
+  'legal_privacy': ['Chính sách quyền riêng tư', 'プライバシーポリシー'],
+  'legal_ok_head': ['Tôi xác nhận:', '以下を確認します：'],
+  'legal_ok_1': [
+    'Tôi từ 16 tuổi trở lên (hoặc được cha mẹ/người giám hộ cho phép), đã đọc và đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư.',
+    '16歳以上（または親権者・後見人の同意あり）であり、利用規約とプライバシーポリシーを読んで同意します。',
+  ],
+  'legal_ok_2': [
+    'Tôi sẽ báo và xin phép mọi người trước khi ghi âm, không ghi lén, và tự chịu trách nhiệm tuân thủ pháp luật nơi tôi ghi âm.',
+    '録音の前に参加者全員に伝えて同意を得ます。秘密録音はせず、録音する場所の法律を守る責任は自分にあります。',
+  ],
+  'legal_ok_3': [
+    'Tôi hiểu kết quả AI (chép lời, người nói, tóm tắt, đánh giá logic, bản dịch) có thể sai; tôi sẽ kiểm tra lại trước khi sử dụng và tự chịu trách nhiệm về quyết định của mình.',
+    'AIの結果（文字起こし、話者、要約、論理評価、翻訳）は誤ることがあると理解し、使う前に確認し、自分の判断に責任を持ちます。',
+  ],
+  'legal_ok_4': [
+    'Tôi hiểu âm thanh và văn bản được gửi tới dịch vụ AI tôi chọn bằng API key của tôi; tôi tự trả chi phí, giữ bí mật key và tuân thủ điều khoản của các dịch vụ đó.',
+    '音声とテキストは自分のAPIキーで選んだAIサービスに送られることを理解し、費用の支払い、キーの管理、各サービスの規約の遵守は自分で行います。',
+  ],
+  'legal_record_note': [
+    'Phiên bản điều khoản {v}. Thời điểm bạn đồng ý được lưu trên máy này; bạn có thể xem lại bất cứ lúc nào trong Cài đặt > Giới thiệu.',
+    '規約 第{v}版。同意した日時はこの端末に保存され、設定 > このアプリについて からいつでも確認できます。',
+  ],
+  'legal_decline': ['Không đồng ý', '同意しない'],
+  'legal_accept': ['Đồng ý và tiếp tục', '同意して続ける'],
+  'legal_decline_title': ['Không thể dùng ứng dụng', 'アプリを利用できません'],
+  'legal_decline_body': [
+    'MeetNote cần bạn đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư. Bạn có thể quay lại đọc kỹ hơn, hoặc thoát ứng dụng.',
+    'MeetNoteのご利用には、利用規約とプライバシーポリシーへの同意が必要です。戻って内容を確認するか、アプリを終了してください。',
+  ],
+  'legal_back': ['Quay lại', '戻る'],
+  'legal_quit': ['Thoát ứng dụng', 'アプリを終了'],
+  'legal_en_only': [
+    'Văn bản này chưa có bản dịch sang ngôn ngữ của bạn; dưới đây là bản tiếng Anh.',
+    'この文書はお使いの言語に未翻訳のため、英語版を表示しています。',
+  ],
+  'legal_center': ['Điều khoản & quyền riêng tư', '規約とプライバシー'],
+  'legal_center_desc': [
+    'Điều khoản sử dụng, chính sách quyền riêng tư, phiên bản bạn đã đồng ý',
+    '利用規約、プライバシーポリシー、同意した版',
+  ],
+  'legal_accepted': ['Bạn đã đồng ý', '同意済み'],
+  'legal_accepted_at': ['Phiên bản {v}, lúc {t}', '第{v}版、{t}'],
   'voice_consent_title': ['Lưu mẫu giọng?', '声紋を保存しますか？'],
   'voice_consent_body': [
     'Mẫu giọng của {n} là dữ liệu sinh trắc học. Chỉ lưu khi người đó đã đồng ý. Có thể xóa bất cứ lúc nào trong mục Người nói.',
@@ -2240,6 +2406,110 @@ const Map<String, List<String>> _strings = {
     'Chọn sẵn giờ, ngôn ngữ, nguồn âm thanh, mẫu tóm tắt và người tham dự. Gói ngôn ngữ được tải sẵn. Đến giờ, mở app và bấm Bắt đầu ghi.',
     '時間・言語・音源・要約テンプレート・参加者を事前に設定。言語パックも先にダウンロードします。時間になったらアプリを開いて「録音を開始」を押すだけ。',
   ],
+  'cal_title': [
+    'Lịch họp',
+    '会議カレンダー',
+  ],
+  'cal_add': [
+    'Hẹn giờ họp',
+    '会議の時刻を設定',
+  ],
+  'cal_today': [
+    'Hôm nay',
+    '今日',
+  ],
+  'cal_empty': [
+    'Không có cuộc họp nào.',
+    '会議はありません。',
+  ],
+  'cal_recorded': [
+    'Đã ghi',
+    '録音済み',
+  ],
+  'cal_planned': [
+    'Đã hẹn',
+    '予定',
+  ],
+  'cal_missed': [
+    'Đã qua, chưa ghi',
+    '終了（録音なし）',
+  ],
+  'cal_phone': [
+    'Lịch của bạn',
+    'カレンダーの予定',
+  ],
+  'cal_show_phone': [
+    'Hiện cả sự kiện trong lịch của bạn',
+    'カレンダーの予定も表示',
+  ],
+  'cal_all_day': [
+    'Cả ngày',
+    '終日',
+  ],
+  'cal_prev': [
+    'Tháng trước',
+    '前の月',
+  ],
+  'cal_next': [
+    'Tháng sau',
+    '次の月',
+  ],
+  'alarm_label': [
+    'Nhắc',
+    'お知らせ',
+  ],
+  'alarm_none': [
+    'Không nhắc',
+    'なし',
+  ],
+  'alarm_at_start': [
+    'Đúng giờ họp',
+    '開始時刻',
+  ],
+  'alarm_minutes': [
+    '{n} phút trước',
+    '{n}分前',
+  ],
+  'alarm_hour': [
+    '1 giờ trước',
+    '1時間前',
+  ],
+  'alarm_day': [
+    '1 ngày trước',
+    '1日前',
+  ],
+  'alarm_saved': [
+    'Đã hẹn giờ. Nhắc: {when}.',
+    '時刻を設定しました。お知らせ：{when}',
+  ],
+  'alarm_blocked': [
+    'Đã lưu, nhưng điện thoại đang chặn thông báo của MeetNote nên sẽ không nhắc được. Hãy bật thông báo trong cài đặt điện thoại.',
+    '保存しましたが、MeetNoteの通知がオフのためお知らせできません。端末の設定で通知をオンにしてください。',
+  ],
+  'alarm_inexact': [
+    'Điện thoại có thể nhắc trễ vài phút.',
+    'お知らせが数分遅れることがあります。',
+  ],
+  'alarm_allow': [
+    'Cho nhắc đúng giờ',
+    '時刻どおりに通知',
+  ],
+  'alarm_desktop': [
+    'Trên máy tính, app chỉ nhắc được khi đang mở.',
+    'パソコンでは、アプリを開いている間だけお知らせします。',
+  ],
+  'alarm_channel': [
+    'Nhắc giờ họp',
+    '会議のお知らせ',
+  ],
+  'alarm_open': [
+    'Chạm để mở.',
+    'タップして開きます。',
+  ],
+  'alarm_view': [
+    'Xem chuẩn bị',
+    '準備を見る',
+  ],
   'sched_name': ['Tên cuộc họp', '会議名'],
   'sched_from_calendar': ['Lấy từ lịch', 'カレンダーから'],
   'sched_no_events': [
@@ -2326,4 +2596,231 @@ const Map<String, List<String>> _strings = {
   'confirm_right': ['Tiếp tục', '次へ'],
   'confirm_voice': ['Lưu giọng để lần sau tự nhận ra?', '次回の自動識別のために声を保存しますか？'],
   'confirm_voice_ok': ['Họ đã đồng ý, lưu giọng', '本人の同意あり・保存'],
+  'auto_time': ['Ghi âm {part} {day}', '{day}の{part}の録音'],
+  'auto_parts': ['sáng|trưa|chiều|tối', '朝|昼|午後|夜'],
+  'auto_days': ['thứ Hai|thứ Ba|thứ Tư|thứ Năm|thứ Sáu|thứ Bảy|Chủ nhật', '月曜日|火曜日|水曜日|木曜日|金曜日|土曜日|日曜日'],
+  'auto_interview': ['Phỏng vấn', '面接'],
+  'auto_price': ['Báo giá, hợp đồng', '見積・契約'],
+  'auto_progress': ['Tiến độ', '進捗'],
+  'auto_ideas': ['Chạm để chọn tên', 'タップして名前を選択'],
+  'translate': [
+    'Dịch',
+    '翻訳',
+  ],
+  'translate_live': [
+    'Dịch song ngữ trực tiếp',
+    'リアルタイム対訳',
+  ],
+  'translate_live_desc': [
+    'Khi ghi âm, bản dịch hiện ngay dưới câu gốc. Dịch trên điện thoại bằng Google Translate, miễn phí, lời nói không rời máy. Lần đầu tải khoảng {mb} MB mỗi ngôn ngữ. Lựa chọn được nhớ cho lần sau.',
+    '録音中、発言のすぐ下に訳文を表示します。Google 翻訳により端末内で翻訳し、無料で、発言内容は端末の外に出ません。初回は1言語につき約{mb} MBをダウンロードします。設定は次回も保持されます。',
+  ],
+  'translate_to': [
+    'Dịch sang',
+    '翻訳先',
+  ],
+  'translate_to_desc': [
+    'Câu nói bằng chính ngôn ngữ này được dịch sang ngôn ngữ còn lại của cuộc họp.',
+    'この言語の発言は、会議のもう一方の言語に翻訳します。',
+  ],
+  'translate_notice_title': [
+    'Về bản dịch tự động',
+    '自動翻訳について',
+  ],
+  'translate_notice': [
+    'Bản dịch tự động bởi Google Translate, có thể sai hoặc thiếu. Hãy đối chiếu với câu gốc trước khi dùng cho quyết định quan trọng. Nhà phát hành MeetNote không chịu trách nhiệm về nội dung bản dịch.',
+    '訳文は Google 翻訳による自動翻訳で、誤りや抜けが含まれる場合があります。重要な判断に使う前に、必ず原文と照らし合わせてください。MeetNote の発行元は翻訳内容について責任を負いません。',
+  ],
+  'translate_privacy': [
+    'Câu nói được dịch ngay trên điện thoại, không gửi cho Google. Google nhận số liệu kỹ thuật về hiệu năng và mức sử dụng tính năng dịch.',
+    '発言は端末内で翻訳され、Google には送信されません。翻訳機能の性能と利用状況に関する技術データは Google に送信されます。',
+  ],
+  'translate_google_text': [
+    'Thông báo của Google',
+    'Google からのお知らせ',
+  ],
+  'dont_show_again': [
+    'Không hiển thị lại lần sau',
+    '次回から表示しない',
+  ],
+  'translate_getting': [
+    'Đang tải gói dịch {x}, khoảng {mb} MB',
+    '{x}の翻訳データをダウンロード中（約{mb} MB）',
+  ],
+  'translate_no_model': [
+    'Chưa tải được gói dịch {x}. Hãy kiểm tra mạng.',
+    '{x}の翻訳データを取得できません。ネットワークを確認してください。',
+  ],
+  'translate_doubt': [
+    'Có thể lệch ý, hãy xem câu gốc',
+    '意味がずれている可能性あり。原文をご確認ください',
+  ],
+  'translate_machine': [
+    'Dịch máy, chỉ để tham khảo',
+    '機械翻訳・参考用',
+  ],
+  'term_pairs': [
+    'Bảng thuật ngữ',
+    '対訳用語集',
+  ],
+  'term_pairs_desc': [
+    'Từ có cách dịch cố định, dùng khi dịch trực tiếp.',
+    '訳語を固定する用語。リアルタイム対訳で使います。',
+  ],
+  'term_empty': [
+    'Chưa có thuật ngữ nào.\nThêm từng từ hoặc nhập từ file Excel, CSV.',
+    '用語はまだありません。\n1語ずつ追加するか、Excel・CSV から取り込めます。',
+  ],
+  'term_add': [
+    'Thêm từ',
+    '用語を追加',
+  ],
+  'term_edit': [
+    'Sửa thuật ngữ',
+    '用語を編集',
+  ],
+  'term_import': [
+    'Nhập từ file',
+    'ファイルから取り込む',
+  ],
+  'term_shared': [
+    'Dùng chung',
+    '共通',
+  ],
+  'term_note': [
+    'Ghi chú',
+    'メモ',
+  ],
+  'term_found': [
+    'Tìm thấy {n} cặp từ. Cột: {x}',
+    '{n}組の用語が見つかりました。列：{x}',
+  ],
+  'term_none_found': [
+    'Không tìm thấy cặp từ nào. File cần ít nhất 2 cột, mỗi cột một ngôn ngữ.',
+    '用語の組が見つかりません。1列に1言語、2列以上のファイルが必要です。',
+  ],
+  'term_exists': [
+    'Đã có, giữ bản cũ',
+    '登録済み・既存を維持',
+  ],
+  'term_import_add': [
+    'Thêm {n} từ',
+    '{n}語を追加',
+  ],
+  'term_fix': [
+    'Dịch từ này thế nào?',
+    'この語の訳は？',
+  ],
+  'term_fix_pick': [
+    'Chạm vào từ trong câu gốc',
+    '原文の語をタップ',
+  ],
+  'term_fix_save': [
+    'Dùng từ này từ giờ',
+    '今後この訳を使う',
+  ],
+  'term_for': [
+    'Lưu cho: {x}',
+    '保存先：{x}',
+  ],
+  'translate_pack_need': [
+    'Để có bản dịch song ngữ khi ghi âm, hãy tải gói dịch: {x}. Miễn phí, chỉ tải một lần.',
+    '録音中に対訳を表示するには、翻訳データ（{x}）が必要です。無料で、ダウンロードは一度だけです。',
+  ],
+  'translate_pack_get': [
+    'Tải về (khoảng {mb} MB)',
+    'ダウンロード（約{mb} MB）',
+  ],
+  'translate_off': [
+    'Tắt phần dịch',
+    '翻訳をオフにする',
+  ],
+  'translate_need_live': [
+    'Bản dịch song ngữ cần có chữ trực tiếp nên cũng chưa hiện.',
+    '対訳も、リアルタイムの文字が出ないと表示されません。',
+  ],
+  'ai_pick': ['Chọn loại', '種類を選ぶ'],
+  'ai_send': ['Gửi sang AI', 'AIに送る'],
+  'ai_guide_pick': ['Bước 1: chọn loại báo cáo, prompt được chép sẵn cho bạn.', 'ステップ1：報告書の種類を選ぶと、プロンプトが自動でコピーされます。'],
+  'ai_guide_send': ['Bước 2: đã chép prompt "{x}". Bấm Gửi sang AI.', 'ステップ2：「{x}」のプロンプトをコピーしました。「AIに送る」を押してください。'],
+  'ai_pick_title': ['Chọn loại báo cáo', '報告書の種類を選ぶ'],
+  'ai_used': ['Đã dùng gần đây', '最近使ったもの'],
+  'ai_all': ['Tất cả', 'すべて'],
+  'ai_see': ['Xem và sửa prompt', 'プロンプトの表示と編集'],
+  'ai_use': ['Dùng loại này', 'これを使う'],
+  'ai_other_app': ['App khác…', '他のアプリ…'],
+  'ai_g_common': ['Dùng chung', '共通'],
+  'ai_g_business': ['Kinh doanh', '営業・ビジネス'],
+  'ai_g_factory': ['Sản xuất, chất lượng', '製造・品質'],
+  'ai_g_build': ['Xây dựng, kỹ thuật, IT', '建設・技術・IT'],
+  'ai_g_people': ['Nhân sự, đào tạo', '人事・教育'],
+  'ai_g_expert': ['Chuyên môn khác', 'その他の専門分野'],
+  'ai_r_custom': ['Mẫu của tôi', '自分のテンプレート'],
+  'ai_r_exec': ['Báo cáo trình giám đốc', '役員向け報告書'],
+  'ai_r_minutes': ['Biên bản họp', '議事録'],
+  'ai_r_tasks': ['Bảng giao việc', 'タスク管理表'],
+  'ai_r_daily': ['Báo cáo ngày, tuần', '日報・週報'],
+  'ai_r_horenso': ['Báo cáo Hō-Ren-Sō', '報連相レポート'],
+  'ai_r_ringi': ['Tờ trình xin duyệt', '稟議書'],
+  'ai_r_trip': ['Báo cáo công tác', '出張報告書'],
+  'ai_r_logic': ['Phân tích logic', '論理分析'],
+  'ai_r_visit': ['Gặp khách hàng', '商談報告書'],
+  'ai_r_proposal': ['Đề xuất giải pháp', '提案書'],
+  'ai_r_negotiation': ['Đàm phán, hợp đồng', '契約交渉報告書'],
+  'ai_r_complaint': ['Xử lý khiếu nại', 'クレーム報告書'],
+  'ai_r_marketing': ['Họp marketing', 'マーケティング会議報告'],
+  'ai_r_partnership': ['Trao đổi hợp tác', '業務提携の協議報告'],
+  'ai_r_production': ['Họp sản xuất', '生産会議報告'],
+  'ai_r_cause': ['Nguyên nhân và khắc phục', 'なぜなぜ分析・是正処置'],
+  'ai_r_a3': ['Báo cáo A3', 'A3報告書'],
+  'ai_r_kaizen': ['Đề xuất Kaizen', '改善提案書'],
+  'ai_r_safety': ['An toàn lao động', '安全会議・KY記録'],
+  'ai_r_site': ['Họp công trường', '工事打合せ簿'],
+  'ai_r_progress': ['Tiến độ dự án', '進捗報告書'],
+  'ai_r_requirements': ['Yêu cầu hệ thống', '要件定義書'],
+  'ai_r_incident': ['Sự cố hệ thống', '障害報告書'],
+  'ai_r_interview': ['Đánh giá phỏng vấn', '面接評価シート'],
+  'ai_r_one_on_one': ['Họp 1-1', '1on1面談記録'],
+  'ai_r_training': ['Báo cáo đào tạo', '研修報告書'],
+  'ai_r_lecture': ['Ghi chép bài giảng', '講義ノート'],
+  'ai_r_health': ['Khám, tư vấn sức khoẻ', '診察・健康相談記録'],
+  'ai_r_legal': ['Tư vấn pháp lý', '法律相談記録'],
+  'ai_r_finance': ['Tài chính, ngân sách', '財務・予算報告'],
+  'ai_r_realestate': ['Bất động sản', '不動産相談・内見報告'],
+  'ai_r_event': ['Hội thảo, sự kiện', 'セミナー・イベント報告'],
+  'mark_title': ['Watermark MeetNote trên file xuất', '出力ファイルのMeetNote透かし'],
+  'mark_desc': ['Chữ MeetNote mờ sau nội dung của file PDF, Word và dòng "MeetNote · wtemple.app" bấm được ở cuối trang. Prompt gửi sang app AI cũng yêu cầu như vậy.', 'PDF・Wordの背景に薄い「MeetNote」の文字、各ページの下にリンク付きの「MeetNote · wtemple.app」を入れます。AIアプリへのプロンプトでも同じ指定をします。'],
+  'mark_locked': ['Bản miễn phí luôn có watermark. Gói trả phí tắt được ở đây.', '無料版では常に透かしが入ります。有料プランではここでオフにできます。'],
+  'chat_app': ['Làm báo cáo bằng app AI (chọn loại)', 'AIアプリで報告書を作成（種類を選ぶ）'],
+  'chat_app_hint': ['Prompt đã có trong ô chat, chỉ cần bấm gửi. Nếu ô trống: nhấn giữ rồi Dán.', 'プロンプトはチャット欄に入っています。送信するだけです。空の場合は長押しして貼り付けてください。'],
+  'spot_ai_pick': ['Chạm vào đây để chọn loại báo cáo. Prompt sẽ được chép sẵn cho bạn.', 'ここをタップして報告書の種類を選びます。プロンプトは自動でコピーされます。'],
+  'spot_ai_send': ['Đã chép prompt. Chạm vào đây để gửi cuộc họp kèm prompt sang app AI của bạn.', 'プロンプトをコピーしました。ここをタップして、会議とプロンプトをAIアプリに送ります。'],
+  'spot_pack': ['Tải gói này để chép lời ngay trên máy, không cần mạng.', 'このパックをダウンロードすると、オフラインでも端末上で文字起こしできます。'],
+  'spot_translate': ['Tải gói dịch để xem bản dịch ngay trong lúc họp.', '翻訳パックをダウンロードすると、会議中に訳文が表示されます。'],
+  'spot_context': ['App gợi ý vài thông tin về công việc của bạn. Chạm để xem và đồng ý, báo cáo sẽ sát hơn.', 'お仕事に関する情報の候補があります。タップして確認すると、レポートがより的確になります。'],
+  'spot_calendar': ['Lịch họp ở đây: xem cuộc họp đã ghi, đã hẹn và đặt nhắc giờ.', '会議カレンダー：録音済みや予定の会議を確認し、リマインダーを設定できます。'],
+  'spot_close': ['Chạm bất kỳ đâu để đóng', 'どこかをタップすると閉じます'],
+  'spot_again': ['Hiện lại hướng dẫn từng bước', '操作ガイドをもう一度表示'],
+  'spot_again_done': ['Đã bật lại. Hướng dẫn sẽ hiện khi bạn mở từng màn hình.', 'オンにしました。各画面を開くとガイドが表示されます。'],
+  'ai_always': ['Luôn dùng loại này, không hỏi lại', '常にこの種類を使い、次から確認しない'],
+  'ai_always_app': ['Luôn mở app này, không hỏi lại', '常にこのアプリを開き、次から確認しない'],
+  'ai_ready': ['Sẽ gửi theo loại "{x}". Muốn đổi thì chạm vào tên loại.', '「{x}」の形式で送ります。変えるには種類名をタップしてください。'],
+  'ai_to_app': ['Mở bằng {a}', '{a}で開く'],
+  'ai_change_app': ['Đổi app', 'アプリを変更'],
+  'ai_default': ['Loại báo cáo gửi sang AI', 'AIに送る報告書の種類'],
+  'ai_default_app': ['App AI nhận báo cáo', '送信先のAIアプリ'],
+  'ai_ask': ['Hỏi mỗi lần', '毎回確認する'],
+  'ai_locked': ['Hãy khóa lại để tránh sửa hoặc xóa nhầm.', '誤って編集・削除しないよう、ロックしてください。'],
+  'ai_unlock': ['Mở khóa để sửa', 'ロックを解除して編集'],
+  'ai_lock': ['Khóa lại', 'ロックする'],
+  'ai_saved': ['Đã lưu prompt và khóa lại', 'プロンプトを保存し、ロックしました'],
+  'ai_edited': ['Đã sửa', '編集済み'],
+  'ai_original': ['Về bản gốc', '元に戻す'],
+  'ai_original_q': ['Bỏ bản bạn đã sửa và lấy lại prompt gốc?', '編集した内容を破棄して、元のプロンプトに戻しますか？'],
+  'ai_drop_q': ['Phần vừa sửa chưa được lưu. Bỏ đi?', '編集内容が保存されていません。破棄しますか？'],
+  'ai_drop': ['Bỏ', '破棄'],
+  'ai_save_use': ['Lưu và dùng', '保存して使う'],
+  'ai_prompts': ['Prompt của từng loại báo cáo', '報告書ごとのプロンプト'],
+  'ai_prompts_desc': ['Xem, sửa, khoá hoặc lấy lại bản gốc', '表示、編集、ロック、元に戻す'],
+  'ai_own_hint': ['Mẫu này sửa trong Cài đặt → Biên bản, ô mẫu riêng.', 'このテンプレートは「設定 → 議事録」で編集できます。'],
 };

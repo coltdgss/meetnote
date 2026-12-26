@@ -15,12 +15,15 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meetnote/services/cohere_nano.dart';
 import 'package:meetnote/services/prompts.dart';
+import 'package:meetnote/legal.dart';
 import 'package:meetnote/main.dart';
 import 'package:meetnote/services/http_util.dart';
 import 'package:meetnote/services/speech_gate.dart';
 import 'package:meetnote/services/voice_engine.dart';
 import 'package:meetnote/services/system_audio.dart';
+import 'package:meetnote/screens/spotlight.dart';
 import 'package:meetnote/settings.dart';
 import 'package:meetnote/storage.dart';
 
@@ -224,6 +227,13 @@ void _step(String s) => print('E2E step: $s');
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  // Hints darken the page and would take the test's taps.
+  Spotlight.enabled = false;
+
+  // The model itself is too large for the emulator.
+  test('the runtime of the Cohere pack opens on Android', () {
+    CohereNano.checkRuntime();
+  });
 
   testWidgets('record → transcribe → analyse → read every tab', (tester) async {
     final apis = FakeApis();
@@ -247,6 +257,8 @@ void main() {
     // The battery dialog is a system screen the test cannot tap.
     _step('The battery dialog is a system screen the test cannot tap.');
     await s.setBool('batteryGuideShown', true);
+    // The first-run terms screen is covered by test/legal_test.dart.
+    await s.acceptLegal(legalVersion);
     await s.set('micMode', 'room');
     await s.setKey(ApiKey.assemblyai, 'test-aai-key');
     await s.setKey(ApiKey.anthropic, 'test-claude-key');
@@ -263,6 +275,14 @@ void main() {
     await tester.pumpWidget(const MeetNoteApp());
     await waitFor(tester, findText('MeetNote'));
     expect(findText('Chưa có cuộc họp nào', partial: true), findsOneWidget);
+
+    // Both languages of the translation are missing: the packs are offered.
+    _step('Put off the offered translation packs.');
+    final packs = find.byKey(const ValueKey('translate_pack_card'));
+    await waitFor(tester, packs);
+    await tester.tap(find.descendant(of: packs, matching: findText('Để sau')));
+    await pumpFor(tester, const Duration(milliseconds: 500));
+    expect(packs, findsNothing);
 
     // Settings screen opens and shows the analysis section.
     _step('Settings screen opens and shows the analysis section.');
@@ -308,6 +328,21 @@ void main() {
       ),
       timeout: const Duration(seconds: 30),
     );
+
+    // Live translation is on from the start: its notice comes up by itself
+    // over the first recording, before anything is translated.
+    _step('Read the notice about the translation.');
+    final noticeOk = find.byKey(const ValueKey('translate_notice_ok'));
+    await waitFor(tester, noticeOk);
+    expect(
+      findText('Bản dịch tự động bởi Google Translate', partial: true),
+      findsOneWidget,
+    );
+    expect(Settings.instance.translateNoticeSeen, isFalse);
+    await tester.tap(noticeOk);
+    await pumpFor(tester, const Duration(seconds: 1));
+    expect(noticeOk, findsNothing);
+    expect(Settings.instance.translateNoticeSeen, isTrue);
 
     // Every recording takes the microphone and the device sound (tool/e2e.sh
     // answers Android's "start recording or casting?" ahead).
@@ -498,6 +533,15 @@ void main() {
       [(0.2, 1.0)],
     );
     expect(pcm.length, inInclusiveRange(9000, 16000));
+    // Again and again, with a jump back: each time a new decoder starts, and
+    // one that was asked for its format too early failed now and then.
+    for (var i = 0; i < 20; i++) {
+      final two = await VoiceEngine.instance.decodeRanges(
+        await MeetingStore.instance.audioPath(saved),
+        [(1.0, 1.8), (0.2, 1.0)],
+      );
+      expect(two.length, inInclusiveRange(18000, 32000), reason: 'time $i');
+    }
 
     // The user names speaker A in the speakers screen.
     _step('Name the speakers.');

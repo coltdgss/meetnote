@@ -18,6 +18,7 @@ import '../services/record_presets.dart';
 import '../services/upcoming.dart';
 import '../services/system_audio.dart';
 import '../settings.dart';
+import 'lang_board.dart';
 import 'language_packs_screen.dart';
 import 'meeting_lang_picker.dart';
 import 'meeting_type_picker.dart';
@@ -28,6 +29,7 @@ import 'ready_tips.dart';
 import 'memory_card.dart';
 import 'projects_ui.dart';
 import 'settings_screen.dart';
+import 'translate_ui.dart';
 import 'widgets.dart' show DragRow, fmtClock;
 
 export 'meeting_lang_picker.dart'
@@ -62,7 +64,14 @@ RecordSuggestion suggestFor(List<Meeting> meetings, {String? calendarEvent}) {
       for (final m in meetings)
         if (isMixLang(m.meetingLang)) m.meetingLang!,
     },
-    outputLangs: outputLangOptions().keys.toSet(),
+    outputLangs: {
+      ...languageCodes,
+      'meeting',
+      'both',
+      // Bilingual reports used before stay valid suggestions.
+      for (final m in meetings)
+        if (reportLangs(m.outputLang).length > 1) m.outputLang!,
+    },
     projects: {
       for (final p in tree.projects.values)
         if (!p.deleted) p.id,
@@ -109,13 +118,6 @@ RecordPreset? applyLastPreset(RecordSetup setup, {String? quickLang}) {
   if (quickLang != null) setup.meetingLang = quickLang;
   return p;
 }
-
-/// Report-language choices for a meeting.
-Map<String, String> outputLangOptions() => {
-  ...languageOptions,
-  'meeting': t('lang_meeting'),
-  'both': t('lang_both'),
-};
 
 /// Asks how to record before starting, with every choice already filled in
 /// from the user's habits, so one tap on Start is enough. Returns null when
@@ -301,7 +303,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
       t('type_${_setup.meetingType}'),
       meetingLangName(_setup.meetingLang),
       '${t('output_lang')}: '
-          '${outputLangOptions()[_setup.outputLang] ?? _setup.outputLang}',
+          '${reportLangName(_setup.outputLang)}',
       if (widget.systemOk) t('source_${_setup.source}'),
       if (_setup.projectId != null) tree.pathLabel(_setup.projectId),
     ].join(' · ');
@@ -635,7 +637,6 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final tree = ProjectStore.instance.tree;
-    final outs = outputLangOptions();
     final sug = _suggestion;
     _recall();
     return Padding(
@@ -768,6 +769,10 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                               skipPacks: true,
                             ),
                           ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: TranslatePackTip(lang: _setup.meetingLang),
+                          ),
                           if (!_memory.isEmpty)
                             MemoryCard(
                               // Another project: its own people and to-dos.
@@ -831,13 +836,11 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                             SetupOption(
                               icon: Icons.translate,
                               label: t('output_lang'),
-                              value:
-                                  outs[_setup.outputLang] ?? _setup.outputLang,
+                              value: reportLangName(_setup.outputLang),
                               why: _why('out', sug.outputLang.reason),
                               onTap: () async {
-                                final v = await _pick(
-                                  t('output_lang'),
-                                  outs,
+                                final v = await pickReportLang(
+                                  context,
                                   _setup.outputLang,
                                 );
                                 if (v == null || !mounted) return;

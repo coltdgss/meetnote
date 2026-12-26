@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 
@@ -9,9 +10,14 @@ import '../l10n.dart';
 import '../languages.dart';
 import '../models.dart';
 import '../screens/ready_tips.dart' show prefetchPackFor;
-import '../screens/widgets.dart' show errorKind, friendlyError;
+import 'app_log.dart';
+import '../screens/error_note.dart' show errorKind, friendlyError;
+import '../screens/translate_ui.dart'
+    show translateOther, translateReader, translateSpoken;
+import 'auto_name.dart';
 import 'calendar.dart';
 import 'channel_split.dart';
+import '../projects.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'compress.dart';
@@ -21,6 +27,7 @@ import 'exec_report.dart';
 import 'keep_alive.dart';
 import 'http_util.dart';
 import 'live_stt.dart';
+import 'live_translate.dart';
 import 'local_speech.dart';
 import 'lang_guard.dart';
 import 'learning.dart';
@@ -33,6 +40,7 @@ import 'prompts.dart';
 import 'rolling.dart';
 import 'speech_gate.dart';
 import 'stt.dart';
+import 'term_pairs.dart';
 import 'usage.dart';
 import 'verify.dart';
 import 'voice_engine.dart';
@@ -130,7 +138,7 @@ class Pipeline extends ChangeNotifier {
     // so the phone does not stop it when the screen goes off.
     await KeepAlive.instance.beginProcessing(
       title: t('processing_notif'),
-      text: m.title.startsWith('#') ? t('processing_notif_text') : m.title,
+      text: shownTitle(m).isEmpty ? t('processing_notif_text') : shownTitle(m),
     );
     final total = Stopwatch()..start();
     try {
@@ -184,7 +192,7 @@ class Pipeline extends ChangeNotifier {
       // What earlier meetings of the same project tell about this one.
       final memory = await memoryFor(m);
       final follow = memory.toFollow;
-      _titles[id] = m.title.startsWith('#') ? '' : m.title;
+      _titles[id] = shownTitle(m);
       _plans[id] = [
         if (newTranscript && needsStt) 'transcribe',
         if (fresh &&
@@ -326,13 +334,16 @@ class Pipeline extends ChangeNotifier {
         m.toConfirm = true;
         m.otherLangDismissed = false;
         // Fixes the user taught the app in earlier meetings.
-        if (s.autoGlossary) {
+        if (s.autoGlossary && !_fixed.remove(id)) {
           m.segments = applyLearnedFixes(m.segments, s.learnedFixes).segments;
         }
         m.timings['transcribe'] = sttClock.elapsedMilliseconds;
         if (m.durationSec == 0 && m.segments.isNotEmpty) {
           m.durationSec = m.segments.last.end.round();
         }
+        // A name from what was said, until the report brings a better one.
+        nameFromTranscript(m);
+        _titles[id] = shownTitle(m);
         await store.save(m);
       }
       if (m.segments.isEmpty) {
@@ -394,11 +405,12 @@ class Pipeline extends ChangeNotifier {
               meetingType: m.meetingType ?? s.meetingType,
               customTemplate: s.customTemplate,
             ) +
+            s.myContext.reportRule() +
             (s.autoGlossary ? lessonsPrompt(s.lessons) : '');
         final dictNotes = await _dictNotes(m, s);
         var transcript = transcriptForPrompt(
           m,
-          glossary: s.glossary,
+          glossary: s.contextText,
           dictNotes: dictNotes,
           earlier: memory.promptNote(),
           people: await _peopleNote(m),
@@ -516,18 +528,20 @@ class Pipeline extends ChangeNotifier {
         await compressMeetingAudio(m);
       }
       unseen.add(id);
-      _finished.add(PipelineResult(id: id, title: m.title));
+      _finished.add(PipelineResult(id: id, title: shownTitle(m)));
       if (!Notify.appVisible) {
         await Notify.show(
           meetingId: id,
           title: t('notif_done_title'),
-          text: m.title.startsWith('#') ? t('notif_done_text') : m.title,
+          text: shownTitle(m).isEmpty ? t('notif_done_text') : shownTitle(m),
           shareLabel: t('share'),
         );
       }
     } catch (e) {
       m.status = MeetingStatus.error;
-      m.error = '$e';
+      // Kept with the meeting (and synced): never a key or a signed link.
+      m.error = redactSecrets('$e');
+      debugPrint('processing failed: $e');
       // The failure may be this very save (a file Windows keeps locked):
       // the user is still told, and the list offers to try again.
       try {
@@ -540,18 +554,18 @@ class Pipeline extends ChangeNotifier {
       _finished.add(
         PipelineResult(
           id: id,
-          title: m.title,
-          error: friendlyError('$e').split('\n').first,
+          title: shownTitle(m),
+          error: friendlyError('$e'),
           retrying: retry,
         ),
       );
       if (!Notify.appVisible || retry) {
-        final why = friendlyError('$e').split('\n').first;
+        final why = friendlyError('$e');
         await Notify.show(
           meetingId: id,
           title: t('notif_error_title'),
           text: [
-            if (!m.title.startsWith('#')) m.title,
+            if (shownTitle(m).isNotEmpty) shownTitle(m),
             why,
             retry ? t('notif_retry_online') : t('notif_tap_retry'),
           ].join('\n'),
@@ -561,6 +575,7 @@ class Pipeline extends ChangeNotifier {
       store.release(id);
       _plans.remove(id);
       _titles.remove(id);
+      _fixed.remove(id);
       running.remove(id);
       notifyListeners();
       await KeepAlive.instance.endProcessing();
@@ -705,7 +720,7 @@ class Pipeline extends ChangeNotifier {
     final s = Settings.instance;
     final m = await MeetingStore.instance.load(id);
     if (m == null || m.segments.isEmpty || isRunning(id)) return false;
-    var transcript = transcriptForPrompt(m, glossary: s.glossary);
+    var transcript = transcriptForPrompt(m, glossary: s.contextText);
     final limit = contextLimit(s.llmChain);
     if (transcript.length > limit) {
       try {
@@ -918,6 +933,12 @@ class Pipeline extends ChangeNotifier {
       return out;
     }
     m.sttProvider = m.liveStt;
+    final again = await _hearAgain(m, audio, s, keyterms, total);
+    if (again != null) {
+      m.liveGaps = [];
+      m.livePending = false;
+      return again;
+    }
     final left = <MicGap>[];
     if (m.liveGaps.isNotEmpty) {
       _step(id, 'gaps');
@@ -972,6 +993,81 @@ class Pipeline extends ChangeNotifier {
     m.liveGaps = left;
     m.livePending = false;
     return segs;
+  }
+
+  /// Meetings whose learned fixes were made before the translation.
+  final _fixed = <String>{};
+
+  /// Makes the pack for afterwards, when there is one.
+  @visibleForTesting
+  static SpeechToText Function(LocalModel) hearAgainWith = (model) =>
+      LocalStt(model, slowest: 1);
+
+  /// Transcribes a meeting that was transcribed live on the device once
+  /// more, with the better pack a phone only uses afterwards. Null when
+  /// there is none or it did not work out: the live lines then stay. Lines
+  /// translated during the meeting are translated again, or kept too.
+  Future<List<Segment>?> _hearAgain(
+    Meeting m,
+    File audio,
+    Settings s,
+    List<String> keyterms,
+    double total,
+  ) async {
+    if (m.liveStt != 'local' || m.heardAgain) return null;
+    final lang = m.wholeLang ?? s.meetingLang;
+    final spoken = translateSpoken(lang);
+    final reader = translateReader(s), other = translateOther(s);
+    final had = translatedShare(m.segments);
+    try {
+      final model = await LocalPacks.instance.modelForAfterwards(lang);
+      if (model == null) return null;
+      // New lines could not be translated: do not hear it all for nothing.
+      if (had > 0 && !await canTranslate(spoken, reader, other)) return null;
+      m.heardAgain = true;
+      await MeetingStore.instance.save(m);
+      _step(m.id, 'rehear');
+      final out = await hearAgainWith(model).transcribe(
+        audio,
+        language: lang,
+        keyterms: keyterms,
+        durationSec: total,
+      );
+      int letters(List<Segment> l) => l.fold(0, (n, x) => n + x.text.length);
+      // Far less than was heard live: something went wrong.
+      if (letters(out) * 2 < letters(m.segments)) return null;
+      var lines = out;
+      if (had > 0) {
+        _step(m.id, 'retranslate');
+        // First the words are put right, so that they are translated right.
+        lines = keepSpokenLines(lines, lang);
+        if (s.autoGlossary) {
+          lines = applyLearnedFixes(lines, s.learnedFixes).segments;
+        }
+        final memory = await memoryFor(m);
+        lines = await translateLines(
+          lines,
+          spoken: spoken,
+          reader: reader,
+          other: other,
+          terms: pairsFor(ProjectStore.instance.tree.projectOf(m.id)),
+          names: {
+            for (final a in m.attendees) a.name,
+            for (final p in memory.people) p.name,
+            ...s.knownPeople,
+          }.where((n) => n.trim().isNotEmpty).toList(),
+          limit: Duration(seconds: math.max(120, total ~/ 2)),
+        );
+        // Much less is translated than before: the reader would lose more.
+        if (translatedShare(lines) < had * .8) return null;
+        if (s.autoGlossary) _fixed.add(m.id);
+      }
+      _step(m.id, 'voices');
+      return await groupByVoice(lines, audio.path);
+    } catch (e) {
+      debugPrint('not heard again: $e');
+      return null;
+    }
   }
 
   /// Finds the meeting's names and terms, fixes clear mishearings of them in
@@ -1105,7 +1201,7 @@ class Pipeline extends ChangeNotifier {
   }
 
   List<String> _knownTerms(Settings s) => [
-    ...sttKeyterms(s.glossary, const []),
+    ...sttKeyterms(s.hearingText, const []),
     ...s.learnedFixes.values,
     ...s.knownPeople,
     ...s.learnedTerms,
@@ -1128,7 +1224,7 @@ class Pipeline extends ChangeNotifier {
   Future<String> _dictNotes(Meeting m, Settings s) async {
     try {
       return await Dictionary.instance.promptNotes(
-        [...m.terms, ...sttKeyterms(s.glossary, const [])],
+        [...m.terms, ...sttKeyterms(s.hearingText, const [])],
         meanings: s.termMeanings,
         transcript: m.segments.map((x) => x.text).join('\n'),
       );
@@ -1174,7 +1270,11 @@ class Pipeline extends ChangeNotifier {
     // "Step 2/4: ..." in the processing notification.
     final plan = _plans[id] ?? const [];
     final group = switch (step) {
-      'upload' || 'transcribe' || 'gaps' => 'transcribe',
+      'upload' ||
+      'transcribe' ||
+      'gaps' ||
+      'rehear' ||
+      'retranslate' => 'transcribe',
       _ => step,
     };
     final n = plan.indexOf(group) + 1;

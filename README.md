@@ -11,6 +11,7 @@ App ghi âm cuộc họp cho điện thoại Android và máy tính Windows. App
 - **Nhận diện giọng nói và tách người nói**, chọn một trong hai dịch vụ:
   - **AssemblyAI** (mặc định): dùng model `assemblyai-stt-3-7`, tự dự phòng sang `universal-2`. Hỗ trợ tiếng Việt, tiếng Nhật và trộn lẫn.
   - **Google Gemini**: một key dùng được cho cả nhận diện lẫn tổng hợp.
+- **Dịch song ngữ trực tiếp (Android, miễn phí):** bản dịch hiện dưới từng câu gốc khi đang ghi âm, có bảng thuật ngữ riêng cho từng dự án. Bật tắt ở màn đang ghi hoặc trong *Gói ngôn ngữ*. Phần dịch này do **Google Translate** cung cấp (powered by [Google Translate](https://translate.google.com), xem thêm [Cloud Translation](https://cloud.google.com/translate)) và chạy trên điện thoại bằng ML Kit: lời nói không gửi cho Google, nhưng ML Kit gửi cho Google số liệu kỹ thuật về hiệu năng và mức sử dụng. Bản dịch tự động có thể sai hoặc thiếu; hãy đối chiếu với câu gốc.
 - **Tổng hợp**, chọn một trong ba dịch vụ: **Claude**, **Gemini** hoặc **OpenAI**. Kết quả gồm:
   - Tóm tắt, ý chính, quyết định, việc cần làm (người phụ trách, hạn).
   - **Đánh giá logic**: điểm 0 đến 10, từng luận điểm được chấm Vững / Yếu / Thiếu căn cứ kèm căn cứ, các mâu thuẫn, lỗi lập luận, thiếu sót và rủi ro, câu hỏi còn bỏ ngỏ.
@@ -48,6 +49,13 @@ App ghi âm cuộc họp cho điện thoại Android và máy tính Windows. App
 - **Dự án nhiều cấp:** xếp cuộc họp vào cây dự án tối đa 3 cấp, ví dụ Công ty › Dự án › Hạng mục. Mở menu ☰ để tạo, đổi tên, chuyển hoặc xoá dự án (xoá dự án không xoá cuộc họp, chúng được chuyển lên dự án cha). Chọn một dự án để xem cuộc họp của nó và các dự án con. Cuộc họp ghi âm hoặc nhập khi đang xem một dự án sẽ tự vào dự án đó. Chuyển cuộc họp bằng menu ⋮ → *Chuyển vào dự án*.
 - **Tìm kiếm** trong tiêu đề, tóm tắt, ý chính và bản ghi, không phân biệt dấu tiếng Việt.
 - **Sao lưu và đồng bộ Google Drive** (☰ → *Sao lưu Google Drive*, hoặc trong Cài đặt): đồng bộ hai chiều thẳng với Drive của bạn, không qua máy chủ nào. Chọn thư mục "MeetNote" thấy được trong Drive hoặc vùng ẩn của app. Sao lưu file ghi âm, bản ghi, phân tích, báo cáo report.md, cây dự án, thuật ngữ và những gì app đã học. API key không được sao lưu. Đổi điện thoại: cài app, kết nối cùng tài khoản Google, mọi thứ được tải về.
+
+## Điều khoản & quyền riêng tư
+
+- Điều khoản sử dụng: [Tiếng Việt](assets/legal/terms_vi.md) · [日本語](assets/legal/terms_ja.md) · [English](assets/legal/terms_en.md)
+- Chính sách quyền riêng tư: [Tiếng Việt](assets/legal/privacy_vi.md) · [日本語](assets/legal/privacy_ja.md) · [English](assets/legal/privacy_en.md)
+
+Văn bản do AI soạn, chưa có luật sư duyệt. Khi thêm tính năng gửi dữ liệu ra ngoài hoặc lưu thêm loại dữ liệu mới, sửa cả ba ngôn ngữ và tăng `legalVersion` trong `lib/legal.dart` nếu thay đổi quan trọng.
 
 ## Lấy API key
 

@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Meeting reminders on the minute; the user allows it, else they may be a little late. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <application
         android:label="MeetNote"
@@ -62,6 +64,16 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <!-- Reminders of meetings set for a time (lib/services/meeting_alarms.dart). -->
+        <receiver
+            android:name=".MeetingAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <!-- "Record during calls": an accessibility service that does nothing
              itself; while it is on, Android lets MeetNote keep the microphone
              during phone and VoIP calls. Off until the user turns it on. -->
@@ -89,6 +101,15 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- AI apps a meeting can be sent to (AI_APPS in MainActivity). -->
+        <package android:name="com.anthropic.claude"/>
+        <package android:name="com.openai.chatgpt"/>
+        <package android:name="com.google.android.apps.bard"/>
+        <package android:name="com.google.android.googlequicksearchbox"/>
+        <package android:name="com.microsoft.copilot"/>
+        <package android:name="ai.perplexity.app.android"/>
+        <package android:name="com.deepseek.chat"/>
+        <package android:name="ai.x.grok"/>
         <!-- Opening the providers' API key pages in the browser. -->
         <intent>
             <action android:name="android.intent.action.VIEW" />

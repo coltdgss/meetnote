@@ -13,12 +13,23 @@ class Notify {
   /// its Share button was pressed.
   static void Function(String meetingId, {bool share})? onOpen;
 
+  /// Called with a prepared meeting's id when its reminder is tapped;
+  /// [record] when its Start button was pressed.
+  static void Function(String prepId, {bool record})? onPrep;
+
+  static void _opened(Object? args) {
+    if (parsePrep(args) case final p?) {
+      onPrep?.call(p.id, record: p.record);
+    } else if (parseOpen(args) case final r?) {
+      onOpen?.call(r.id, share: r.share);
+    }
+  }
+
   static void init() {
     if (!isAndroid) return;
     _ch.setMethodCallHandler((call) async {
       if (call.method != 'open') return;
-      final r = parseOpen(call.arguments);
-      if (r != null) onOpen?.call(r.id, share: r.share);
+      _opened(call.arguments);
     });
   }
 
@@ -31,13 +42,23 @@ class Notify {
     return null;
   }
 
-  /// The meeting whose notification started the app, once.
-  static Future<({String id, bool share})?> launchMeeting() async {
-    if (!isAndroid) return null;
+  /// The prepared meeting a reminder is about, and whether to record it.
+  static ({String id, bool record})? parsePrep(Object? args) {
+    if (args is Map && args['id'] is String) {
+      final id = args['id'] as String;
+      if (args['action'] == 'prep') return (id: id, record: false);
+      if (args['action'] == 'prepRecord') return (id: id, record: true);
+    }
+    return null;
+  }
+
+  /// Opens what the notification that started the app is about, once.
+  static Future<void> openLaunched() async {
+    if (!isAndroid) return;
     try {
-      return parseOpen(await _ch.invokeMethod<Object?>('launchMeeting'));
-    } catch (_) {
-      return null;
+      _opened(await _ch.invokeMethod<Object?>('launchMeeting'));
+    } catch (e) {
+      debugPrint('notify: $e');
     }
   }
 

@@ -36,6 +36,8 @@ import '../services/learning.dart';
 import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/prompts.dart';
+import '../services/ai_prompts.dart';
+import '../services/my_prompts.dart';
 import '../services/share_ai.dart';
 import '../services/transcript_edit.dart';
 import '../services/translate.dart';
@@ -46,14 +48,18 @@ import '../settings.dart';
 import '../projects.dart';
 import '../services/project_memory.dart';
 import '../storage.dart';
+import 'ai_send.dart';
 import 'dictionary_screen.dart';
 import 'pack_dialog.dart';
 import 'projects_ui.dart';
 import 'quick_confirm.dart';
-import 'record_setup.dart'
-    show meetingLangName, meetingLangOptions, pickMeetingLang;
+import 'lang_board.dart';
+import 'live_transcript_view.dart' show TranslationLine;
+import 'out_lang_picker.dart';
+import 'record_setup.dart' show meetingLangName, pickMeetingLang;
 import 'speakers_screen.dart';
 import 'transcript_feedback.dart';
+import 'translate_ui.dart';
 import 'record_screen.dart' show DraftSummary;
 import 'widgets.dart';
 
@@ -782,21 +788,11 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     final s = Settings.instance;
     var mode = s.analysisMode;
     var type = m.meetingType ?? s.meetingType;
-    final langs = {
-      ...languageOptions,
-      'meeting': t('lang_meeting'),
-      'both': t('lang_both'),
-    };
     var lang = m.outputLang ?? s.outputLang;
-    // A report already written in a meeting-only language (Thai…) keeps it.
-    if (languageOf(lang) case final l? when !langs.containsKey(lang)) {
-      langs[lang] = l.native;
-    }
-    if (!langs.containsKey(lang)) lang = 'vi';
+    if (!isReportLang(lang)) lang = 'vi';
     // A new transcript is made in the language spoken in this meeting.
     var spoken = m.meetingLang ?? s.meetingLang;
-    final spokenLangs = meetingLangOptions(also: spoken);
-    if (!spokenLangs.containsKey(spoken)) spoken = 'auto';
+    if (spokenParts(spoken).isEmpty) spoken = 'auto';
     final replaces =
         m.analysis != null || (transcribe && m.segments.isNotEmpty);
     final go = await showDialog<bool>(
@@ -824,18 +820,18 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                 ),
               if (transcribe) ...[
                 const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: spoken,
-                  decoration: InputDecoration(
-                    labelText: t('meeting_lang'),
-                    border: const OutlineInputBorder(),
-                  ),
-                  items: [
-                    for (final e in spokenLangs.entries)
-                      DropdownMenuItem(value: e.key, child: Text(e.value)),
-                  ],
-                  onChanged: (v) => set(() => spoken = v ?? spoken),
+                LangField(
+                  key: const ValueKey('run-meeting-lang'),
+                  label: t('meeting_lang'),
+                  value: meetingLangName(spoken),
+                  onTap: () async {
+                    final v = await pickMeetingLang(
+                      c,
+                      t('meeting_lang'),
+                      spoken,
+                    );
+                    if (v != null && c.mounted) set(() => spoken = v);
+                  },
                 ),
                 const SizedBox(height: 4),
               ],
@@ -854,18 +850,14 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                 onChanged: (v) => set(() => type = v ?? type),
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                isExpanded: true,
-                initialValue: lang,
-                decoration: InputDecoration(
-                  labelText: t('report_lang'),
-                  border: const OutlineInputBorder(),
-                ),
-                items: [
-                  for (final e in langs.entries)
-                    DropdownMenuItem(value: e.key, child: Text(e.value)),
-                ],
-                onChanged: (v) => set(() => lang = v ?? lang),
+              LangField(
+                key: const ValueKey('run-report-lang'),
+                label: t('report_lang'),
+                value: reportLangName(lang),
+                onTap: () async {
+                  final v = await pickReportLang(c, lang);
+                  if (v != null && c.mounted) set(() => lang = v);
+                },
               ),
               if (replaces)
                 Padding(
@@ -1016,10 +1008,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
         _email();
       case 'share_ics':
         _shareIcs();
-      case 'exec_report':
-        _shareToChatApp(report: true);
       case 'chat_app':
-        _shareToChatApp();
+        _pickAiReport();
       case 'meeting_type':
         _changeType();
       case 'prep':
@@ -1116,12 +1106,6 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       Icons.event_available_outlined,
       t('share_ics'),
       enabled: m.analysis != null,
-    ),
-    _menuItem(
-      'exec_report',
-      Icons.assignment_ind_outlined,
-      t('exec_report'),
-      enabled: m.segments.isNotEmpty,
     ),
     _menuItem(
       'chat_app',
@@ -1300,6 +1284,16 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                 ],
               ),
             ),
+            bottomNavigationBar: m.segments.isEmpty
+                ? null
+                : AiSendBar(
+                    report: _aiReport,
+                    sent: _aiSent,
+                    onPick: _pickAiReport,
+                    onSend: _sendToAi,
+                    onChangeApp: _changeAiApp,
+                    kept: _aiPicked == null,
+                  ),
             body: Readable(
               child: SafeArea(
                 top: false,
@@ -1345,7 +1339,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                                 )
                               else if (m.status == MeetingStatus.error)
                                 _ErrorBanner(
-                                  message: friendlyError(m.error),
+                                  error: m.error ?? '',
                                   onRetry: () => Pipeline.instance.process(
                                     m.id,
                                     transcribe: m.needsTranscript,

@@ -16,6 +16,9 @@ class PrepStore extends ChangeNotifier {
   PrepStore._();
   static final PrepStore instance = PrepStore._();
 
+  /// Where [preps] are kept, inside the app's data folder.
+  static const syncPath = 'prep/preps.json';
+
   List<MeetingPrep> preps = [];
   bool _loaded = false;
 
@@ -77,6 +80,8 @@ class PrepStore extends ChangeNotifier {
         debugPrint('preps.json unreadable: $e');
         await keepDamagedCopy(f);
       }
+    } else {
+      preps = [];
     }
     _loaded = true;
     _unread = false;
@@ -126,6 +131,49 @@ class PrepStore extends ChangeNotifier {
     );
     notifyListeners();
   }
+}
+
+/// The preparations of two devices, as JSON. One changed on both keeps the
+/// later version, and one recorded on either counts as recorded.
+///
+/// [base] is what both held after the last sync, when known: one that a side
+/// no longer has was deleted there, and stays deleted unless the other side
+/// changed it since. Without it everything is kept.
+List<dynamic> mergePreps(
+  List<dynamic> mine,
+  List<dynamic> theirs, {
+  List<dynamic>? base,
+}) {
+  Map<String, Map> byId(List<dynamic>? l) => {
+    for (final p in l ?? const [])
+      if (p is Map) '${p['id']}': p,
+  };
+  DateTime at(Map p, String k) =>
+      DateTime.tryParse('${p[k] ?? ''}') ?? DateTime(1970);
+  final a = byId(mine), b = byId(theirs), was = byId(base);
+  final out = <Map>[];
+  for (final id in {...a.keys, ...b.keys}) {
+    final x = a[id], y = b[id], old = was[id];
+    if (x == null || y == null) {
+      final left = (x ?? y)!;
+      if (old == null || at(left, 'updatedAt').isAfter(at(old, 'updatedAt'))) {
+        out.add(left);
+      }
+      continue;
+    }
+    final newer = at(y, 'updatedAt').isAfter(at(x, 'updatedAt')) ? y : x;
+    final other = identical(newer, x) ? y : x;
+    // Recorded on the other device since this version was written. An
+    // earlier recording says nothing about a meeting set for a new time.
+    final used = at(other, 'usedAt').isAfter(at(newer, 'updatedAt'));
+    out.add(
+      newer['usedAt'] == null && used
+          ? {...newer, 'usedAt': other['usedAt']}
+          : newer,
+    );
+  }
+  // Newest first, as the app keeps them.
+  return out..sort((x, y) => at(y, 'updatedAt').compareTo(at(x, 'updatedAt')));
 }
 
 /// To-dos of [m]'s report, as lines for the next meeting's preparation.

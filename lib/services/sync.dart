@@ -25,13 +25,16 @@ import '../screens/meeting_screen.dart';
 import '../screens/record_screen.dart';
 import '../settings.dart';
 import '../storage.dart';
+import 'app_log.dart';
 import 'data_folder.dart';
 import 'drive.dart';
 import 'export.dart';
 import 'google_desktop_auth.dart';
 import 'keep_alive.dart';
 import 'people.dart';
+import 'my_context.dart';
 import 'pipeline.dart';
+import 'prep_store.dart';
 import 'safe_file.dart';
 import '../platform.dart';
 
@@ -39,7 +42,7 @@ import '../platform.dart';
 const learnedFile = 'learned.json';
 
 /// Files merged rather than replaced when both phones changed them.
-const mergedFiles = {ProjectStore.fileName, learnedFile};
+const mergedFiles = {ProjectStore.fileName, learnedFile, PrepStore.syncPath};
 
 enum DriveSetupProblem { canceled, notSetUp }
 
@@ -294,7 +297,11 @@ Map<String, dynamic> mergeLearned(
     String key(String x) => x.trim().toLowerCase();
     final a = list(mine, k), b = list(theirs, k);
     final all = _dedupe([...a, ...b]);
-    if (base == null) return all;
+    // A list missing from one side comes from an older version of the app,
+    // which does not know it: nothing was removed there.
+    if (base == null || !mine.containsKey(k) || !theirs.containsKey(k)) {
+      return all;
+    }
     final inA = {for (final x in a) key(x)}, inB = {for (final x in b) key(x)};
     final was = {for (final x in list(base, k)) key(x)};
     return [
@@ -321,10 +328,57 @@ Map<String, dynamic> mergeLearned(
 
   return {
     'glossary': glossary(),
-    for (final k in const ['learnedTerms', 'knownPeople', 'lessons'])
+    for (final k in const [
+      'learnedTerms',
+      'knownPeople',
+      'lessons',
+      'termPairs',
+    ])
       k: lists(k),
     for (final k in const ['learnedFixes', 'termMeanings']) k: maps(k),
+    // An older version of the app does not know the edited prompts: what
+    // is missing there was not removed.
+    'aiPrompts':
+        mine.containsKey('aiPrompts') && theirs.containsKey('aiPrompts')
+        ? maps('aiPrompts')
+        : {...map(theirs, 'aiPrompts'), ...map(mine, 'aiPrompts')},
+    if (mine['myContext'] is Map || theirs['myContext'] is Map)
+      'myContext': mergeContext(
+        mine['myContext'],
+        theirs['myContext'],
+        base: base?['myContext'],
+      ),
   };
+}
+
+/// Combines two copies of one of the [mergedFiles], as text. [base] is the
+/// text both sides held after the last sync, when known.
+String mergeFile(String path, String mine, String theirs, {String? base}) {
+  if (path == PrepStore.syncPath) {
+    return jsonEncode(
+      mergePreps(
+        jsonDecode(mine) as List,
+        jsonDecode(theirs) as List,
+        base: base == null ? null : jsonDecode(base) as List,
+      ),
+    );
+  }
+  final a = jsonDecode(mine) as Map<String, dynamic>;
+  final b = jsonDecode(theirs) as Map<String, dynamic>;
+  return jsonEncode(
+    path == learnedFile
+        ? mergeLearned(
+            a,
+            b,
+            base: base == null
+                ? null
+                : jsonDecode(base) as Map<String, dynamic>,
+          )
+        : ProjectTree.merge(
+            ProjectTree.fromJson(a),
+            ProjectTree.fromJson(b),
+          ).toJson(),
+  );
 }
 
 Map<String, dynamic> learnedFromSettings(Settings s) => {
@@ -334,6 +388,9 @@ Map<String, dynamic> learnedFromSettings(Settings s) => {
   'lessons': s.lessons,
   'learnedFixes': s.learnedFixes,
   'termMeanings': s.termMeanings,
+  'termPairs': s.termPairs,
+  'aiPrompts': s.aiPrompts,
+  'myContext': s.myContext.toJson(),
 };
 
 Future<void> applyLearned(Settings s, Map<String, dynamic> j) async {
@@ -347,11 +404,17 @@ Future<void> applyLearned(Settings s, Map<String, dynamic> j) async {
   if ('${j['glossary'] ?? ''}' != s.glossary) {
     await s.set('glossary', '${j['glossary'] ?? ''}');
   }
+  if (j['myContext'] is Map) {
+    await s.setMyContext(MyContext.fromJson(j['myContext']));
+  }
   await s.setLearnedTerms(list('learnedTerms'));
   await s.setKnownPeople(list('knownPeople'));
   await s.setLessons(list('lessons'));
   await s.setLearnedFixes(map('learnedFixes'));
   await s.setTermMeanings(map('termMeanings'));
+  if (j.containsKey('aiPrompts')) await s.setAiPrompts(map('aiPrompts'));
+  // Written by an older version of the app: it knows no pairs.
+  if (j.containsKey('termPairs')) await s.setTermPairs(list('termPairs'));
 }
 
 /// Writes the files that only exist for the backup: learned.json and a
@@ -691,6 +754,19 @@ class SyncService extends ChangeNotifier {
   Future<void> _setLearnedBase(String text) =>
       _prefs.setString('driveLearnedBase', text);
 
+  /// preps.json as it was after the last sync (see [mergePreps]).
+  String? _prepsBase() {
+    final text = _prefs.getString('drivePrepsBase');
+    try {
+      return text != null && jsonDecode(text) is List ? text : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _setPrepsBase(String text) =>
+      _prefs.setString('drivePrepsBase', text);
+
   Future<File> _stateFile() async {
     final d = await getApplicationSupportDirectory();
     return File('${d.path}/sync_state_$mode.json');
@@ -773,7 +849,8 @@ class SyncService extends ChangeNotifier {
       await _prefs.setString('driveLastSync', lastSync!.toIso8601String());
       await _prefs.remove('driveLastError');
     } catch (e) {
-      lastError = '$e';
+      lastError = redactSecrets('$e');
+      debugPrint('sync failed: $e');
       await _prefs.setString('driveLastError', lastError!);
     } finally {
       running = false;
@@ -831,6 +908,9 @@ class SyncService extends ChangeNotifier {
     final kept = offloaded;
     final trashed = await MeetingStore.instance.trashedIds();
     final learnedBase = state.containsKey(learnedFile) ? _learnedBase() : null;
+    final prepsBase = state.containsKey(PrepStore.syncPath)
+        ? _prepsBase()
+        : null;
     final plan = planSync(
       local: local,
       remote: remote,
@@ -900,6 +980,7 @@ class SyncService extends ChangeNotifier {
     Future<void> push(String path, {String? id}) async {
       final f = File('${docs.path}/$path');
       final st = await f.stat();
+      final preps = path == PrepStore.syncPath ? await f.readAsString() : null;
       final r = await client.upload(
         f,
         id: id,
@@ -910,6 +991,7 @@ class SyncService extends ChangeNotifier {
       uploaded++;
       remember(path, r, st.modified.millisecondsSinceEpoch);
       if (path == learnedFile) await _setLearnedBase(await f.readAsString());
+      if (preps != null) await _setPrepsBase(preps);
     }
 
     Future<bool> pull(String path, DriveFile r) async {
@@ -971,26 +1053,36 @@ class SyncService extends ChangeNotifier {
           if (path == ProjectStore.fileName) {
             await ProjectStore.instance.load(force: true);
           }
+          if (path == PrepStore.syncPath) {
+            await _setPrepsBase(
+              await File('${docs.path}/$path').readAsString(),
+            );
+            await PrepStore.instance.reload();
+          }
           if (path == learnedFile) learnedChanged = true;
         case SyncOp.merge:
           final mine = File('${docs.path}/$path');
           final theirs = File('${docs.path}/$path.remote.tmp');
           await client.download(a.remote!.id, theirs);
-          final a1 =
-              jsonDecode(await mine.readAsString()) as Map<String, dynamic>;
-          final b1 =
-              jsonDecode(await theirs.readAsString()) as Map<String, dynamic>;
+          final got = await theirs.readAsString();
           await theirs.delete();
-          final merged = path == learnedFile
-              ? mergeLearned(a1, b1, base: learnedBase)
-              : ProjectTree.merge(
-                  ProjectTree.fromJson(a1),
-                  ProjectTree.fromJson(b1),
-                ).toJson();
-          await writeFileSafely(mine, jsonEncode(merged));
+          await writeFileSafely(
+            mine,
+            mergeFile(
+              path,
+              await mine.readAsString(),
+              got,
+              base: path == PrepStore.syncPath
+                  ? prepsBase
+                  : learnedBase == null
+                  ? null
+                  : jsonEncode(learnedBase),
+            ),
+          );
           if (path == ProjectStore.fileName) {
             await ProjectStore.instance.load(force: true);
           }
+          if (path == PrepStore.syncPath) await PrepStore.instance.reload();
           await push(path, id: a.remote!.id);
           downloaded++;
           if (path == learnedFile) learnedChanged = true;
@@ -1006,6 +1098,7 @@ class SyncService extends ChangeNotifier {
           state.remove(path);
           removed++;
           if (path.startsWith('people/')) await PeopleStore.instance.reload();
+          if (path == PrepStore.syncPath) await PrepStore.instance.reload();
         case SyncOp.deleteRemote:
           try {
             await client.remove(a.remote!.id);

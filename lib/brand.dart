@@ -13,6 +13,10 @@ class Brand {
 
   static const name = 'MeetNote';
   static const owner = 'coltdgss';
+
+  /// The owner's web app, linked from the foot of every report.
+  static const site = 'wtemple.app';
+  static const siteUrl = 'https://$site';
   static const watermark = '©$owner';
 
   /// Developer credit shown under the watermark.

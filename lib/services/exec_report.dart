@@ -1,11 +1,11 @@
-import '../brand.dart';
 import '../l10n.dart';
 import '../languages.dart';
 import '../models.dart';
 import 'export.dart';
+import 'export_mark.dart';
 
 /// The report an executive assistant hands to the director, written inside
-/// the app: the same sections and rules as [execReportPrompt], which asks a
+/// the app: the same sections and rules as the 'exec' one in ai_prompts.dart, which asks a
 /// chat app of the user's for it. Kept under `analysis['exec']`.
 Map<String, dynamic> _obj(Map<String, dynamic> props) => {
   'type': 'object',
@@ -48,8 +48,9 @@ Reply with one JSON object only:
  "listen_again":[{"seg":0,"text":""}]}}''';
 
 String execSystemPrompt(String outputLang) {
-  final lang = outputLang == 'both'
-      ? 'Vietnamese, with each text followed by a line break and the same text in Japanese'
+  final pair = writtenPair(outputLang);
+  final lang = pair != null
+      ? '${pair.$1}, with each text followed by a line break and the same text in ${pair.$2}'
       : writtenName(outputLang);
   return '''
 You are the director's executive assistant. From the meeting transcript, write a report for the director. Report language: $lang. Write every text value in that language, also when the transcript is in another one: translate ordinary words, and keep names, figures and product names exact.
@@ -181,8 +182,8 @@ String execMarkdown(Meeting m) => inDocLang(docLangOf(m), () {
   );
   b
     ..writeln('---')
-    ..writeln('_${t('ai_notice')}_')
-    ..writeln('_${Brand.name} · ${Brand.watermark}_');
+    ..writeln('_${t('ai_notice')}_');
+  exportMarkLines(credit: false).forEach(b.writeln);
   return b.toString();
 });
 

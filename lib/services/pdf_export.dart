@@ -8,7 +8,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../brand.dart';
 import 'docx.dart';
+import 'export_mark.dart';
 
 /// Font files for one PDF: a main font with its bold, and fallbacks for
 /// scripts the main font lacks (Japanese, Korean, Chinese). Kept as bytes so
@@ -71,6 +73,10 @@ class PdfFonts {
 
 final _kana = RegExp(r'[぀-ヿ]');
 final _hangul = RegExp(r'[가-힯ᄀ-ᇿ㄰-㆏]');
+
+/// Everyday Chinese characters that Japanese does not use: a text with them
+/// and kana is in both languages.
+final _chinese = RegExp(r'[這們說為沒還麼嗎您啟]');
 final _han = RegExp(r'[㐀-鿿豈-﫿]');
 
 /// Names of the fonts a PDF of [text] needs: the main font and its bold,
@@ -82,7 +88,8 @@ List<String> fontsFor(String text, {bool preferJapanese = false}) {
     'NotoSans-Bold',
     if (kana || (preferJapanese && _han.hasMatch(text))) 'NotoSansJP-Regular',
     if (_hangul.hasMatch(text)) 'NotoSansKR-Regular',
-    if (!kana && !preferJapanese && _han.hasMatch(text)) 'NotoSansTC-Regular',
+    if (kana ? _chinese.hasMatch(text) : !preferJapanese && _han.hasMatch(text))
+      'NotoSansTC-Regular',
   ];
 }
 
@@ -94,24 +101,33 @@ Future<Uint8List> reportPdf(
   bool preferJapanese = false,
   bool compact = false,
 }) async {
+  // Settings are not loaded on the other isolate: read the mark here.
+  final mark = exportMarkOn;
   final fonts = await PdfFonts.forText(
     markdown,
     preferJapanese: preferJapanese,
   );
   return Isolate.run(
-    () => markdownToPdf(markdown, fonts: fonts, title: title, compact: compact),
+    () => markdownToPdf(
+      markdown,
+      fonts: fonts,
+      title: title,
+      compact: compact,
+      mark: mark,
+    ),
   );
 }
 
 /// A PDF made from the app's Markdown report: #/## headings, "- " list
 /// items, **bold**, _italic_ lines, "---" and pipe tables, on A4 pages with
 /// page numbers. [compact] sets smaller text, for a report meant to fit on
-/// one or two pages.
+/// one or two pages. [mark] prints the MeetNote mark behind each page.
 Future<Uint8List> markdownToPdf(
   String markdown, {
   required PdfFonts fonts,
   String title = '',
   bool compact = false,
+  bool mark = false,
 }) {
   final body = compact ? 9.0 : 10.5;
   final lead = compact ? 0.0 : 2.0;
@@ -188,21 +204,71 @@ Future<Uint8List> markdownToPdf(
   }
   doc.addPage(
     pw.MultiPage(
-      pageFormat: PdfPageFormat.a4,
-      margin: pw.EdgeInsets.all(compact ? 40 : 48),
+      pageTheme: pw.PageTheme(
+        pageFormat: PdfPageFormat.a4,
+        margin: pw.EdgeInsets.all(compact ? 40 : 48),
+        theme: theme,
+        buildBackground: mark ? (_) => _pdfMark(bold) : null,
+      ),
       maxPages: 2000,
-      footer: (c) => pw.Align(
-        alignment: pw.Alignment.centerRight,
-        child: pw.Text(
-          '${c.pageNumber}/${c.pagesCount}',
-          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
-        ),
+      footer: (c) => pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          if (mark) _siteLink() else pw.SizedBox(),
+          pw.Text(
+            '${c.pageNumber}/${c.pagesCount}',
+            style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
+          ),
+        ],
       ),
       build: (_) => blocks,
     ),
   );
   return doc.save();
 }
+
+/// "MeetNote · wtemple.app" at the foot of the page; a tap opens the site.
+pw.Widget _siteLink() => pw.UrlLink(
+  destination: Brand.siteUrl,
+  child: pw.Padding(
+    // Room for a finger.
+    padding: const pw.EdgeInsets.symmetric(vertical: 6),
+    child: pw.RichText(
+      text: const pw.TextSpan(
+        style: pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
+        children: [
+          pw.TextSpan(text: '${Brand.name} · '),
+          pw.TextSpan(
+            text: Brand.site,
+            style: pw.TextStyle(
+              color: PdfColor.fromInt(0xff7e2a8e),
+              decoration: pw.TextDecoration.underline,
+            ),
+          ),
+        ],
+      ),
+    ),
+  ),
+);
+
+/// The MeetNote mark: pale letters across the page, light enough to read
+/// the text over them, also in print.
+pw.Widget _pdfMark(pw.Font font) => pw.FullPage(
+  ignoreMargins: true,
+  child: pw.Center(
+    child: pw.Transform.rotateBox(
+      angle: .9,
+      child: pw.Text(
+        Brand.name,
+        style: pw.TextStyle(
+          font: font,
+          fontSize: 96,
+          color: const PdfColor.fromInt(0xffeeeaf0),
+        ),
+      ),
+    ),
+  ),
+);
 
 /// A pipe table over the full width, with a light grey header that is
 /// repeated when the table goes on to the next page.

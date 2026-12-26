@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'services/my_context.dart';
 import 'services/record_presets.dart';
 import 'services/usage.dart';
 import 'languages.dart';
@@ -78,8 +79,8 @@ class Settings extends ChangeNotifier {
     if (isMixLang(lang)) await set('mixLang', lang);
   }
 
-  /// Language of the report: a code in [languageCodes] or both
-  /// (Vietnamese + Japanese).
+  /// Language of the report: `meeting`, one language or two (see
+  /// [reportLangs]).
   String outputLang = 'vi';
 
   /// free: only Gemini on a free AI Studio key. paid: any provider, with
@@ -179,6 +180,11 @@ class Settings extends ChangeNotifier {
   /// Ask, before each recording, whether everyone agreed to be recorded.
   bool consentCheck = true;
 
+  /// Version of the terms of use and privacy policy the user accepted on
+  /// the first-run screen (0: never), and when (see lib/legal.dart).
+  int legalAccepted = 0;
+  DateTime? legalAcceptedAt;
+
   /// Recognise saved people by their voice after transcription.
   bool voiceMatch = true;
 
@@ -198,11 +204,87 @@ class Settings extends ChangeNotifier {
   /// Record from a connected Bluetooth headset instead of the phone microphones.
   bool useBluetoothMic = false;
 
+  /// Print the MeetNote mark on documents; see services/export_mark.dart
+  /// for who may turn it off.
+  bool exportMark = true;
+
+  /// Kinds of report last sent to an AI app, newest first (ids of
+  /// services/ai_prompts.dart, separated by commas).
+  String aiRecent = '';
+
+  /// Report instructions the user edited, by report id (see
+  /// services/my_prompts.dart).
+  Map<String, String> aiPrompts = {};
+
+  /// Kind of report every meeting is sent with, without asking (an id of
+  /// services/ai_prompts.dart); empty: ask each time.
+  String aiReport = '';
+
+  /// The AI app opened without asking, as "name|id"; empty: ask each time.
+  String aiApp = '';
+
+  /// Hints (screens/spotlight.dart) already shown on this device.
+  Set<String> hintsSeen = {};
+
+  Future<void> seeHint(String id) async {
+    hintsSeen = {...hintsSeen, id};
+    await _prefs.setStringList('hintsSeen', hintsSeen.toList());
+  }
+
+  /// Shows every hint once more.
+  Future<void> resetHints() async {
+    hintsSeen = {};
+    await _prefs.remove('hintsSeen');
+    notifyListeners();
+  }
+
   /// Whether the battery optimisation guide was already shown once.
   bool batteryGuideShown = false;
 
   /// Extra context sent with every analysis, e.g. company or project names.
   String glossary = '';
+
+  /// Live translation while recording: on from the start, and kept as the
+  /// user last left it.
+  bool liveTranslate = true;
+
+  /// The notice about it has been read. Nothing is translated, and no pack
+  /// is looked for or downloaded, before.
+  bool translateNoticeSeen = false;
+
+  /// The language the user reads: lines in other languages are translated
+  /// into it, and lines in it into the meeting's other language. Empty: the
+  /// language of the interface.
+  String translateTo = '';
+
+  /// Whether turning live translation on opens its notice by itself.
+  bool translateNotice = true;
+
+  /// Terms with a fixed translation (services/term_pairs.dart), as JSON.
+  List<String> termPairs = [];
+
+  /// What the user confirmed about themselves and their work.
+  MyContext myContext = const MyContext();
+
+  /// Suggest updates to [myContext] every week; null until the user
+  /// chooses: on for the first months, then off. Kept on this device.
+  bool? contextWeekly;
+
+  /// When suggestions were last gone through or put off on this device.
+  DateTime? contextCheckedAt;
+
+  bool contextWeeklyAt(DateTime now) =>
+      contextWeekly ??
+      (autoGlossary && (myContext.trialEnd?.isAfter(now) ?? false));
+
+  /// Background for the AI: the user's context, then their own note.
+  String get contextText => [
+    myContext.promptNote(),
+    glossary.trim(),
+  ].where((x) => x.isNotEmpty).join('\n\n');
+
+  /// Names and terms to listen for: the user's note, then their context.
+  String get hearingText => '$glossary\n${myContext.hearing}';
 
   /// Let the app find names and terms in each meeting, fix clear mishearings
   /// and remember the terms for later recordings.
@@ -276,6 +358,28 @@ class Settings extends ChangeNotifier {
     llmAutoSwitch = _prefs.getBool('llmAutoSwitch') ?? llmAutoSwitch;
     readyTips = _prefs.getBool('readyTips') ?? readyTips;
     glossary = _prefs.getString('glossary') ?? glossary;
+    liveTranslate = _prefs.getBool('liveTranslate') ?? liveTranslate;
+    translateTo = _prefs.getString('translateTo') ?? translateTo;
+    translateNotice = _prefs.getBool('translateNotice') ?? translateNotice;
+    translateNoticeSeen =
+        _prefs.getBool('translateNoticeSeen') ?? translateNoticeSeen;
+    termPairs = _prefs.getStringList('termPairs') ?? termPairs;
+    try {
+      myContext = MyContext.fromJson(
+        jsonDecode(_prefs.getString('myContext') ?? '{}'),
+      );
+    } catch (e) {
+      debugPrint('my context unreadable: $e');
+      myContext = const MyContext();
+    }
+    if (myContext.since == null) {
+      myContext = myContext.withSince(DateTime.now());
+      await _prefs.setString('myContext', jsonEncode(myContext.toJson()));
+    }
+    contextWeekly = _prefs.getBool('contextWeekly');
+    contextCheckedAt = DateTime.tryParse(
+      _prefs.getString('contextCheckedAt') ?? '',
+    );
     autoGlossary = _prefs.getBool('autoGlossary') ?? autoGlossary;
     learnedTerms = _prefs.getStringList('learnedTerms') ?? learnedTerms;
     knownPeople = _prefs.getStringList('knownPeople') ?? knownPeople;
@@ -293,6 +397,13 @@ class Settings extends ChangeNotifier {
       );
     } catch (_) {
       termMeanings = {};
+    }
+    try {
+      aiPrompts = Map<String, String>.from(
+        jsonDecode(_prefs.getString('aiPrompts') ?? '{}') as Map,
+      );
+    } catch (_) {
+      aiPrompts = {};
     }
     _pickedAt.clear();
     for (final k in _habitKeys) {
@@ -313,10 +424,19 @@ class Settings extends ChangeNotifier {
     meetingType = _prefs.getString('meetingType') ?? meetingType;
     customTemplate = _prefs.getString('customTemplate') ?? customTemplate;
     emailTo = _prefs.getString('emailTo') ?? emailTo;
+    aiRecent = _prefs.getString('aiRecent') ?? '';
+    aiReport = _prefs.getString('aiReport') ?? '';
+    aiApp = _prefs.getString('aiApp') ?? '';
+    hintsSeen = {...?_prefs.getStringList('hintsSeen')};
+    exportMark = _prefs.getBool('exportMark') ?? true;
     audioKeepDays = _prefs.getInt('audioKeepDays') ?? audioKeepDays;
     autoProcess = _prefs.getBool('autoProcess') ?? autoProcess;
     askBeforeRecord = _prefs.getBool('askBeforeRecord') ?? askBeforeRecord;
     consentCheck = _prefs.getBool('consentCheck') ?? consentCheck;
+    legalAccepted = _prefs.getInt('legalAccepted') ?? 0;
+    legalAcceptedAt = DateTime.tryParse(
+      _prefs.getString('legalAcceptedAt') ?? '',
+    );
     calendarLink = _prefs.getBool('calendarLink') ?? calendarLink;
     voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
     micMode = _prefs.getString('micMode') ?? micMode;
@@ -400,6 +520,8 @@ class Settings extends ChangeNotifier {
         openrouterFastModel = value.trim();
       case 'glossary':
         glossary = value;
+      case 'translateTo':
+        translateTo = value;
       case 'analysisMode':
         analysisMode = value;
       case 'meetingType':
@@ -408,6 +530,12 @@ class Settings extends ChangeNotifier {
         customTemplate = value;
       case 'emailTo':
         emailTo = value;
+      case 'aiRecent':
+        aiRecent = value;
+      case 'aiReport':
+        aiReport = value;
+      case 'aiApp':
+        aiApp = value;
       case 'lastPreset':
         lastPreset = value;
       case 'micMode':
@@ -433,6 +561,25 @@ class Settings extends ChangeNotifier {
   Future<void> setMeetingLang(String value) async {
     await set('meetingLang', value);
     await set('quickLang', value);
+  }
+
+  Future<void> setTermPairs(List<String> pairs) async {
+    termPairs = pairs;
+    await _prefs.setStringList('termPairs', pairs);
+    notifyListeners();
+  }
+
+  Future<void> setMyContext(MyContext c) async {
+    myContext = c;
+    await _prefs.setString('myContext', jsonEncode(c.toJson()));
+    notifyListeners();
+  }
+
+  /// Suggestions were gone through or put off: the next ones in a week.
+  Future<void> setContextChecked(DateTime at) async {
+    contextCheckedAt = at;
+    await _prefs.setString('contextCheckedAt', at.toIso8601String());
+    notifyListeners();
   }
 
   /// Puts new terms first, drops duplicates (ignoring case) and keeps the
@@ -478,6 +625,15 @@ class Settings extends ChangeNotifier {
         e.key.trim(): e.value.trim(),
     };
     await _prefs.setString('learnedFixes', jsonEncode(learnedFixes));
+    notifyListeners();
+  }
+
+  Future<void> setAiPrompts(Map<String, String> prompts) async {
+    aiPrompts = {
+      for (final e in prompts.entries)
+        if (e.value.trim().isNotEmpty) e.key: e.value,
+    };
+    await _prefs.setString('aiPrompts', jsonEncode(aiPrompts));
     notifyListeners();
   }
 
@@ -542,6 +698,22 @@ class Settings extends ChangeNotifier {
 
   Future<void> setAutoProcess(bool v) => setBool('autoProcess', v);
 
+  /// Keeps that the user accepted [version] of the terms and privacy
+  /// policy now, with every earlier acceptance in 'legalHistory'.
+  Future<void> acceptLegal(int version, {DateTime? at}) async {
+    final now = at ?? DateTime.now();
+    legalAccepted = version;
+    legalAcceptedAt = now;
+    final history = _prefs.getStringList('legalHistory') ?? [];
+    await _prefs.setStringList('legalHistory', [
+      ...history,
+      'v$version ${now.toIso8601String()}',
+    ]);
+    await _prefs.setInt('legalAccepted', version);
+    await _prefs.setString('legalAcceptedAt', now.toIso8601String());
+    notifyListeners();
+  }
+
   Future<void> setBool(String name, bool v) async {
     switch (name) {
       case 'calendarLink':
@@ -568,6 +740,16 @@ class Settings extends ChangeNotifier {
         llmAutoSwitch = v;
       case 'readyTips':
         readyTips = v;
+      case 'exportMark':
+        exportMark = v;
+      case 'liveTranslate':
+        liveTranslate = v;
+      case 'translateNotice':
+        translateNotice = v;
+      case 'contextWeekly':
+        contextWeekly = v;
+      case 'translateNoticeSeen':
+        translateNoticeSeen = v;
       default:
         throw ArgumentError('Unknown setting $name');
     }

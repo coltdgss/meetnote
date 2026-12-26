@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import '../services/keep_meaning.dart';
 import '../services/live_stt.dart';
+import '../services/live_translate.dart';
 
 /// Silence between two lines from which the second starts a new paragraph.
 /// A line of its own already ends after half a second.
@@ -33,6 +35,8 @@ class LiveTranscriptView extends StatefulWidget {
     required this.controls,
     required this.controlsHeight,
     this.keepControls = false,
+    this.translator,
+    this.onFixTerm,
   });
   final LiveTranscriber live;
   final Widget controls;
@@ -41,6 +45,12 @@ class LiveTranscriptView extends StatefulWidget {
   /// Holds the controls in place, e.g. while paused, so that going on is not
   /// forgotten.
   final bool keepControls;
+
+  /// Shows its translation under each line; null: the transcript alone.
+  final LiveTranslator? translator;
+
+  /// A translated line was tapped, to correct one of its terms.
+  final void Function(Segment line)? onFixTerm;
 
   /// How long the controls stay before they slide away.
   static const controlsFor = Duration(seconds: 6);
@@ -153,7 +163,9 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
     final l = _lines[i];
     final start = startsParagraph(_lines, i);
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
+    final translator = widget.translator;
+    final translated = translator != null && l.translation != null;
+    final line = Padding(
       padding: EdgeInsets.only(top: start && i > 0 ? 16 : 4),
       child: Text.rich(
         TextSpan(
@@ -171,10 +183,32 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
                   color: scheme.primary,
                 ),
               ),
-            TextSpan(text: l.text),
+            if (translated && l.lang != null)
+              ...markedWords(l.text, l.lang!, translator)
+            else
+              TextSpan(text: l.text),
           ],
         ),
         style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.5),
+      ),
+    );
+    if (!translated) return line;
+    final fix = widget.onFixTerm;
+    return InkWell(
+      onTap: fix == null ? null : () => fix(l),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          line,
+          TranslationLine(
+            l,
+            spans: markedWords(
+              l.translation!,
+              translator.targetOf(l) ?? '',
+              translator,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -351,4 +385,70 @@ class _StayAtEnd extends ScrollPhysics {
           isScrolling: isScrolling,
           velocity: velocity,
         );
+}
+
+/// [text] with its key words in bold: terms, names and numbers, so the
+/// reader finds the same ones in the line and in its translation.
+List<InlineSpan> markedWords(String text, String lang, LiveTranslator t) {
+  final out = <InlineSpan>[];
+  var at = 0;
+  for (final (a, b) in keyWords(text, lang, t.terms(), t.names)) {
+    if (a > at) out.add(TextSpan(text: text.substring(at, a)));
+    out.add(
+      TextSpan(
+        text: text.substring(a, b),
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+    );
+    at = b;
+  }
+  if (at < text.length) out.add(TextSpan(text: text.substring(at)));
+  return out;
+}
+
+/// The translation of a line, set apart from what was really said.
+class TranslationLine extends StatelessWidget {
+  const TranslationLine(this.line, {super.key, this.spans});
+  final Segment line;
+
+  /// The translation with its key words marked.
+  final List<InlineSpan>? spans;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Container(
+      margin: const EdgeInsets.only(top: 2, bottom: 6),
+      padding: const EdgeInsets.only(left: 10),
+      decoration: BoxDecoration(
+        border: Border(left: BorderSide(color: scheme.tertiary, width: 3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text.rich(
+            TextSpan(children: spans ?? [TextSpan(text: line.translation)]),
+            style: text.bodyLarge?.copyWith(
+              height: 1.45,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          if (line.translationDoubt)
+            Row(
+              children: [
+                Icon(Icons.help_outline, size: 14, color: scheme.error),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    t('translate_doubt'),
+                    style: text.bodySmall?.copyWith(color: scheme.error),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
 }
