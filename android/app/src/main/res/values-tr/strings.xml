@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_helper_label">MeetNote – aramalar sırasında kaydet</string>
+    <string name="call_helper_summary">Telefon, Zoom, Meet veya Lark aramasındayken kaydetmeyi sürdürür.</string>
+    <string name="call_helper_description">Arama sırasında Android mikrofonu arama uygulamasına verir ve diğer kaydedicileri susturur. Bu açıkken MeetNote toplantıyı kaydetmeye devam edebilir (karşı tarafın da duyulması için hoparlörü kullanın).\n\nMeetNote ekranınızı okumaz, yazdıklarınızı görmez ve diğer uygulamaları yönetmez. Yalnızca siz MeetNote\'ta bir toplantı kaydederken kaydeder. Aramanın kaydedildiğini diğerlerine her zaman söyleyin.</string>
+</resources>

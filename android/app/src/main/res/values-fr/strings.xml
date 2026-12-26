@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_helper_label">MeetNote – enregistrer pendant les appels</string>
+    <string name="call_helper_summary">Continue d\'enregistrer pendant un appel téléphonique, Zoom, Meet ou Lark.</string>
+    <string name="call_helper_description">Pendant un appel, Android donne le micro à l\'application d\'appel et coupe le son des autres enregistreurs. Avec cette option activée, MeetNote peut continuer à enregistrer la réunion (utilisez le haut-parleur pour que l\'autre côté soit aussi entendu).\n\nMeetNote ne lit pas votre écran, ne voit pas ce que vous tapez et ne contrôle pas d\'autres applications. Il enregistre uniquement quand vous enregistrez une réunion dans MeetNote. Prévenez toujours les autres que l\'appel est enregistré.</string>
+</resources>

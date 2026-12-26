@@ -2,8 +2,15 @@ import 'edition.dart';
 import 'l10n_de.dart';
 import 'l10n_en.dart';
 import 'l10n_es.dart';
+import 'l10n_fr.dart';
+import 'l10n_id.dart';
+import 'l10n_it.dart';
 import 'l10n_ko.dart';
+import 'l10n_nl.dart';
+import 'l10n_pl.dart';
 import 'l10n_pt.dart';
+import 'l10n_sv.dart';
+import 'l10n_tr.dart';
 import 'l10n_zh.dart';
 import 'languages.dart';
 import 'settings.dart';
@@ -68,6 +75,13 @@ const Map<String, Map<String, String>> otherStrings = {
   'de': deStrings,
   'es': esStrings,
   'pt': ptStrings,
+  'fr': frStrings,
+  'it': itStrings,
+  'id': idStrings,
+  'nl': nlStrings,
+  'pl': plStrings,
+  'tr': trStrings,
+  'sv': svStrings,
 };
 
 /// Every key that has a Vietnamese/Japanese string (used by tests).
@@ -91,7 +105,10 @@ const Map<String, List<String>> _strings = {
   'resume': ['Tiếp tục', '再開'],
   'stop_and_process': ['Dừng & tổng hợp', '停止して要約'],
   'discard': ['Huỷ bản ghi', '録音を破棄'],
-  'discard_confirm': ['Huỷ bản ghi này? Phần đã ghi được giữ trong Thùng rác 30 ngày.', 'この録音を破棄しますか？録音済みの部分はゴミ箱に30日間残ります。'],
+  'discard_confirm': [
+    'Huỷ bản ghi này? Phần đã ghi được giữ trong Thùng rác 30 ngày.',
+    'この録音を破棄しますか？録音済みの部分はゴミ箱に30日間残ります。',
+  ],
   'notif_text': [
     'Đang ghi âm cuộc họp. Chạm để mở app.',
     '会議を録音しています。タップして開く。',
@@ -141,7 +158,10 @@ const Map<String, List<String>> _strings = {
     '端末の音が録音できていません。AndroidではZoom・Teams・Meetの通話音声は録音できません。通話はスピーカーにして「両方」か「マイクのみ」を使ってください。',
   ],
   'quiet_restart': ['Ghi lại với Cả hai', '両方で録り直す'],
-  'quiet_restart_confirm': ['Bản ghi hiện tại sẽ vào Thùng rác và ghi lại từ đầu với micro + âm thanh máy. Tiếp tục?', '現在の録音をゴミ箱に移し、マイク＋PCの音で最初から録り直します。よろしいですか？'],
+  'quiet_restart_confirm': [
+    'Bản ghi hiện tại sẽ vào Thùng rác và ghi lại từ đầu với micro + âm thanh máy. Tiếp tục?',
+    '現在の録音をゴミ箱に移し、マイク＋PCの音で最初から録り直します。よろしいですか？',
+  ],
   'mic_gaps_title': ['Đoạn không ghi được tiếng:', '録音できなかった区間：'],
   'gap_call': ['cuộc gọi', '通話'],
   'gap_silenced': ['app khác dùng micro', '他アプリが使用'],
@@ -194,9 +214,15 @@ const Map<String, List<String>> _strings = {
   'exec_next': ['Việc tiếp theo', '今後の作業'],
   'exec_task': ['Việc', '作業'],
   'exec_again': ['Điểm cần nghe lại', '聞き直したい箇所'],
-  'exec_missing': ['Cuộc họp này chưa có báo cáo trình giám đốc.', 'この会議の役員向け報告書はまだありません。'],
+  'exec_missing': [
+    'Cuộc họp này chưa có báo cáo trình giám đốc.',
+    'この会議の役員向け報告書はまだありません。',
+  ],
   'exec_write': ['Viết báo cáo này', '報告書を作成'],
-  'exec_failed': ['Chưa làm được báo cáo. Hãy thử lại sau ít phút.', '報告書を作成できませんでした。数分後にもう一度お試しください。'],
+  'exec_failed': [
+    'Chưa làm được báo cáo. Hãy thử lại sau ít phút.',
+    '報告書を作成できませんでした。数分後にもう一度お試しください。',
+  ],
   'tab_summary': ['Tóm tắt', '要約'],
   'tab_logic': ['Logic', '論理'],
   'tab_timeline': ['Timeline', 'タイムライン'],
@@ -433,7 +459,10 @@ const Map<String, List<String>> _strings = {
     '期限日が明確なタスクがありません（例: 2026/12/15）。',
   ],
   'delete': ['Xoá', '削除'],
-  'delete_confirm': ['Xoá cuộc họp này? Cuộc họp và file ghi âm được giữ trong Thùng rác 30 ngày.', 'この会議を削除しますか？会議と音声ファイルはゴミ箱に30日間残ります。'],
+  'delete_confirm': [
+    'Xoá cuộc họp này? Cuộc họp và file ghi âm được giữ trong Thùng rác 30 ngày.',
+    'この会議を削除しますか？会議と音声ファイルはゴミ箱に30日間残ります。',
+  ],
   'cancel': ['Huỷ', 'キャンセル'],
   'save': ['Lưu', '保存'],
   'ok': ['OK', 'OK'],
@@ -708,18 +737,9 @@ const Map<String, List<String>> _strings = {
     '{n} cuộc họp được sửa trên 2 máy cùng lúc. Mở cuộc họp có nhãn «2 bản» để chọn bản giữ lại.',
     '{n}件の会議が2台の端末で同時に編集されました。「2つの版」の付いた会議を開いて、残す版を選んでください。',
   ],
-  'rec_details': [
-    'Chi tiết ghi âm',
-    '録音の詳細',
-  ],
-  'rec_show_controls': [
-    'Hiện nút điều khiển',
-    '操作ボタンを表示',
-  ],
-  'rec_to_latest': [
-    'Về dòng mới nhất',
-    '最新の行へ',
-  ],
+  'rec_details': ['Chi tiết ghi âm', '録音の詳細'],
+  'rec_show_controls': ['Hiện nút điều khiển', '操作ボタンを表示'],
+  'rec_to_latest': ['Về dòng mới nhất', '最新の行へ'],
   'quick_lang_tip': ['Bấm để chọn ngôn ngữ nói', 'タップで話す言語を選択'],
   'lang_board_hint': [
     'Tích từ 1 đến 5 ngôn ngữ. App chỉ nghe các ngôn ngữ này.',
@@ -753,10 +773,22 @@ const Map<String, List<String>> _strings = {
     'Trong lúc họp không hiện chữ: máy chưa có gói {x} và chưa có khoá dịch vụ mạng. Bản chép lời sẽ có sau khi bấm Dừng.',
     '会議中は文字が出ません。{x} の端末パックもオンラインのキーもありません。停止後に文字起こしします。',
   ],
-  'live_off_limit': ['Trong lúc họp không hiện chữ: đã hết ngân sách hoặc số dư bạn đặt, và máy chưa có gói ngôn ngữ này.', '会議中は文字が出ません。設定した予算または残高を使い切り、この言語の端末パックもありません。'],
-  'stt_local_first': ['Đang bật chép lời trên máy: cuộc họp có gói ngôn ngữ sẽ được chép trên máy. Hãng này chỉ dùng khi máy chưa có gói.', '端末上の文字起こしがオンです。言語パックがある会議は端末で処理し、このサービスはパックがないときだけ使います。'],
-  'meeting_lang_help': ['Lần ghi sau bắt đầu bằng ngôn ngữ này. Nút cạnh nút ghi âm đổi được bất cứ lúc nào.', '次の録音はこの言語で始まります。録音ボタンの横のボタンでいつでも変更できます。'],
-  'quality_live_note': ['Chỉ áp dụng khi không có chép lời trực tiếp và chỉ ghi micro. Các trường hợp khác ghi 16 kHz.', 'リアルタイム文字起こしなしで、マイクのみを録音するときだけ有効です。それ以外は16 kHzで録音します。'],
+  'live_off_limit': [
+    'Trong lúc họp không hiện chữ: đã hết ngân sách hoặc số dư bạn đặt, và máy chưa có gói ngôn ngữ này.',
+    '会議中は文字が出ません。設定した予算または残高を使い切り、この言語の端末パックもありません。',
+  ],
+  'stt_local_first': [
+    'Đang bật chép lời trên máy: cuộc họp có gói ngôn ngữ sẽ được chép trên máy. Hãng này chỉ dùng khi máy chưa có gói.',
+    '端末上の文字起こしがオンです。言語パックがある会議は端末で処理し、このサービスはパックがないときだけ使います。',
+  ],
+  'meeting_lang_help': [
+    'Lần ghi sau bắt đầu bằng ngôn ngữ này. Nút cạnh nút ghi âm đổi được bất cứ lúc nào.',
+    '次の録音はこの言語で始まります。録音ボタンの横のボタンでいつでも変更できます。',
+  ],
+  'quality_live_note': [
+    'Chỉ áp dụng khi không có chép lời trực tiếp và chỉ ghi micro. Các trường hợp khác ghi 16 kHz.',
+    'リアルタイム文字起こしなしで、マイクのみを録音するときだけ有効です。それ以外は16 kHzで録音します。',
+  ],
   'live_off_fix': ['Bật cho lần sau', '次回からオンにする'],
   'live_stand_in': [
     'Máy chưa có gói {x}: dùng {p} (qua mạng) để chép trực tiếp thay.',
@@ -915,8 +947,14 @@ const Map<String, List<String>> _strings = {
   'why_calendar': ['Theo lịch', '予定から'],
   'why_time_slot': ['Hay dùng giờ này', 'この時間によく使う'],
   'meeting_setup': ['Cài đặt cho cuộc họp', '会議ごとの設定'],
-  'meeting_setup_sub': ['Loại cuộc họp, ngôn ngữ, micro và các bộ đã lưu', '会議の種類、言語、マイク、保存したセット'],
-  'meeting_setup_hint': ['Lần ghi tới dùng thẻ đang chọn. Các mục bên dưới là của thẻ đó, đổi là lưu ngay.', '次の録音には選択中のカードを使います。下の項目はそのカードの内容で、変更はすぐ保存されます。'],
+  'meeting_setup_sub': [
+    'Loại cuộc họp, ngôn ngữ, micro và các bộ đã lưu',
+    '会議の種類、言語、マイク、保存したセット',
+  ],
+  'meeting_setup_hint': [
+    'Lần ghi tới dùng thẻ đang chọn. Các mục bên dưới là của thẻ đó, đổi là lưu ngay.',
+    '次の録音には選択中のカードを使います。下の項目はそのカードの内容で、変更はすぐ保存されます。',
+  ],
   'meeting_setup_default': ['Mặc định', '既定'],
   'meeting_setup_default_sub': ['Không dùng bộ nào', 'セットを使わない'],
   'preset_new': ['Tạo bộ mới', '新しいセット'],
@@ -926,10 +964,19 @@ const Map<String, List<String>> _strings = {
   'preset_name_hint': ['Ví dụ: Đàm phán khách Nhật', '例：日本のお客様との交渉'],
   'preset_exists': ['Tên này đã có, hãy chọn tên khác', 'この名前は既に使われています'],
   'preset_rename': ['Đổi tên', '名前を変更'],
-  'preset_delete_q': ['Xoá bộ cài đặt “{x}”? Các cuộc họp đã ghi không bị ảnh hưởng.', 'セット「{x}」を削除しますか？録音済みの会議には影響しません。'],
+  'preset_delete_q': [
+    'Xoá bộ cài đặt “{x}”? Các cuộc họp đã ghi không bị ảnh hưởng.',
+    'セット「{x}」を削除しますか？録音済みの会議には影響しません。',
+  ],
   'preset_advanced': ['Cài đặt chuyên sâu', '詳しい設定'],
-  'preset_hint': ['Chạm một thẻ để dùng bộ cài đặt đã lưu, rồi bấm Bắt đầu.', 'カードをタップして保存した設定を選び、「開始」を押します。'],
-  'preset_hint_empty': ['Bấm Bắt đầu để ghi ngay, hoặc tạo một bộ cài đặt có tên để lần sau chỉ cần chạm một thẻ.', '「開始」ですぐ録音できます。名前を付けて設定を保存すると、次回はカードをタップするだけです。'],
+  'preset_hint': [
+    'Chạm một thẻ để dùng bộ cài đặt đã lưu, rồi bấm Bắt đầu.',
+    'カードをタップして保存した設定を選び、「開始」を押します。',
+  ],
+  'preset_hint_empty': [
+    'Bấm Bắt đầu để ghi ngay, hoặc tạo một bộ cài đặt có tên để lần sau chỉ cần chạm một thẻ.',
+    '「開始」ですぐ録音できます。名前を付けて設定を保存すると、次回はカードをタップするだけです。',
+  ],
   'why_usual': ['Hay dùng', 'よく使う'],
   'recommendations': ['Đề xuất', '提言'],
   'choose_mode': ['Chọn chế độ phân tích', '分析モードを選択'],
@@ -1043,14 +1090,8 @@ const Map<String, List<String>> _strings = {
     'Chỉ đang ghi micro, chưa ghi âm thanh máy.',
     'マイクのみ録音中です。端末の音は録音していません。',
   ],
-  'device_sound_lost': [
-    'Âm thanh máy đã ngừng ghi.',
-    '端末の音の録音が止まりました。',
-  ],
-  'device_sound_add': [
-    'Ghi âm thanh máy',
-    '端末の音も録音',
-  ],
+  'device_sound_lost': ['Âm thanh máy đã ngừng ghi.', '端末の音の録音が止まりました。'],
+  'device_sound_add': ['Ghi âm thanh máy', '端末の音も録音'],
   'system_audio_failed': [
     'Không ghi được âm thanh máy. Kiểm tra loa/tai nghe đang bật rồi thử lại.',
     '端末の音を録音できませんでした。スピーカー/ヘッドホンを確認して再試行してください。',
@@ -1229,7 +1270,10 @@ const Map<String, List<String>> _strings = {
   'page_minutes': ['Biên bản', '議事録'],
   'page_people': ['Người & từ ngữ', '人と用語'],
   'status_ready': ['Sẵn sàng ghi họp', '録音の準備OK'],
-  'status_no_ai': ['Ghi và chép lời được ngay. Chạm để thêm key nếu muốn có báo cáo AI.', '録音と文字起こしはすぐ使えます。AIレポートが必要ならタップしてキーを追加。'],
+  'status_no_ai': [
+    'Ghi và chép lời được ngay. Chạm để thêm key nếu muốn có báo cáo AI.',
+    '録音と文字起こしはすぐ使えます。AIレポートが必要ならタップしてキーを追加。',
+  ],
   'status_free_left': ['Còn {n} lượt miễn phí hôm nay', '本日の無料枠 残り{n}回'],
   'status_month': ['Tháng này: {spent}', '今月：{spent}'],
   'search_settings': ['Tìm cài đặt', '設定を検索'],
@@ -1358,18 +1402,9 @@ const Map<String, List<String>> _strings = {
     'Mạng bị ngắt, app đang tự tải tiếp…',
     '通信が切れました。自動で続きをダウンロードします…',
   ],
-  'pack_resume': [
-    'Tải tiếp (còn {mb} MB)',
-    '続きから（残り {mb} MB）',
-  ],
-  'err_copied': [
-    'Đã sao chép chi tiết lỗi',
-    'エラーの詳細をコピーしました',
-  ],
-  'err_details': [
-    'Chi tiết kỹ thuật',
-    '技術的な詳細',
-  ],
+  'pack_resume': ['Tải tiếp (còn {mb} MB)', '続きから（残り {mb} MB）'],
+  'err_copied': ['Đã sao chép chi tiết lỗi', 'エラーの詳細をコピーしました'],
+  'err_details': ['Chi tiết kỹ thuật', '技術的な詳細'],
   'err_download_server': [
     'Máy chủ chưa cho tải. Hãy thử lại sau ít phút.',
     'サーバーからダウンロードできませんでした。数分後に再試行してください。',
@@ -1382,10 +1417,7 @@ const Map<String, List<String>> _strings = {
     'Hãy thử lại. Nếu vẫn lỗi, bấm Gửi báo lỗi trong Cài đặt.',
     'もう一度お試しください。続く場合は、設定の「不具合を報告」を押してください。',
   ],
-  'err_unknown': [
-    'Có lỗi ngoài dự kiến.',
-    '予期しないエラーが発生しました。',
-  ],
+  'err_unknown': ['Có lỗi ngoài dự kiến.', '予期しないエラーが発生しました。'],
   'err_audio': [
     'Máy không đọc được file âm thanh này. Hãy thử lại, hoặc nhập lại file ở dạng MP3 hay M4A.',
     'この音声ファイルを読み込めませんでした。再試行するか、MP3またはM4Aで取り込み直してください。',
@@ -1402,10 +1434,7 @@ const Map<String, List<String>> _strings = {
     'Máy hết chỗ trống. Xoá bớt video, ảnh hoặc ứng dụng không dùng rồi thử lại.',
     '空き容量が足りません。不要な動画・写真・アプリを削除してから再試行してください。',
   ],
-  'err_rec_kept': [
-    'Bản ghi âm vẫn được giữ.',
-    '録音は保存されています。',
-  ],
+  'err_rec_kept': ['Bản ghi âm vẫn được giữ.', '録音は保存されています。'],
   'ai_meaning': ['Nghĩa do AI ghi', 'AIによる意味'],
   'term_meanings': ['Nghĩa thuật ngữ (AI)', '用語の意味 (AI)'],
   'term_meanings_desc': [
@@ -1504,17 +1533,14 @@ const Map<String, List<String>> _strings = {
     'Đang ghi âm. Dừng và lưu cuộc họp rồi thoát? Biên bản chưa được tạo; lần sau mở app, bấm "{x}" ở cuộc họp này.',
     '録音中です。停止して保存し、アプリを終了しますか？議事録はまだ作成されません。次にアプリを開いたとき、この会議の「{x}」を押してください。',
   ],
-  'exit_stop_save': [
-    'Dừng, lưu & thoát',
-    '停止・保存して終了',
-  ],
-  'pick_many': [
-    'Chọn nhiều cuộc họp',
-    '複数の会議を選択',
-  ],
+  'exit_stop_save': ['Dừng, lưu & thoát', '停止・保存して終了'],
+  'pick_many': ['Chọn nhiều cuộc họp', '複数の会議を選択'],
   'pick_all': ['Chọn tất cả', 'すべて選択'],
   'pick_none': ['Bỏ chọn tất cả', 'すべて解除'],
-  'delete_many_confirm': ['Xoá {n} cuộc họp đã chọn? Chúng và file ghi âm được giữ trong Thùng rác 30 ngày.', '選択した {n} 件の会議を削除しますか？音声ファイルとともにゴミ箱に30日間残ります。'],
+  'delete_many_confirm': [
+    'Xoá {n} cuộc họp đã chọn? Chúng và file ghi âm được giữ trong Thùng rác 30 ngày.',
+    '選択した {n} 件の会議を削除しますか？音声ファイルとともにゴミ箱に30日間残ります。',
+  ],
   'pack_title': ['Gửi {n} cuộc họp', '{n} 件の会議を送る'],
   'pack_format': ['Báo cáo của mỗi cuộc họp', '各会議のレポート'],
   'pack_format_hint': [
@@ -1727,7 +1753,10 @@ const Map<String, List<String>> _strings = {
     'Đang ghi âm và chép lời trực tiếp. Chạm để xem.',
     '録音とリアルタイム文字起こし中。タップで表示。',
   ],
-  'step_rehear': ['Đang nghe lại bằng gói chính xác hơn…', 'より正確なパックで聞き直しています…'],
+  'step_rehear': [
+    'Đang nghe lại bằng gói chính xác hơn…',
+    'より正確なパックで聞き直しています…',
+  ],
   'step_retranslate': ['Đang dịch lại phần chữ mới…', '新しい文字起こしを翻訳中…'],
   'step_gaps': ['Đang chép bù phần bị mất kết nối…', '接続が切れた部分を文字起こし中…'],
   'notif_step': ['Bước {n}/{total}:', 'ステップ {n}/{total}:'],
@@ -1756,7 +1785,10 @@ const Map<String, List<String>> _strings = {
     '{x}がエラーのため、{p}に自動で切り替えました。',
   ],
   'fast_report': ['Báo cáo nhanh', '高速レポート'],
-  'fast_report_desc': ['Viết báo cáo thành nhiều phần, phần nào xong hiện trước. Việc nhẹ như rà thuật ngữ dùng model nhanh. Gói miễn phí chạy lần lượt từng phần, tốn khoảng 7 lượt mỗi cuộc họp; tắt đi thì còn khoảng 2 lượt.', 'レポートを複数の部分に分けて作成し、できた部分から表示します。用語確認などの軽い処理は高速モデルを使います。無料プランでは順番に作成し、1会議で約7回分を使います。オフにすると約2回分です。'],
+  'fast_report_desc': [
+    'Viết báo cáo thành nhiều phần, phần nào xong hiện trước. Việc nhẹ như rà thuật ngữ dùng model nhanh. Gói miễn phí chạy lần lượt từng phần, tốn khoảng 7 lượt mỗi cuộc họp; tắt đi thì còn khoảng 2 lượt.',
+    'レポートを複数の部分に分けて作成し、できた部分から表示します。用語確認などの軽い処理は高速モデルを使います。無料プランでは順番に作成し、1会議で約7回分を使います。オフにすると約2回分です。',
+  ],
   'fast_models': [
     'Model nhanh (để trống = dùng model chính)',
     '高速モデル（空欄＝メインモデル）',
@@ -2387,13 +2419,25 @@ const Map<String, List<String>> _strings = {
   'tip_later': ['Để sau', '後で'],
   'ready_tips': ['Gợi ý khi thiếu thứ gì', '不足しているものを案内'],
   'rem_setting': ['Nhắc theo thói quen', '習慣に合わせたお知らせ'],
-  'rem_setting_desc': ['Nhắc khi tới giờ họp quen thuộc mà chưa ghi, hoặc khi lâu không dùng. Nhiều nhất mỗi tuần một lần, tối đa ba lần rồi thôi. Tính ngay trên máy, không gửi đi đâu.', 'いつもの会議の時刻に録音がないときや、しばらく使っていないときにお知らせします。多くても週1回、3回で終わります。端末内で判断し、どこにも送信しません。'],
+  'rem_setting_desc': [
+    'Nhắc khi tới giờ họp quen thuộc mà chưa ghi, hoặc khi lâu không dùng. Nhiều nhất mỗi tuần một lần, tối đa ba lần rồi thôi. Tính ngay trên máy, không gửi đi đâu.',
+    'いつもの会議の時刻に録音がないときや、しばらく使っていないときにお知らせします。多くても週1回、3回で終わります。端末内で判断し、どこにも送信しません。',
+  ],
   'rem_due_title': ['Có họp vào giờ này không?', 'この時間に会議はありますか？'],
-  'rem_due': ['Bạn thường ghi âm vào khoảng này. Chạm để mở và bắt đầu.', 'いつもこの頃に録音しています。タップして開き、録音を始められます。'],
+  'rem_due': [
+    'Bạn thường ghi âm vào khoảng này. Chạm để mở và bắt đầu.',
+    'いつもこの頃に録音しています。タップして開き、録音を始められます。',
+  ],
   'rem_quiet_title': ['Cuộc họp tới, để app ghi giúp', '次の会議の記録はおまかせください'],
-  'rem_quiet': ['Ghi âm khi họp, xong là có biên bản và việc cần làm.', '会議を録音すると、終了後に議事録とやることがまとまります。'],
+  'rem_quiet': [
+    'Ghi âm khi họp, xong là có biên bản và việc cần làm.',
+    '会議を録音すると、終了後に議事録とやることがまとまります。',
+  ],
   'rem_last_title': ['Biên bản của bạn vẫn ở đây', '議事録はいつでも見られます'],
-  'rem_last': ['Các cuộc họp đã ghi vẫn nằm trong máy, mở lại lúc nào cũng được. Đây là lời nhắc cuối.', 'これまでの会議は端末に残っていて、いつでも開けます。お知らせはこれが最後です。'],
+  'rem_last': [
+    'Các cuộc họp đã ghi vẫn nằm trong máy, mở lại lúc nào cũng được. Đây là lời nhắc cuối.',
+    'これまでの会議は端末に残っていて、いつでも開けます。お知らせはこれが最後です。',
+  ],
   'ready_tips_desc': [
     'Báo khi thiếu gói ngôn ngữ, chỗ trống, mạng, key AI hoặc hết hạn mức, kèm nút đến đúng chỗ cần làm. "Để sau" ẩn một gợi ý trong 1 ngày.',
     '言語パック・空き容量・通信・AI キー・上限の不足を知らせ、対処画面へのボタンを表示します。「後で」で1日非表示。',
@@ -2460,82 +2504,25 @@ const Map<String, List<String>> _strings = {
     'Chọn sẵn giờ, ngôn ngữ, nguồn âm thanh, mẫu tóm tắt và người tham dự. Gói ngôn ngữ được tải sẵn. Đến giờ, mở app và bấm Bắt đầu ghi.',
     '時間・言語・音源・要約テンプレート・参加者を事前に設定。言語パックも先にダウンロードします。時間になったらアプリを開いて「録音を開始」を押すだけ。',
   ],
-  'cal_title': [
-    'Lịch họp',
-    '会議カレンダー',
-  ],
-  'cal_add': [
-    'Hẹn giờ họp',
-    '会議の時刻を設定',
-  ],
-  'cal_today': [
-    'Hôm nay',
-    '今日',
-  ],
-  'cal_empty': [
-    'Không có cuộc họp nào.',
-    '会議はありません。',
-  ],
-  'cal_recorded': [
-    'Đã ghi',
-    '録音済み',
-  ],
-  'cal_planned': [
-    'Đã hẹn',
-    '予定',
-  ],
-  'cal_missed': [
-    'Đã qua, chưa ghi',
-    '終了（録音なし）',
-  ],
-  'cal_phone': [
-    'Lịch của bạn',
-    'カレンダーの予定',
-  ],
-  'cal_show_phone': [
-    'Hiện cả sự kiện trong lịch của bạn',
-    'カレンダーの予定も表示',
-  ],
-  'cal_all_day': [
-    'Cả ngày',
-    '終日',
-  ],
-  'cal_prev': [
-    'Tháng trước',
-    '前の月',
-  ],
-  'cal_next': [
-    'Tháng sau',
-    '次の月',
-  ],
-  'alarm_label': [
-    'Nhắc',
-    'お知らせ',
-  ],
-  'alarm_none': [
-    'Không nhắc',
-    'なし',
-  ],
-  'alarm_at_start': [
-    'Đúng giờ họp',
-    '開始時刻',
-  ],
-  'alarm_minutes': [
-    '{n} phút trước',
-    '{n}分前',
-  ],
-  'alarm_hour': [
-    '1 giờ trước',
-    '1時間前',
-  ],
-  'alarm_day': [
-    '1 ngày trước',
-    '1日前',
-  ],
-  'alarm_saved': [
-    'Đã hẹn giờ. Nhắc: {when}.',
-    '時刻を設定しました。お知らせ：{when}',
-  ],
+  'cal_title': ['Lịch họp', '会議カレンダー'],
+  'cal_add': ['Hẹn giờ họp', '会議の時刻を設定'],
+  'cal_today': ['Hôm nay', '今日'],
+  'cal_empty': ['Không có cuộc họp nào.', '会議はありません。'],
+  'cal_recorded': ['Đã ghi', '録音済み'],
+  'cal_planned': ['Đã hẹn', '予定'],
+  'cal_missed': ['Đã qua, chưa ghi', '終了（録音なし）'],
+  'cal_phone': ['Lịch của bạn', 'カレンダーの予定'],
+  'cal_show_phone': ['Hiện cả sự kiện trong lịch của bạn', 'カレンダーの予定も表示'],
+  'cal_all_day': ['Cả ngày', '終日'],
+  'cal_prev': ['Tháng trước', '前の月'],
+  'cal_next': ['Tháng sau', '次の月'],
+  'alarm_label': ['Nhắc', 'お知らせ'],
+  'alarm_none': ['Không nhắc', 'なし'],
+  'alarm_at_start': ['Đúng giờ họp', '開始時刻'],
+  'alarm_minutes': ['{n} phút trước', '{n}分前'],
+  'alarm_hour': ['1 giờ trước', '1時間前'],
+  'alarm_day': ['1 ngày trước', '1日前'],
+  'alarm_saved': ['Đã hẹn giờ. Nhắc: {when}.', '時刻を設定しました。お知らせ：{when}'],
   'alarm_blocked': [
     'Đã lưu, nhưng điện thoại đang chặn thông báo của MeetNote nên sẽ không nhắc được. Hãy bật thông báo trong cài đặt điện thoại.',
     '保存しましたが、MeetNoteの通知がオフのためお知らせできません。端末の設定で通知をオンにしてください。',
@@ -2544,26 +2531,14 @@ const Map<String, List<String>> _strings = {
     'Điện thoại có thể nhắc trễ vài phút.',
     'お知らせが数分遅れることがあります。',
   ],
-  'alarm_allow': [
-    'Cho nhắc đúng giờ',
-    '時刻どおりに通知',
-  ],
+  'alarm_allow': ['Cho nhắc đúng giờ', '時刻どおりに通知'],
   'alarm_desktop': [
     'Trên máy tính, app chỉ nhắc được khi đang mở.',
     'パソコンでは、アプリを開いている間だけお知らせします。',
   ],
-  'alarm_channel': [
-    'Nhắc giờ họp',
-    '会議のお知らせ',
-  ],
-  'alarm_open': [
-    'Chạm để mở.',
-    'タップして開きます。',
-  ],
-  'alarm_view': [
-    'Xem chuẩn bị',
-    '準備を見る',
-  ],
+  'alarm_channel': ['Nhắc giờ họp', '会議のお知らせ'],
+  'alarm_open': ['Chạm để mở.', 'タップして開きます。'],
+  'alarm_view': ['Xem chuẩn bị', '準備を見る'],
   'sched_name': ['Tên cuộc họp', '会議名'],
   'sched_from_calendar': ['Lấy từ lịch', 'カレンダーから'],
   'sched_no_events': [
@@ -2595,23 +2570,41 @@ const Map<String, List<String>> _strings = {
   'prep_list_upcoming': ['Sắp diễn ra', '予定'],
   'prep_list_saved': ['Đã lưu (dùng lại được)', '保存済み（再利用可）'],
   'trash': ['Thùng rác', 'ゴミ箱'],
-  'trash_hint': ['Cuộc họp đã xoá được giữ trên máy này {d} ngày, cả file ghi âm, rồi tự xoá hẳn.', '削除した会議は音声ファイルも含めてこの端末に{d}日間残り、その後自動で完全に削除されます。'],
+  'trash_hint': [
+    'Cuộc họp đã xoá được giữ trên máy này {d} ngày, cả file ghi âm, rồi tự xoá hẳn.',
+    '削除した会議は音声ファイルも含めてこの端末に{d}日間残り、その後自動で完全に削除されます。',
+  ],
   'trash_empty_list': ['Thùng rác trống.', 'ゴミ箱は空です。'],
   'trash_days_left': ['Tự xoá sau {n} ngày', 'あと{n}日で自動削除'],
   'trash_by_sync': ['Đã xoá ở máy khác', '別の端末で削除'],
   'trash_no_audio': ['Không có file ghi âm trên máy này', 'この端末に音声ファイルはありません'],
   'trash_unreadable': ['Cuộc họp không đọc được', '読み取れない会議'],
   'trash_delete_now': ['Xoá hẳn', '完全に削除'],
-  'trash_delete_now_confirm': ['Xoá hẳn cuộc họp này và file ghi âm? Không khôi phục được nữa.', 'この会議と音声ファイルを完全に削除しますか？元に戻せません。'],
+  'trash_delete_now_confirm': [
+    'Xoá hẳn cuộc họp này và file ghi âm? Không khôi phục được nữa.',
+    'この会議と音声ファイルを完全に削除しますか？元に戻せません。',
+  ],
   'trash_empty': ['Dọn sạch thùng rác', 'ゴミ箱を空にする'],
-  'trash_empty_confirm': ['Xoá hẳn {n} cuộc họp trong thùng rác ({size})? Không khôi phục được nữa.', 'ゴミ箱の {n} 件の会議（{size}）を完全に削除しますか？元に戻せません。'],
+  'trash_empty_confirm': [
+    'Xoá hẳn {n} cuộc họp trong thùng rác ({size})? Không khôi phục được nữa.',
+    'ゴミ箱の {n} 件の会議（{size}）を完全に削除しますか？元に戻せません。',
+  ],
   'trashed_n': ['Đã chuyển {n} cuộc họp vào Thùng rác', '{n} 件の会議をゴミ箱に移動しました'],
   'trash_restored': ['Đã khôi phục cuộc họp', '会議を復元しました'],
-  'trash_failed': ['Chưa xoá được: có file đang được dùng. Hãy thử lại sau ít phút.', '削除できませんでした。ファイルが使用中です。しばらくしてからお試しください。'],
-  'trash_restore_failed': ['Chưa khôi phục được. Cuộc họp vẫn còn trong Thùng rác.', '復元できませんでした。会議はゴミ箱に残っています。'],
+  'trash_failed': [
+    'Chưa xoá được: có file đang được dùng. Hãy thử lại sau ít phút.',
+    '削除できませんでした。ファイルが使用中です。しばらくしてからお試しください。',
+  ],
+  'trash_restore_failed': [
+    'Chưa khôi phục được. Cuộc họp vẫn còn trong Thùng rác.',
+    '復元できませんでした。会議はゴミ箱に残っています。',
+  ],
   'memory_title': ['Nhớ từ các cuộc họp trước', '前回までの会議から'],
   'memory_people': ['Ai sẽ dự? Chạm để chọn hoặc bỏ.', '参加する人は？タップで選択・解除'],
-  'memory_todos': ['Việc còn tồn: {n}. Đánh dấu việc đã xong.', '未完了のタスク：{n}件。終わったものにチェック'],
+  'memory_todos': [
+    'Việc còn tồn: {n}. Đánh dấu việc đã xong.',
+    '未完了のタスク：{n}件。終わったものにチェック',
+  ],
   'memory_more': ['Xem thêm {n} việc', '他{n}件を表示'],
   'follow_up': ['So với cuộc họp trước', '前回からの進捗'],
   'follow_done': ['Đã xong', '完了'],
@@ -2627,7 +2620,10 @@ const Map<String, List<String>> _strings = {
   ],
   'other_lang_more': ['Tiếng khác…', 'その他…'],
   'other_lang_none': ['Không có tiếng khác', 'ほかの言語はない'],
-  'confirm_banner': ['{n} câu hỏi nhanh, chạm chọn là xong', '{n}件の質問にタップで答えると、次回の精度が上がります'],
+  'confirm_banner': [
+    '{n} câu hỏi nhanh, chạm chọn là xong',
+    '{n}件の質問にタップで答えると、次回の精度が上がります',
+  ],
   'confirm_start': ['Bắt đầu', '始める'],
   'confirm_dismiss': ['Không hỏi về cuộc họp này nữa', 'この会議では今後聞かない'],
   'confirm_home': ['Chạm để chọn tên người nói', 'タップして話者の名前を選択'],
@@ -2638,7 +2634,10 @@ const Map<String, List<String>> _strings = {
   'confirm_back': ['Câu trước', '前の質問'],
   'confirm_skip': ['Bỏ qua', 'スキップ'],
   'confirm_project': ['Cuộc họp này thuộc dự án nào?', 'この会議はどのプロジェクトですか？'],
-  'confirm_project_hint': ['App nhớ người, từ ngữ và việc còn tồn riêng cho từng dự án.', '参加者・用語・未完了タスクをプロジェクトごとに記憶します。'],
+  'confirm_project_hint': [
+    'App nhớ người, từ ngữ và việc còn tồn riêng cho từng dự án.',
+    '参加者・用語・未完了タスクをプロジェクトごとに記憶します。',
+  ],
   'confirm_who': ['Đây là giọng của ai?', 'これは誰の声ですか？'],
   'confirm_listen': ['Nghe đoạn này', 'この部分を聞く'],
   'confirm_other': ['Người khác…', '別の人…'],
@@ -2646,7 +2645,10 @@ const Map<String, List<String>> _strings = {
   'confirm_word_better': ['Sửa, và nhớ cho lần sau', '修正して次回も反映'],
   'confirm_word_same': ['Bản chép đã đúng', '文字起こしのままで正しい'],
   'confirm_terms': ['Các từ mới này viết đúng chưa?', '新しい用語の表記は正しいですか？'],
-  'confirm_terms_hint': ['Chạm vào từ sai để bỏ. Từ còn lại sẽ được ưu tiên khi nghe lần sau.', '間違った用語はタップで外します。残りは次回の認識で優先されます。'],
+  'confirm_terms_hint': [
+    'Chạm vào từ sai để bỏ. Từ còn lại sẽ được ưu tiên khi nghe lần sau.',
+    '間違った用語はタップで外します。残りは次回の認識で優先されます。',
+  ],
   'confirm_right': ['Tiếp tục', '次へ'],
   'confirm_voice': ['Lưu giọng để lần sau tự nhận ra?', '次回の自動識別のために声を保存しますか？'],
   'confirm_voice_ok': ['Họ đã đồng ý, lưu giọng', '本人の同意あり・保存'],
@@ -2655,30 +2657,69 @@ const Map<String, List<String>> _strings = {
   'plan_name_pro': ['Pro', 'Pro'],
   'plan_left': ['Còn {n}/{m} phút AI', 'AI 残り {n} / {m} 分'],
   'plan_resets': ['Có phút mới vào {d}', '{d} に更新'],
-  'plan_minute_help': ['1 phút họp dùng 1 phút AI. Mỗi cuộc họp chỉ tính một lần, dù làm lại báo cáo bao nhiêu lần.', '会議 1 分で AI 1 分を使います。レポートを何度作り直しても、1 つの会議は一度だけ数えます。'],
-  'plan_offline': ['Chưa kết nối được tới Meet Note. Ghi âm và chép lời trên máy vẫn dùng được.', '現在 Meet Note に接続できません。録音と端末上の文字起こしは使えます。'],
-  'plan_row_record': ['Ghi âm, chép lời và dịch trực tiếp trên máy', '録音、端末上の文字起こし・リアルタイム翻訳'],
+  'plan_minute_help': [
+    '1 phút họp dùng 1 phút AI. Mỗi cuộc họp chỉ tính một lần, dù làm lại báo cáo bao nhiêu lần.',
+    '会議 1 分で AI 1 分を使います。レポートを何度作り直しても、1 つの会議は一度だけ数えます。',
+  ],
+  'plan_offline': [
+    'Chưa kết nối được tới Meet Note. Ghi âm và chép lời trên máy vẫn dùng được.',
+    '現在 Meet Note に接続できません。録音と端末上の文字起こしは使えます。',
+  ],
+  'plan_row_record': [
+    'Ghi âm, chép lời và dịch trực tiếp trên máy',
+    '録音、端末上の文字起こし・リアルタイム翻訳',
+  ],
   'plan_row_ai': ['Báo cáo, dịch và hỏi đáp AI', 'AI レポート・翻訳・質問'],
   'plan_row_live': ['Ghi chú AI ngay khi đang họp', '録音中の AI メモ'],
   'plan_row_devices': ['Số máy', '端末数'],
   'plan_unlimited': ['Không giới hạn', '無制限'],
-  'plan_free_now': ['Ghi âm, chép lời và dịch trực tiếp trên máy là miễn phí. Báo cáo, dịch và hỏi đáp bằng AI có trong gói Pro.', '録音、端末内の文字起こしとリアルタイム翻訳は無料です。AI のレポート・翻訳・質問は Pro に含まれます。'],
-  'plan_trial_min': ['Thời gian dùng thử có tối đa {n} phút AI.', '無料体験には最大 {n} 分の AI 分数が含まれます。'],
-  'plan_wait_pro': ['Đọc ở thẻ Bản ghi. Báo cáo AI có trong gói Pro.', '「文字起こし」タブで読めます。AI レポートは Pro に含まれます。'],
-  'limit_pro': ['Báo cáo, dịch và hỏi đáp bằng AI có trong gói Pro. Bản ghi âm và chép lời vẫn an toàn trên máy này.', 'AI のレポート・翻訳・質問は Pro に含まれます。録音と文字起こしはこの端末に保存されています。'],
+  'plan_free_now': [
+    'Ghi âm, chép lời và dịch trực tiếp trên máy là miễn phí. Báo cáo, dịch và hỏi đáp bằng AI có trong gói Pro.',
+    '録音、端末内の文字起こしとリアルタイム翻訳は無料です。AI のレポート・翻訳・質問は Pro に含まれます。',
+  ],
+  'plan_trial_min': [
+    'Thời gian dùng thử có tối đa {n} phút AI.',
+    '無料体験には最大 {n} 分の AI 分数が含まれます。',
+  ],
+  'plan_wait_pro': [
+    'Đọc ở thẻ Bản ghi. Báo cáo AI có trong gói Pro.',
+    '「文字起こし」タブで読めます。AI レポートは Pro に含まれます。',
+  ],
+  'limit_pro': [
+    'Báo cáo, dịch và hỏi đáp bằng AI có trong gói Pro. Bản ghi âm và chép lời vẫn an toàn trên máy này.',
+    'AI のレポート・翻訳・質問は Pro に含まれます。録音と文字起こしはこの端末に保存されています。',
+  ],
   'tip_plan_pro': ['Báo cáo AI có trong gói Pro', 'AI レポートは Pro に含まれます'],
-  'tip_plan_pro_desc': ['Ghi âm và chép lời dùng được mà không cần gói. Xem các gói nếu cần báo cáo.', '録音と文字起こしはプランなしで使えます。レポートが必要な場合はプランをご覧ください。'],
+  'tip_plan_pro_desc': [
+    'Ghi âm và chép lời dùng được mà không cần gói. Xem các gói nếu cần báo cáo.',
+    '録音と文字起こしはプランなしで使えます。レポートが必要な場合はプランをご覧ください。',
+  ],
   'plan_month_min': ['{n} phút mỗi tháng', '毎月 {n} 分'],
   'plan_monthly': ['Theo tháng', '月払い'],
   'plan_yearly': ['Theo năm', '年払い'],
   'plan_a_month': ['{p} mỗi tháng', '{p} / 月'],
   'plan_a_year': ['{p} mỗi năm', '{p} / 年'],
   'plan_save': ['Rẻ hơn {n}%', '{n}% お得'],
-  'plan_trial_month': ['Miễn phí {n} ngày. Đến {d} trả {p}, sau đó {p} mỗi tháng. Hủy trước {d} thì không mất tiền.', '{n} 日間無料。{d} に {p}、以後毎月 {p} のお支払いです。{d} より前に解約すれば料金はかかりません。'],
-  'plan_trial_year': ['Miễn phí {n} ngày. Đến {d} trả {p}, sau đó {p} mỗi năm. Hủy trước {d} thì không mất tiền.', '{n} 日間無料。{d} に {p}、以後毎年 {p} のお支払いです。{d} より前に解約すれば料金はかかりません。'],
-  'plan_pay_month': ['Hôm nay trả {p}, sau đó {p} mỗi tháng.', '本日 {p}、以後毎月 {p} のお支払いです。'],
-  'plan_pay_year': ['Hôm nay trả {p}, sau đó {p} mỗi năm.', '本日 {p}、以後毎年 {p} のお支払いです。'],
-  'plan_renew_note': ['Tự gia hạn cho tới khi bạn hủy. Cách hủy: Google Play, ảnh hồ sơ, Thanh toán và gói thuê bao, Gói thuê bao. Hủy rồi vẫn dùng Pro tới hết thời gian thử hoặc thời gian đã trả.', '解約するまで自動更新されます。解約方法：Google Play、プロフィール写真、お支払いと定期購入、定期購入。解約後も、体験期間または支払い済みの期間が終わるまで Pro を使えます。'],
+  'plan_trial_month': [
+    'Miễn phí {n} ngày. Đến {d} trả {p}, sau đó {p} mỗi tháng. Hủy trước {d} thì không mất tiền.',
+    '{n} 日間無料。{d} に {p}、以後毎月 {p} のお支払いです。{d} より前に解約すれば料金はかかりません。',
+  ],
+  'plan_trial_year': [
+    'Miễn phí {n} ngày. Đến {d} trả {p}, sau đó {p} mỗi năm. Hủy trước {d} thì không mất tiền.',
+    '{n} 日間無料。{d} に {p}、以後毎年 {p} のお支払いです。{d} より前に解約すれば料金はかかりません。',
+  ],
+  'plan_pay_month': [
+    'Hôm nay trả {p}, sau đó {p} mỗi tháng.',
+    '本日 {p}、以後毎月 {p} のお支払いです。',
+  ],
+  'plan_pay_year': [
+    'Hôm nay trả {p}, sau đó {p} mỗi năm.',
+    '本日 {p}、以後毎年 {p} のお支払いです。',
+  ],
+  'plan_renew_note': [
+    'Tự gia hạn cho tới khi bạn hủy. Cách hủy: Google Play, ảnh hồ sơ, Thanh toán và gói thuê bao, Gói thuê bao. Hủy rồi vẫn dùng Pro tới hết thời gian thử hoặc thời gian đã trả.',
+    '解約するまで自動更新されます。解約方法：Google Play、プロフィール写真、お支払いと定期購入、定期購入。解約後も、体験期間または支払い済みの期間が終わるまで Pro を使えます。',
+  ],
   'plan_start_trial': ['Bắt đầu {n} ngày miễn phí', '{n} 日間の無料体験を始める'],
   'plan_subscribe': ['Đăng ký', '登録する'],
   'plan_stay_free': ['Dùng tiếp gói miễn phí', '無料のまま使う'],
@@ -2686,44 +2727,116 @@ const Map<String, List<String>> _strings = {
   'plan_manage': ['Quản lý hoặc hủy trong Google Play', 'Google Play で管理・解約'],
   'plan_fix_payment': ['Cập nhật thanh toán', '支払い方法を更新'],
   'plan_sub_renews': ['Tự gia hạn ngày {d}', '{d} に更新'],
-  'plan_sub_trial': ['Dùng thử miễn phí tới {d}, sau đó tính theo giá đã hiện', '{d} まで無料体験。その後は表示された料金で更新'],
+  'plan_sub_trial': [
+    'Dùng thử miễn phí tới {d}, sau đó tính theo giá đã hiện',
+    '{d} まで無料体験。その後は表示された料金で更新',
+  ],
   'plan_sub_ends': ['Đã hủy. Pro dùng được tới {d}', '解約済み。Pro は {d} まで使えます'],
-  'plan_sub_grace': ['Google Play chưa thu được tiền. Pro vẫn dùng được tới {d}.', 'Google Play でお支払いができませんでした。Pro は {d} まで使えます。'],
-  'plan_sub_hold': ['Pro đang tạm dừng vì chưa thanh toán được. Cập nhật trong Google Play để dùng lại.', 'お支払いができなかったため Pro は停止中です。Google Play で更新すると再開します。'],
+  'plan_sub_grace': [
+    'Google Play chưa thu được tiền. Pro vẫn dùng được tới {d}.',
+    'Google Play でお支払いができませんでした。Pro は {d} まで使えます。',
+  ],
+  'plan_sub_hold': [
+    'Pro đang tạm dừng vì chưa thanh toán được. Cập nhật trong Google Play để dùng lại.',
+    'お支払いができなかったため Pro は停止中です。Google Play で更新すると再開します。',
+  ],
   'plan_extra': ['{n} phút mua thêm, dùng tới {d}', '追加分 {n} 分（{d} まで有効）'],
   'plan_extra_short': ['+ {n} phút mua thêm', '＋ 追加 {n} 分'],
-  'plan_extra_wait': ['Còn {n} phút mua thêm. Dùng được khi có gói Pro trả phí, tới {d}.', '追加分が {n} 分残っています。有料の Pro で {d} まで使えます。'],
+  'plan_extra_wait': [
+    'Còn {n} phút mua thêm. Dùng được khi có gói Pro trả phí, tới {d}.',
+    '追加分が {n} 分残っています。有料の Pro で {d} まで使えます。',
+  ],
   'plan_more': ['Thêm phút', '分数を追加'],
   'more_title': ['Cần thêm phút AI?', 'AI 分数がもっと必要ですか？'],
-  'more_desc': ['Trả một lần, không tự gia hạn. Phút mua thêm được dùng sau số phút hằng tháng, dùng được khi còn gói Pro và có hạn tới {d}.', 'お支払いは 1 回だけで、自動更新はありません。追加した分数は毎月の分数の後に使われ、Pro の利用中に使えます。有効期限は {d} です。'],
+  'more_desc': [
+    'Trả một lần, không tự gia hạn. Phút mua thêm được dùng sau số phút hằng tháng, dùng được khi còn gói Pro và có hạn tới {d}.',
+    'お支払いは 1 回だけで、自動更新はありません。追加した分数は毎月の分数の後に使われ、Pro の利用中に使えます。有効期限は {d} です。',
+  ],
   'more_buy': ['Mua {n} phút · {p}', '{n} 分を購入 · {p}'],
-  'more_ok': ['Đã thêm {n} phút AI. Cảm ơn bạn!', 'AI 分数を {n} 分追加しました。ありがとうございます！'],
-  'more_pending': ['Đang chờ thanh toán. Google Play xác nhận xong là phút được cộng.', 'お支払いを待っています。Google Play で確認されると分数が追加されます。'],
+  'more_ok': [
+    'Đã thêm {n} phút AI. Cảm ơn bạn!',
+    'AI 分数を {n} 分追加しました。ありがとうございます！',
+  ],
+  'more_pending': [
+    'Đang chờ thanh toán. Google Play xác nhận xong là phút được cộng.',
+    'お支払いを待っています。Google Play で確認されると分数が追加されます。',
+  ],
   'tip_plan_low': ['Còn {n} phút AI', 'AI 分数は残り {n} 分です'],
-  'tip_plan_low_desc': ['Phút mới có vào {d}. Cần thêm trước ngày đó thì có thể mua thêm phút.', '新しい分数は {d} に追加されます。それまでに必要な場合は分数を追加購入できます。'],
-  'tip_plan_out_pack': ['Ghi âm và chép lời vẫn dùng được. Phút AI mới có vào {d}, hoặc mua thêm phút ngay.', '録音と文字起こしは引き続き使えます。新しい AI 分数は {d} に追加されます。今すぐ分数を追加購入することもできます。'],
-  'tip_pay_grace': ['Google Play chưa thu được tiền', 'Google Play でお支払いができませんでした'],
-  'tip_pay_grace_desc': ['Pro vẫn dùng được tới {d}. Kiểm tra thẻ hoặc cách thanh toán trong Google Play để giữ gói.', 'Pro は {d} まで使えます。続けて使うには、Google Play でカードや支払い方法をご確認ください。'],
-  'tip_pay_hold': ['Pro đang tạm dừng vì chưa thanh toán được', 'お支払いができなかったため Pro は停止中です'],
-  'tip_pay_hold_desc': ['Ghi âm và chép lời vẫn dùng được. Cập nhật thanh toán trong Google Play để có lại báo cáo AI.', '録音と文字起こしは引き続き使えます。AI レポートを再開するには、Google Play で支払い方法を更新してください。'],
+  'tip_plan_low_desc': [
+    'Phút mới có vào {d}. Cần thêm trước ngày đó thì có thể mua thêm phút.',
+    '新しい分数は {d} に追加されます。それまでに必要な場合は分数を追加購入できます。',
+  ],
+  'tip_plan_out_pack': [
+    'Ghi âm và chép lời vẫn dùng được. Phút AI mới có vào {d}, hoặc mua thêm phút ngay.',
+    '録音と文字起こしは引き続き使えます。新しい AI 分数は {d} に追加されます。今すぐ分数を追加購入することもできます。',
+  ],
+  'tip_pay_grace': [
+    'Google Play chưa thu được tiền',
+    'Google Play でお支払いができませんでした',
+  ],
+  'tip_pay_grace_desc': [
+    'Pro vẫn dùng được tới {d}. Kiểm tra thẻ hoặc cách thanh toán trong Google Play để giữ gói.',
+    'Pro は {d} まで使えます。続けて使うには、Google Play でカードや支払い方法をご確認ください。',
+  ],
+  'tip_pay_hold': [
+    'Pro đang tạm dừng vì chưa thanh toán được',
+    'お支払いができなかったため Pro は停止中です',
+  ],
+  'tip_pay_hold_desc': [
+    'Ghi âm và chép lời vẫn dùng được. Cập nhật thanh toán trong Google Play để có lại báo cáo AI.',
+    '録音と文字起こしは引き続き使えます。AI レポートを再開するには、Google Play で支払い方法を更新してください。',
+  ],
   'plan_ok': ['Đã mở Pro. Cảm ơn bạn!', 'Pro が有効になりました。ありがとうございます！'],
-  'plan_pending': ['Đang chờ thanh toán. Pro tự mở khi Google Play xác nhận.', 'お支払いの確認待ちです。Google Play で確認されると自動で Pro になります。'],
-  'plan_nothing': ['Tài khoản Google này chưa có gói Meet Note.', 'この Google アカウントに Meet Note の定期購入はありません。'],
-  'plan_unchecked': ['Chưa kiểm tra được giao dịch. App tự thử lại ở lần mở sau.', '購入をまだ確認できていません。次にアプリを開いたときに再確認します。'],
-  'plan_failed': ['Giao dịch chưa hoàn tất. Google Play cho biết có trừ tiền hay không.', '購入は完了していません。請求の有無は Google Play で確認できます。'],
-  'plan_no_prices': ['Google Play chưa hiện được giá.', '現在 Google Play の価格を取得できません。'],
-  'plan_sales_off': ['Tạm ngừng nhận đăng ký mới. Gói đang dùng vẫn chạy bình thường.', '新規登録は一時停止中です。ご利用中のプランはそのまま使えます。'],
+  'plan_pending': [
+    'Đang chờ thanh toán. Pro tự mở khi Google Play xác nhận.',
+    'お支払いの確認待ちです。Google Play で確認されると自動で Pro になります。',
+  ],
+  'plan_nothing': [
+    'Tài khoản Google này chưa có gói Meet Note.',
+    'この Google アカウントに Meet Note の定期購入はありません。',
+  ],
+  'plan_unchecked': [
+    'Chưa kiểm tra được giao dịch. App tự thử lại ở lần mở sau.',
+    '購入をまだ確認できていません。次にアプリを開いたときに再確認します。',
+  ],
+  'plan_failed': [
+    'Giao dịch chưa hoàn tất. Google Play cho biết có trừ tiền hay không.',
+    '購入は完了していません。請求の有無は Google Play で確認できます。',
+  ],
+  'plan_no_prices': [
+    'Google Play chưa hiện được giá.',
+    '現在 Google Play の価格を取得できません。',
+  ],
+  'plan_sales_off': [
+    'Tạm ngừng nhận đăng ký mới. Gói đang dùng vẫn chạy bình thường.',
+    '新規登録は一時停止中です。ご利用中のプランはそのまま使えます。',
+  ],
   'plan_see': ['Xem các gói', 'プランを見る'],
   'plan_wait_title': ['Bản chép lời đã xong', '文字起こしができました'],
-  'plan_wait_body': ['Đọc ở thẻ Bản ghi. Báo cáo AI cần thêm phút AI.', '「文字起こし」タブで読めます。AI レポートには AI 分数の追加が必要です。'],
+  'plan_wait_body': [
+    'Đọc ở thẻ Bản ghi. Báo cáo AI cần thêm phút AI.',
+    '「文字起こし」タブで読めます。AI レポートには AI 分数の追加が必要です。',
+  ],
   'plan_wait_ready': ['Đã có phút AI để viết báo cáo.', 'AI レポートを作成できます。'],
   'plan_write_report': ['Viết báo cáo', 'レポートを作成'],
-  'limit_plan': ['Hết phút AI. Bản ghi âm và chép lời vẫn an toàn; có phút AI là viết được báo cáo.', 'AI 分数が残っていません。録音と文字起こしは保存されています。分数が戻ればレポートを作成できます。'],
-  'limit_service': ['Meet Note AI đang tạm dừng. Bản ghi âm và chép lời vẫn an toàn. Vui lòng thử lại sau.', 'Meet Note AI は一時停止中です。録音と文字起こしは保存されています。後でもう一度お試しください。'],
+  'limit_plan': [
+    'Hết phút AI. Bản ghi âm và chép lời vẫn an toàn; có phút AI là viết được báo cáo.',
+    'AI 分数が残っていません。録音と文字起こしは保存されています。分数が戻ればレポートを作成できます。',
+  ],
+  'limit_service': [
+    'Meet Note AI đang tạm dừng. Bản ghi âm và chép lời vẫn an toàn. Vui lòng thử lại sau.',
+    'Meet Note AI は一時停止中です。録音と文字起こしは保存されています。後でもう一度お試しください。',
+  ],
   'tip_plan_out': ['Hết phút AI', 'AI 分数が残っていません'],
-  'tip_plan_out_desc': ['Ghi âm và chép lời vẫn dùng được. Báo cáo chờ tới khi có phút AI.', '録音と文字起こしは使えます。レポートは AI 分数が戻るまで待ちます。'],
+  'tip_plan_out_desc': [
+    'Ghi âm và chép lời vẫn dùng được. Báo cáo chờ tới khi có phút AI.',
+    '録音と文字起こしは使えます。レポートは AI 分数が戻るまで待ちます。',
+  ],
   'share_counts': ['Gửi số đếm sử dụng ẩn danh', '匿名の利用回数を共有'],
-  'share_counts_desc': ['Giúp chúng tôi biết tính năng nào được dùng. Chỉ có tổng số, không có gì từ cuộc họp. Mặc định tắt.', 'どの機能が使われているかの把握に役立ちます。合計回数のみで、会議の内容は含みません。初期設定はオフです。'],
+  'share_counts_desc': [
+    'Giúp chúng tôi biết tính năng nào được dùng. Chỉ có tổng số, không có gì từ cuộc họp. Mặc định tắt.',
+    'どの機能が使われているかの把握に役立ちます。合計回数のみで、会議の内容は含みません。初期設定はオフです。',
+  ],
   'air_button': ['Báo cáo nội dung AI', 'AI の内容を報告'],
   'air_title': ['Báo cáo nội dung do AI viết', 'AI が書いた内容を報告'],
   'air_offensive': ['Xúc phạm hoặc gây hại', '不快・有害'],
@@ -2733,59 +2846,131 @@ const Map<String, List<String>> _strings = {
   'air_note': ['Có gì không ổn? (không bắt buộc)', '問題の内容（任意）'],
   'air_with_text': ['Gửi kèm đoạn AI đã viết', 'AI が書いた文章を添付する'],
   'air_text': ['Xóa bớt phần bạn không muốn gửi.', '送りたくない部分は削除してください。'],
-  'air_desc': ['Chúng tôi đọc báo cáo để cải thiện AI. Chỉ gửi những gì bạn chọn và viết ở đây, không lưu kèm mã của bản cài này, và xóa sau 180 ngày.', '報告は AI の改善のために確認します。ここで選んだ内容と入力した文章だけを送信し、このインストールの番号とは結び付けず、180 日後に削除します。'],
+  'air_desc': [
+    'Chúng tôi đọc báo cáo để cải thiện AI. Chỉ gửi những gì bạn chọn và viết ở đây, không lưu kèm mã của bản cài này, và xóa sau 180 ngày.',
+    '報告は AI の改善のために確認します。ここで選んだ内容と入力した文章だけを送信し、このインストールの番号とは結び付けず、180 日後に削除します。',
+  ],
   'air_send': ['Gửi báo cáo', '報告を送信'],
-  'air_thanks': ['Đã gửi, cảm ơn bạn. Mã báo cáo: {id}. Hãy ghi mã này khi viết thư cho chúng tôi, ví dụ để xóa báo cáo sớm hơn.', '送信しました。ありがとうございます。報告番号：{id}。早めの削除などをご希望の場合は、この番号を添えてご連絡ください。'],
-  'air_failed': ['Chưa gửi được. Kiểm tra mạng rồi thử lại.', '送信できませんでした。通信環境を確認して、もう一度お試しください。'],
+  'air_thanks': [
+    'Đã gửi, cảm ơn bạn. Mã báo cáo: {id}. Hãy ghi mã này khi viết thư cho chúng tôi, ví dụ để xóa báo cáo sớm hơn.',
+    '送信しました。ありがとうございます。報告番号：{id}。早めの削除などをご希望の場合は、この番号を添えてご連絡ください。',
+  ],
+  'air_failed': [
+    'Chưa gửi được. Kiểm tra mạng rồi thử lại.',
+    '送信できませんでした。通信環境を確認して、もう一度お試しください。',
+  ],
   'server_delete': ['Xóa dữ liệu của tôi trên máy chủ', 'サーバー上のデータを削除'],
-  'server_delete_desc': ['Mã ẩn danh của bản cài này và số phút đã đếm. Cuộc họp nằm trên máy và vẫn còn.', 'このインストールの匿名キーと分数の記録です。会議は端末内にあり、そのまま残ります。'],
-  'server_delete_ask': ['Xóa dữ liệu máy chủ của bản cài này? Việc này không hủy gói đăng ký; hãy hủy trong Google Play.', 'このインストールのサーバーデータを削除しますか？定期購入は解約されません。Google Play で解約してください。'],
+  'server_delete_desc': [
+    'Mã ẩn danh của bản cài này và số phút đã đếm. Cuộc họp nằm trên máy và vẫn còn.',
+    'このインストールの匿名キーと分数の記録です。会議は端末内にあり、そのまま残ります。',
+  ],
+  'server_delete_ask': [
+    'Xóa dữ liệu máy chủ của bản cài này? Việc này không hủy gói đăng ký; hãy hủy trong Google Play.',
+    'このインストールのサーバーデータを削除しますか？定期購入は解約されません。Google Play で解約してください。',
+  ],
   'server_deleted': ['Đã xóa dữ liệu trên máy chủ.', 'サーバーのデータを削除しました。'],
+  'ulr_button': ['Chưa có ngôn ngữ của bạn?', '使いたい言語がありませんか？'],
+  'ulr_title': ['Đề xuất ngôn ngữ hiển thị', '表示言語のリクエスト'],
+  'ulr_search': ['Tìm ngôn ngữ', '言語を検索'],
+  'ulr_none': [
+    'Không thấy ngôn ngữ này. Hãy thử tên tiếng Anh.',
+    '見つかりません。英語名でお試しください。',
+  ],
+  'ulr_desc': [
+    'Chỉ tên ngôn ngữ được gửi đi. Ngôn ngữ có nhiều người cần nhất sẽ được dịch trước.',
+    '送信されるのは言語名だけです。希望の多い言語から翻訳します。',
+  ],
+  'ulr_send': ['Gửi đề xuất', 'リクエストを送信'],
+  'ulr_thanks': [
+    'Đã ghi nhận: {x}. Cảm ơn bạn! Khi có ngôn ngữ này, nó sẽ nằm trong bản cập nhật của app.',
+    '{x} のリクエストを受け付けました。ありがとうございます。対応したときはアプリの更新でお届けします。',
+  ],
+  'ulr_ask': [
+    'MeetNote chưa có {x}. Bạn có muốn dùng app bằng ngôn ngữ này không?',
+    'MeetNoteはまだ {x} に対応していません。この言語で使いたいですか？',
+  ],
+  'ulr_ask_yes': ['Có, gửi đề xuất', 'はい、リクエストする'],
+  'ulr_ask_no': ['Không cần', 'いいえ'],
+  'trw_button': ['Báo câu dịch sai', '誤訳を報告'],
+  'trw_title': ['Báo câu dịch sai trong app', 'アプリの誤訳を報告'],
+  'trw_text': ['Câu sai hiện trên màn hình', '画面に出ている誤った文'],
+  'trw_better': ['Nên viết thế nào? (không bắt buộc)', '正しくは？（任意）'],
+  'trw_desc': [
+    'Chỉ ngôn ngữ đang dùng và chữ bạn nhập ở đây được gửi đi, xóa sau 180 ngày. Đừng chép nội dung cuộc họp vào đây.',
+    '送信されるのは使用中の言語とここに入力した文だけで、180日後に削除されます。会議の内容は入力しないでください。',
+  ],
   'contact_us': ['Liên hệ', 'お問い合わせ'],
   'legal_welcome_play': ['Chào mừng bạn đến với Meet Note', 'Meet Note へようこそ'],
-  'legal_intro_first_play': ['Trước khi bắt đầu, hãy đọc Điều khoản sử dụng và Chính sách quyền riêng tư rồi xác nhận từng mục. Ghi âm và chép lời ở trên máy của bạn. Khi làm báo cáo AI, phần chữ (không bao giờ là âm thanh) đi qua máy chủ của chúng tôi tới nhà cung cấp AI.', '始める前に利用規約とプライバシーポリシーを読み、以下の各項目を確認してください。録音と文字起こしは端末内で行われます。AI レポートでは文字データ（音声は送りません）が当社サーバーを経由して AI 事業者に送られます。'],
-  'legal_ok_4_play': ['Tôi hiểu rằng khi làm báo cáo AI, phần chép lời và thông tin cuộc họp được gửi qua máy chủ Meet Note tới nhà cung cấp AI ở nước ngoài, và gói đăng ký tự gia hạn cho tới khi tôi hủy trong Google Play.', 'AI レポート作成時に、文字起こしと会議情報が Meet Note のサーバーを経由して国外の AI 事業者に送られること、定期購入は Google Play で解約するまで更新されることを理解しました。'],
-  'legal_decline_body_play': ['Meet Note cần bạn đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư. Bạn có thể quay lại đọc, hoặc thoát app. Chưa có dữ liệu cuộc họp nào được gửi đi.', 'Meet Note の利用には利用規約とプライバシーポリシーへの同意が必要です。戻って読み直すか、アプリを終了できます。会議データは送信されていません。'],
-  'legal_4_t_play': ['Phần chữ được gửi tới dịch vụ AI', '文字データは AI サービスに送られます'],
-  'legal_4_b_play': ['Chép lời chạy trên máy này. Khi viết báo cáo, app gửi phần chữ, không gửi âm thanh, qua máy chủ của chúng tôi tới nhà cung cấp AI ở nước ngoài. Hãy nói rõ có dùng AI khi xin phép.', '文字起こしはこの端末で行います。レポート作成時は音声ではなく文字データを、当社サーバー経由で国外の AI 事業者に送ります。同意を得る際に AI の利用も伝えてください。'],
-  'live_off_pack_play': ['Không hiện chữ trong lúc họp: chưa có gói {x} trên máy. Bản chép lời có sau khi bấm Dừng.', '会議中は文字が表示されません：{x} の端末用パックがまだありません。停止後に文字起こしします。'],
-  'stt_pack_wifi_play': ['Cần gói ngôn ngữ {x} để chép lời trên máy. Gói tự tải khi có Wi-Fi rồi chép tiếp.', 'この端末で文字起こしするには {x} の言語パックが必要です。Wi-Fi でダウンロード後に続行します。'],
-  'missing_stt_key_play': ['Chưa có gói ngôn ngữ nào trên máy chép được cuộc họp này. Chọn ngôn ngữ khác hoặc tải gói ở Cài đặt > Ghi âm.', 'この会議を文字起こしできる言語パックが端末にありません。会議の言語を変えるか、設定 > 録音 からパックを入手してください。'],
-  'live_notes_desc_play': ['AI đọc theo khoảng 10 phút một lần và soạn ghi chú, nên báo cáo có sớm hơn sau cuộc họp. Có trong gói Pro.', '約 10 分ごとに AI が内容を読み下書きするので、会議後のレポートが早くできます。Pro に含まれます。'],
-  'mode_quick_desc_play': ['Tóm tắt ngắn và vài luận điểm chính. Nhanh nhất.', '短い要約と主な論点。最も速い。'],
-  'mode_expert_desc_play': ['Mức chuyên gia: kiểm bằng chứng, lập luận và phản biện, giả định ẩn, rủi ro, khuyến nghị. Chậm hơn.', '専門レベル：根拠・論理・反論、隠れた前提、リスク、提案まで確認。時間がかかります。'],
-  'ready_tips_desc_play': ['Báo khi thiếu gói ngôn ngữ, dung lượng, mạng hoặc phút AI, kèm nút để xử lý. "Để sau" ẩn mẹo một ngày.', '言語パック、空き容量、ネットワーク、AI 分数が足りないときに、解決ボタン付きで知らせます。「後で」は 1 日非表示にします。'],
+  'legal_intro_first_play': [
+    'Trước khi bắt đầu, hãy đọc Điều khoản sử dụng và Chính sách quyền riêng tư rồi xác nhận từng mục. Ghi âm và chép lời ở trên máy của bạn. Khi làm báo cáo AI, phần chữ (không bao giờ là âm thanh) đi qua máy chủ của chúng tôi tới nhà cung cấp AI.',
+    '始める前に利用規約とプライバシーポリシーを読み、以下の各項目を確認してください。録音と文字起こしは端末内で行われます。AI レポートでは文字データ（音声は送りません）が当社サーバーを経由して AI 事業者に送られます。',
+  ],
+  'legal_ok_4_play': [
+    'Tôi hiểu rằng khi làm báo cáo AI, phần chép lời và thông tin cuộc họp được gửi qua máy chủ Meet Note tới nhà cung cấp AI ở nước ngoài, và gói đăng ký tự gia hạn cho tới khi tôi hủy trong Google Play.',
+    'AI レポート作成時に、文字起こしと会議情報が Meet Note のサーバーを経由して国外の AI 事業者に送られること、定期購入は Google Play で解約するまで更新されることを理解しました。',
+  ],
+  'legal_decline_body_play': [
+    'Meet Note cần bạn đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư. Bạn có thể quay lại đọc, hoặc thoát app. Chưa có dữ liệu cuộc họp nào được gửi đi.',
+    'Meet Note の利用には利用規約とプライバシーポリシーへの同意が必要です。戻って読み直すか、アプリを終了できます。会議データは送信されていません。',
+  ],
+  'legal_4_t_play': [
+    'Phần chữ được gửi tới dịch vụ AI',
+    '文字データは AI サービスに送られます',
+  ],
+  'legal_4_b_play': [
+    'Chép lời chạy trên máy này. Khi viết báo cáo, app gửi phần chữ, không gửi âm thanh, qua máy chủ của chúng tôi tới nhà cung cấp AI ở nước ngoài. Hãy nói rõ có dùng AI khi xin phép.',
+    '文字起こしはこの端末で行います。レポート作成時は音声ではなく文字データを、当社サーバー経由で国外の AI 事業者に送ります。同意を得る際に AI の利用も伝えてください。',
+  ],
+  'live_off_pack_play': [
+    'Không hiện chữ trong lúc họp: chưa có gói {x} trên máy. Bản chép lời có sau khi bấm Dừng.',
+    '会議中は文字が表示されません：{x} の端末用パックがまだありません。停止後に文字起こしします。',
+  ],
+  'stt_pack_wifi_play': [
+    'Cần gói ngôn ngữ {x} để chép lời trên máy. Gói tự tải khi có Wi-Fi rồi chép tiếp.',
+    'この端末で文字起こしするには {x} の言語パックが必要です。Wi-Fi でダウンロード後に続行します。',
+  ],
+  'missing_stt_key_play': [
+    'Chưa có gói ngôn ngữ nào trên máy chép được cuộc họp này. Chọn ngôn ngữ khác hoặc tải gói ở Cài đặt > Ghi âm.',
+    'この会議を文字起こしできる言語パックが端末にありません。会議の言語を変えるか、設定 > 録音 からパックを入手してください。',
+  ],
+  'live_notes_desc_play': [
+    'AI đọc theo khoảng 10 phút một lần và soạn ghi chú, nên báo cáo có sớm hơn sau cuộc họp. Có trong gói Pro.',
+    '約 10 分ごとに AI が内容を読み下書きするので、会議後のレポートが早くできます。Pro に含まれます。',
+  ],
+  'mode_quick_desc_play': [
+    'Tóm tắt ngắn và vài luận điểm chính. Nhanh nhất.',
+    '短い要約と主な論点。最も速い。',
+  ],
+  'mode_expert_desc_play': [
+    'Mức chuyên gia: kiểm bằng chứng, lập luận và phản biện, giả định ẩn, rủi ro, khuyến nghị. Chậm hơn.',
+    '専門レベル：根拠・論理・反論、隠れた前提、リスク、提案まで確認。時間がかかります。',
+  ],
+  'ready_tips_desc_play': [
+    'Báo khi thiếu gói ngôn ngữ, dung lượng, mạng hoặc phút AI, kèm nút để xử lý. "Để sau" ẩn mẹo một ngày.',
+    '言語パック、空き容量、ネットワーク、AI 分数が足りないときに、解決ボタン付きで知らせます。「後で」は 1 日非表示にします。',
+  ],
   'auto_time': ['Ghi âm {part} {day}', '{day}の{part}の録音'],
   'auto_parts': ['sáng|trưa|chiều|tối', '朝|昼|午後|夜'],
-  'auto_days': ['thứ Hai|thứ Ba|thứ Tư|thứ Năm|thứ Sáu|thứ Bảy|Chủ nhật', '月曜日|火曜日|水曜日|木曜日|金曜日|土曜日|日曜日'],
+  'auto_days': [
+    'thứ Hai|thứ Ba|thứ Tư|thứ Năm|thứ Sáu|thứ Bảy|Chủ nhật',
+    '月曜日|火曜日|水曜日|木曜日|金曜日|土曜日|日曜日',
+  ],
   'auto_interview': ['Phỏng vấn', '面接'],
   'auto_price': ['Báo giá, hợp đồng', '見積・契約'],
   'auto_progress': ['Tiến độ', '進捗'],
   'auto_ideas': ['Chạm để chọn tên', 'タップして名前を選択'],
-  'translate': [
-    'Dịch',
-    '翻訳',
-  ],
-  'translate_live': [
-    'Dịch song ngữ trực tiếp',
-    'リアルタイム対訳',
-  ],
+  'translate': ['Dịch', '翻訳'],
+  'translate_live': ['Dịch song ngữ trực tiếp', 'リアルタイム対訳'],
   'translate_live_desc': [
     'Khi ghi âm, bản dịch hiện ngay dưới câu gốc. Dịch trên điện thoại bằng Google Translate, miễn phí, lời nói không rời máy. Lần đầu tải khoảng {mb} MB mỗi ngôn ngữ. Lựa chọn được nhớ cho lần sau.',
     '録音中、発言のすぐ下に訳文を表示します。Google 翻訳により端末内で翻訳し、無料で、発言内容は端末の外に出ません。初回は1言語につき約{mb} MBをダウンロードします。設定は次回も保持されます。',
   ],
-  'translate_to': [
-    'Dịch sang',
-    '翻訳先',
-  ],
+  'translate_to': ['Dịch sang', '翻訳先'],
   'translate_to_desc': [
     'Câu nói bằng chính ngôn ngữ này được dịch sang ngôn ngữ còn lại của cuộc họp.',
     'この言語の発言は、会議のもう一方の言語に翻訳します。',
   ],
-  'translate_notice_title': [
-    'Về bản dịch tự động',
-    '自動翻訳について',
-  ],
+  'translate_notice_title': ['Về bản dịch tự động', '自動翻訳について'],
   'translate_notice': [
     'Bản dịch tự động bởi Google Translate, có thể sai hoặc thiếu. Hãy đối chiếu với câu gốc trước khi dùng cho quyết định quan trọng. Nhà phát hành MeetNote không chịu trách nhiệm về nội dung bản dịch.',
     '訳文は Google 翻訳による自動翻訳で、誤りや抜けが含まれる場合があります。重要な判断に使う前に、必ず原文と照らし合わせてください。MeetNote の発行元は翻訳内容について責任を負いません。',
@@ -2794,14 +2979,8 @@ const Map<String, List<String>> _strings = {
     'Câu nói được dịch ngay trên điện thoại, không gửi cho Google. Google nhận số liệu kỹ thuật về hiệu năng và mức sử dụng tính năng dịch.',
     '発言は端末内で翻訳され、Google には送信されません。翻訳機能の性能と利用状況に関する技術データは Google に送信されます。',
   ],
-  'translate_google_text': [
-    'Thông báo của Google',
-    'Google からのお知らせ',
-  ],
-  'dont_show_again': [
-    'Không hiển thị lại lần sau',
-    '次回から表示しない',
-  ],
+  'translate_google_text': ['Thông báo của Google', 'Google からのお知らせ'],
+  'dont_show_again': ['Không hiển thị lại lần sau', '次回から表示しない'],
   'translate_getting': [
     'Đang tải gói dịch {x}, khoảng {mb} MB',
     '{x}の翻訳データをダウンロード中（約{mb} MB）',
@@ -2814,14 +2993,8 @@ const Map<String, List<String>> _strings = {
     'Có thể lệch ý, hãy xem câu gốc',
     '意味がずれている可能性あり。原文をご確認ください',
   ],
-  'translate_machine': [
-    'Dịch máy, chỉ để tham khảo',
-    '機械翻訳・参考用',
-  ],
-  'term_pairs': [
-    'Bảng thuật ngữ',
-    '対訳用語集',
-  ],
+  'translate_machine': ['Dịch máy, chỉ để tham khảo', '機械翻訳・参考用'],
+  'term_pairs': ['Bảng thuật ngữ', '対訳用語集'],
   'term_pairs_desc': [
     'Từ có cách dịch cố định, dùng khi dịch trực tiếp.',
     '訳語を固定する用語。リアルタイム対訳で使います。',
@@ -2830,58 +3003,22 @@ const Map<String, List<String>> _strings = {
     'Chưa có thuật ngữ nào.\nThêm từng từ hoặc nhập từ file Excel, CSV.',
     '用語はまだありません。\n1語ずつ追加するか、Excel・CSV から取り込めます。',
   ],
-  'term_add': [
-    'Thêm từ',
-    '用語を追加',
-  ],
-  'term_edit': [
-    'Sửa thuật ngữ',
-    '用語を編集',
-  ],
-  'term_import': [
-    'Nhập từ file',
-    'ファイルから取り込む',
-  ],
-  'term_shared': [
-    'Dùng chung',
-    '共通',
-  ],
-  'term_note': [
-    'Ghi chú',
-    'メモ',
-  ],
-  'term_found': [
-    'Tìm thấy {n} cặp từ. Cột: {x}',
-    '{n}組の用語が見つかりました。列：{x}',
-  ],
+  'term_add': ['Thêm từ', '用語を追加'],
+  'term_edit': ['Sửa thuật ngữ', '用語を編集'],
+  'term_import': ['Nhập từ file', 'ファイルから取り込む'],
+  'term_shared': ['Dùng chung', '共通'],
+  'term_note': ['Ghi chú', 'メモ'],
+  'term_found': ['Tìm thấy {n} cặp từ. Cột: {x}', '{n}組の用語が見つかりました。列：{x}'],
   'term_none_found': [
     'Không tìm thấy cặp từ nào. File cần ít nhất 2 cột, mỗi cột một ngôn ngữ.',
     '用語の組が見つかりません。1列に1言語、2列以上のファイルが必要です。',
   ],
-  'term_exists': [
-    'Đã có, giữ bản cũ',
-    '登録済み・既存を維持',
-  ],
-  'term_import_add': [
-    'Thêm {n} từ',
-    '{n}語を追加',
-  ],
-  'term_fix': [
-    'Dịch từ này thế nào?',
-    'この語の訳は？',
-  ],
-  'term_fix_pick': [
-    'Chạm vào từ trong câu gốc',
-    '原文の語をタップ',
-  ],
-  'term_fix_save': [
-    'Dùng từ này từ giờ',
-    '今後この訳を使う',
-  ],
-  'term_for': [
-    'Lưu cho: {x}',
-    '保存先：{x}',
-  ],
+  'term_exists': ['Đã có, giữ bản cũ', '登録済み・既存を維持'],
+  'term_import_add': ['Thêm {n} từ', '{n}語を追加'],
+  'term_fix': ['Dịch từ này thế nào?', 'この語の訳は？'],
+  'term_fix_pick': ['Chạm vào từ trong câu gốc', '原文の語をタップ'],
+  'term_fix_save': ['Dùng từ này từ giờ', '今後この訳を使う'],
+  'term_for': ['Lưu cho: {x}', '保存先：{x}'],
   'step_translate': ['Đang thêm ngôn ngữ thứ hai…', '2つ目の言語を追加中…'],
   'report_board_hint_play': [
     'Tích 1 ngôn ngữ. Muốn viết song ngữ thì tích cả Tiếng Việt và 日本語.',
@@ -2891,14 +3028,8 @@ const Map<String, List<String>> _strings = {
     'Hiện bản dịch khi ghi âm? (Translate with Google)',
     '録音中に翻訳を表示しますか？（Translate with Google）',
   ],
-  'translate_ask_on': [
-    'Bật dịch',
-    '翻訳をオン',
-  ],
-  'translate_ask_off': [
-    'Không bật',
-    'オンにしない',
-  ],
+  'translate_ask_on': ['Bật dịch', '翻訳をオン'],
+  'translate_ask_off': ['Không bật', 'オンにしない'],
   'translate_ask_later': [
     'Có thể bật hoặc tắt bất cứ lúc nào ở màn đang ghi hoặc trong Cài đặt.',
     '録音画面または設定で、いつでも切り替えられます。',
@@ -2907,22 +3038,22 @@ const Map<String, List<String>> _strings = {
     'Để có bản dịch song ngữ khi ghi âm, hãy tải gói dịch: {x}. Miễn phí, chỉ tải một lần.',
     '録音中に対訳を表示するには、翻訳データ（{x}）が必要です。無料で、ダウンロードは一度だけです。',
   ],
-  'translate_pack_get': [
-    'Tải về (khoảng {mb} MB)',
-    'ダウンロード（約{mb} MB）',
-  ],
-  'translate_off': [
-    'Tắt phần dịch',
-    '翻訳をオフにする',
-  ],
+  'translate_pack_get': ['Tải về (khoảng {mb} MB)', 'ダウンロード（約{mb} MB）'],
+  'translate_off': ['Tắt phần dịch', '翻訳をオフにする'],
   'translate_need_live': [
     'Bản dịch song ngữ cần có chữ trực tiếp nên cũng chưa hiện.',
     '対訳も、リアルタイムの文字が出ないと表示されません。',
   ],
   'ai_pick': ['Chọn loại', '種類を選ぶ'],
   'ai_send': ['Gửi sang AI', 'AIに送る'],
-  'ai_guide_pick': ['Bước 1: chọn loại báo cáo, prompt được chép sẵn cho bạn.', 'ステップ1：報告書の種類を選ぶと、プロンプトが自動でコピーされます。'],
-  'ai_guide_send': ['Bước 2: đã chép prompt "{x}". Bấm Gửi sang AI.', 'ステップ2：「{x}」のプロンプトをコピーしました。「AIに送る」を押してください。'],
+  'ai_guide_pick': [
+    'Bước 1: chọn loại báo cáo, prompt được chép sẵn cho bạn.',
+    'ステップ1：報告書の種類を選ぶと、プロンプトが自動でコピーされます。',
+  ],
+  'ai_guide_send': [
+    'Bước 2: đã chép prompt "{x}". Bấm Gửi sang AI.',
+    'ステップ2：「{x}」のプロンプトをコピーしました。「AIに送る」を押してください。',
+  ],
   'ai_pick_title': ['Chọn loại báo cáo', '報告書の種類を選ぶ'],
   'ai_used': ['Đã dùng gần đây', '最近使ったもの'],
   'ai_all': ['Tất cả', 'すべて'],
@@ -2981,49 +3112,100 @@ const Map<String, List<String>> _strings = {
     'Bản chép lời, thông tin cuộc họp và "Bối cảnh của tôi" được gửi tới app bạn chọn, theo điều khoản của app đó. Chúng tôi không nhận nội dung này.',
     '文字起こし、会議の情報、「マイコンテキスト」が、選んだアプリにそのアプリの規約に基づいて送られます。当社はこの内容を受け取りません。',
   ],
-  'mark_desc': ['Chữ MeetNote mờ sau nội dung của file PDF, Word và dòng "MeetNote · wtemple.app" bấm được ở cuối trang. Prompt gửi sang app AI cũng yêu cầu như vậy.', 'PDF・Wordの背景に薄い「MeetNote」の文字、各ページの下にリンク付きの「MeetNote · wtemple.app」を入れます。AIアプリへのプロンプトでも同じ指定をします。'],
-  'mark_locked': ['Bản miễn phí luôn có watermark. Gói trả phí tắt được ở đây.', '無料版では常に透かしが入ります。有料プランではここでオフにできます。'],
+  'mark_desc': [
+    'Chữ MeetNote mờ sau nội dung của file PDF, Word và dòng "MeetNote · wtemple.app" bấm được ở cuối trang. Prompt gửi sang app AI cũng yêu cầu như vậy.',
+    'PDF・Wordの背景に薄い「MeetNote」の文字、各ページの下にリンク付きの「MeetNote · wtemple.app」を入れます。AIアプリへのプロンプトでも同じ指定をします。',
+  ],
+  'mark_locked': [
+    'Bản miễn phí luôn có watermark. Gói trả phí tắt được ở đây.',
+    '無料版では常に透かしが入ります。有料プランではここでオフにできます。',
+  ],
   'chat_app': ['Làm báo cáo bằng app AI (chọn loại)', 'AIアプリで報告書を作成（種類を選ぶ）'],
-  'chat_app_hint': ['Prompt đã có trong ô chat, chỉ cần bấm gửi. Nếu ô trống: nhấn giữ rồi Dán.', 'プロンプトはチャット欄に入っています。送信するだけです。空の場合は長押しして貼り付けてください。'],
-  'spot_ai_pick': ['Chạm vào đây để chọn loại báo cáo. Prompt sẽ được chép sẵn cho bạn.', 'ここをタップして報告書の種類を選びます。プロンプトは自動でコピーされます。'],
-  'spot_ai_send': ['Đã chép prompt. Chạm vào đây để gửi cuộc họp kèm prompt sang app AI của bạn.', 'プロンプトをコピーしました。ここをタップして、会議とプロンプトをAIアプリに送ります。'],
-  'spot_pack': ['Tải gói này để chép lời ngay trên máy, không cần mạng.', 'このパックをダウンロードすると、オフラインでも端末上で文字起こしできます。'],
-  'spot_translate': ['Tải gói dịch để xem bản dịch ngay trong lúc họp.', '翻訳パックをダウンロードすると、会議中に訳文が表示されます。'],
-  'spot_context': ['App gợi ý vài thông tin về công việc của bạn. Chạm để xem và đồng ý, báo cáo sẽ sát hơn.', 'お仕事に関する情報の候補があります。タップして確認すると、レポートがより的確になります。'],
-  'spot_calendar': ['Lịch họp ở đây: xem cuộc họp đã ghi, đã hẹn và đặt nhắc giờ.', '会議カレンダー：録音済みや予定の会議を確認し、リマインダーを設定できます。'],
+  'chat_app_hint': [
+    'Prompt đã có trong ô chat, chỉ cần bấm gửi. Nếu ô trống: nhấn giữ rồi Dán.',
+    'プロンプトはチャット欄に入っています。送信するだけです。空の場合は長押しして貼り付けてください。',
+  ],
+  'spot_ai_pick': [
+    'Chạm vào đây để chọn loại báo cáo. Prompt sẽ được chép sẵn cho bạn.',
+    'ここをタップして報告書の種類を選びます。プロンプトは自動でコピーされます。',
+  ],
+  'spot_ai_send': [
+    'Đã chép prompt. Chạm vào đây để gửi cuộc họp kèm prompt sang app AI của bạn.',
+    'プロンプトをコピーしました。ここをタップして、会議とプロンプトをAIアプリに送ります。',
+  ],
+  'spot_pack': [
+    'Tải gói này để chép lời ngay trên máy, không cần mạng.',
+    'このパックをダウンロードすると、オフラインでも端末上で文字起こしできます。',
+  ],
+  'spot_translate': [
+    'Tải gói dịch để xem bản dịch ngay trong lúc họp.',
+    '翻訳パックをダウンロードすると、会議中に訳文が表示されます。',
+  ],
+  'spot_context': [
+    'App gợi ý vài thông tin về công việc của bạn. Chạm để xem và đồng ý, báo cáo sẽ sát hơn.',
+    'お仕事に関する情報の候補があります。タップして確認すると、レポートがより的確になります。',
+  ],
+  'spot_calendar': [
+    'Lịch họp ở đây: xem cuộc họp đã ghi, đã hẹn và đặt nhắc giờ.',
+    '会議カレンダー：録音済みや予定の会議を確認し、リマインダーを設定できます。',
+  ],
   'spot_close': ['Chạm bất kỳ đâu để đóng', 'どこかをタップすると閉じます'],
   'spot_again': ['Hiện lại hướng dẫn từng bước', '操作ガイドをもう一度表示'],
-  'spot_again_done': ['Đã bật lại. Hướng dẫn sẽ hiện khi bạn mở từng màn hình.', 'オンにしました。各画面を開くとガイドが表示されます。'],
+  'spot_again_done': [
+    'Đã bật lại. Hướng dẫn sẽ hiện khi bạn mở từng màn hình.',
+    'オンにしました。各画面を開くとガイドが表示されます。',
+  ],
   'ai_always': ['Luôn dùng loại này, không hỏi lại', '常にこの種類を使い、次から確認しない'],
   'ai_always_app': ['Luôn mở app này, không hỏi lại', '常にこのアプリを開き、次から確認しない'],
-  'ai_ready': ['Sẽ gửi theo loại "{x}". Muốn đổi thì chạm vào tên loại.', '「{x}」の形式で送ります。変えるには種類名をタップしてください。'],
+  'ai_ready': [
+    'Sẽ gửi theo loại "{x}". Muốn đổi thì chạm vào tên loại.',
+    '「{x}」の形式で送ります。変えるには種類名をタップしてください。',
+  ],
   'ai_to_app': ['Mở bằng {a}', '{a}で開く'],
   'ai_change_app': ['Đổi app', 'アプリを変更'],
   'ai_default': ['Loại báo cáo gửi sang AI', 'AIに送る報告書の種類'],
   'ai_default_app': ['App AI nhận báo cáo', '送信先のAIアプリ'],
   'ai_ask': ['Hỏi mỗi lần', '毎回確認する'],
-  'ai_locked': ['Hãy khóa lại để tránh sửa hoặc xóa nhầm.', '誤って編集・削除しないよう、ロックしてください。'],
+  'ai_locked': [
+    'Hãy khóa lại để tránh sửa hoặc xóa nhầm.',
+    '誤って編集・削除しないよう、ロックしてください。',
+  ],
   'ai_unlock': ['Mở khóa để sửa', 'ロックを解除して編集'],
   'ai_lock': ['Khóa lại', 'ロックする'],
   'ai_saved': ['Đã lưu prompt và khóa lại', 'プロンプトを保存し、ロックしました'],
   'ai_edited': ['Đã sửa', '編集済み'],
   'ai_original': ['Về bản gốc', '元に戻す'],
-  'ai_original_q': ['Bỏ bản bạn đã sửa và lấy lại prompt gốc?', '編集した内容を破棄して、元のプロンプトに戻しますか？'],
+  'ai_original_q': [
+    'Bỏ bản bạn đã sửa và lấy lại prompt gốc?',
+    '編集した内容を破棄して、元のプロンプトに戻しますか？',
+  ],
   'ai_drop_q': ['Phần vừa sửa chưa được lưu. Bỏ đi?', '編集内容が保存されていません。破棄しますか？'],
   'ai_drop': ['Bỏ', '破棄'],
   'ai_save_use': ['Lưu và dùng', '保存して使う'],
   'ai_prompts': ['Prompt của từng loại báo cáo', '報告書ごとのプロンプト'],
   'ai_prompts_desc': ['Xem, sửa, khoá hoặc lấy lại bản gốc', '表示、編集、ロック、元に戻す'],
-  'ai_own_hint': ['Mẫu này sửa trong Cài đặt → Biên bản, ô mẫu riêng.', 'このテンプレートは「設定 → 議事録」で編集できます。'],
+  'ai_own_hint': [
+    'Mẫu này sửa trong Cài đặt → Biên bản, ô mẫu riêng.',
+    'このテンプレートは「設定 → 議事録」で編集できます。',
+  ],
   'dev_by': ['Phát triển bởi {x}', '開発：{x}'],
   'auth_ok': ['MeetNote đã kết nối {x}', 'MeetNoteが{x}に接続しました'],
-  'auth_ok_next': ['Bạn có thể đóng tab này và quay lại MeetNote.', 'このタブを閉じてMeetNoteに戻ってください。'],
+  'auth_ok_next': [
+    'Bạn có thể đóng tab này và quay lại MeetNote.',
+    'このタブを閉じてMeetNoteに戻ってください。',
+  ],
   'auth_failed': ['Không kết nối được {x}', '{x}に接続できませんでした'],
-  'auth_failed_next': ['Hãy quay lại MeetNote và thử lại.', 'MeetNoteに戻って、もう一度お試しください。'],
+  'auth_failed_next': [
+    'Hãy quay lại MeetNote và thử lại.',
+    'MeetNoteに戻って、もう一度お試しください。',
+  ],
   'discard_keep': ['Ghi tiếp', '録音を続ける'],
   'notif_channel_results': ['Kết quả cuộc họp', '会議の処理結果'],
   'notif_channel_rec': ['Ghi âm và xử lý', '録音と処理'],
-  'notif_channel_rec_desc': ['Hiện khi đang ghi âm hoặc xử lý cuộc họp', '会議の録音中または処理中に表示されます'],
+  'notif_channel_rec_desc': [
+    'Hiện khi đang ghi âm hoặc xử lý cuộc họp',
+    '会議の録音中または処理中に表示されます',
+  ],
   'notif_channel_sound': ['Ghi âm thanh máy', '端末の音声の録音'],
   'notif_sound_text': ['Đang ghi âm thanh của máy.', '端末の音声を録音しています。'],
 };

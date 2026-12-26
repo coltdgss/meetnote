@@ -4,6 +4,7 @@ import { type Env, loadSettings, PACKS } from './config';
 import type { Fetch } from './google';
 import { saveHabits } from './habits';
 import { auditLog, changeSettings, hubRole, metrics } from './hub';
+import { requestLanguage } from './languages';
 import { claimPack, consumeLate, refundPack } from './packs';
 import { listReports, REPORT_DAYS, saveReport } from './reports';
 import { allow, count, dayOf, HttpError, json, readJson, sameSecret } from './util';
@@ -80,6 +81,9 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
       case 'POST /v1/reports':
         if (!(await allow(env.DB, now, `rep:${a.device}`, 20))) throw new HttpError(429, 'slow_down');
         return json(await saveReport(env, now, await readJson(req, 40_000)));
+      case 'POST /v1/languages':
+        if (!(await allow(env.DB, now, `lang:${a.device}`, 20))) throw new HttpError(429, 'slow_down');
+        return json(await requestLanguage(env, now, a.device, await readJson(req, 1_000)));
       case 'POST /v1/events': {
         if (!(await allow(env.DB, now, `ev:${a.device}`, 100))) throw new HttpError(429, 'slow_down');
         const { events } = await readJson(req, 10_000);

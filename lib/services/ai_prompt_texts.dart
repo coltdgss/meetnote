@@ -1,8 +1,15 @@
 import 'ai_prompts_de.dart';
 import 'ai_prompts_es.dart';
+import 'ai_prompts_fr.dart';
+import 'ai_prompts_id.dart';
+import 'ai_prompts_it.dart';
 import 'ai_prompts_ja.dart';
 import 'ai_prompts_ko.dart';
+import 'ai_prompts_nl.dart';
+import 'ai_prompts_pl.dart';
 import 'ai_prompts_pt.dart';
+import 'ai_prompts_sv.dart';
+import 'ai_prompts_tr.dart';
 import 'ai_prompts_zh.dart';
 
 /// The report prompts of ai_prompts.dart in one interface language other
@@ -67,4 +74,11 @@ const promptTexts = <String, PromptTexts>{
   'de': dePrompts,
   'es': esPrompts,
   'pt': ptPrompts,
+  'fr': frPrompts,
+  'it': itPrompts,
+  'id': idPrompts,
+  'nl': nlPrompts,
+  'pl': plPrompts,
+  'tr': trPrompts,
+  'sv': svPrompts,
 };

@@ -117,6 +117,13 @@ const _titles = {
   'ko': ['ko', 'kr', 'hàn', 'tiếng hàn', 'korean', '韓国語', '한국어'],
   'zh': ['zh', 'cn', 'tw', 'trung', 'tiếng trung', 'chinese', '中国語', '中文'],
   'de': ['de', 'đức', 'tiếng đức', 'german', 'ドイツ語', 'deutsch'],
+  'fr': ['fr', 'fra', 'pháp', 'tiếng pháp', 'french', 'フランス語'],
+  'it': ['it', 'ita', 'ý', 'tiếng ý', 'italian', 'イタリア語'],
+  'id': ['id', 'ind', 'tiếng indonesia', 'indonesian', 'インドネシア語'],
+  'nl': ['nl', 'nld', 'hà lan', 'tiếng hà lan', 'dutch', 'オランダ語'],
+  'pl': ['pl', 'pol', 'ba lan', 'tiếng ba lan', 'polish', 'ポーランド語'],
+  'tr': ['tr', 'tur', 'thổ nhĩ kỳ', 'tiếng thổ nhĩ kỳ', 'turkish', 'トルコ語'],
+  'sv': ['sv', 'swe', 'thụy điển', 'tiếng thụy điển', 'swedish', 'スウェーデン語'],
   'note': ['note', 'notes', 'ghi chú', 'chú thích', '備考', 'メモ', 'remark'],
 };
 

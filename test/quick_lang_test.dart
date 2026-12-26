@@ -122,17 +122,17 @@ void main() {
   ) async {
     final s = Settings.instance;
     await open(tester);
-    expect(find.byKey(const ValueKey('board-fr')), findsNothing);
+    expect(find.byKey(const ValueKey('board-ru')), findsNothing);
     await tap(tester, 'more');
     for (final l in extraMeetingLanguages) {
       expect(find.byKey(ValueKey('board-${l.code}')), findsOneWidget);
     }
-    await tap(tester, 'fr');
-    expect(s.quickLang, 'vi+fr');
+    await tap(tester, 'ru');
+    expect(s.quickLang, 'vi+ru');
     await tap(tester, 'done');
     await tester.tap(find.byType(LangBoardButton));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('board-fr')), findsOneWidget);
+    expect(find.byKey(const ValueKey('board-ru')), findsOneWidget);
   });
 
   testWidgets('automatic detection stays until a language is ticked', (

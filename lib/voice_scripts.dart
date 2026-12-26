@@ -91,6 +91,85 @@ const Map<String, List<String>> voiceScripts = {
         'Por fim, quero confirmar três coisas: quem é o responsável, o prazo e de '
         'que apoio precisamos.',
   ],
+  'fr': [
+    "Bonjour, je m'appelle … Aujourd'hui, nous allons parler de "
+        "l'avancement du projet, du budget et du plan du mois prochain. Je "
+        'ferai un bref résumé, puis chacun pourra donner son avis.',
+    "Selon le rapport du troisième trimestre, le chiffre d'affaires a "
+        "augmenté d'environ douze pour cent, mais les frais de livraison "
+        'aussi. Nous devons faire des économies tout en gardant la qualité de '
+        'notre service.',
+    "Avez-vous des questions ? Si quelque chose n'est pas clair, n'hésitez "
+        'pas à demander. Pour finir, je veux confirmer trois choses : qui est '
+        "responsable, la date limite et l'aide dont nous avons besoin.",
+  ],
+  'it': [
+    "Buongiorno, mi chiamo … Oggi parleremo dell'avanzamento del progetto, "
+        'del budget e del piano per il mese prossimo. Farò un breve riassunto, '
+        'poi ognuno potrà dire la sua.',
+    'Secondo il report del terzo trimestre, i ricavi sono cresciuti di '
+        'circa il dodici per cento, ma sono aumentati anche i costi di '
+        'spedizione. Dobbiamo risparmiare senza perdere la qualità del nostro '
+        'servizio.',
+    'Ci sono domande? Se qualcosa non è chiaro, chiedete pure. Infine '
+        'vorrei confermare tre cose: chi è responsabile, la scadenza e di '
+        'quale supporto abbiamo bisogno.',
+  ],
+  'id': [
+    'Halo, nama saya … Hari ini kita akan membahas kemajuan proyek, '
+        'anggaran, dan rencana bulan depan. Saya akan menjelaskan secara '
+        'singkat, lalu semua orang boleh menyampaikan pendapat.',
+    'Menurut laporan kuartal ketiga, pendapatan naik sekitar dua belas '
+        'persen, tetapi biaya pengiriman juga naik. Kita perlu berhemat sambil '
+        'tetap menjaga mutu layanan kepada pelanggan.',
+    'Apakah ada pertanyaan? Jika ada yang belum jelas, silakan langsung '
+        'bertanya. Terakhir, saya ingin memastikan tiga hal: siapa penanggung '
+        'jawabnya, kapan tenggatnya, dan dukungan apa yang kita perlukan.',
+  ],
+  'nl': [
+    'Hallo, mijn naam is … Vandaag bespreken we de voortgang van het '
+        'project, het budget en het plan voor volgende maand. Ik geef een kort '
+        'overzicht en daarna kan iedereen reageren.',
+    'Volgens het verslag van het derde kwartaal is de omzet met ongeveer '
+        'twaalf procent gestegen, maar de verzendkosten ook. We moeten '
+        'besparen en toch de kwaliteit van onze service behouden.',
+    'Zijn er vragen? Als iets niet duidelijk is, vraag het gerust. Tot '
+        'slot wil ik drie dingen vastleggen: wie verantwoordelijk is, de '
+        'deadline en welke hulp we nodig hebben.',
+  ],
+  'pl': [
+    'Dzień dobry, nazywam się … Dzisiaj porozmawiamy o postępach projektu, '
+        'budżecie i planie na przyszły miesiąc. Najpierw krótko podsumuję, a '
+        'potem każdy może podzielić się opinią.',
+    'Według raportu za trzeci kwartał przychody wzrosły o około dwanaście '
+        'procent, ale koszty wysyłki też są wyższe. Musimy oszczędzać, '
+        'zachowując jakość obsługi klientów.',
+    'Czy są jakieś pytania? Jeśli coś jest niejasne, proszę śmiało pytać. '
+        'Na koniec chcę potwierdzić trzy rzeczy: kto jest odpowiedzialny, jaki '
+        'jest termin i jakiego wsparcia potrzebujemy.',
+  ],
+  'tr': [
+    'Merhaba, benim adım … Bugün projenin ilerlemesini, bütçeyi ve gelecek '
+        'ayın planını konuşacağız. Önce kısa bir özet yapacağım, sonra herkes '
+        'görüşünü paylaşabilir.',
+    'Üçüncü çeyrek raporuna göre gelirler yaklaşık yüzde on iki arttı, '
+        'ancak nakliye maliyetleri de yükseldi. Hizmet kalitesini korurken '
+        'tasarruf etmenin yollarını bulmalıyız.',
+    'Sorusu olan var mı? Net olmayan bir şey varsa çekinmeden sorun. Son '
+        'olarak üç şeyi kesinleştirmek istiyorum: kim sorumlu, son tarih ne ve '
+        'hangi desteğe ihtiyacımız var.',
+  ],
+  'sv': [
+    'Hej, jag heter … I dag ska vi prata om hur projektet går, budgeten '
+        'och planen för nästa månad. Jag gör en kort genomgång och sedan får '
+        'alla säga vad de tycker.',
+    'Enligt rapporten för tredje kvartalet ökade intäkterna med ungefär '
+        'tolv procent, men fraktkostnaderna har också stigit. Vi behöver spara '
+        'pengar och ändå behålla kvaliteten på vår service.',
+    'Finns det några frågor? Om något är oklart är det bara att fråga. '
+        'Till sist vill jag bekräfta tre saker: vem som är ansvarig, när det '
+        'ska vara klart och vilket stöd vi behöver.',
+  ],
 };
 
 /// The passage language that best fits the current settings.
