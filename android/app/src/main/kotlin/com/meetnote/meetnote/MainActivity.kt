@@ -961,7 +961,10 @@ object AudioDecoder {
             codec.configure(format, null, null, 0)
             codec.start()
             try {
-                for (r in ranges) {
+                for ((i, r) in ranges.withIndex()) {
+                    // Not right after start(): that can throw away the setup
+                    // data the codec has not read yet.
+                    if (i > 0) codec.flush()
                     decodeRange(ex, codec, (r[0] * 1e6).toLong(), (r[1] * 1e6).toLong(), out)
                 }
             } finally {
@@ -982,9 +985,11 @@ object AudioDecoder {
         out: ByteArrayOutputStream,
     ) {
         ex.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-        codec.flush()
-        var rate = codec.outputFormat.getIntegerOrNull(MediaFormat.KEY_SAMPLE_RATE) ?: 48000
-        var channels = codec.outputFormat.getIntegerOrNull(MediaFormat.KEY_CHANNEL_COUNT) ?: 1
+        // Read from the first sound that comes out: before that the codec may
+        // not know its format yet, and asking throws IllegalStateException.
+        var known = false
+        var rate = 48000
+        var channels = 1
         val info = MediaCodec.BufferInfo()
         val mono = ArrayList<Float>()
         var inputDone = false
@@ -1007,12 +1012,15 @@ object AudioDecoder {
             }
             val o = codec.dequeueOutputBuffer(info, 5000)
             when {
-                o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                    rate = codec.outputFormat.getIntegerOrNull(MediaFormat.KEY_SAMPLE_RATE) ?: rate
-                    channels = codec.outputFormat.getIntegerOrNull(MediaFormat.KEY_CHANNEL_COUNT) ?: channels
-                }
+                o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> known = false
                 o >= 0 -> {
                     idle = 0
+                    if (!known) {
+                        val f = codec.getOutputFormat(o)
+                        rate = f.getIntegerOrNull(MediaFormat.KEY_SAMPLE_RATE) ?: rate
+                        channels = f.getIntegerOrNull(MediaFormat.KEY_CHANNEL_COUNT) ?: channels
+                        known = true
+                    }
                     val buf: ByteBuffer = codec.getOutputBuffer(o)!!
                     buf.position(info.offset)
                     buf.limit(info.offset + info.size)

@@ -4,6 +4,9 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Sửa lỗi trên Android: đọc lại bản ghi thỉnh thoảng bị lỗi
+- Khi chép lời ngay trên máy từ file ghi âm đã nén, hoặc khi nhận ra giọng người quen, app đôi khi báo lỗi hoặc bỏ qua bước đó vì hỏi bộ giải mã quá sớm. Nay app chờ có âm thanh rồi mới hỏi.
+
 ### Sửa lỗi trên Windows: họp Việt + Nhật chỉ dùng gói Dolphin
 - Từ khi có gói Cohere Nano, app Windows chưa cài gói này lại bỏ qua gói Tiếng Việt và gói tiếng Nhật trong cuộc họp trộn, nên chép kém hẳn. Nay các gói đó được dùng lại như trước.
 
