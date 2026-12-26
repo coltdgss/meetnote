@@ -33,6 +33,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Tên app ở màn chính không còn bị cắt trên điện thoại hẹp.
 - Có thêm bốn phần của bản đầy đủ: gói Cohere Nano cho máy từ 8 GB RAM, tên cuộc họp tự đặt, lịch họp có nhắc giờ và dịch song ngữ trực tiếp (miễn phí, không cần gói Pro). Chính sách, trang Hỗ trợ và bản khai Google Play nháp đã ghi các phần này.
 - Cuộc họp đã hẹn giờ và có nhắc riêng thì lời nhắc theo thói quen không nhắc thêm lần nữa.
+- Có trang **Bối cảnh của tôi** như bản đầy đủ. Gợi ý hằng tuần tính trên máy, không dùng phút AI. Khi viết báo cáo, các mục được gửi kèm phần chép lời qua máy chủ, tối đa 2.000 ký tự (bỏ bớt mục xác nhận lâu nhất). Chính sách, trang Hỗ trợ và bản khai Google Play nháp đã ghi phần này.
 - Bản đầy đủ (APK, Windows) không đổi cách dùng.
 
 ### Chọn ngôn ngữ ghi âm bằng bảng ô tích
@@ -81,6 +82,12 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Trong lúc họp vẫn dùng gói nhẹ, nên không tốn thêm pin và không lo thiếu bộ nhớ khi đang ghi. Họp xong, app nghe lại cả cuộc họp bằng gói này và thay phần chữ đã chép.
 - Nếu máy chép chậm hơn thời gian nói, hoặc lần nghe lại bị ngắt, app giữ lời chép lúc họp.
 - Gói cần ít bộ nhớ hơn trước: khoảng 1,2 GB. Trong Gói ngôn ngữ, gói được đưa lên phần gợi ý.
+
+### Bối cảnh của tôi
+- Ô "Ngữ cảnh / thuật ngữ" thành trang riêng (Cài đặt → Người & từ ngữ → Bối cảnh của tôi): vai trò, lĩnh vực, kiểu báo cáo muốn có, công ty, khách hàng, dự án, người hay họp cùng, từ hay dùng. Phần lớn chỉ cần chạm để chọn; ghi chú cũ được giữ nguyên ở cuối trang.
+- App xem lại các cuộc họp 90 ngày gần đây ngay trên máy (không dùng AI, không tốn lượt) và gợi ý mục nên thêm hoặc nên bỏ. Chỉ khi bạn bấm Đồng ý thì mới đổi, và hoàn tác được. Mục bạn không chọn sẽ không gợi ý lại.
+- Gợi ý mỗi tuần một lần ở màn hình chính, tự bật trong 3 tháng đầu kể từ lần mở đầu tiên có tính năng này. Sau đó tự tắt; bạn bấm "Phân tích ngay" khi cần hoặc bật lại "Tự gợi ý mỗi tuần".
+- Những mục này giúp nghe đúng tên riêng và giúp AI viết báo cáo hiểu bối cảnh; được sao lưu và đồng bộ cùng dữ liệu đã học. Tên trong trang này cũng được giữ nguyên khi dịch trực tiếp và dùng khi app tự đặt tên cuộc họp.
 
 ### Cắm thêm mic ngoài
 - **Android tự dùng mic ngoài khi cắm:** mic cúc áo, mic không dây (cục thu cắm USB), mic chân 3.5 mm. Cắm giữa lúc đang ghi thì app chuyển sang mic đó; rút ra thì ghi tiếp bằng mic của máy.

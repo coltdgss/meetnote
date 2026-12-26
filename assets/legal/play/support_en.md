@@ -34,6 +34,12 @@ Tap "Report AI content" under a report or an answer, or choose it from the meeti
 - Machine translation can be wrong or incomplete. The original line always stays above it: check it before you rely on a translation. If a term is translated wrongly, tap the line and save the right translation.
 - THIS SERVICE MAY CONTAIN TRANSLATIONS POWERED BY GOOGLE. GOOGLE DISCLAIMS ALL WARRANTIES RELATED TO THE TRANSLATIONS, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTIES OF ACCURACY, RELIABILITY, AND ANY IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
 
+## My context
+
+- Open Settings, then People & terms, then "My context". Tap what fits your work, and add your company, customers, projects and words. It helps the app hear names correctly and the AI write a report that fits.
+- Once a week the home screen can suggest changes, worked out on your phone from your recent meetings. Nothing changes until you tap "Apply", and you can undo it. This is on for the first three months; after that you decide.
+- What is on the page is sent with the transcript when AI writes a report. Remove an entry to stop sending it.
+
 ## Meeting reminders
 
 - **A reminder comes late:** open the scheduled meeting and tap "Remind on time", then allow alarms for Meet Note.

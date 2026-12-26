@@ -507,6 +507,15 @@ void main() {
       [(0.2, 1.0)],
     );
     expect(pcm.length, inInclusiveRange(9000, 16000));
+    // Again and again, with a jump back: each time a new decoder starts, and
+    // one that was asked for its format too early failed now and then.
+    for (var i = 0; i < 20; i++) {
+      final two = await VoiceEngine.instance.decodeRanges(
+        await MeetingStore.instance.audioPath(saved),
+        [(1.0, 1.8), (0.2, 1.0)],
+      );
+      expect(two.length, inInclusiveRange(18000, 32000), reason: 'time $i');
+    }
 
     // The user names speaker A in the speakers screen.
     _step('Name the speakers.');

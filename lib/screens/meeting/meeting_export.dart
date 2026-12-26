@@ -283,7 +283,8 @@ mixin _MeetingExport on State<MeetingScreen> {
             meetingType: m.meetingType ?? s.meetingType,
             customTemplate: s.customTemplate,
           );
-    final text = '$prompt\n\n${transcriptForPrompt(m, glossary: s.glossary)}';
+    final text =
+        '$prompt\n\n${transcriptForPrompt(m, glossary: s.contextText)}';
     if (isDesktop) return _openChatWeb(text);
     await Clipboard.setData(ClipboardData(text: prompt));
     if (mounted) {

@@ -13,7 +13,8 @@ Draft of 26 December 2026 for `com.gsslabs.meetnote`, matching this code. It rep
 |---|---|---|---|---|---|
 | App activity > Other user-generated content (transcripts, notes, reports) | Yes | No (service provider) | Yes | App functionality | No: the AI provider may keep it up to 30 days, or longer when flagged |
 | App activity > Other user-generated content (a report of AI content: reason, note, AI text the user includes) | Yes | No | Yes | App functionality, fraud prevention, security and compliance | No: 180 days |
-| Personal info > Name (participants entered or taken from the calendar) | Yes | No | Yes | App functionality | No |
+| Personal info > Name (participants entered or taken from the calendar; the user's name, colleagues and customers in "My context") | Yes | No | Yes | App functionality | No |
+| Personal info > Other info (role, field of work and company in "My context"; participants' roles) | Yes | No | Yes | App functionality | No |
 | Calendar > Calendar events (title, invitees) | Yes | No | Yes | App functionality | No |
 | Financial info > Purchase history (subscription status, trial and payment start, cancellation date and survey choice, billing country) | Yes | No | Yes | App functionality, analytics | No |
 | Device or other IDs (random installation number) | Yes | No | No | App functionality, fraud prevention | No |
@@ -28,6 +29,8 @@ Draft of 26 December 2026 for `com.gsslabs.meetnote`, matching this code. It rep
 Audio is transcribed on the device and is never sent to our server. The app makes no voice prints and has no guide to recording calls.
 
 Live translation (Google ML Kit, `Translate.kt`): the text stays on the device, but the library sends Google the data in the three ML Kit rows. Read on 26 December 2026: https://developers.google.com/ml-kit/android-data-disclosure and https://developers.google.com/ml-kit/terms, which makes the developer responsible for telling users. Google says it does not pass this data on. The lawyer confirms two things: whether it also counts as "shared", since Google uses it for its own diagnostics, and whether the EEA and the UK need consent before it is sent. The translators are only created once live translation is on; whether the library sends anything before that has not been measured on a phone.
+
+"My context" (`lib/services/my_context.dart`): the weekly suggestions are worked out on the device and send nothing. The entries go to the AI provider through our server with each report, up to 2,000 characters, and are not stored on the server. They can name customers and colleagues who were not in the meeting, so the lawyer confirms the wording in sections 3 and 4 of the privacy policy and whether role and company belong under "Other info".
 
 Google asks to declare data that carries no name but still belongs to one install or purchase, so the meeting counter and the purchase history are declared for analytics too: the server turns them into counts of how often subscribers use the app. The counts themselves cover at least 10 people. The billing country comes from Google Play, not from the device's position or IP address, so it is listed under purchase history and not as approximate location. The form does not mention this case: have the lawyer confirm it.
 

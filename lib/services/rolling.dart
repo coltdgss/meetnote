@@ -129,7 +129,7 @@ class RollingNotes extends ChangeNotifier {
 /// Known terms, participants and mishearings, for the term pass and for
 /// notes made while recording. [more] are terms found earlier in this meeting.
 String knownTermsHeader(Settings s, [List<String> more = const []]) {
-  final known = sttKeyterms(s.glossary, [...more, ...s.learnedTerms]);
+  final known = sttKeyterms(s.hearingText, [...more, ...s.learnedTerms]);
   return [
     if (known.isNotEmpty) 'Known terms: ${known.join(', ')}',
     if (s.knownPeople.isNotEmpty)

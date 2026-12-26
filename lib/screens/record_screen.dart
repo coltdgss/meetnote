@@ -17,6 +17,7 @@ import '../services/channel_split.dart';
 import '../services/live_stt.dart';
 import '../services/live_translate.dart';
 import '../services/local_speech.dart';
+import '../services/my_context.dart';
 import '../services/rolling.dart';
 import '../services/speech_gate.dart';
 import '../services/mic_devices.dart';
@@ -407,6 +408,12 @@ class _RecordScreenState extends State<RecordScreen> {
         for (final a in m.attendees) a.name,
         for (final p in memory.people) p.name,
         ...s.knownPeople,
+        for (final x in s.myContext.items)
+          if (x.kind == ContextKind.name ||
+              x.kind == ContextKind.person ||
+              x.kind == ContextKind.company ||
+              x.kind == ContextKind.partner)
+            x.text,
       }.where((n) => n.trim().isNotEmpty).toList();
       _syncTranslator();
       _notes = RollingNotes.forLive(

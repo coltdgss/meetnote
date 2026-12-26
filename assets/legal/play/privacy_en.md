@@ -25,6 +25,7 @@ Meet Note ("the app") records meetings, turns speech into text on your device an
 - People you save: name, and the role or organisation you add. The app does not make voice prints and does not recognise people by their voice.
 - When you confirmed that participants agreed to be recorded, and when you accepted the terms.
 - Meetings you schedule and their reminders.
+- "My context": what you confirm about your work, such as your name, role, field and company, customers, projects, people you often meet, words you use and how you like reports. Once a week, for the first three months or for as long as you choose, the app compares it on your device with your meetings of the last 90 days and suggests changes. No AI is used for this, nothing is sent to us, and nothing is added until you agree. You can remove entries and turn the weekly suggestions off.
 - Glossary, translated terms, corrections, projects, search history and settings.
 - A technical log for bug reports.
 
@@ -36,6 +37,7 @@ When you make a report, an AI translation or AI notes during recording, or ask a
 
 - the transcript text, or the part needed;
 - meeting details you entered or allowed: title, participants' names, roles and organisations, agenda and notes, the calendar event title and invitees, and glossary terms;
+- the entries of "My context", also when the customers or people in them did not take part in that meeting. They help the AI understand names and references. To keep an entry from being sent, remove it from the page;
 - your instruction and the language of the answer.
 
 It does not send audio.
