@@ -1945,6 +1945,59 @@ const Map<String, List<String>> _strings = {
     'Đây là hướng dẫn chung, không phải tư vấn pháp lý. Luật mỗi nước khác nhau và có thể thay đổi; khi ghi âm để làm chứng cứ, cho tranh chấp hoặc việc nhân sự, hãy hỏi luật sư.',
     'これは一般的な案内であり、法的助言ではありません。法律は国ごとに異なり、変わることもあります。証拠、紛争、人事のために録音する場合は弁護士に相談してください。',
   ],
+  'legal_welcome': ['Chào mừng bạn đến với MeetNote', 'MeetNoteへようこそ'],
+  'legal_updated_title': ['Điều khoản đã được cập nhật', '規約が更新されました'],
+  'legal_intro_first': [
+    'Trước khi bắt đầu, vui lòng đọc Điều khoản sử dụng và Chính sách quyền riêng tư, rồi xác nhận từng cam kết bên dưới. Cuộc họp của bạn được lưu trên máy; âm thanh và văn bản chỉ gửi tới dịch vụ AI bạn chọn, bằng API key của bạn.',
+    'ご利用の前に、利用規約とプライバシーポリシーをお読みいただき、下の各項目を確認してください。会議のデータは端末に保存され、音声とテキストは利用者のAPIキーで、選んだAIサービスにだけ送られます。',
+  ],
+  'legal_changed': [
+    'Điều khoản sử dụng hoặc Chính sách quyền riêng tư đã thay đổi. Vui lòng đọc lại và xác nhận để tiếp tục dùng ứng dụng.',
+    '利用規約またはプライバシーポリシーが変更されました。引き続きご利用いただくには、内容を確認して同意してください。',
+  ],
+  'legal_terms': ['Điều khoản sử dụng', '利用規約'],
+  'legal_privacy': ['Chính sách quyền riêng tư', 'プライバシーポリシー'],
+  'legal_ok_head': ['Tôi xác nhận:', '以下を確認します：'],
+  'legal_ok_1': [
+    'Tôi từ 16 tuổi trở lên (hoặc được cha mẹ/người giám hộ cho phép), đã đọc và đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư.',
+    '16歳以上（または親権者・後見人の同意あり）であり、利用規約とプライバシーポリシーを読んで同意します。',
+  ],
+  'legal_ok_2': [
+    'Tôi sẽ báo và xin phép mọi người trước khi ghi âm, không ghi lén, và tự chịu trách nhiệm tuân thủ pháp luật nơi tôi ghi âm.',
+    '録音の前に参加者全員に伝えて同意を得ます。秘密録音はせず、録音する場所の法律を守る責任は自分にあります。',
+  ],
+  'legal_ok_3': [
+    'Tôi hiểu kết quả AI (chép lời, người nói, tóm tắt, đánh giá logic, bản dịch) có thể sai; tôi sẽ kiểm tra lại trước khi sử dụng và tự chịu trách nhiệm về quyết định của mình.',
+    'AIの結果（文字起こし、話者、要約、論理評価、翻訳）は誤ることがあると理解し、使う前に確認し、自分の判断に責任を持ちます。',
+  ],
+  'legal_ok_4': [
+    'Tôi hiểu âm thanh và văn bản được gửi tới dịch vụ AI tôi chọn bằng API key của tôi; tôi tự trả chi phí, giữ bí mật key và tuân thủ điều khoản của các dịch vụ đó.',
+    '音声とテキストは自分のAPIキーで選んだAIサービスに送られることを理解し、費用の支払い、キーの管理、各サービスの規約の遵守は自分で行います。',
+  ],
+  'legal_record_note': [
+    'Phiên bản điều khoản {v}. Thời điểm bạn đồng ý được lưu trên máy này; bạn có thể xem lại bất cứ lúc nào trong Cài đặt > Giới thiệu.',
+    '規約 第{v}版。同意した日時はこの端末に保存され、設定 > このアプリについて からいつでも確認できます。',
+  ],
+  'legal_decline': ['Không đồng ý', '同意しない'],
+  'legal_accept': ['Đồng ý và tiếp tục', '同意して続ける'],
+  'legal_decline_title': ['Không thể dùng ứng dụng', 'アプリを利用できません'],
+  'legal_decline_body': [
+    'MeetNote cần bạn đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư. Bạn có thể quay lại đọc kỹ hơn, hoặc thoát ứng dụng.',
+    'MeetNoteのご利用には、利用規約とプライバシーポリシーへの同意が必要です。戻って内容を確認するか、アプリを終了してください。',
+  ],
+  'legal_back': ['Quay lại', '戻る'],
+  'legal_quit': ['Thoát ứng dụng', 'アプリを終了'],
+  'legal_en_only': [
+    'Văn bản này chưa có bản dịch sang ngôn ngữ của bạn; dưới đây là bản tiếng Anh.',
+    'この文書はお使いの言語に未翻訳のため、英語版を表示しています。',
+  ],
+  'legal_center': ['Điều khoản & quyền riêng tư', '規約とプライバシー'],
+  'legal_center_desc': [
+    'Điều khoản sử dụng, chính sách quyền riêng tư, phiên bản bạn đã đồng ý',
+    '利用規約、プライバシーポリシー、同意した版',
+  ],
+  'legal_accepted': ['Bạn đã đồng ý', '同意済み'],
+  'legal_accepted_at': ['Phiên bản {v}, lúc {t}', '第{v}版、{t}'],
   'voice_consent_title': ['Lưu mẫu giọng?', '声紋を保存しますか？'],
   'voice_consent_body': [
     'Mẫu giọng của {n} là dữ liệu sinh trắc học. Chỉ lưu khi người đó đã đồng ý. Có thể xóa bất cứ lúc nào trong mục Người nói.',

@@ -4,6 +4,14 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Điều khoản, quyền riêng tư và dữ liệu
+- Mở app lần đầu (và lần đầu sau khi cập nhật) có màn đọc và đồng ý Điều khoản sử dụng, Chính sách quyền riêng tư. App lưu phiên bản và thời điểm bạn đồng ý. Xem lại ở Cài đặt → Giới thiệu.
+- Chính sách nói rõ dữ liệu của các tính năng mới: dịch trực tiếp, Bối cảnh của tôi, lịch họp và nhắc giờ, sao lưu điện thoại của Android, phông chữ PDF, thùng rác.
+- **Sửa lỗi mất cuộc họp đã hẹn khi đồng bộ:** cuộc họp hẹn trên máy khác nay hiện ngay và được nhắc, không còn bị ghi đè. Hai máy cùng thêm thì giữ cả hai. Khôi phục từ file sao lưu cũng vậy.
+- Xoá dự án thì bảng thuật ngữ của nó chuyển theo cuộc họp lên dự án cha (hoặc dùng chung), không còn bị bỏ rơi.
+- Câu thông báo mẫu trước khi ghi không còn hứa "chỉ chia sẻ với người tham dự", vì biên bản thường còn gửi cho cấp trên.
+- Ghi đúng giấy phép của gói tiếng Việt Zipformer (Apache 2.0), gói tiếng Nhật Parakeet (CC BY 4.0) và SenseVoice.
+
 ### Tự đặt tên cuộc họp trên máy, không cần AI
 - Chép lời xong là cuộc họp có tên theo nội dung, ví dụ "Phỏng vấn: đối ngoại, đơn hàng, gọi điện", thay cho "Cuộc họp 2026-12-23 14:13". Gồm loại cuộc họp (khi lời nói cho thấy rõ) và 2–3 chủ đề được nhắc nhiều nhất. Chạy ngay trên máy, không tốn tiền, không cần mạng. Đọc được chủ đề tiếng Việt, Nhật, Anh.
 - Chưa có lời hoặc nói quá ít: đặt theo buổi, ví dụ "Ghi âm sáng thứ Bảy".

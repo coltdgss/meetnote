@@ -97,7 +97,7 @@ enum _PageId {
     minutes => _minutesBasic(),
     people => _peopleBasic(context),
     backup => const [],
-    about => [const _About(), _legalTile(context)],
+    about => [const _About(), _legalCenterTile(context), _legalTile(context)],
   };
 
   List<Widget> advanced(BuildContext context) => switch (this) {
@@ -146,6 +146,7 @@ List<_SearchEntry> _searchIndex() {
     e(t('consent_check'), _PageId.recording, true),
     e(t('ready_tips'), _PageId.recording, true),
     if (isAndroid) e(t('rem_setting'), _PageId.recording, true),
+    e(t('legal_center'), _PageId.about),
     e(t('legal_guide'), _PageId.about),
     e(t('auto_process'), _PageId.recording),
     e(t('lang_packs'), _PageId.recording, s.liveStt != 'local'),
@@ -763,6 +764,19 @@ List<Widget> _peopleAdvanced() {
     ),
   ];
 }
+
+/// Opens the terms of use, the privacy policy and the accepted version.
+Widget _legalCenterTile(BuildContext context) => ListTile(
+  key: const ValueKey('legal_center'),
+  contentPadding: EdgeInsets.zero,
+  leading: const Icon(Icons.policy_outlined),
+  title: Text(t('legal_center')),
+  subtitle: Text(t('legal_center_desc')),
+  trailing: const Icon(Icons.chevron_right),
+  onTap: () =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const LegalCenterScreen())),
+);
 
 /// Opens the guide to recording lawfully.
 Widget _legalTile(BuildContext context) => ListTile(

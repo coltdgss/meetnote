@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../projects.dart';
+import '../services/term_pairs.dart';
 import 'add_meetings_screen.dart';
 import 'people_screen.dart';
 import 'meeting_calendar_screen.dart';
@@ -263,7 +264,11 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
             ],
           ),
         );
-        if (ok == true) await _store.delete(p.id);
+        if (ok == true) {
+          final parent = p.parentId;
+          await _store.delete(p.id);
+          await movePairs(p.id, parent);
+        }
     }
   }
 

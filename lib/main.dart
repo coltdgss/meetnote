@@ -24,6 +24,8 @@ import 'services/reminders.dart';
 import 'services/upcoming.dart';
 import 'settings.dart';
 import 'languages.dart';
+import 'legal.dart';
+import 'screens/legal_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -72,6 +74,8 @@ void _onProcessed(PipelineResult r) {
 }
 
 void openMeeting(String id, {bool share = false}) {
+  // Nothing opens over the terms the user still has to accept.
+  if (!legalAccepted()) return;
   navigatorKey.currentState?.push(
     MaterialPageRoute(
       builder: (_) => MeetingScreen(meetingId: id, shareOnOpen: share),
@@ -82,6 +86,7 @@ void openMeeting(String id, {bool share = false}) {
 /// A reminder of a prepared meeting was tapped, or came up while the app is
 /// open on a computer: shows the meeting, or records it at once.
 Future<void> openPrepared(String id, {bool record = false}) async {
+  if (!legalAccepted()) return;
   await PrepStore.instance.load();
   final p = PrepStore.instance.preps.where((x) => x.id == id).firstOrNull;
   final context = navigatorKey.currentContext;
@@ -144,7 +149,11 @@ class MeetNoteApp extends StatelessWidget {
           child: RecordingFrame(child: child ?? const SizedBox()),
         ),
         // Keeps the app alive with the recording notification when minimised.
-        home: isAndroid
+        // The terms of use and privacy policy come first, and again when
+        // they change.
+        home: !legalAccepted()
+            ? const LegalAcceptScreen()
+            : isAndroid
             ? const WithForegroundTask(child: HomeScreen())
             : const HomeScreen(),
       ),
