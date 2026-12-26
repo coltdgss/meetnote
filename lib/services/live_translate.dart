@@ -41,6 +41,7 @@ class LiveTranslator extends ChangeNotifier {
     required this.terms,
     this.names = const [],
   }) {
+    _open++;
     live.addListener(_onLines);
     _packs.addListener(_onPacks);
     if (!_packs.known) unawaited(_packs.refresh());
@@ -61,6 +62,9 @@ class LiveTranslator extends ChangeNotifier {
   final List<String> names;
 
   static final _packs = TranslatePacks.instance;
+
+  /// Recordings being translated now: they need the engine.
+  static int _open = 0;
 
   final _queue = ListQueue<Segment>();
   final _seen = HashSet<Segment>.identity();
@@ -174,10 +178,90 @@ class LiveTranslator extends ChangeNotifier {
   void close() {
     if (_closed) return;
     _closed = true;
+    _open--;
     live.removeListener(_onLines);
     _packs.removeListener(_onPacks);
     TranslateEngine.instance.close();
     dispose();
+  }
+}
+
+/// Whether the packs for a meeting in [spoken] are all on the device.
+Future<bool> canTranslate(
+  List<String> spoken,
+  String reader,
+  String? other,
+) async {
+  if (!TranslateEngine.instance.available) return false;
+  final packs = TranslatePacks.instance;
+  await packs.refresh();
+  return packs.known &&
+      packs.missing(neededPacks(spoken, reader, other)).isEmpty;
+}
+
+/// How much of [lines] has a translation, 0 to 1, by the letters spoken.
+double translatedShare(List<Segment> lines) {
+  var all = 0, done = 0;
+  for (final l in lines) {
+    all += l.text.length;
+    if (l.translation != null) done += l.text.length;
+  }
+  return all == 0 ? 0 : done / all;
+}
+
+/// Translates the [lines] of a finished meeting the way [LiveTranslator]
+/// does. A line that fails twice is left without a translation; when all of
+/// it takes longer than [limit], a [TimeoutException] is thrown.
+Future<List<Segment>> translateLines(
+  List<Segment> lines, {
+  required List<String> spoken,
+  required String reader,
+  required String? other,
+  required Duration limit,
+  List<TermPair> terms = const [],
+  List<String> names = const [],
+}) async {
+  final engine = TranslateEngine.instance;
+  final clock = Stopwatch()..start();
+  Future<Segment> one(Segment line) async {
+    final from = await lineLang(line.text, spoken, engine);
+    if (from == null) return line;
+    final to = targetLang(from, spoken, reader, other: other);
+    if (to == null || to == from) return line;
+    final r = await translateKeeping(
+      engine,
+      line.text,
+      from,
+      to,
+      terms: terms,
+      names: names,
+    );
+    if (r.text.isEmpty) return line;
+    return line.withTranslation(r.text, lang: from, doubt: r.doubt);
+  }
+
+  try {
+    final out = <Segment>[];
+    for (final line in lines) {
+      var now = line;
+      // Twice: a recording that ends meanwhile closes the engine.
+      for (var i = 0; i < 2; i++) {
+        final left = limit - clock.elapsed;
+        if (left <= Duration.zero) throw TimeoutException('translation', limit);
+        try {
+          now = await one(line).timeout(left);
+          break;
+        } on TimeoutException {
+          rethrow;
+        } catch (e) {
+          debugPrint('line not translated: $e');
+        }
+      }
+      out.add(now);
+    }
+    return out;
+  } finally {
+    if (LiveTranslator._open == 0) unawaited(engine.close());
   }
 }
 

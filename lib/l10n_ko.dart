@@ -800,6 +800,7 @@ const Map<String, String> koStrings = {
   'live_waiting': '누군가 말하면 여기에 텍스트가 나타납니다.',
   'live_notif_text': '녹음하며 실시간으로 받아쓰는 중. 탭하여 보기.',
   'step_rehear': '더 정확한 팩으로 다시 듣는 중…',
+  'step_retranslate': '새 텍스트를 번역하는 중…',
   'step_gaps': '연결이 끊긴 부분 받아쓰는 중…',
   'notif_step': '{n}/{total}단계:',
   'notif_done_title': '회의 보고서가 준비되었습니다',

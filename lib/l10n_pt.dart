@@ -810,6 +810,7 @@ const Map<String, String> ptStrings = {
   'live_waiting': 'O texto aparece aqui quando alguém fala.',
   'live_notif_text': 'Gravando e transcrevendo ao vivo. Toque para ver.',
   'step_rehear': 'Ouvindo de novo com o pacote mais preciso…',
+  'step_retranslate': 'Traduzindo o novo texto…',
   'step_gaps': 'Transcrevendo as partes que a conexão perdeu…',
   'notif_step': 'Etapa {n}/{total}:',
   'notif_done_title': 'Relatório da reunião pronto',

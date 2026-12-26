@@ -1678,6 +1678,7 @@ const Map<String, List<String>> _strings = {
     '録音とリアルタイム文字起こし中。タップで表示。',
   ],
   'step_rehear': ['Đang nghe lại bằng gói chính xác hơn…', 'より正確なパックで聞き直しています…'],
+  'step_retranslate': ['Đang dịch lại phần chữ mới…', '新しい文字起こしを翻訳中…'],
   'step_gaps': ['Đang chép bù phần bị mất kết nối…', '接続が切れた部分を文字起こし中…'],
   'notif_step': ['Bước {n}/{total}:', 'ステップ {n}/{total}:'],
   'notif_done_title': ['Báo cáo cuộc họp đã xong', '会議レポートができました'],

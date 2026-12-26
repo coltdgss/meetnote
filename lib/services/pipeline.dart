@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 
@@ -11,9 +12,12 @@ import '../models.dart';
 import '../screens/ready_tips.dart' show prefetchPackFor;
 import 'app_log.dart';
 import '../screens/error_note.dart' show errorKind, friendlyError;
+import '../screens/translate_ui.dart'
+    show translateOther, translateReader, translateSpoken;
 import 'auto_name.dart';
 import 'calendar.dart';
 import 'channel_split.dart';
+import '../projects.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'compress.dart';
@@ -23,6 +27,7 @@ import 'exec_report.dart';
 import 'keep_alive.dart';
 import 'http_util.dart';
 import 'live_stt.dart';
+import 'live_translate.dart';
 import 'local_speech.dart';
 import 'lang_guard.dart';
 import 'learning.dart';
@@ -35,6 +40,7 @@ import 'prompts.dart';
 import 'rolling.dart';
 import 'speech_gate.dart';
 import 'stt.dart';
+import 'term_pairs.dart';
 import 'usage.dart';
 import 'verify.dart';
 import 'voice_engine.dart';
@@ -328,7 +334,7 @@ class Pipeline extends ChangeNotifier {
         m.toConfirm = true;
         m.otherLangDismissed = false;
         // Fixes the user taught the app in earlier meetings.
-        if (s.autoGlossary) {
+        if (s.autoGlossary && !_fixed.remove(id)) {
           m.segments = applyLearnedFixes(m.segments, s.learnedFixes).segments;
         }
         m.timings['transcribe'] = sttClock.elapsedMilliseconds;
@@ -569,6 +575,7 @@ class Pipeline extends ChangeNotifier {
       store.release(id);
       _plans.remove(id);
       _titles.remove(id);
+      _fixed.remove(id);
       running.remove(id);
       notifyListeners();
       await KeepAlive.instance.endProcessing();
@@ -988,6 +995,9 @@ class Pipeline extends ChangeNotifier {
     return segs;
   }
 
+  /// Meetings whose learned fixes were made before the translation.
+  final _fixed = <String>{};
+
   /// Makes the pack for afterwards, when there is one.
   @visibleForTesting
   static SpeechToText Function(LocalModel) hearAgainWith = (model) =>
@@ -995,7 +1005,8 @@ class Pipeline extends ChangeNotifier {
 
   /// Transcribes a meeting that was transcribed live on the device once
   /// more, with the better pack a phone only uses afterwards. Null when
-  /// there is none or it did not work out: the live lines then stay.
+  /// there is none or it did not work out: the live lines then stay. Lines
+  /// translated during the meeting are translated again, or kept too.
   Future<List<Segment>?> _hearAgain(
     Meeting m,
     File audio,
@@ -1004,12 +1015,15 @@ class Pipeline extends ChangeNotifier {
     double total,
   ) async {
     if (m.liveStt != 'local' || m.heardAgain) return null;
-    // The translations belong to the live lines and would be lost with them.
-    if (m.segments.any((x) => x.translation != null)) return null;
     final lang = m.wholeLang ?? s.meetingLang;
+    final spoken = translateSpoken(lang);
+    final reader = translateReader(s), other = translateOther(s);
+    final had = translatedShare(m.segments);
     try {
       final model = await LocalPacks.instance.modelForAfterwards(lang);
       if (model == null) return null;
+      // New lines could not be translated: do not hear it all for nothing.
+      if (had > 0 && !await canTranslate(spoken, reader, other)) return null;
       m.heardAgain = true;
       await MeetingStore.instance.save(m);
       _step(m.id, 'rehear');
@@ -1022,8 +1036,34 @@ class Pipeline extends ChangeNotifier {
       int letters(List<Segment> l) => l.fold(0, (n, x) => n + x.text.length);
       // Far less than was heard live: something went wrong.
       if (letters(out) * 2 < letters(m.segments)) return null;
+      var lines = out;
+      if (had > 0) {
+        _step(m.id, 'retranslate');
+        // First the words are put right, so that they are translated right.
+        lines = keepSpokenLines(lines, lang);
+        if (s.autoGlossary) {
+          lines = applyLearnedFixes(lines, s.learnedFixes).segments;
+        }
+        final memory = await memoryFor(m);
+        lines = await translateLines(
+          lines,
+          spoken: spoken,
+          reader: reader,
+          other: other,
+          terms: pairsFor(ProjectStore.instance.tree.projectOf(m.id)),
+          names: {
+            for (final a in m.attendees) a.name,
+            for (final p in memory.people) p.name,
+            ...s.knownPeople,
+          }.where((n) => n.trim().isNotEmpty).toList(),
+          limit: Duration(seconds: math.max(120, total ~/ 2)),
+        );
+        // Much less is translated than before: the reader would lose more.
+        if (translatedShare(lines) < had * .8) return null;
+        if (s.autoGlossary) _fixed.add(m.id);
+      }
       _step(m.id, 'voices');
-      return await groupByVoice(out, audio.path);
+      return await groupByVoice(lines, audio.path);
     } catch (e) {
       debugPrint('not heard again: $e');
       return null;
@@ -1230,7 +1270,11 @@ class Pipeline extends ChangeNotifier {
     // "Step 2/4: ..." in the processing notification.
     final plan = _plans[id] ?? const [];
     final group = switch (step) {
-      'upload' || 'transcribe' || 'gaps' || 'rehear' => 'transcribe',
+      'upload' ||
+      'transcribe' ||
+      'gaps' ||
+      'rehear' ||
+      'retranslate' => 'transcribe',
       _ => step,
     };
     final n = plan.indexOf(group) + 1;

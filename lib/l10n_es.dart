@@ -800,6 +800,7 @@ const Map<String, String> esStrings = {
   'live_waiting': 'El texto aparece aquí cuando alguien habla.',
   'live_notif_text': 'Grabando y transcribiendo en vivo. Toca para ver.',
   'step_rehear': 'Escuchando de nuevo con el paquete más preciso…',
+  'step_retranslate': 'Traduciendo el nuevo texto…',
   'step_gaps': 'Transcribiendo las partes que perdió la conexión…',
   'notif_step': 'Paso {n}/{total}:',
   'notif_done_title': 'Informe de la reunión listo',

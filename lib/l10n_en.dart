@@ -812,6 +812,7 @@ const Map<String, String> enStrings = {
   'live_waiting': 'Text appears here when someone speaks.',
   'live_notif_text': 'Recording and transcribing live. Tap to view.',
   'step_rehear': 'Listening again with the more accurate pack…',
+  'step_retranslate': 'Translating the new text…',
   'step_gaps': 'Transcribing the parts the connection missed…',
   'notif_step': 'Step {n}/{total}:',
   'notif_done_title': 'Meeting report ready',

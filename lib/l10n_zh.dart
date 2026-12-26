@@ -794,6 +794,7 @@ const Map<String, String> zhStrings = {
   'live_waiting': '有人說話時，文字會出現在這裡。',
   'live_notif_text': '正在錄音並即時轉錄。點一下查看。',
   'step_rehear': '正在用更準確的語言包重新聽…',
+  'step_retranslate': '正在翻譯新的文字…',
   'step_gaps': '正在轉錄連線中斷的部分…',
   'notif_step': '步驟 {n}/{total}：',
   'notif_done_title': '會議報告已完成',

@@ -808,6 +808,7 @@ const Map<String, String> deStrings = {
   'live_notif_text':
       'Aufnahme und Live-Transkription laufen. Tippen zum Ansehen.',
   'step_rehear': 'Wird mit dem genaueren Paket noch einmal angehört…',
+  'step_retranslate': 'Der neue Text wird übersetzt…',
   'step_gaps': 'Teile ohne Verbindung werden transkribiert…',
   'notif_step': 'Schritt {n}/{total}:',
   'notif_done_title': 'Besprechungsbericht fertig',

@@ -1,11 +1,15 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meetnote/models.dart';
+import 'package:meetnote/services/live_translate.dart';
 import 'package:meetnote/services/local_speech.dart';
 import 'package:meetnote/services/pipeline.dart';
 import 'package:meetnote/services/stt.dart';
+import 'package:meetnote/services/term_pairs.dart';
+import 'package:meetnote/services/translator.dart';
 import 'package:meetnote/settings.dart';
 import 'package:meetnote/storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,6 +32,33 @@ class _Stt implements SpeechToText {
     if (text == null) throw const TooSlow();
     return [Segment(speaker: 'A', text: text!, start: 0, end: 4)];
   }
+}
+
+/// Writes the language in front, and takes it off again on the way back.
+class _Translate extends TranslateEngine {
+  final have = {'en', 'vi', 'ja'};
+  bool broken = false, hangs = false;
+  int closed = 0;
+
+  @override
+  bool get available => true;
+  @override
+  Future<Set<String>> models() async => {...have};
+  @override
+  Future<void> download(String lang) async {}
+  @override
+  Future<void> delete(String lang) async {}
+  @override
+  Future<Map<String, double>> identify(String text) async => {};
+  @override
+  Future<String> translate(String text, String from, String to) async {
+    if (hangs) await Completer<void>().future;
+    if (broken) throw Exception('no model');
+    return text.startsWith('$from:') ? text.substring(3) : '$to:$text';
+  }
+
+  @override
+  Future<void> close() async => closed++;
 }
 
 const _nano = LocalModelKind.cohereNano;
@@ -144,13 +175,81 @@ void main() {
     }
   });
 
-  test('lines translated during the meeting keep their translation', () async {
-    install(_nano);
-    final m = await finish(translation: '会議中の文');
-    expect(asked, isEmpty);
-    expect(m.segments.single.text, 'câu lúc họp');
-    expect(m.segments.single.translation, '会議中の文');
-    expect(m.livePending, isFalse);
+  group('a meeting translated live', () {
+    late _Translate engine;
+    setUp(() async {
+      final was = TranslateEngine.instance;
+      addTearDown(() => TranslateEngine.instance = was);
+      TranslateEngine.instance = engine = _Translate();
+      await Settings.instance.set('translateTo', 'ja');
+      install(_nano);
+    });
+
+    void stays(Meeting m) {
+      expect(m.segments.single.text, 'câu lúc họp');
+      expect(m.segments.single.translation, '会議中の文');
+      expect(m.livePending, isFalse);
+    }
+
+    test('is heard again and the new lines are translated', () async {
+      final m = await finish(translation: '会議中の文');
+      expect(asked, hasLength(1));
+      expect(m.segments.single.text, answer);
+      expect(m.segments.single.translation, 'ja:$answer');
+      expect(m.segments.single.lang, 'vi');
+      expect(engine.closed, 1);
+    });
+
+    test('keeps glossary terms and corrected words', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            (c) async => dir.path,
+          );
+      final s = Settings.instance;
+      await s.setBool('autoGlossary', true);
+      await s.learnFix('báo dá', 'báo giá');
+      await savePairs([
+        const TermPair(words: {'vi': 'báo giá', 'ja': '見積書'}),
+      ]);
+      answer = 'gửi báo dá cho khách';
+      final m = await finish(translation: '会議中の文');
+      final l = m.segments.single;
+      expect(l.text, 'gửi báo giá cho khách');
+      expect(l.original, 'gửi báo dá cho khách');
+      expect(l.translation, contains('見積書'));
+      expect(l.translationDoubt, isFalse);
+    });
+
+    test('stays as it was when the translation fails', () async {
+      engine.broken = true;
+      stays(await finish(translation: '会議中の文'));
+      expect(asked, hasLength(1));
+    });
+
+    test('is not heard for nothing when a pack is gone', () async {
+      engine.have.remove('ja');
+      final m = await finish(translation: '会議中の文');
+      stays(m);
+      expect(asked, isEmpty);
+      expect(m.heardAgain, isFalse);
+    });
+  });
+
+  test('translating a finished meeting ends at its limit', () async {
+    final was = TranslateEngine.instance;
+    addTearDown(() => TranslateEngine.instance = was);
+    TranslateEngine.instance = _Translate()..hangs = true;
+    await expectLater(
+      translateLines(
+        [Segment(speaker: 'A', text: 'xin chào', start: 0, end: 1)],
+        spoken: ['vi'],
+        reader: 'ja',
+        other: null,
+        limit: const Duration(milliseconds: 50),
+      ),
+      throwsA(isA<TimeoutException>()),
+    );
   });
 
   test('not without the pack, a second time, on a PC or online', () async {

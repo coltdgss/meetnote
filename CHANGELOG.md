@@ -53,6 +53,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Có trong Gói ngôn ngữ trên điện thoại 64-bit từ 8 GB RAM (tải khoảng 516 MB, chiếm 955 MB). App không tự tải.
 - Trong lúc họp vẫn dùng gói nhẹ, nên không tốn thêm pin và không lo thiếu bộ nhớ khi đang ghi. Họp xong, app nghe lại cả cuộc họp bằng gói này và thay phần chữ đã chép.
 - Nếu máy chép chậm hơn thời gian nói, hoặc lần nghe lại bị ngắt, app giữ lời chép lúc họp.
+- Cuộc họp có dịch trực tiếp cũng được nghe lại: app dịch luôn phần chữ mới ngay trên máy, theo Bảng thuật ngữ và các từ bạn đã sửa. Nếu dịch lại bị lỗi hoặc quá lâu, app giữ cả lời chép và bản dịch lúc họp.
 - Gói cần ít bộ nhớ hơn trước: khoảng 1,2 GB. Trong Gói ngôn ngữ, gói được đưa lên phần gợi ý.
 
 ### Bối cảnh của tôi
