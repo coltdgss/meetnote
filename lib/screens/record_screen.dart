@@ -14,6 +14,7 @@ import '../projects.dart';
 import 'meeting_type_picker.dart';
 import '../services/channel_split.dart';
 import '../services/live_stt.dart';
+import '../services/live_translate.dart';
 import '../services/local_speech.dart';
 import '../services/rolling.dart';
 import '../services/speech_gate.dart';
@@ -26,6 +27,8 @@ import '../services/recorder.dart';
 import '../services/record_habits.dart';
 import '../services/storage_guard.dart';
 import '../services/system_audio.dart';
+import '../services/term_pairs.dart';
+import '../services/translator.dart';
 import '../services/wav_writer.dart';
 import '../settings.dart';
 import '../storage.dart';
@@ -39,6 +42,8 @@ import 'meeting_lang_picker.dart';
 import 'mic_picker.dart';
 import 'ready_tips.dart';
 import 'recording_host.dart';
+import 'term_pairs_screen.dart';
+import 'translate_ui.dart';
 import 'widgets.dart';
 
 /// Records a meeting. Pops with the new meeting id once stopped.
@@ -92,6 +97,12 @@ class _RecordScreenState extends State<RecordScreen> {
   Timer? _ticker;
   StreamSubscription? _ampSub;
   LiveTranscriber? _live;
+
+  /// Translates the live lines while that is switched on.
+  LiveTranslator? _translator;
+
+  /// Names known for this meeting: they must not be translated.
+  List<String> _names = const [];
 
   /// Why this recording has no live transcript (null: it has one).
   LiveOff? _liveOff;
@@ -165,6 +176,7 @@ class _RecordScreenState extends State<RecordScreen> {
   void initState() {
     super.initState();
     RecordingHost.instance.onStop = _stop;
+    Settings.instance.addListener(_syncTranslator);
     _start();
   }
 
@@ -389,6 +401,12 @@ class _RecordScreenState extends State<RecordScreen> {
       );
       live.addListener(_onLive);
       _live = live;
+      _names = {
+        for (final a in m.attendees) a.name,
+        for (final p in memory.people) p.name,
+        ...s.knownPeople,
+      }.where((n) => n.trim().isNotEmpty).toList();
+      _syncTranslator();
       _notes = RollingNotes.forLive(
         live,
         s,
@@ -895,6 +913,132 @@ class _RecordScreenState extends State<RecordScreen> {
     await _stop();
   }
 
+  /// Starts or ends the translation as the switch says; it can be turned at
+  /// any time, here or in Settings.
+  void _syncTranslator() {
+    final live = _live;
+    final s = Settings.instance;
+    final on =
+        live != null &&
+        !_stopping &&
+        s.liveTranslate &&
+        TranslateEngine.instance.available;
+    if (on == (_translator != null)) return;
+    if (on) {
+      final project = _meeting == null
+          ? null
+          : ProjectStore.instance.tree.projectOf(_meeting!.id);
+      _translator = LiveTranslator(
+        live,
+        spoken: () => spokenParts(_lang),
+        reader: () => translateReader(s),
+        other: () => translateOther(s),
+        terms: () => pairsFor(project),
+        names: _names,
+      )..addListener(_onTranslated);
+      unawaited(_translator!.prepare());
+    } else {
+      _translator?.close();
+      _translator = null;
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _onTranslated() {
+    if (mounted) setState(() {});
+  }
+
+  /// A term of [line] was translated wrongly: corrected from now on, and in
+  /// the lines already there.
+  Future<void> _fixTerm(Segment line) async {
+    final tr = _translator;
+    final from = line.lang;
+    final to = tr?.targetOf(line);
+    if (tr == null || from == null || to == null) return;
+    final pair = await fixTerm(
+      context,
+      text: line.text,
+      from: from,
+      to: to,
+      suggest: (w) => TranslateEngine.instance.translate(w, from, to),
+      project: ProjectStore.instance.tree.projectOf(_meeting?.id ?? ''),
+    );
+    if (pair != null) _translator?.again(word: pair[from]);
+  }
+
+  Future<void> _translateSheet() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    useSafeArea: true,
+    builder: (_) => SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      child: TranslateSettings(
+        project: ProjectStore.instance.tree.projectOf(_meeting?.id ?? ''),
+      ),
+    ),
+  );
+
+  /// Above the translated text: whose translation it is, what it waits for,
+  /// and the way to its settings.
+  Widget _translateStrip(LiveTranslator tr) {
+    final text = Theme.of(context).textTheme;
+    final lang = languageOf(tr.stateLang ?? '')?.native ?? '';
+    final (note, busy) = switch (tr.state) {
+      TranslateState.downloading => (
+        t('translate_getting')
+            .replaceAll('{x}', lang)
+            .replaceAll('{mb}', '$translateModelMb'),
+        true,
+      ),
+      TranslateState.noModel => (
+        t('translate_no_model').replaceAll('{x}', lang),
+        false,
+      ),
+      _ => (t('translate_machine'), false),
+    };
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainer,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 20),
+        child: Row(
+          children: [
+            if (busy) ...[
+              const SizedBox.square(
+                dimension: 14,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const GoogleAttribution(),
+                  Text(note, style: text.bodySmall),
+                ],
+              ),
+            ),
+            if (tr.state == TranslateState.noModel)
+              TextButton(
+                onPressed: () {
+                  tr.again();
+                  unawaited(tr.prepare());
+                },
+                child: Text(t('retry')),
+              ),
+            IconButton(
+              key: const ValueKey('translate_settings'),
+              tooltip: t('settings'),
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: _translateSheet,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _onLive() {
     final live = _live;
     if (live == null || !mounted) return;
@@ -1033,6 +1177,7 @@ class _RecordScreenState extends State<RecordScreen> {
     // The pack a new language or mix needs is fetched by itself; live text
     // goes on with it once it is there.
     unawaited(prefetchPackFor(lang));
+    unawaited(_translator?.prepare() ?? Future.value());
     MeetingStore.instance
         .save(m)
         .catchError((Object e) => debugPrint('save failed: $e'));
@@ -1088,6 +1233,7 @@ class _RecordScreenState extends State<RecordScreen> {
     }
     // The screen goes away now: it must not be redrawn by late updates.
     _live?.removeListener(_onLive);
+    _translator?.removeListener(_onTranslated);
     Pipeline.instance.beginSaving(m.id);
     _finishing = _finish(m);
     if (mounted) RecordingHost.instance.end(m.id);
@@ -1112,9 +1258,12 @@ class _RecordScreenState extends State<RecordScreen> {
       if (live != null) {
         // The last words arrive a moment after the sound.
         await live.finish().catchError((_) {});
+        await _translator?.settle();
         m.segments = List.of(live.lines);
         m.liveGaps = List.of(live.gaps);
         m.livePending = true;
+        _translator?.close();
+        _translator = null;
         live.cancel();
       }
       m.status = MeetingStatus.recorded;
@@ -1174,6 +1323,8 @@ class _RecordScreenState extends State<RecordScreen> {
     _watch.stop();
     final live = _live;
     _notes?.close();
+    _translator?.close();
+    _translator = null;
     _live?.removeListener(_onLive);
     _live?.cancel();
     _clock?.cancel();
@@ -1312,6 +1463,7 @@ class _RecordScreenState extends State<RecordScreen> {
     _ampSub?.cancel();
     _notes?.close();
     _live?.removeListener(_onLive);
+    Settings.instance.removeListener(_syncTranslator);
     final finishing = _finishing;
     if (finishing != null) {
       // Stopped: the recording is still being closed and saved.
@@ -1322,6 +1474,7 @@ class _RecordScreenState extends State<RecordScreen> {
       _sysSub?.cancel();
       SystemAudio.instance.stop();
       _levelsOut?.close();
+      _translator?.close();
       _live?.cancel();
       _rec.dispose();
     }
@@ -1664,12 +1817,15 @@ class _RecordScreenState extends State<RecordScreen> {
                 child: Column(spacing: 8, children: notices),
               ),
             ),
+          if (_translator case final tr?) _translateStrip(tr),
           Expanded(
             child: Stack(
               children: [
                 Positioned.fill(
                   child: LiveTranscriptView(
                     live: live,
+                    translator: _translator,
+                    onFixTerm: _fixTerm,
                     keepControls: _paused || _stopping,
                     controlsHeight: wide ? 88 : 156 + label,
                     controls: Padding(
@@ -1860,6 +2016,23 @@ class _RecordScreenState extends State<RecordScreen> {
                   ],
                 ),
           actions: [
+            if (live != null && TranslateEngine.instance.available) ...[
+              IconButton(
+                key: const ValueKey('rec_translate'),
+                tooltip: t('translate_live'),
+                isSelected: _translator != null,
+                style: _translator == null
+                    ? null
+                    : IconButton.styleFrom(
+                        backgroundColor: Theme.of(context)
+                            .colorScheme
+                            .secondaryContainer,
+                      ),
+                icon: const Icon(Icons.translate),
+                onPressed: () => setLiveTranslate(context, _translator == null),
+              ),
+              if (_translator != null) const TranslateNoticeButton(),
+            ],
             if (live != null)
               TapRegion(
                 groupId: _detailsRegion,

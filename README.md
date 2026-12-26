@@ -11,6 +11,7 @@ App ghi âm cuộc họp cho điện thoại Android và máy tính Windows. App
 - **Nhận diện giọng nói và tách người nói**, chọn một trong hai dịch vụ:
   - **AssemblyAI** (mặc định): dùng model `assemblyai-stt-3-7`, tự dự phòng sang `universal-2`. Hỗ trợ tiếng Việt, tiếng Nhật và trộn lẫn.
   - **Google Gemini**: một key dùng được cho cả nhận diện lẫn tổng hợp.
+- **Dịch song ngữ trực tiếp (Android, miễn phí):** bản dịch hiện dưới từng câu gốc khi đang ghi âm, có bảng thuật ngữ riêng cho từng dự án. Bật tắt ở màn đang ghi hoặc trong *Gói ngôn ngữ*. Phần dịch này do **Google Translate** cung cấp (powered by [Google Translate](https://translate.google.com)) và chạy trên điện thoại bằng ML Kit: lời nói không gửi cho Google, nhưng ML Kit gửi cho Google số liệu kỹ thuật về hiệu năng và mức sử dụng. Bản dịch tự động có thể sai hoặc thiếu; hãy đối chiếu với câu gốc.
 - **Tổng hợp**, chọn một trong ba dịch vụ: **Claude**, **Gemini** hoặc **OpenAI**. Kết quả gồm:
   - Tóm tắt, ý chính, quyết định, việc cần làm (người phụ trách, hạn).
   - **Đánh giá logic**: điểm 0 đến 10, từng luận điểm được chấm Vững / Yếu / Thiếu căn cứ kèm căn cứ, các mâu thuẫn, lỗi lập luận, thiếu sót và rủi ro, câu hỏi còn bỏ ngỏ.
