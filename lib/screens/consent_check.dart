@@ -47,6 +47,46 @@ const announcements = {
       'serviço de IA para preparar a ata. A gravação só será usada para esta '
       'reunião e só será partilhada com as pessoas envolvidas. Se alguém não '
       'concordar, diga e eu não gravo.',
+  'fr':
+      'Avant de commencer : cette réunion sera enregistrée et transcrite '
+      "par un service d'IA pour préparer le compte rendu. "
+      "L'enregistrement sert uniquement à cette réunion et n'est partagé "
+      "qu'avec les personnes concernées. Si quelqu'un n'est pas "
+      "d'accord, dites-le et je n'enregistrerai pas.",
+  'it':
+      'Prima di iniziare: questa riunione sarà registrata e trascritta '
+      'da un servizio di IA per preparare il verbale. La registrazione '
+      'serve solo per questa riunione e viene condivisa solo con le '
+      "persone interessate. Se qualcuno non è d'accordo, lo dica e non "
+      'registrerò.',
+  'id':
+      'Sebelum kita mulai: rapat ini akan direkam dan ditranskripsi oleh '
+      'layanan AI untuk menyusun notulen. Rekaman hanya dipakai untuk '
+      'rapat ini dan hanya dibagikan kepada orang yang terkait. Jika ada '
+      'yang tidak setuju, silakan sampaikan dan saya tidak akan merekam.',
+  'nl':
+      'Voordat we beginnen: deze vergadering wordt opgenomen en door een '
+      'AI-dienst uitgeschreven voor de notulen. De opname wordt alleen '
+      'voor deze vergadering gebruikt en alleen gedeeld met de '
+      'betrokkenen. Als iemand het er niet mee eens is, zeg het dan en '
+      'ik neem niet op.',
+  'pl':
+      'Zanim zaczniemy: to spotkanie zostanie nagrane i przepisane przez '
+      'usługę AI, aby przygotować protokół. Nagranie służy tylko temu '
+      'spotkaniu i jest udostępniane tylko osobom, których dotyczy. '
+      'Jeśli ktoś się nie zgadza, proszę o tym powiedzieć, a nie będę '
+      'nagrywać.',
+  'tr':
+      'Başlamadan önce: bu toplantı, tutanağı hazırlamak için '
+      'kaydedilecek ve bir yapay zekâ hizmeti tarafından yazıya '
+      'dökülecek. Kayıt yalnızca bu toplantı için kullanılır ve yalnızca '
+      'ilgili kişilerle paylaşılır. Kabul etmeyen varsa lütfen söylesin, '
+      'kayıt yapmayacağım.',
+  'sv':
+      'Innan vi börjar: det här mötet spelas in och skrivs ut av en '
+      'AI-tjänst för att ta fram protokollet. Inspelningen används bara '
+      'för det här mötet och delas bara med dem det berör. Om någon inte '
+      'samtycker, säg till så spelar jag inte in.',
 };
 
 /// The announcement of the commercial edition: speech becomes text on the
@@ -93,6 +133,46 @@ const playAnnouncements = {
       'meu dispositivo. O texto é enviado a um serviço de IA online que '
       'escreve o relatório. A gravação só será partilhada com as '
       'pessoas envolvidas. Se alguém não concordar, diga e eu não gravo.',
+  'fr':
+      'Avant de commencer : cette réunion sera enregistrée et convertie '
+      "en texte sur mon appareil. Le texte est envoyé à un service d'IA "
+      "en ligne qui rédige le rapport. L'enregistrement n'est partagé "
+      "qu'avec les personnes concernées. Si quelqu'un n'est pas "
+      "d'accord, dites-le et je n'enregistrerai pas.",
+  'it':
+      'Prima di iniziare: questa riunione sarà registrata e convertita '
+      'in testo sul mio dispositivo. Il testo viene inviato a un '
+      'servizio di IA online che scrive il report. La registrazione '
+      'viene condivisa solo con le persone interessate. Se qualcuno non '
+      "è d'accordo, lo dica e non registrerò.",
+  'id':
+      'Sebelum kita mulai: rapat ini akan direkam dan diubah menjadi '
+      'teks di perangkat saya. Teksnya dikirim ke layanan AI online yang '
+      'menulis laporan. Rekaman hanya dibagikan kepada orang yang '
+      'terkait. Jika ada yang tidak setuju, silakan sampaikan dan saya '
+      'tidak akan merekam.',
+  'nl':
+      'Voordat we beginnen: deze vergadering wordt opgenomen en op mijn '
+      'apparaat omgezet in tekst. De tekst gaat naar een online '
+      'AI-dienst die het verslag schrijft. De opname wordt alleen '
+      'gedeeld met de betrokkenen. Als iemand het er niet mee eens is, '
+      'zeg het dan en ik neem niet op.',
+  'pl':
+      'Zanim zaczniemy: to spotkanie zostanie nagrane i zamienione na '
+      'tekst na moim urządzeniu. Tekst jest wysyłany do internetowej '
+      'usługi AI, która pisze raport. Nagranie jest udostępniane tylko '
+      'osobom, których dotyczy. Jeśli ktoś się nie zgadza, proszę o tym '
+      'powiedzieć, a nie będę nagrywać.',
+  'tr':
+      'Başlamadan önce: bu toplantı kaydedilecek ve cihazımda metne '
+      'dönüştürülecek. Metin, raporu yazan çevrimiçi bir yapay zekâ '
+      'hizmetine gönderilir. Kayıt yalnızca ilgili kişilerle paylaşılır. '
+      'Kabul etmeyen varsa lütfen söylesin, kayıt yapmayacağım.',
+  'sv':
+      'Innan vi börjar: det här mötet spelas in och görs om till text på '
+      'min enhet. Texten skickas till en AI-tjänst på nätet som skriver '
+      'rapporten. Inspelningen delas bara med dem det berör. Om någon '
+      'inte samtycker, säg till så spelar jag inte in.',
 };
 
 /// The announcement for [meetingLang], or for the interface language when

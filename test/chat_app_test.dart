@@ -30,6 +30,13 @@ void main() {
       'de': 'Tabelle:',
       'es': 'tabla:',
       'pt': 'tabela:',
+      'fr': 'tableau :',
+      'it': 'tabella:',
+      'id': 'tabel:',
+      'nl': 'tabel:',
+      'pl': 'tabela:',
+      'tr': 'tablo:',
+      'sv': 'tabell:',
     };
     for (final r in aiReports) {
       expect(l10nKeys, contains(r.nameKey));

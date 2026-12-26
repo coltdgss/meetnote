@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_helper_label">MeetNote – nagrywanie podczas rozmów</string>
+    <string name="call_helper_summary">Nagrywa dalej podczas rozmowy telefonicznej lub w Zoom, Meet czy Lark.</string>
+    <string name="call_helper_description">Podczas rozmowy Android oddaje mikrofon aplikacji do rozmów i wycisza inne rejestratory. Gdy ta opcja jest włączona, MeetNote może dalej nagrywać spotkanie (włącz głośnik, aby było słychać także drugą stronę).\n\nMeetNote nie czyta ekranu, nie widzi tego, co piszesz, i nie steruje innymi aplikacjami. Nagrywa tylko wtedy, gdy nagrywasz spotkanie w MeetNote. Zawsze informuj innych, że rozmowa jest nagrywana.</string>
+</resources>

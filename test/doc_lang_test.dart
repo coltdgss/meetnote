@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meetnote/languages.dart';
 import 'package:meetnote/l10n.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/screens/memo_screen.dart';
@@ -78,7 +79,7 @@ void main() {
   });
 
   test('memo has headings in every app language', () {
-    for (final l in ['vi', 'ja', 'en', 'ko', 'zh', 'de', 'es', 'pt']) {
+    for (final l in languageCodes) {
       final labels = memoLabels(l);
       expect(labels.length, memoLabels('en').length, reason: l);
       expect(labels['todo_cols']!.split('|').length, 5, reason: l);

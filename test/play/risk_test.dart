@@ -208,7 +208,7 @@ void main() {
     expect(playAnnouncements.keys, unorderedEquals(announcements.keys));
     for (final e in playAnnouncements.entries) {
       expect(announcementFor(e.key), e.value);
-      expect(e.value, matches(RegExp('AI|KI|IA')), reason: e.key);
+      expect(e.value, matches(RegExp('AI|KI|IA|yapay zekâ')), reason: e.key);
     }
     expect(announcementFor('en'), contains('sent to an online AI service'));
   });

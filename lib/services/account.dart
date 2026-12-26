@@ -340,7 +340,8 @@ class Account extends ChangeNotifier {
     }
   }
 
-  /// Reports offensive or wrong AI content; the report's number. The server
+  /// Reports offensive or wrong AI content, or a wrong translation in the
+  /// app ([place] is then the language); the report's number. The server
   /// does not note which install sent it.
   Future<String> reportAi({
     required String reason,
@@ -361,6 +362,19 @@ class Account extends ChangeNotifier {
         )
         .timeout(_wait);
     return decodeJson(_label, r)['id'] as String;
+  });
+
+  /// Asks for display language [code]. The server adds one to that
+  /// language's total and keeps nothing else.
+  Future<void> requestLanguage(String code) => _authed((auth) async {
+    final r = await httpClient
+        .post(
+          _url('languages'),
+          headers: {...auth, 'content-type': 'application/json'},
+          body: jsonEncode({'lang': code}),
+        )
+        .timeout(_wait);
+    decodeJson(_label, r);
   });
 
   /// Whether the user lets the app count which features are used. Off

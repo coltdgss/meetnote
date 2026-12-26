@@ -4,6 +4,12 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Thêm 7 ngôn ngữ hiển thị (tổng 15) và nút đề xuất ngôn ngữ
+- Giao diện có thêm tiếng Pháp, Ý, Indonesia, Hà Lan, Ba Lan, Thổ Nhĩ Kỳ và Thụy Điển: mọi màn hình, prompt báo cáo gửi sang app AI, câu xin phép ghi âm, biên bản, đoạn đọc mẫu giọng và tên nhóm thông báo. Bản dịch do AI viết, đã kiểm bằng LanguageTool và Hunspell, chưa có người bản ngữ đọc.
+- Bản thương mại: dưới danh sách ngôn ngữ có nút "Chưa có ngôn ngữ của bạn?" để đề xuất một trong 58 ngôn ngữ chưa có. Máy chủ chỉ đếm theo ngôn ngữ và ngày, không lưu ai đã đề xuất.
+- Bản thương mại: máy dùng ngôn ngữ mà app chưa có thì màn chính hỏi một lần, trả lời xong không hỏi lại.
+- Bản thương mại: nút "Báo câu dịch sai" gửi câu sai và câu gợi ý.
+
 ### Đủ bản dịch ở cả 8 ngôn ngữ, sửa các chỗ chưa khớp
 - Nội dung 32 prompt báo cáo gửi sang app AI nay có đủ 8 ngôn ngữ giao diện (trước đây chỉ tiếng Việt và tiếng Anh), kèm dòng tóm tắt các mục trong danh sách chọn loại.
 - Theo ngôn ngữ của app: dòng "Phát triển bởi…", trang báo kết nối Google và OpenRouter trên trình duyệt, tên các nhóm thông báo, thông báo khi ghi âm thanh máy, nghĩa của từ tiếng Nhật do AI ghi (nghĩa đã lưu trước đó giữ nguyên). Phần giải thích micro Bluetooth ở 6 ngôn ngữ có lại cảnh báo nhận diện kém hơn.

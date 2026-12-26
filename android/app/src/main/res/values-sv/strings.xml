@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_helper_label">MeetNote – spela in under samtal</string>
+    <string name="call_helper_summary">Fortsätter spela in under telefonsamtal och samtal i Zoom, Meet eller Lark.</string>
+    <string name="call_helper_description">Under ett samtal ger Android mikrofonen till samtalsappen och tystar andra som spelar in. När det här är på kan MeetNote fortsätta spela in mötet (använd högtalaren så att även den andra sidan hörs).\n\nMeetNote läser inte din skärm, ser inte vad du skriver och styr inga andra appar. Den spelar bara in när du spelar in ett möte i MeetNote. Tala alltid om för de andra att samtalet spelas in.</string>
+</resources>

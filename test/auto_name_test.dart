@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meetnote/languages.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/screens/widgets.dart';
 import 'package:meetnote/services/auto_name.dart';
@@ -109,7 +110,7 @@ void main() {
       s.uiLang = e.key;
       expect(timeName(m.createdAt), e.value);
     }
-    for (final l in ['ko', 'zh', 'es', 'pt']) {
+    for (final l in languageCodes) {
       s.uiLang = l;
       for (var h = 0; h < 24 * 7; h++) {
         final n = timeName(DateTime(2026, 12, 21, h));

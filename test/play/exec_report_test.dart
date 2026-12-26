@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meetnote/languages.dart';
 import 'package:meetnote/edition.dart';
 import 'package:meetnote/l10n.dart';
 import 'package:meetnote/models.dart';
@@ -594,7 +595,7 @@ void main() {
       () =>
           MeetingStore.instance.save(meeting(exec: execFrom(answer, segments))),
     );
-    for (final lang in const ['en', 'vi', 'ja', 'de', 'es', 'ko', 'pt', 'zh']) {
+    for (final lang in languageCodes) {
       SharedPreferences.setMockInitialValues({'uiLang': lang});
       await tester.runAsync(Settings.instance.load);
       for (final scale in [1.0, 1.3]) {
