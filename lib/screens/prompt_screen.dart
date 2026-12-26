@@ -143,29 +143,25 @@ class _PromptScreenState extends State<PromptScreen> {
                           alignment: WrapAlignment.spaceBetween,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Text.rich(
-                              TextSpan(
+                            // One line, however narrow the screen.
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                spacing: 6,
                                 children: [
-                                  WidgetSpan(
-                                    alignment: PlaceholderAlignment.middle,
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(right: 8),
-                                      child: Icon(
-                                        _locked ? Icons.lock : Icons.lock_open,
-                                        size: 20,
-                                        color: _locked
-                                            ? theme.colorScheme.onSurfaceVariant
-                                            : theme.colorScheme.primary,
-                                      ),
-                                    ),
+                                  Icon(
+                                    _locked ? Icons.lock : Icons.lock_open,
+                                    size: 16,
+                                    color: _locked
+                                        ? theme.colorScheme.onSurfaceVariant
+                                        : theme.colorScheme.primary,
                                   ),
-                                  TextSpan(
-                                    text: t(
-                                      _justSaved
-                                          ? 'ai_saved'
-                                          : _locked
-                                          ? 'ai_locked'
-                                          : 'ai_unlocked',
+                                  Text(
+                                    t(_justSaved ? 'ai_saved' : 'ai_locked'),
+                                    maxLines: 1,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      fontStyle: FontStyle.italic,
+                                      color: theme.colorScheme.onSurfaceVariant,
                                     ),
                                   ),
                                 ],
