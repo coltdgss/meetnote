@@ -4,6 +4,53 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Thông báo lỗi dễ hiểu, tải gói ngôn ngữ không phải tải lại từ đầu
+- Khi có lỗi, app chỉ hiện một câu dễ hiểu và việc cần làm. Nội dung kỹ thuật nằm sau nút "Chi tiết kỹ thuật" (sao chép được) và trong file "Gửi báo lỗi", đã bỏ key, chữ ký và mã đăng nhập trong đường link.
+- Câu báo đúng việc hơn: hết chỗ trống, Drive đầy, mô hình AI không dùng được, máy không đọc được file âm thanh. Lỗi khi tải gói không còn nhắc tới bản ghi âm hay API key.
+- Tải gói ngôn ngữ và mô hình nhận giọng: mất mạng thì app tự thử lại và tải tiếp từ chỗ đã dừng, kể cả sau khi đóng app. Nếu vẫn chưa được, có nút "Tải tiếp (còn … MB)", và app tự tải tiếp khi vào lại Wi-Fi. Phần tải dở quá 7 ngày được xoá.
+
+### Tự đặt tên cuộc họp trên máy, không cần AI
+- Chép lời xong là cuộc họp có tên theo nội dung, ví dụ "Phỏng vấn: đối ngoại, đơn hàng, gọi điện", thay cho "Cuộc họp 2026-12-23 14:13". Gồm loại cuộc họp (khi lời nói cho thấy rõ) và 2–3 chủ đề được nhắc nhiều nhất. Chạy ngay trên máy, không tốn tiền, không cần mạng. Đọc được chủ đề tiếng Việt, Nhật, Anh.
+- Chưa có lời hoặc nói quá ít: đặt theo buổi, ví dụ "Ghi âm sáng thứ Bảy".
+- Tên bạn gõ không bao giờ bị ghi đè. Tên trong lịch và tên do AI viết vẫn được ưu tiên hơn tên này.
+- Khi đổi tên có sẵn vài gợi ý để chạm chọn, dùng được cả cho cuộc họp cũ. App không tự đổi tên cuộc họp cũ.
+
+### Lịch họp và hẹn giờ họp
+- Menu bên trái có thêm hai mục dưới "Chuẩn bị cuộc họp":
+  - **Lịch họp:** xem cả tháng, ngày nào có họp thì có chấm. Chạm vào ngày để xem cuộc họp đã ghi, cuộc họp đã hẹn và (nếu cho phép) sự kiện trong lịch của điện thoại hoặc Google. Vuốt ngang để đổi tháng.
+  - **Hẹn giờ họp:** chọn ngày giờ và lúc nhắc (đúng giờ, 5, 10, 15, 30 phút, 1 giờ, 1 ngày trước, hoặc không nhắc). Mặc định nhắc trước 10 phút.
+- **Android báo cả khi app đã đóng.** Chạm thông báo để xem cuộc họp, hoặc bấm "Bắt đầu ghi" ngay trên thông báo. Màn hình khoá không hiện tên cuộc họp. App không tự bật ghi âm khi đang đóng.
+- Android có thể nhắc trễ vài phút nếu chưa cho phép báo đúng giờ; màn hẹn giờ có nút để cho phép.
+- **Windows:** chỉ nhắc khi app đang mở.
+- Cuộc họp đã chuẩn bị sẵn có đặt giờ từ trước cũng được nhắc trước 10 phút.
+
+### Dịch song ngữ trực tiếp khi ghi âm (Android, miễn phí)
+- Bấm nút dịch ở góc trên bên phải màn đang ghi: bản dịch hiện ngay dưới từng câu gốc. Câu gốc luôn còn nguyên ở trên. Tên, số và thuật ngữ được in đậm ở cả hai dòng để dò cho nhanh.
+- Dịch bằng Google ML Kit ngay trên điện thoại, miễn phí cho mọi người, không cần API key. Lần đầu tải khoảng 35 đến 50 MB cho mỗi ngôn ngữ. Lời nói không gửi cho Google; Google nhận số liệu kỹ thuật về tính năng dịch.
+- **Hạn chế lệch ý, cho mọi cặp ngôn ngữ:** bỏ tiếng ậm ừ trước khi dịch; giữ nguyên tên người và thuật ngữ; nếu bản dịch làm rơi thuật ngữ hoặc con số thì ghi thêm ở cuối câu; dịch ngược lại để so với câu gốc và đánh dấu câu có thể lệch ý.
+- **Bảng thuật ngữ** cho từng dự án hoặc dùng chung: thêm tay, nhập từ Excel hay CSV. Đang họp mà thấy một từ dịch sai thì chạm vào câu, chọn từ đó và sửa; các câu có từ đó được dịch lại. Bảng này đi theo khi đồng bộ.
+- Một nút bật tắt, app nhớ cho lần sau. Có ở màn đang ghi và ở Cài đặt → Gói ngôn ngữ.
+- Mỗi lần bật, bảng thông báo về bản dịch tự động tự mở từ nút chuông ở góc trên bên phải; có ô "Không hiển thị lại lần sau". Dòng "powered by Google Translate" luôn nằm cạnh bản dịch.
+- Bản dịch được lưu cùng bản chép lời để xem lại sau cuộc họp, chưa có trong file xuất ra.
+
+### Sửa lỗi trên Android: đọc lại bản ghi thỉnh thoảng bị lỗi
+- Khi chép lời ngay trên máy từ file ghi âm đã nén, hoặc khi nhận ra giọng người quen, app đôi khi báo lỗi hoặc bỏ qua bước đó vì hỏi bộ giải mã quá sớm. Nay app chờ có âm thanh rồi mới hỏi.
+
+### Sửa lỗi trên Windows: họp Việt + Nhật chỉ dùng gói Dolphin
+- Từ khi có gói Cohere Nano, app Windows chưa cài gói này lại bỏ qua gói Tiếng Việt và gói tiếng Nhật trong cuộc họp trộn, nên chép kém hẳn. Nay các gói đó được dùng lại như trước.
+
+### Điện thoại Android mạnh cũng dùng được gói Cohere Transcribe 2 Nano
+- Có trong Gói ngôn ngữ trên điện thoại 64-bit từ 8 GB RAM (tải khoảng 516 MB, chiếm 955 MB). App không tự tải.
+- Trong lúc họp vẫn dùng gói nhẹ, nên không tốn thêm pin và không lo thiếu bộ nhớ khi đang ghi. Họp xong, app nghe lại cả cuộc họp bằng gói này và thay phần chữ đã chép.
+- Nếu máy chép chậm hơn thời gian nói, hoặc lần nghe lại bị ngắt, app giữ lời chép lúc họp.
+- Gói cần ít bộ nhớ hơn trước: khoảng 1,2 GB. Trong Gói ngôn ngữ, gói được đưa lên phần gợi ý.
+
+### Bối cảnh của tôi
+- Ô "Ngữ cảnh / thuật ngữ" thành trang riêng (Cài đặt → Người & từ ngữ → Bối cảnh của tôi): vai trò, lĩnh vực, kiểu báo cáo muốn có, công ty, khách hàng, dự án, người hay họp cùng, từ hay dùng. Phần lớn chỉ cần chạm để chọn; ghi chú cũ được giữ nguyên ở cuối trang.
+- App xem lại các cuộc họp 90 ngày gần đây ngay trên máy (không dùng AI, không tốn lượt) và gợi ý mục nên thêm hoặc nên bỏ. Chỉ khi bạn bấm Đồng ý thì mới đổi, và hoàn tác được. Mục bạn không chọn sẽ không gợi ý lại.
+- Gợi ý mỗi tuần một lần ở màn hình chính, tự bật trong 3 tháng đầu kể từ lần mở đầu tiên có tính năng này. Sau đó tự tắt; bạn bấm "Phân tích ngay" khi cần hoặc bật lại "Tự gợi ý mỗi tuần".
+- Những mục này giúp nghe đúng tên riêng và giúp AI viết báo cáo hiểu bối cảnh; được sao lưu và đồng bộ cùng dữ liệu đã học.
+
 ### Cắm thêm mic ngoài
 - **Android tự dùng mic ngoài khi cắm:** mic cúc áo, mic không dây (cục thu cắm USB), mic chân 3.5 mm. Cắm giữa lúc đang ghi thì app chuyển sang mic đó; rút ra thì ghi tiếp bằng mic của máy.
 - **Chọn mic trong app** (Cài đặt → Ghi âm, bảng trước khi ghi, hoặc ngay lúc đang ghi). App nhớ mic đã chọn. Trên Windows mặc định theo cài đặt của Windows; mic USB cắm thêm lúc đang ghi thì được dùng luôn.

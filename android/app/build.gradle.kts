@@ -86,4 +86,9 @@ flutter {
 dependencies {
     // FileProvider, to attach the minutes to an email (same version as share_plus).
     implementation("androidx.core:core-ktx:1.16.0")
+    // Live translation on the phone (Translate.kt). The models themselves,
+    // about 30 MB a language, are downloaded when translation is turned on.
+    implementation("com.google.mlkit:translate:17.0.3")
+    // Tells which of the meeting's languages a line is in.
+    implementation("com.google.mlkit:language-id:17.0.6")
 }

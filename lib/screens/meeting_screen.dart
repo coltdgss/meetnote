@@ -52,8 +52,10 @@ import 'projects_ui.dart';
 import 'quick_confirm.dart';
 import 'record_setup.dart'
     show meetingLangName, meetingLangOptions, pickMeetingLang;
+import 'live_transcript_view.dart' show TranslationLine;
 import 'speakers_screen.dart';
 import 'transcript_feedback.dart';
+import 'translate_ui.dart';
 import 'record_screen.dart' show DraftSummary;
 import 'widgets.dart';
 
@@ -1345,7 +1347,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                                 )
                               else if (m.status == MeetingStatus.error)
                                 _ErrorBanner(
-                                  message: friendlyError(m.error),
+                                  error: m.error ?? '',
                                   onRetry: () => Pipeline.instance.process(
                                     m.id,
                                     transcribe: m.needsTranscript,

@@ -25,12 +25,14 @@ import '../screens/meeting_screen.dart';
 import '../screens/record_screen.dart';
 import '../settings.dart';
 import '../storage.dart';
+import 'app_log.dart';
 import 'data_folder.dart';
 import 'drive.dart';
 import 'export.dart';
 import 'google_desktop_auth.dart';
 import 'keep_alive.dart';
 import 'people.dart';
+import 'my_context.dart';
 import 'pipeline.dart';
 import 'safe_file.dart';
 import '../platform.dart';
@@ -294,7 +296,11 @@ Map<String, dynamic> mergeLearned(
     String key(String x) => x.trim().toLowerCase();
     final a = list(mine, k), b = list(theirs, k);
     final all = _dedupe([...a, ...b]);
-    if (base == null) return all;
+    // A list missing from one side comes from an older version of the app,
+    // which does not know it: nothing was removed there.
+    if (base == null || !mine.containsKey(k) || !theirs.containsKey(k)) {
+      return all;
+    }
     final inA = {for (final x in a) key(x)}, inB = {for (final x in b) key(x)};
     final was = {for (final x in list(base, k)) key(x)};
     return [
@@ -321,9 +327,20 @@ Map<String, dynamic> mergeLearned(
 
   return {
     'glossary': glossary(),
-    for (final k in const ['learnedTerms', 'knownPeople', 'lessons'])
+    for (final k in const [
+      'learnedTerms',
+      'knownPeople',
+      'lessons',
+      'termPairs',
+    ])
       k: lists(k),
     for (final k in const ['learnedFixes', 'termMeanings']) k: maps(k),
+    if (mine['myContext'] is Map || theirs['myContext'] is Map)
+      'myContext': mergeContext(
+        mine['myContext'],
+        theirs['myContext'],
+        base: base?['myContext'],
+      ),
   };
 }
 
@@ -334,6 +351,8 @@ Map<String, dynamic> learnedFromSettings(Settings s) => {
   'lessons': s.lessons,
   'learnedFixes': s.learnedFixes,
   'termMeanings': s.termMeanings,
+  'termPairs': s.termPairs,
+  'myContext': s.myContext.toJson(),
 };
 
 Future<void> applyLearned(Settings s, Map<String, dynamic> j) async {
@@ -347,11 +366,16 @@ Future<void> applyLearned(Settings s, Map<String, dynamic> j) async {
   if ('${j['glossary'] ?? ''}' != s.glossary) {
     await s.set('glossary', '${j['glossary'] ?? ''}');
   }
+  if (j['myContext'] is Map) {
+    await s.setMyContext(MyContext.fromJson(j['myContext']));
+  }
   await s.setLearnedTerms(list('learnedTerms'));
   await s.setKnownPeople(list('knownPeople'));
   await s.setLessons(list('lessons'));
   await s.setLearnedFixes(map('learnedFixes'));
   await s.setTermMeanings(map('termMeanings'));
+  // Written by an older version of the app: it knows no pairs.
+  if (j.containsKey('termPairs')) await s.setTermPairs(list('termPairs'));
 }
 
 /// Writes the files that only exist for the backup: learned.json and a
@@ -773,7 +797,8 @@ class SyncService extends ChangeNotifier {
       await _prefs.setString('driveLastSync', lastSync!.toIso8601String());
       await _prefs.remove('driveLastError');
     } catch (e) {
-      lastError = '$e';
+      lastError = redactSecrets('$e');
+      debugPrint('sync failed: $e');
       await _prefs.setString('driveLastError', lastError!);
     } finally {
       running = false;

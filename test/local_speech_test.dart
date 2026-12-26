@@ -173,6 +173,21 @@ void main() {
       expect(localPacksFor('vi').map((p) => p.id), isNot(contains(_nano)));
     });
 
+    test('being on offer takes nothing from the other packs', () {
+      for (final code in ['vi+ja', 'vi+ko', 'vi+ja+ko', 'vi+en', 'ja', 'vi']) {
+        List<String> ids() => [
+          localPackFor(code)!.id,
+          for (final p in expertPacksFor(code).values) p.id,
+          for (final p in betterPacksFor(code, {_dolphin})) p.id,
+        ];
+        final here = ids();
+        LocalPacks.onWindows = false;
+        expect(here, ids(), reason: code);
+        LocalPacks.onWindows = true;
+      }
+      expect(expertPacksFor('vi+ja'), hasLength(2));
+    });
+
     test('goes before the other packs once installed', () {
       final all = {for (final p in localPacks) p.id};
       for (final code in ['vi', 'ja', 'en', 'vi+ja', 'vi+en', 'vi+ja+en']) {
@@ -185,6 +200,20 @@ void main() {
       expect(localPackFor('auto', all)!.kind, LocalModelKind.whisper);
       // Deleted again: back to what was there.
       expect(localPackFor('vi+en', all.difference({_nano}))!.id, _vietnamese);
+    });
+
+    test('on a strong phone it comes on top of the packs used live', () {
+      LocalPacks.onWindows = false;
+      LocalPacks.strongPhone = true;
+      addTearDown(() => LocalPacks.strongPhone = false);
+      final nano = offeredPacks.firstWhere((p) => p.id == _nano);
+      expect(afterwardsOnly(nano), isTrue);
+      // Installed or not, the meeting itself needs its light pack.
+      expect(localPackFor('vi', {_nano})!.id, _vietnamese);
+      expect(localPackFor('vi+ja', {_nano, _dolphin})!.id, _dolphin);
+      expect(betterPacksFor('vi+ja', {_nano, _dolphin}), isNotEmpty);
+      LocalPacks.onWindows = true;
+      expect(afterwardsOnly(nano), isFalse);
     });
 
     test('short lines it doubts are left out, longer ones kept', () {

@@ -178,7 +178,7 @@ class _VoiceModelCardState extends State<VoiceModelCard> {
     try {
       await _engine.download();
     } catch (e) {
-      if (mounted) setState(() => _error = friendlyError('$e'));
+      if (mounted) setState(() => _error = '$e');
     }
     await _check();
   }
@@ -234,10 +234,7 @@ class _VoiceModelCardState extends State<VoiceModelCard> {
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      _error!,
-                      style: TextStyle(color: theme.colorScheme.error),
-                    ),
+                    child: ErrorNote(_error!),
                   ),
               ],
             ),
@@ -310,7 +307,7 @@ class _PersonScreenState extends State<PersonScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(friendlyError('$e'))));
+            .showSnackBar(SnackBar(content: Text(sayError(e))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

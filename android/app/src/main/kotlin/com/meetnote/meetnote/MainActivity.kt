@@ -55,12 +55,23 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         launchMeeting = intent?.getStringExtra(EXTRA_MEETING)
         launchAction = intent?.getStringExtra(EXTRA_ACTION)
+        if (launchAction?.startsWith("prep") == true) {
+            // Opened from Recents, Android hands over the old intent again:
+            // that must not start another recording.
+            val again = savedInstanceState != null ||
+                intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+            if (again) launchMeeting = null
+            else launchMeeting?.let { MeetingAlarms.opened(this, it) }
+        }
         super.onCreate(savedInstanceState)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val id = intent.getStringExtra(EXTRA_MEETING) ?: return
+        if (intent.getStringExtra(EXTRA_ACTION)?.startsWith("prep") == true) {
+            MeetingAlarms.opened(this, id)
+        }
         notifyChannel?.invokeMethod(
             "open",
             mapOf("id" to id, "action" to intent.getStringExtra(EXTRA_ACTION)),
@@ -107,6 +118,7 @@ class MainActivity : FlutterActivity() {
             launchMeeting = null
             launchAction = null
         }
+        Translate(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/reminders")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -118,6 +130,30 @@ class MainActivity : FlutterActivity() {
                             call.argument<List<Map<String, Any>>>("items")!!,
                         )
                         result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/alarms")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "plan" -> {
+                        MeetingAlarms.plan(
+                            applicationContext,
+                            call.argument<String>("channel")!!,
+                            call.argument<List<String>>("live")!!,
+                            call.argument<List<Map<String, Any>>>("items")!!,
+                        )
+                        result.success(null)
+                    }
+                    "exact" -> result.success(MeetingAlarms.exact(this))
+                    "askExact" -> {
+                        try {
+                            MeetingAlarms.askExact(this)
+                            result.success(null)
+                        } catch (e: android.content.ActivityNotFoundException) {
+                            result.error("settings", e.toString(), null)
+                        }
                     }
                     else -> result.notImplemented()
                 }
@@ -961,7 +997,10 @@ object AudioDecoder {
             codec.configure(format, null, null, 0)
             codec.start()
             try {
-                for (r in ranges) {
+                for ((i, r) in ranges.withIndex()) {
+                    // Not right after start(): that can throw away the setup
+                    // data the codec has not read yet.
+                    if (i > 0) codec.flush()
                     decodeRange(ex, codec, (r[0] * 1e6).toLong(), (r[1] * 1e6).toLong(), out)
                 }
             } finally {
@@ -982,9 +1021,11 @@ object AudioDecoder {
         out: ByteArrayOutputStream,
     ) {
         ex.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-        codec.flush()
-        var rate = codec.outputFormat.getIntegerOrNull(MediaFormat.KEY_SAMPLE_RATE) ?: 48000
-        var channels = codec.outputFormat.getIntegerOrNull(MediaFormat.KEY_CHANNEL_COUNT) ?: 1
+        // Read from the first sound that comes out: before that the codec may
+        // not know its format yet, and asking throws IllegalStateException.
+        var known = false
+        var rate = 48000
+        var channels = 1
         val info = MediaCodec.BufferInfo()
         val mono = ArrayList<Float>()
         var inputDone = false
@@ -1007,12 +1048,15 @@ object AudioDecoder {
             }
             val o = codec.dequeueOutputBuffer(info, 5000)
             when {
-                o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                    rate = codec.outputFormat.getIntegerOrNull(MediaFormat.KEY_SAMPLE_RATE) ?: rate
-                    channels = codec.outputFormat.getIntegerOrNull(MediaFormat.KEY_CHANNEL_COUNT) ?: channels
-                }
+                o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> known = false
                 o >= 0 -> {
                     idle = 0
+                    if (!known) {
+                        val f = codec.getOutputFormat(o)
+                        rate = f.getIntegerOrNull(MediaFormat.KEY_SAMPLE_RATE) ?: rate
+                        channels = f.getIntegerOrNull(MediaFormat.KEY_CHANNEL_COUNT) ?: channels
+                        known = true
+                    }
                     val buf: ByteBuffer = codec.getOutputBuffer(o)!!
                     buf.position(info.offset)
                     buf.limit(info.offset + info.size)

@@ -16,6 +16,7 @@ import '../projects.dart';
 import '../search.dart';
 import '../services/audio_info.dart';
 import '../services/local_backup.dart';
+import '../services/meeting_alarms.dart';
 import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/prep_store.dart';
@@ -33,6 +34,7 @@ import 'dictionary_screen.dart';
 import 'lang_board.dart';
 import 'meeting_filter_bar.dart';
 import 'meeting_screen.dart';
+import 'my_context_screen.dart';
 import 'pack_dialog.dart';
 import 'projects_ui.dart';
 import 'record_screen.dart';
@@ -75,6 +77,9 @@ class _HomeScreenState extends State<HomeScreen> {
     Pipeline.instance.addListener(_reload);
     ProjectStore.instance.addListener(_applyFilter);
     SyncService.instance.addListener(_onSync);
+    MeetingAlarms.instance.toRecord.addListener(_recordAsked);
+    // Asked for before this page was there: a reminder started the app.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _recordAsked());
     ProjectStore.instance.load();
     MeetingOrder.instance.load().then((_) {
       _filter.sort = MeetingOrder.instance.sort;
@@ -112,6 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
     Pipeline.instance.removeListener(_reload);
     ProjectStore.instance.removeListener(_applyFilter);
     SyncService.instance.removeListener(_onSync);
+    MeetingAlarms.instance.toRecord.removeListener(_recordAsked);
     _search.dispose();
     super.dispose();
   }
@@ -635,6 +641,15 @@ class _HomeScreenState extends State<HomeScreen> {
     _reload();
   }
 
+  /// Start was pressed on a reminder or in the calendar.
+  Future<void> _recordAsked() async {
+    final asked = MeetingAlarms.instance.toRecord;
+    final p = asked.value;
+    if (p == null || !mounted) return;
+    asked.value = null;
+    await _record(prepared: p);
+  }
+
   Future<void> _record({MeetingPrep? prepared}) async {
     // One recording at a time: while one goes on, bring it back.
     final host = RecordingHost.instance;
@@ -912,6 +927,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   const Padding(
                     padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
                     child: ReadyTipsCard(max: 1),
+                  ),
+                if (!_picking && !_loading)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: ContextSuggestCard(meetings: _all),
                   ),
                 Expanded(
                   child: _loading
