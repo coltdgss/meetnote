@@ -148,6 +148,7 @@ class MeetingPrep {
     this.updatedAt,
     this.startAt,
     this.minutes = 0,
+    this.remind = defaultRemind,
     this.meetingLang = '',
     this.outputLang = '',
     this.meetingType = '',
@@ -202,6 +203,12 @@ class MeetingPrep {
   /// Planned length in minutes; 0 when not set.
   int minutes;
 
+  /// Minutes before [startAt] that the user is told about the meeting;
+  /// 0 at the start, [noRemind] not at all.
+  int remind;
+  static const defaultRemind = 10;
+  static const noRemind = -1;
+
   /// Spoken language (a code or a mix such as vi+en).
   String meetingLang;
 
@@ -251,6 +258,7 @@ class MeetingPrep {
   MeetingPrep contentOnly() => copy()
     ..startAt = null
     ..minutes = 0
+    ..remind = defaultRemind
     ..meetingLang = ''
     ..outputLang = ''
     ..meetingType = ''
@@ -319,6 +327,7 @@ class MeetingPrep {
     if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
     if (startAt != null) 'startAt': startAt!.toIso8601String(),
     if (minutes > 0) 'minutes': minutes,
+    if (remind != defaultRemind) 'remind': remind,
     if (meetingLang.isNotEmpty) 'meetingLang': meetingLang,
     if (outputLang.isNotEmpty) 'outputLang': outputLang,
     if (meetingType.isNotEmpty) 'meetingType': meetingType,
@@ -356,6 +365,7 @@ class MeetingPrep {
     updatedAt: DateTime.tryParse(_s(j['updatedAt'])),
     startAt: DateTime.tryParse(_s(j['startAt'])),
     minutes: j['minutes'] is num ? (j['minutes'] as num).toInt() : 0,
+    remind: j['remind'] is num ? (j['remind'] as num).toInt() : defaultRemind,
     meetingLang: _s(j['meetingLang']),
     outputLang: _s(j['outputLang']),
     meetingType: _s(j['meetingType']),
