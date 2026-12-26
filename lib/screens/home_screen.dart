@@ -30,6 +30,7 @@ import '../storage.dart';
 import 'ask_screen.dart';
 import 'consent_check.dart';
 import 'dictionary_screen.dart';
+import 'lang_board.dart';
 import 'meeting_filter_bar.dart';
 import 'meeting_screen.dart';
 import 'pack_dialog.dart';
@@ -643,7 +644,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     // Choices are filled in from past meetings; the sheet only asks when
     // the user wants it (Settings > ask before recording).
-    // The spoken language is the one shown on the quick switch next to
+    // The spoken language is the one shown on the button next to
     // the record button.
     final lang = Settings.instance.quickLang;
     final RecordSetup? setup;
@@ -1024,14 +1025,31 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Opens the board of spoken languages for the next recordings, then gets
+  /// the speech pack they need.
+  Future<void> _pickLangs() async {
+    final s = Settings.instance;
+    final before = s.quickLang;
+    await showLangBoard(
+      context,
+      current: before,
+      // Saved at each tick, so closing the board any way keeps it.
+      onChanged: (v) => unawaited(s.setQuickLang(v)),
+    );
+    final now = s.quickLang;
+    if (now != before) unawaited(prefetchPackFor(now));
+  }
+
   /// The spoken language and the record button.
   List<Widget> _recordControls() => [
-    ListenableBuilder(
-      listenable: Settings.instance,
-      builder: (_, _) => QuickLangSwitch(
-        current: Settings.instance.quickLang,
-        height: isDesktop ? 48 : 56,
-        onChanged: (v) => Settings.instance.set('quickLang', v),
+    Flexible(
+      child: ListenableBuilder(
+        listenable: Settings.instance,
+        builder: (_, _) => LangBoardButton(
+          current: Settings.instance.quickLang,
+          height: isDesktop ? 48 : 56,
+          onPressed: _pickLangs,
+        ),
       ),
     ),
     const SizedBox(width: 12),

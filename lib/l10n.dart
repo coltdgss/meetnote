@@ -458,7 +458,6 @@ const Map<String, List<String>> _strings = {
   'ui_lang': ['Ngôn ngữ giao diện', '表示言語'],
   'meeting_lang': ['Ngôn ngữ cuộc họp', '会議の言語'],
   'lang_auto': ['Tự động nhận diện', '自動判定'],
-  'lang_other': ['Ngôn ngữ khác…', 'ほかの言語…'],
   'lang_mix': ['Trộn: {x}', '混在: {x}'],
   'lang_mix_other': ['Trộn các ngôn ngữ khác…', 'ほかの言語を混在で選ぶ…'],
   'lang_mix_title': ['Ngôn ngữ nói trong cuộc họp', '会議で話される言語'],
@@ -633,28 +632,6 @@ const Map<String, List<String>> _strings = {
     '{n} cuộc họp được sửa trên 2 máy cùng lúc. Mở cuộc họp có nhãn «2 bản» để chọn bản giữ lại.',
     '{n}件の会議が2台の端末で同時に編集されました。「2つの版」の付いた会議を開いて、残す版を選んでください。',
   ],
-  'quick_lang_a': ['Ngôn ngữ chuyển nhanh 1', 'クイック切替の言語 1'],
-  'quick_lang_b': ['Ngôn ngữ chuyển nhanh 2', 'クイック切替の言語 2'],
-  'quick_lang_c': [
-    'Ngôn ngữ chuyển nhanh 3',
-    'クイック切替の言語 3',
-  ],
-  'quick_lang_two': [
-    'Không dùng (chỉ 2 ngôn ngữ)',
-    '使わない（2言語のみ）',
-  ],
-  'quick_lang_pick': [
-    'Ngôn ngữ để chuyển nhanh',
-    'クイック切替の言語',
-  ],
-  'quick_lang_pick_hint': [
-    'Chọn 2 hoặc 3 ngôn ngữ. Trong khi ghi, bấm một lần là đổi.',
-    '2つまたは3つ選んでください。録音中もワンタップで切り替わります。',
-  ],
-  'quick_lang_help': [
-    'Nút cạnh nút ghi âm chuyển giữa 2 hoặc 3 ngôn ngữ này chỉ với 1 lần bấm, cả trước và trong khi ghi. Đang ghi còn chuyển được sang trộn các ngôn ngữ.',
-    '録音ボタンの横のボタンで、録音前も録音中もこの2つまたは3つの言語をワンタップで切り替えられます。録音中は複数言語の混在にも切り替えられます。',
-  ],
   'rec_details': [
     'Chi tiết ghi âm',
     '録音の詳細',
@@ -667,7 +644,22 @@ const Map<String, List<String>> _strings = {
     'Về dòng mới nhất',
     '最新の行へ',
   ],
-  'quick_lang_tip': ['Bấm để đổi ngôn ngữ nói', 'タップで話す言語を切り替え'],
+  'quick_lang_tip': ['Bấm để chọn ngôn ngữ nói', 'タップで話す言語を選択'],
+  'lang_board_hint': [
+    'Tích từ 1 đến 5 ngôn ngữ. App chỉ nghe các ngôn ngữ này.',
+    '1〜5つの言語にチェックしてください。音声認識はこれらの言語だけを聞き取ります。',
+  ],
+  'lang_board_full': [
+    'Đã tích đủ {n}. Bỏ một ô để chọn ngôn ngữ khác.',
+    '{n}つ選択済みです。ほかの言語を選ぶには1つ外してください。',
+  ],
+  'lang_board_need': ['Tích ít nhất 1 ngôn ngữ', '1つ以上チェックしてください'],
+  'lang_board_more': ['Thêm ngôn ngữ khác', 'ほかの言語'],
+  'lang_board_done': ['Xong', '完了'],
+  'lang_board_auto': [
+    'Đang tự nhận diện ngôn ngữ. Tích vào ô để app chỉ nghe các ngôn ngữ đó.',
+    '現在は言語を自動判定しています。チェックすると、その言語だけを聞き取ります。',
+  ],
   'quick_lang_switched': ['Từ đây nhận diện bằng {lang}', 'ここから{lang}で認識します'],
   'quick_lang_no_pack': [
     'Máy chưa có gói nhận diện {lang}: đoạn này sẽ được nhận diện sau buổi họp',

@@ -246,15 +246,6 @@ Future<LocalPack?> prefetchPackFor(String lang) async {
   return p;
 }
 
-/// Gets the packs of all languages of the quick switch, one after the other
-/// so that room is checked for each.
-Future<void> prefetchQuickPacks() async {
-  for (final l in Settings.instance.quickLangs) {
-    final p = await prefetchPackFor(l);
-    if (p != null) await LocalPacks.instance.downloaded(p.id);
-  }
-}
-
 /// Downloads [p] now on Wi-Fi (or when small), otherwise once on Wi-Fi.
 /// False when there is no room for it.
 Future<bool> _fetchQuietly(LocalPack p) async {

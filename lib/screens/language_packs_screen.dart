@@ -38,9 +38,9 @@ String packFor(LocalPack p) => t(switch (p.kind) {
 String packGroupName(PackGroup g) => t('pack_group_${g.name}');
 
 /// The languages the user meets in most: the default meeting language and
-/// those of the quick switch, each one a language or a mix.
+/// the one ticked for recordings, each a language or a mix.
 List<String> usualMeetingLangs(Settings s) => [
-  for (final l in {s.meetingLang, ...s.quickLangs}) l,
+  for (final l in {s.meetingLang, s.quickLang}) l,
 ];
 
 /// Packs suggested for [langs]: for each, the installed pack that serves

@@ -17,7 +17,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Logo riêng: giữ hình và nền tím đỏ, bốn vạch đổi sang màu G-SS (vàng, xanh dương, đỏ, xanh lá). Bản đầy đủ giữ logo cũ.
 - **Màn chép lời trực tiếp mới, chữ phủ cả màn hình:** đồng hồ thu nhỏ trên thanh tiêu đề; sóng âm, nguồn ghi, loại cuộc họp và ngôn ngữ nằm trong một nút luôn đóng; thanh nút tự ẩn sau 6 giây, kéo xuống cùng (hoặc chạm nút nhỏ) thì hiện lại, khi tạm dừng thì giữ nguyên. Kéo lên đọc lại được từ câu đầu tiên và câu mới không làm trôi chỗ đang đọc. Cảnh báo mất mic, hết chỗ, mất kết nối vẫn luôn hiện.
 - Khi có khoảng lặng từ 1,5 giây, đoạn mới bắt đầu bằng dòng thụt vào.
-- Nút chuyển nhanh dùng được 2 hoặc 3 ngôn ngữ, bấm thẳng vào ngôn ngữ cần dùng. Mới cài thì là ngôn ngữ hiển thị và ngôn ngữ khác của máy; chọn rồi thì app nhớ và tự tải gói nhận diện còn thiếu.
+- Mới cài thì ngôn ngữ nói là ngôn ngữ hiển thị; chọn trên bảng ô tích rồi thì app nhớ và tự tải gói nhận diện còn thiếu.
 - Bỏ khỏi bản này, để tránh rủi ro pháp lý và chính sách cửa hàng: nhận ra hoặc tách người nói theo giọng, trang hướng dẫn ghi âm cuộc gọi. Khách tự đặt tên người nói. Bản đầy đủ giữ nguyên cả hai.
 - Nút **"Báo cáo nội dung AI"** dưới báo cáo, dưới câu trả lời của AI và trong menu cuộc họp, theo chính sách nội dung AI của Google Play. Khách chọn lý do, tự quyết định có gửi kèm đoạn AI viết hay không. Báo cáo không gắn với bản cài và tự xóa sau 180 ngày; Owner đọc qua `/v1/hub/reports`.
 - Luôn hỏi mọi người đã đồng ý ghi âm chưa trước mỗi lần ghi. Câu mẫu để đọc nói rõ: chép thành chữ trên máy, phần chữ được gửi tới dịch vụ AI trực tuyến để viết báo cáo (bản nháp, chờ luật sư). Có trang ghi nguồn các mô hình giọng nói. Báo cáo họp 1-1 và phỏng vấn không chấm điểm hay nhận xét con người.
@@ -31,6 +31,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Sửa lỗi: đóng bảng thanh toán của Google Play giữa chừng thì nút mua không còn bị khóa.
 - T-HUB đọc số liệu và đổi giới hạn qua `/v1/hub`; khai báo app ở `gss-app.yaml`.
 - Bản đầy đủ (APK, Windows) không đổi cách dùng.
+
+### Chọn ngôn ngữ ghi âm bằng bảng ô tích
+- Cạnh nút Ghi âm chỉ còn một nút hiện ngôn ngữ đang chọn (ví dụ "VI+JA"). Bấm vào là mở bảng ô tích: tích tùy ý từ 1 đến 5 ngôn ngữ, lưu ngay khi tích. 8 ngôn ngữ chính hiện sẵn, 17 ngôn ngữ còn lại nằm trong "Thêm ngôn ngữ khác".
+- Màn đang ghi cũng chỉ còn một nút như vậy, thay thanh "JA | VI | VI+JA". Tích bao nhiêu ô cũng chỉ đổi một lần, lúc đóng bảng, nên chữ trực tiếp không bị ngắt nhiều lần. Ngôn ngữ đổi khi đang ghi cũng dùng cho lần ghi sau.
+- Bỏ ba mục "Ngôn ngữ chuyển nhanh" trong Cài đặt và nút chọn chúng ở màn đang ghi, vì không còn thanh chuyển nhanh.
 
 ### Nâng cấp lấy từ bản thương mại
 Vẫn dùng API key của bạn. Không có phần gói cước, máy chủ hay đăng ký.

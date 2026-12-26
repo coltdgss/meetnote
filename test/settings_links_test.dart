@@ -75,7 +75,7 @@ void main() {
     expect(r.outputLang, 'ja');
     expect(r.meetingType, 'negotiation');
     expect(r.meetingLang, 'en');
-    // The home screen records in the quick switch's language.
+    // The home screen records in the same language.
     expect(s.quickLang, 'en');
     // Meetings recorded after the choice are habits again.
     final later = _past(-1);

@@ -3,8 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/screens/live_transcript_view.dart';
-import 'package:meetnote/screens/meeting_lang_picker.dart';
-import 'package:meetnote/screens/widgets.dart';
 import 'package:meetnote/services/live_stt.dart';
 import 'package:meetnote/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -227,82 +225,11 @@ void main() {
     });
   });
 
-  group('two or three languages', () {
-    test('kept, and the start language stays one of them', () async {
-      final s = Settings.instance;
-      await s.setQuickLangs(['ja', 'en', 'de']);
-      await s.set('quickLang', 'de');
-      await s.load();
-      expect(s.quickLangs, ['ja', 'en', 'de']);
-      expect(s.quickNext('de'), 'ja');
-      await s.setQuickLangs(['ja', 'en', '']);
-      expect(s.quickLangs, ['ja', 'en']);
-      expect(s.quickLang, 'ja');
-      expect(() => s.setQuickLangs(['ja', 'ja']), throwsArgumentError);
-    });
-
-    test('at first the interface language and another of the phone', () {
-      List<String> first(String ui, List<String> phone) =>
-          Settings.firstQuickLangs(ui, phone);
-      expect(first('system', ['ja', 'de', 'fr']), ['ja', 'de']);
-      expect(first('de', ['ja']), ['de', 'ja']);
-      expect(first('system', ['ko']), ['ko', 'en']);
-      expect(first('system', ['en', 'en']), ['en', 'es']);
-      expect(first('system', ['xx']), ['en', 'es']);
-    });
-
-    testWidgets('picked in a dialog, then one tap on a language', (
-      tester,
-    ) async {
-      final s = Settings.instance;
-      await s.setQuickLangs(['vi', 'ja']);
-      var lang = 'vi';
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: StatefulBuilder(
-              builder: (context, set) => Column(
-                children: [
-                  TextButton(
-                    onPressed: () async {
-                      await pickQuickLangs(context);
-                      set(() {});
-                    },
-                    child: const Text('pick'),
-                  ),
-                  QuickLangSwitch(
-                    current: lang,
-                    onChanged: (v) => set(() => lang = v),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('pick'));
-      await tester.pumpAndSettle();
-      Future<void> tick(String code) async {
-        final f = find.byKey(ValueKey('quick-pick-$code'));
-        await tester.ensureVisible(f);
-        await tester.tap(f);
-        await tester.pumpAndSettle();
-      }
-
-      await tick('en');
-      // Three are enough: a fourth cannot be added.
-      await tick('ko');
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-      expect(s.quickLangs, ['vi', 'ja', 'en']);
-      // Straight to the third, without passing the second.
-      await tester.tap(find.text('EN'));
-      await tester.pumpAndSettle();
-      expect(lang, 'en');
-      expect(
-        tester.getSize(find.byKey(const ValueKey('quick-vi'))).width,
-        greaterThanOrEqualTo(44),
-      );
-    });
+  test('at first the interface language and another of the phone', () {
+    expect(Settings.firstLangs('system', ['ja', 'de', 'fr']), ['ja', 'de']);
+    expect(Settings.firstLangs('de', ['ja']), ['de', 'ja']);
+    expect(Settings.firstLangs('system', ['ko']), ['ko', 'en']);
+    expect(Settings.firstLangs('system', ['en', 'en']), ['en', 'es']);
+    expect(Settings.firstLangs('system', ['xx']), ['en', 'es']);
   });
 }

@@ -70,7 +70,7 @@ void main() {
     expect(_deal.matches(s, micMode: 'near', projects: {}), isTrue);
   });
 
-  test('sets survive a restart; the quick switch keeps its say', () async {
+  test('sets survive a restart; the home button keeps its say', () async {
     final s = Settings.instance;
     await s.savePreset(_deal);
     await s.set('lastPreset', '1');
@@ -171,8 +171,8 @@ void main() {
     expect(result!.source, 'both');
     expect(s.quickLang, 'ja');
 
-    // A set in a third language takes the quick switch along; turning the
-    // switch afterwards wins over the set.
+    // A set in a third language takes the home button along; changing the
+    // button afterwards wins over the set.
     await s.savePreset(
       RecordPreset.fromJson({...s.presets.first.toJson(), 'lang': 'ko'}),
     );
@@ -181,7 +181,7 @@ void main() {
     await tap(find.text(t('record_setup_start')));
     expect(result!.meetingLang, 'ko');
     expect(s.quickLang, 'ko');
-    await s.set('quickLang', s.quickNext(s.quickLang));
+    await s.set('quickLang', 'vi');
     await tap(find.text('go'));
     await tap(find.text(t('record_setup_start')));
     expect(result!.meetingLang, 'vi');

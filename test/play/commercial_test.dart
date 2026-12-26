@@ -277,13 +277,16 @@ void main() {
     final s = Settings.instance;
     await s.load();
     await s.set('uiLang', 'ja');
-    expect(s.quickLangs, hasLength(2));
-    expect(s.quickLangs.first, 'ja');
     expect(s.quickLang, 'ja');
-    await s.setQuickLangs(['ko', 'en', 'ja']);
+    // Settings shows the same language as the home screen.
+    expect(s.meetingLang, 'ja');
+    expect(mixParts(s.mixLang), contains('ja'));
+    await s.setQuickLang(mixCode(['ko', 'en']));
     await s.set('uiLang', 'de');
     await s.load();
-    expect(s.quickLangs, ['ko', 'en', 'ja']);
+    expect(s.quickLang, mixCode(['ko', 'en']));
+    expect(s.meetingLang, s.quickLang);
+    expect(s.mixLang, s.quickLang);
   });
 
   test('the logo in the app and the Android icon have the same colours', () {
