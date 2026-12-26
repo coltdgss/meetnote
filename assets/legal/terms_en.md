@@ -84,4 +84,4 @@ If part of these terms is invalid, the rest stays in force. These terms and the 
 
 Address: 18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam
 
-Email: support@wtemple.app
+Email: info@wtemple.app

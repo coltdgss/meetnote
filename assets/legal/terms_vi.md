@@ -84,4 +84,4 @@ Nếu một phần của điều khoản này vô hiệu, phần còn lại vẫ
 
 Địa chỉ: 18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam
 
-Email: support@wtemple.app
+Email: info@wtemple.app
