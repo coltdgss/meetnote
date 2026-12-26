@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meetnote/services/ai_prompts.dart';
 import 'package:meetnote/l10n.dart';
 import 'package:meetnote/languages.dart';
 import 'package:meetnote/screens/lang_board.dart';
@@ -76,8 +77,7 @@ void main() {
   test('every prompt asks for both languages of the pair', () {
     for (final p in [
       analysisSystemPrompt('ja+en'),
-      chatAppAnalysisPrompt('ja+en'),
-      execReportPrompt('ja+en', uiLang: 'en'),
+      aiPrompt(aiReports.first, 'ja+en', uiLang: 'en'),
       execSystemPrompt('ja+en'),
       askSystemPrompt('ja+en'),
       followUpSystem('ja+en'),
@@ -88,7 +88,7 @@ void main() {
       expect(p, isNot(contains('in Vietnamese')));
     }
     expect(
-      execReportPrompt('ja+en'),
+      aiPrompt(aiReports.first, 'ja+en'),
       contains('日本語, mỗi đoạn kèm bản English'),
     );
     expect(

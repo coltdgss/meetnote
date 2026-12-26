@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meetnote/services/ai_prompts.dart';
 import 'package:meetnote/l10n.dart';
 import 'package:meetnote/l10n_en.dart';
 import 'package:meetnote/languages.dart';
@@ -90,7 +91,10 @@ void main() {
       analysisSystemPrompt('zh'),
       contains('in Traditional Chinese (Taiwan).'),
     );
-    expect(chatAppAnalysisPrompt('es'), contains('report in Spanish.'));
+    expect(
+      aiPrompt(aiReports.first, 'es', uiLang: 'es'),
+      contains('Report language: Spanish.'),
+    );
     expect(askSystemPrompt('pt'), contains('Answer in Portuguese.'));
     expect(chunkSystemPrompt('ko'), contains('in Korean'));
     expect(analysisSystemPrompt('vi'), contains('in Vietnamese.'));

@@ -23,6 +23,7 @@ import 'package:meetnote/services/http_util.dart';
 import 'package:meetnote/services/speech_gate.dart';
 import 'package:meetnote/services/voice_engine.dart';
 import 'package:meetnote/services/system_audio.dart';
+import 'package:meetnote/screens/spotlight.dart';
 import 'package:meetnote/settings.dart';
 import 'package:meetnote/storage.dart';
 
@@ -226,6 +227,8 @@ void _step(String s) => print('E2E step: $s');
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  // Hints darken the page and would take the test's taps.
+  Spotlight.enabled = false;
 
   // The model itself is too large for the emulator.
   test('the runtime of the Cohere pack opens on Android', () {
@@ -273,6 +276,14 @@ void main() {
     await waitFor(tester, findText('MeetNote'));
     expect(findText('Chưa có cuộc họp nào', partial: true), findsOneWidget);
 
+    // Both languages of the translation are missing: the packs are offered.
+    _step('Put off the offered translation packs.');
+    final packs = find.byKey(const ValueKey('translate_pack_card'));
+    await waitFor(tester, packs);
+    await tester.tap(find.descendant(of: packs, matching: findText('Để sau')));
+    await pumpFor(tester, const Duration(milliseconds: 500));
+    expect(packs, findsNothing);
+
     // Settings screen opens and shows the analysis section.
     _step('Settings screen opens and shows the analysis section.');
     await tester.tap(find.byIcon(Icons.settings));
@@ -317,6 +328,21 @@ void main() {
       ),
       timeout: const Duration(seconds: 30),
     );
+
+    // Live translation is on from the start: its notice comes up by itself
+    // over the first recording, before anything is translated.
+    _step('Read the notice about the translation.');
+    final noticeOk = find.byKey(const ValueKey('translate_notice_ok'));
+    await waitFor(tester, noticeOk);
+    expect(
+      findText('Bản dịch tự động bởi Google Translate', partial: true),
+      findsOneWidget,
+    );
+    expect(Settings.instance.translateNoticeSeen, isFalse);
+    await tester.tap(noticeOk);
+    await pumpFor(tester, const Duration(seconds: 1));
+    expect(noticeOk, findsNothing);
+    expect(Settings.instance.translateNoticeSeen, isTrue);
 
     // Every recording takes the microphone and the device sound (tool/e2e.sh
     // answers Android's "start recording or casting?" ahead).

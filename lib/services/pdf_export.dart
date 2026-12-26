@@ -10,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../brand.dart';
 import 'docx.dart';
+import 'export_mark.dart';
 
 /// Font files for one PDF: a main font with its bold, and fallbacks for
 /// scripts the main font lacks (Japanese, Korean, Chinese). Kept as bytes so
@@ -100,24 +101,33 @@ Future<Uint8List> reportPdf(
   bool preferJapanese = false,
   bool compact = false,
 }) async {
+  // Settings are not loaded on the other isolate: read the mark here.
+  final mark = exportMarkOn;
   final fonts = await PdfFonts.forText(
     markdown,
     preferJapanese: preferJapanese,
   );
   return Isolate.run(
-    () => markdownToPdf(markdown, fonts: fonts, title: title, compact: compact),
+    () => markdownToPdf(
+      markdown,
+      fonts: fonts,
+      title: title,
+      compact: compact,
+      mark: mark,
+    ),
   );
 }
 
 /// A PDF made from the app's Markdown report: #/## headings, "- " list
 /// items, **bold**, _italic_ lines, "---" and pipe tables, on A4 pages with
 /// page numbers. [compact] sets smaller text, for a report meant to fit on
-/// one or two pages.
+/// one or two pages. [mark] prints the MeetNote mark behind each page.
 Future<Uint8List> markdownToPdf(
   String markdown, {
   required PdfFonts fonts,
   String title = '',
   bool compact = false,
+  bool mark = false,
 }) {
   final body = compact ? 9.0 : 10.5;
   final lead = compact ? 0.0 : 2.0;
@@ -194,8 +204,12 @@ Future<Uint8List> markdownToPdf(
   }
   doc.addPage(
     pw.MultiPage(
-      pageFormat: PdfPageFormat.a4,
-      margin: pw.EdgeInsets.all(compact ? 40 : 48),
+      pageTheme: pw.PageTheme(
+        pageFormat: PdfPageFormat.a4,
+        margin: pw.EdgeInsets.all(compact ? 40 : 48),
+        theme: theme,
+        buildBackground: mark ? (_) => _pdfMark(bold) : null,
+      ),
       maxPages: 2000,
       footer: (c) => pw.Align(
         alignment: pw.Alignment.centerRight,
@@ -209,6 +223,25 @@ Future<Uint8List> markdownToPdf(
   );
   return doc.save();
 }
+
+/// The MeetNote mark: pale letters across the page, light enough to read
+/// the text over them, also in print.
+pw.Widget _pdfMark(pw.Font font) => pw.FullPage(
+  ignoreMargins: true,
+  child: pw.Center(
+    child: pw.Transform.rotateBox(
+      angle: .9,
+      child: pw.Text(
+        Brand.name,
+        style: pw.TextStyle(
+          font: font,
+          fontSize: 96,
+          color: const PdfColor.fromInt(0xffeeeaf0),
+        ),
+      ),
+    ),
+  ),
+);
 
 /// A pipe table over the full width, with a light grey header that is
 /// repeated when the table goes on to the next page.

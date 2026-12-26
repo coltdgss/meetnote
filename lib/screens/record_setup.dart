@@ -29,6 +29,7 @@ import 'ready_tips.dart';
 import 'memory_card.dart';
 import 'projects_ui.dart';
 import 'settings_screen.dart';
+import 'translate_ui.dart';
 import 'widgets.dart' show DragRow, fmtClock;
 
 export 'meeting_lang_picker.dart'
@@ -767,6 +768,10 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                               langs: [_setup.meetingLang],
                               skipPacks: true,
                             ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: TranslatePackTip(lang: _setup.meetingLang),
                           ),
                           if (!_memory.isEmpty)
                             MemoryCard(

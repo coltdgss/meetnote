@@ -179,6 +179,17 @@ class Account extends ChangeNotifier {
   PlanState? state;
 
   bool get isPro => state?.pro ?? false;
+
+  /// Pro that has been paid for, so not the free trial. The kept state of a
+  /// device that stays offline ends a few days after the paid time.
+  bool get paid {
+    final s = state;
+    if (s == null || !s.extraUsable) return false;
+    final end = s.subscription?.expiresAt;
+    return end == null ||
+        DateTime.now().isBefore(end.add(const Duration(days: 3)));
+  }
+
   bool get outOfMinutes {
     final s = state;
     return s != null && s.left <= 0;

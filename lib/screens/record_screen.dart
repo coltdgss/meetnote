@@ -7,7 +7,7 @@ import 'package:record/record.dart' show InputDevice;
 
 import '../edition.dart';
 import '../l10n.dart';
-import '../languages.dart';
+import '../legal.dart';
 import '../models.dart';
 import '../platform.dart';
 import '../projects.dart';
@@ -923,16 +923,40 @@ class _RecordScreenState extends State<RecordScreen> {
     await _stop();
   }
 
+  /// The notice is being shown before the first translation ever.
+  bool _noticing = false;
+
+  Future<void> _firstNotice() async {
+    if (_noticing || !mounted) return;
+    _noticing = true;
+    try {
+      await showTranslateNotice(context, lang: _lang);
+    } finally {
+      _noticing = false;
+    }
+  }
+
   /// Starts or ends the translation as the switch says; it can be turned at
-  /// any time, here or in Settings.
+  /// any time, here or in Settings. It is on from the start, but begins only
+  /// once the notice has been read.
   void _syncTranslator() {
     final live = _live;
     final s = Settings.instance;
     final on =
         live != null &&
         !_stopping &&
+        legalAccepted(s) &&
         s.liveTranslate &&
         TranslateEngine.instance.available;
+    if (on && !s.translateNoticeSeen) {
+      // Turned on just now, the switch shows the notice itself.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!s.translateNoticeSeen && s.liveTranslate && _onTop) {
+          unawaited(_firstNotice());
+        }
+      });
+      return;
+    }
     if (on == (_translator != null)) return;
     if (on) {
       final project = _meeting == null
@@ -940,13 +964,12 @@ class _RecordScreenState extends State<RecordScreen> {
           : ProjectStore.instance.tree.projectOf(_meeting!.id);
       _translator = LiveTranslator(
         live,
-        spoken: () => spokenParts(_lang),
+        spoken: () => translateSpoken(_lang),
         reader: () => translateReader(s),
         other: () => translateOther(s),
         terms: () => pairsFor(project),
         names: _names,
       )..addListener(_onTranslated);
-      unawaited(_translator!.prepare());
     } else {
       _translator?.close();
       _translator = null;
@@ -984,59 +1007,31 @@ class _RecordScreenState extends State<RecordScreen> {
     builder: (_) => SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: TranslateSettings(
+        lang: _lang,
         project: ProjectStore.instance.tree.projectOf(_meeting?.id ?? ''),
       ),
     ),
   );
 
-  /// Above the translated text: whose translation it is, what it waits for,
-  /// and the way to its settings.
-  Widget _translateStrip(LiveTranslator tr) {
+  /// Above the translated text: whose translation it is, and the way to its
+  /// settings.
+  Widget _translateStrip() {
     final text = Theme.of(context).textTheme;
-    final lang = languageOf(tr.stateLang ?? '')?.native ?? '';
-    final (note, busy) = switch (tr.state) {
-      TranslateState.downloading => (
-        t('translate_getting')
-            .replaceAll('{x}', lang)
-            .replaceAll('{mb}', '$translateModelMb'),
-        true,
-      ),
-      TranslateState.noModel => (
-        t('translate_no_model').replaceAll('{x}', lang),
-        false,
-      ),
-      _ => (t('translate_machine'), false),
-    };
     return Material(
       color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.only(left: 20),
         child: Row(
           children: [
-            if (busy) ...[
-              const SizedBox.square(
-                dimension: 14,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-              const SizedBox(width: 10),
-            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const GoogleAttribution(),
-                  Text(note, style: text.bodySmall),
+                  Text(t('translate_machine'), style: text.bodySmall),
                 ],
               ),
             ),
-            if (tr.state == TranslateState.noModel)
-              TextButton(
-                onPressed: () {
-                  tr.again();
-                  unawaited(tr.prepare());
-                },
-                child: Text(t('retry')),
-              ),
             IconButton(
               key: const ValueKey('translate_settings'),
               tooltip: t('settings'),
@@ -1187,7 +1182,6 @@ class _RecordScreenState extends State<RecordScreen> {
     // The pack a new language or mix needs is fetched by itself; live text
     // goes on with it once it is there.
     unawaited(prefetchPackFor(lang));
-    unawaited(_translator?.prepare() ?? Future.value());
     MeetingStore.instance
         .save(m)
         .catchError((Object e) => debugPrint('save failed: $e'));
@@ -1827,7 +1821,13 @@ class _RecordScreenState extends State<RecordScreen> {
                 child: Column(spacing: 8, children: notices),
               ),
             ),
-          if (_translator case final tr?) _translateStrip(tr),
+          if (_translator != null) ...[
+            _translateStrip(),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: TranslatePackCard(key: ValueKey(_lang), lang: _lang),
+            ),
+          ],
           Expanded(
             child: Stack(
               children: [
@@ -2039,9 +2039,10 @@ class _RecordScreenState extends State<RecordScreen> {
                             .secondaryContainer,
                       ),
                 icon: const Icon(Icons.translate),
-                onPressed: () => setLiveTranslate(context, _translator == null),
+                onPressed: () =>
+                    setLiveTranslate(context, _translator == null, lang: _lang),
               ),
-              if (_translator != null) const TranslateNoticeButton(),
+              if (_translator != null) TranslateNoticeButton(lang: _lang),
             ],
             if (live != null)
               TapRegion(
@@ -2115,7 +2116,14 @@ class _LiveOffCard extends StatelessWidget {
             children: [
               Icon(Icons.subtitles_off_outlined, color: scheme.tertiary),
               const SizedBox(width: 12),
-              Expanded(child: Text(text)),
+              Expanded(
+                child: Text(
+                  TranslateEngine.instance.available &&
+                          Settings.instance.liveTranslate
+                      ? '$text\n${t('translate_need_live')}'
+                      : text,
+                ),
+              ),
             ],
           ),
           Align(

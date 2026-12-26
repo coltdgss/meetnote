@@ -2,11 +2,11 @@ import 'follow_up.dart';
 
 import 'dart:convert';
 
-import '../brand.dart';
 import '../l10n.dart';
 import '../languages.dart';
 import '../models.dart';
 import '../settings.dart';
+import 'export_mark.dart';
 import 'verify.dart';
 
 List _list(Object? v) => v is List ? v : const [];
@@ -281,8 +281,7 @@ String _meetingMarkdown(Meeting m) {
   b
     ..writeln('---')
     ..writeln('_${t('ai_notice')}_')
-    ..writeln()
-    ..writeln('_${Brand.name} · ${Brand.watermark}_  ')
-    ..writeln('_${Brand.credit}_');
+    ..writeln();
+  exportMarkLines().forEach(b.writeln);
   return b.toString();
 }

@@ -45,6 +45,9 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Dịch trực tiếp vẫn tắt sẵn. Trước lần ghi đầu, app hỏi một lần có bật không, hai nút ngang nhau.
 - Ngôn ngữ báo cáo chọn trên bảng ô tích, một ngôn ngữ bất kỳ trong 8. Song ngữ vẫn chỉ có Việt + Nhật.
 - Có sẵn cách viết báo cáo song ngữ rẻ hơn, **đang tắt**: Sonnet viết một ngôn ngữ, Haiku dịch sang ngôn ngữ thứ hai; con số bị đổi khi dịch thì Sonnet dịch lại. Chỉ bật sau khi so chất lượng.
+- Có bộ prompt làm báo cáo bằng app AI khác như bản đầy đủ, gồm 30 loại: bỏ phiếu đánh giá phỏng vấn và bản ghi buổi khám để tránh rủi ro pháp lý. Trước khi gửi, app nói rõ nội dung nào đi tới app đã chọn. Cuộc họp đã có báo cáo của Meet Note thì không nhắc nữa.
+- **Watermark Meet Note** trên file Word và PDF: gói miễn phí và kỳ dùng thử luôn có; đã trả phí Pro thì tắt được ở Cài đặt → Biên bản. Hết gói thì file mới có lại, file cũ không đổi.
+- Gói Nano nghe lại cuộc họp rồi dịch luôn phần chữ mới.
 
 ### Chọn ngôn ngữ ghi âm bằng bảng ô tích
 - Cạnh nút Ghi âm chỉ còn một nút hiện ngôn ngữ đang chọn (ví dụ "VI+JA"). Bấm vào là mở bảng ô tích: tích tùy ý từ 1 đến 5 ngôn ngữ, lưu ngay khi tích. 8 ngôn ngữ chính hiện sẵn, 17 ngôn ngữ còn lại nằm trong "Thêm ngôn ngữ khác".
@@ -61,6 +64,13 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Khi có lỗi, app chỉ hiện một câu dễ hiểu và việc cần làm. Nội dung kỹ thuật nằm sau nút "Chi tiết kỹ thuật" (sao chép được) và trong file "Gửi báo lỗi", đã bỏ key, chữ ký và mã đăng nhập trong đường link.
 - Câu báo đúng việc hơn: hết chỗ trống, Drive đầy, mô hình AI không dùng được, máy không đọc được file âm thanh. Lỗi khi tải gói không còn nhắc tới bản ghi âm hay API key.
 - Tải gói ngôn ngữ và mô hình nhận giọng: mất mạng thì app tự thử lại và tải tiếp từ chỗ đã dừng, kể cả sau khi đóng app. Nếu vẫn chưa được, có nút "Tải tiếp (còn … MB)", và app tự tải tiếp khi vào lại Wi-Fi. Phần tải dở quá 7 ngày được xoá.
+
+### Bộ prompt làm báo cáo bằng app AI, có dẫn hướng
+- Cuối màn hình cuộc họp có hai nút cạnh nhau: **Chọn loại** và **Gửi sang AI**. Chọn loại xong là prompt được chép sẵn; bấm Gửi sang AI thì chọn ChatGPT, Claude, Gemini… có trên máy, app đó mở ra với file chép lời và prompt. Ô chat trống thì chỉ cần dán.
+- 32 loại báo cáo cho 6 nhóm nghề (dùng chung, kinh doanh, sản xuất, xây dựng – IT, nhân sự – đào tạo, chuyên môn khác), trình bày kiểu báo cáo Nhật: khung thông tin đầu trang, kết luận trước, kẻ bảng, khổ A4 để in, ô ký duyệt cho loại trang trọng. Xem được prompt trước khi dùng; mẫu riêng trong Cài đặt → Biên bản cũng nằm trong danh sách.
+- Hai mục cũ "Báo cáo trợ lý giám đốc bằng app AI" và "Phân tích bằng app ChatGPT / Claude / Gemini" gộp vào đây.
+- **Hướng dẫn kiểu spotlight:** cả màn hình tối đi, chỉ sáng chỗ cần bấm trong vài giây. Dùng cho hai nút trên, tải gói ngôn ngữ, tải gói dịch, gợi ý Bối cảnh của tôi và Lịch họp. Mỗi hướng dẫn hiện một lần, chạm đâu cũng đóng, không bao giờ hiện khi đang ghi âm. Xem lại: Cài đặt → Giới thiệu.
+- **Watermark MeetNote** mờ sau nội dung của file PDF và Word. Tắt được ở Cài đặt → Biên bản; bản Google Play chỉ tắt được khi có gói trả phí.
 
 ### Điều khoản, quyền riêng tư và dữ liệu
 - Mở app lần đầu (và lần đầu sau khi cập nhật) có màn đọc và đồng ý Điều khoản sử dụng, Chính sách quyền riêng tư. App lưu phiên bản và thời điểm bạn đồng ý. Xem lại ở Cài đặt → Giới thiệu.
@@ -86,11 +96,13 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Cuộc họp đã chuẩn bị sẵn có đặt giờ từ trước cũng được nhắc trước 10 phút.
 
 ### Dịch song ngữ trực tiếp khi ghi âm (Android, miễn phí)
-- Bấm nút dịch ở góc trên bên phải màn đang ghi: bản dịch hiện ngay dưới từng câu gốc. Câu gốc luôn còn nguyên ở trên. Tên, số và thuật ngữ được in đậm ở cả hai dòng để dò cho nhanh.
-- Dịch bằng Google ML Kit ngay trên điện thoại, miễn phí cho mọi người, không cần API key. Lần đầu tải khoảng 35 đến 50 MB cho mỗi ngôn ngữ. Lời nói không gửi cho Google; Google nhận số liệu kỹ thuật về tính năng dịch.
+- Bản dịch hiện ngay dưới từng câu gốc. Câu gốc luôn còn nguyên ở trên. Tên, số và thuật ngữ được in đậm ở cả hai dòng để dò cho nhanh.
+- Dịch bằng Google ML Kit ngay trên điện thoại, miễn phí cho mọi người, không cần API key. Mỗi ngôn ngữ tải một lần khoảng 35 đến 50 MB. Lời nói không gửi cho Google; Google nhận số liệu kỹ thuật về tính năng dịch.
 - **Hạn chế lệch ý, cho mọi cặp ngôn ngữ:** bỏ tiếng ậm ừ trước khi dịch; giữ nguyên tên người và thuật ngữ; nếu bản dịch làm rơi thuật ngữ hoặc con số thì ghi thêm ở cuối câu; dịch ngược lại để so với câu gốc và đánh dấu câu có thể lệch ý.
 - **Bảng thuật ngữ** cho từng dự án hoặc dùng chung: thêm tay, nhập từ Excel hay CSV. Đang họp mà thấy một từ dịch sai thì chạm vào câu, chọn từ đó và sửa; các câu có từ đó được dịch lại. Bảng này đi theo khi đồng bộ.
-- Một nút bật tắt, app nhớ cho lần sau. Có ở màn đang ghi và ở Cài đặt → Gói ngôn ngữ.
+- **Bật sẵn từ đầu.** Một nút bật tắt ở màn đang ghi và ở Cài đặt → Gói ngôn ngữ, app nhớ cho lần sau; ai đã tắt thì vẫn tắt.
+- **Chưa có gói dịch thì app gợi ý tải**, ghi rõ dung lượng, ở màn chính, bảng trước khi ghi, màn đang ghi và Cài đặt. App không tự tải; đang dùng dữ liệu di động thì hỏi lại. Tải xong, các câu đã nói trước đó cũng được dịch.
+- Lần đầu ghi âm, bảng thông báo hiện trước khi dịch câu đầu tiên và có nút tắt phần dịch.
 - Mỗi lần bật, bảng thông báo về bản dịch tự động tự mở từ nút chuông ở góc trên bên phải; có ô "Không hiển thị lại lần sau". Dòng "powered by Google Translate" luôn nằm cạnh bản dịch.
 - Bản dịch được lưu cùng bản chép lời để xem lại sau cuộc họp, chưa có trong file xuất ra.
 
@@ -107,6 +119,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Có trong Gói ngôn ngữ trên điện thoại 64-bit từ 8 GB RAM (tải khoảng 516 MB, chiếm 955 MB). App không tự tải.
 - Trong lúc họp vẫn dùng gói nhẹ, nên không tốn thêm pin và không lo thiếu bộ nhớ khi đang ghi. Họp xong, app nghe lại cả cuộc họp bằng gói này và thay phần chữ đã chép.
 - Nếu máy chép chậm hơn thời gian nói, hoặc lần nghe lại bị ngắt, app giữ lời chép lúc họp.
+- Cuộc họp có dịch trực tiếp cũng được nghe lại: app dịch luôn phần chữ mới ngay trên máy, theo Bảng thuật ngữ và các từ bạn đã sửa. Nếu dịch lại bị lỗi hoặc quá lâu, app giữ cả lời chép và bản dịch lúc họp.
 - Gói cần ít bộ nhớ hơn trước: khoảng 1,2 GB. Trong Gói ngôn ngữ, gói được đưa lên phần gợi ý.
 
 ### Bối cảnh của tôi

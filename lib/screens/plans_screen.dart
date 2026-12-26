@@ -536,6 +536,7 @@ class _Compare extends StatelessWidget {
       ),
       (t('plan_row_live'), '–', '✓'),
       (t('plan_row_devices'), '1', '5'),
+      (t('plan_row_mark'), '–', '✓'),
     ];
     Widget cell(String text, {TextStyle? style, bool end = false}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),

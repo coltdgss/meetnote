@@ -1,11 +1,11 @@
-import '../brand.dart';
 import '../l10n.dart';
 import '../languages.dart';
 import '../models.dart';
 import 'export.dart';
+import 'export_mark.dart';
 
 /// The report an executive assistant hands to the director, written inside
-/// the app: the same sections and rules as [execReportPrompt], which asks a
+/// the app: the same sections and rules as the 'exec' one in ai_prompts.dart, which asks a
 /// chat app of the user's for it. Kept under `analysis['exec']`.
 Map<String, dynamic> _obj(Map<String, dynamic> props) => {
   'type': 'object',
@@ -182,8 +182,8 @@ String execMarkdown(Meeting m) => inDocLang(docLangOf(m), () {
   );
   b
     ..writeln('---')
-    ..writeln('_${t('ai_notice')}_')
-    ..writeln('_${Brand.name} · ${Brand.watermark}_');
+    ..writeln('_${t('ai_notice')}_');
+  exportMarkLines(credit: false).forEach(b.writeln);
   return b.toString();
 });
 

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide KeepAlive;
+import 'package:meetnote/legal.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/projects.dart';
 import 'package:meetnote/screens/language_packs_screen.dart';
@@ -21,6 +22,7 @@ import 'package:meetnote/services/record_habits.dart';
 import 'package:meetnote/services/sync.dart';
 import 'package:meetnote/services/system_audio.dart';
 import 'package:meetnote/services/term_pairs.dart';
+import 'package:meetnote/services/translate_packs.dart';
 import 'package:meetnote/services/translator.dart';
 import 'package:meetnote/settings.dart';
 import 'package:meetnote/storage.dart';
@@ -35,13 +37,18 @@ class _Engine extends TranslateEngine {
   final got = <String>[];
   bool online = true;
   int closed = 0;
+  int looked = 0;
   String? Function(String text, String from, String to)? answer;
   Map<String, double> sure = {};
 
   @override
   bool get available => true;
   @override
-  Future<Set<String>> models() async => {...have};
+  Future<Set<String>> models() async {
+    looked++;
+    return {...have};
+  }
+
   @override
   Future<void> download(String lang) async {
     if (!online) throw Exception('offline');
@@ -117,6 +124,9 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   late _Engine engine;
 
+  /// As the app begins, before anything is loaded.
+  final fromStart = Settings.instance.liveTranslate;
+
   setUp(() async {
     SharedPreferences.setMockInitialValues({
       'uiLang': 'vi',
@@ -129,7 +139,10 @@ void main() {
     await Settings.instance.load();
     // Loading keeps what is not saved: the test before.
     Settings.instance
+      ..legalAccepted = legalVersion
       ..liveTranslate = false
+      ..translateNoticeSeen = true
+      ..translateTo = ''
       ..translateNotice = true
       ..termPairs = [];
     TranslateEngine.instance = engine = _Engine();
@@ -338,7 +351,7 @@ void main() {
     expect(targetLang('en', ['vi', 'ja', 'en'], 'vi'), 'vi');
     expect(targetLang('vi', ['vi'], 'vi', other: 'ja'), 'ja');
     expect(targetLang('vi', ['vi'], 'vi'), isNull);
-    expect(neededModels(['ja', 'en'], 'vi', null), ['vi', 'ja']);
+    expect(neededPacks(['ja', 'en'], 'vi', null), ['vi', 'ja']);
   });
 
   group('live lines', () {
@@ -354,6 +367,7 @@ void main() {
       terms: () => terms,
     );
     setUp(() {
+      engine.have.addAll(['vi', 'ja']);
       terms = [];
       live = LiveTranscriber('local', _FakeLive.new);
     });
@@ -374,28 +388,32 @@ void main() {
         'ja:Dạ vâng ạ',
       ]);
       expect(live.lines.map((l) => l.lang), ['ja', 'vi']);
-      expect(engine.got, unorderedEquals(['vi', 'ja']));
+      expect(engine.got, isEmpty);
       tr.close();
       expect(engine.closed, 1);
     });
 
-    test(
-      'lines said without a model are translated once it is there',
-      () async {
-        engine.online = false;
-        tr = start();
-        say('はい、分かりました');
-        await tr.settle();
-        expect(live.lines.single.translation, isNull);
-        expect(tr.state, TranslateState.noModel);
-        engine.online = true;
-        tr.again();
-        await tr.settle();
-        expect(live.lines.single.translation, isNotNull);
-        expect(tr.state, TranslateState.idle);
-        tr.close();
-      },
-    );
+    test('packs are not fetched unasked; what was said waits', () async {
+      engine.have.removeAll(['vi', 'ja']);
+      final packs = TranslatePacks.instance;
+      tr = start();
+      say('はい、分かりました');
+      await tr.settle();
+      expect(live.lines.single.translation, isNull);
+      expect(engine.got, isEmpty);
+      expect(tr.missing, ['vi', 'ja']);
+      engine.online = false;
+      await packs.get(tr.missing);
+      expect(packs.failed, {'vi', 'ja'});
+      expect(packs.loading, isNull);
+      engine.online = true;
+      await packs.get(tr.missing);
+      await tr.settle();
+      expect(packs.failed, isEmpty);
+      expect(tr.missing, isEmpty);
+      expect(live.lines.single.translation, 'vi:はい、分かりました');
+      tr.close();
+    });
 
     test('a corrected term changes the lines that hold it', () async {
       tr = start();
@@ -504,8 +522,7 @@ void main() {
       tester,
     ) async {
       await open(tester);
-      // Off by default, and no button for something that is off.
-      expect(Settings.instance.liveTranslate, isFalse);
+      // No button for something that is off.
       expect(find.byType(TranslateNoticeButton), findsNothing);
       await tester.tap(toggle);
       await tester.pumpAndSettle();
@@ -538,6 +555,68 @@ void main() {
       await tester.tap(find.byType(TranslateNoticeButton));
       await tester.pumpAndSettle();
       expect(notice, findsOneWidget);
+    });
+
+    test('on from the start, but off stays off', () async {
+      Settings.instance.liveTranslate = fromStart;
+      await Settings.instance.load();
+      expect(Settings.instance.liveTranslate, isTrue);
+      await Settings.instance.setBool('liveTranslate', false);
+      Settings.instance.liveTranslate = fromStart;
+      await Settings.instance.load();
+      expect(Settings.instance.liveTranslate, isFalse);
+    });
+
+    testWidgets('missing packs are offered with their size', (tester) async {
+      Settings.instance
+        ..liveTranslate = true
+        ..quickLang = 'vi+ja';
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: TranslatePackTip())),
+      );
+      await tester.pumpAndSettle();
+      final get = find.byKey(const ValueKey('translate_pack_get'));
+      expect(find.textContaining('Tiếng Việt, 日本語'), findsOneWidget);
+      expect(find.textContaining('100 MB'), findsOneWidget);
+      expect(engine.got, isEmpty);
+      await tester.tap(get);
+      await tester.pumpAndSettle();
+      expect(engine.got, ['vi', 'ja']);
+      expect(get, findsNothing);
+    });
+
+    testWidgets('no offer before the terms are accepted', (tester) async {
+      Settings.instance
+        ..legalAccepted = 0
+        ..liveTranslate = true;
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: TranslatePackTip())),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('translate_pack_card')), findsNothing);
+    });
+
+    testWidgets('put off, the offer goes; translation off, there is none', (
+      tester,
+    ) async {
+      Settings.instance.liveTranslate = true;
+      const tip = MaterialApp(home: Scaffold(body: TranslatePackTip()));
+      await tester.pumpWidget(tip);
+      await tester.pumpAndSettle();
+      final card = find.byKey(const ValueKey('translate_pack_card'));
+      expect(card, findsOneWidget);
+      await Settings.instance.setBool('liveTranslate', false);
+      await tester.pumpAndSettle();
+      expect(card, findsNothing);
+      await Settings.instance.setBool('liveTranslate', true);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Để sau'));
+      await tester.pumpAndSettle();
+      expect(card, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(tip);
+      await tester.pumpAndSettle();
+      expect(card, findsNothing);
     });
 
     testWidgets('not offered where the device cannot translate', (
@@ -632,6 +711,7 @@ void main() {
     testWidgets('on and off with one tap, the original always there', (
       tester,
     ) async {
+      engine.have.addAll(['vi', 'ja']);
       await open(tester, const Size(320, 568));
       session!.onFinal!([_seg('はい、分かりました')]);
       await settle(tester);
@@ -660,7 +740,43 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('first time: nothing runs before the notice, which has the '
+        'packs', (tester) async {
+      Settings.instance
+        ..liveTranslate = true
+        ..translateNoticeSeen = false;
+      await open(tester, const Size(320, 568));
+      session!.onFinal!([_seg('はい、分かりました')]);
+      await settle(tester);
+      expect(find.byKey(const ValueKey('translate_notice_ok')), findsOneWidget);
+      expect(engine.looked, 0);
+      expect(engine.asked, isEmpty);
+      final get = find.byKey(const ValueKey('translate_notice_get'));
+      await tester.ensureVisible(get);
+      await tester.tap(get);
+      await settle(tester, 800);
+      expect(engine.got, ['vi', 'ja']);
+      expect(find.byType(TranslationLine), findsOneWidget);
+      expect(Settings.instance.translateNoticeSeen, isTrue);
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    });
+
+    testWidgets('turned off in the first notice, it stays off', (tester) async {
+      Settings.instance
+        ..liveTranslate = true
+        ..translateNoticeSeen = false;
+      await open(tester, const Size(320, 568));
+      await tester.tap(find.byKey(const ValueKey('translate_notice_off')));
+      await settle(tester, 800);
+      expect(Settings.instance.liveTranslate, isFalse);
+      expect(find.byType(GoogleAttribution), findsNothing);
+      expect(engine.looked, 0);
+      await close(tester);
+    });
+
     testWidgets('left on, the next recording starts with it', (tester) async {
+      engine.have.addAll(['vi', 'ja']);
       await Settings.instance.setBool('liveTranslate', true);
       await open(tester, const Size(360, 700));
       session!.onFinal!([_seg('Mười kỹ sư cầu nối')]);

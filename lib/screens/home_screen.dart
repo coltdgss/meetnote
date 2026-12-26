@@ -933,6 +933,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
                     child: ReadyTipsCard(max: 1),
                   ),
+                if (!_picking)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: TranslatePackTip(),
+                  ),
                 if (!_picking && !_loading)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),

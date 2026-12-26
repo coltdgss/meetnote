@@ -162,10 +162,7 @@ mixin _MeetingExport on State<MeetingScreen> {
       paths: [f.path],
       subject: displayTitle(m),
       text: brief.isEmpty ? displayTitle(m) : brief,
-      aiPrompt: execReportPrompt(
-        docLangOf(m),
-        uiLang: Settings.instance.uiLang,
-      ),
+      aiPrompt: _promptFor(_aiReport ?? aiReports.first, lang: docLangOf(m)),
     );
   }
 
@@ -229,34 +226,69 @@ mixin _MeetingExport on State<MeetingScreen> {
     }
   }
 
-  /// Sends the transcript with analysis instructions to a chat app the
-  /// user already pays for (Claude, Gemini, ChatGPT): their subscriptions
-  /// come without an API key, so this is how they analyse at no API cost.
-  /// With [report] the instructions ask for a printable report to the
-  /// director instead of the app's full analysis.
+  /// The kind of report chosen for the AI app, and whether it was sent.
+  AiReport? _aiReport;
+  bool _aiSent = false;
+
+  /// The instructions for [r] about this meeting. [lang] is the language
+  /// of the report, the meeting's own choice when left out.
+  String _promptFor(AiReport r, {String? lang}) {
+    final s = Settings.instance;
+    return aiPrompt(
+      r,
+      lang ?? reportLangFor(_m!.outputLang ?? s.outputLang, _m!.meetingLang),
+      uiLang: s.effectiveUiLang,
+      mark: exportMarkOn,
+    );
+  }
+
+  /// Step 1: the kind of report. Its instructions are copied at once, so
+  /// they can be pasted anywhere, and the bar points at the send button.
+  Future<bool> _pickAiReport() async {
+    final r = await pickAiReport(context, prompt: _promptFor);
+    if (r == null || !mounted) return false;
+    setState(() {
+      _aiReport = r;
+      _aiSent = false;
+    });
+    final s = Settings.instance;
+    await s.set('aiRecent', rememberReport(s.aiRecent, r.id));
+    await Clipboard.setData(ClipboardData(text: _promptFor(r)));
+    return true;
+  }
+
+  /// Step 2: sends the transcript with the chosen instructions to an AI
+  /// app the user already has (Claude, Gemini, ChatGPT): their plans come
+  /// without an API key, so this is how they analyse at no API cost.
   ///
   /// The instructions travel as the message text, so they wait in the chat
   /// box. Apps that drop the text of a shared file still find them at the
   /// top of the file and on the clipboard.
-  Future<void> _shareToChatApp({bool report = false}) async {
-    final m = _m!;
-    final s = Settings.instance;
-    final lang = reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang);
-    final prompt = report
-        ? execReportPrompt(lang, uiLang: s.uiLang)
-        : chatAppAnalysisPrompt(
-            lang,
-            meetingType: m.meetingType ?? s.meetingType,
-            customTemplate: s.customTemplate,
-          );
-    final text =
-        '$prompt\n\n${transcriptForPrompt(m, glossary: s.contextText)}';
-    if (isDesktop) return _openChatWeb(text);
-    await Clipboard.setData(ClipboardData(text: prompt));
-    if (mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(t('chat_app_hint'))));
+  Future<void> _sendToAi() async {
+    // Sent without choosing: ask first, then the button glows.
+    if (_aiReport == null) {
+      await _pickAiReport();
+      return;
     }
+    final m = _m!;
+    final prompt = _promptFor(_aiReport!);
+    final text =
+        '$prompt\n\n'
+        '${transcriptForPrompt(m, glossary: Settings.instance.contextText)}';
+    if (isDesktop) {
+      if (await _openChatWeb(text) && mounted) setState(() => _aiSent = true);
+      return;
+    }
+    final apps = await installedAiApps();
+    if (!mounted) return;
+    AiApp? app;
+    // The commercial edition always says where the text goes first.
+    if (apps.isNotEmpty || isPlayEdition) {
+      app = await pickAiApp(context, apps);
+      if (app == null) return;
+    }
+    // Again: something else may have been copied since step 1.
+    await Clipboard.setData(ClipboardData(text: prompt));
     final f = await _tempFile(
       '${_fileName(m)} - transcript.txt',
       utf8Bytes(text),
@@ -266,13 +298,17 @@ mixin _MeetingExport on State<MeetingScreen> {
       subject: displayTitle(m),
       text: prompt,
       aiPrompt: prompt,
+      app: app?.id,
+      toast: t('chat_app_hint'),
     );
+    if (mounted) setState(() => _aiSent = true);
   }
 
   /// On a computer the chat apps are web pages (or apps that do not take
   /// shared files): the transcript with its instructions goes on the
   /// clipboard and the chosen chat opens in the browser, ready to paste.
-  Future<void> _openChatWeb(String text) async {
+  /// False when the user closed the question.
+  Future<bool> _openChatWeb(String text) async {
     final pick = await showDialog<(String, String)>(
       context: context,
       builder: (c) => SimpleDialog(
@@ -290,7 +326,7 @@ mixin _MeetingExport on State<MeetingScreen> {
         ],
       ),
     );
-    if (pick == null || !mounted) return;
+    if (pick == null || !mounted) return false;
     final (name, url) = pick;
     final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: text));
@@ -308,6 +344,7 @@ mixin _MeetingExport on State<MeetingScreen> {
         ),
       ),
     );
+    return true;
   }
 
   /// Sends the director's report as a Word or PDF file through the system

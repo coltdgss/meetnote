@@ -1,4 +1,4 @@
-import '../brand.dart';
+import 'export_mark.dart';
 import '../l10n.dart';
 import '../models.dart';
 import 'export.dart' show docLangOf, participantsLine;
@@ -333,9 +333,10 @@ String _storyMarkdown(Meeting m) {
       b.writeln();
     }
   }
-  b
-    ..writeln('---')
-    ..writeln('_${Brand.name} · ${Brand.watermark}_  ')
-    ..writeln('_${Brand.credit}_');
+  final mark = exportMarkLines();
+  if (mark.isNotEmpty) {
+    b.writeln('---');
+    mark.forEach(b.writeln);
+  }
   return b.toString();
 }

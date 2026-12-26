@@ -28,6 +28,8 @@ Draft of 26 December 2026 for `com.gsslabs.meetnote`, matching this code. It rep
 
 Audio is transcribed on the device and is never sent to our server. The app makes no voice prints and has no guide to recording calls.
 
+"Send to AI" (`lib/screens/ai_send.dart`): the user picks a report type, taps send and chooses the AI app; the app then opens it with the transcript, meeting details, "My context" and the instructions. Google does not count a transfer that the user starts and reasonably expects as "sharing"; the choice of app says where the text goes before it is sent. The lawyer confirms this. The manifest names eight AI apps under `<queries>` (no QUERY_ALL_PACKAGES), and which are installed is not sent anywhere, so "Installed apps" stays No. The report types for job interviews and health consultations are left out of this edition.
+
 Android's own backup copies app data (up to 25 MB, without the installation key) to the user's Google account when the user has backup on. The developer has no access to it. The privacy policy says so; the lawyer confirms whether the form needs anything more.
 
 Live translation (Google ML Kit, `Translate.kt`): the text stays on the device, but the library sends Google the data in the three ML Kit rows. Read on 26 December 2026: https://developers.google.com/ml-kit/android-data-disclosure and https://developers.google.com/ml-kit/terms, which makes the developer responsible for telling users. Google says it does not pass this data on. The lawyer confirms two things: whether it also counts as "shared", since Google uses it for its own diagnostics, and whether the EEA and the UK need consent before it is sent. It is off until the user turns it on: the app asks once before the first recording, with two equal buttons and the text about Google's data. The translators are only created once live translation is on; whether the library sends anything before that has not been measured on a phone.
@@ -66,4 +68,5 @@ Redone on 24 December 2026 for this edition, English and Japanese: files `2026-1
 - Redo an image when its screen changes: 1 report tab, 2 transcript, 3 recording with live text, 4 consent question, 5 Ask.
 - The store icon is square; Google Play rounds it.
 - Image 3 is `2026-12-26_A001_DES_screenshot-{en,ja}-3_v4.png`: older ones show the row of quick languages, now one button.
+- The images of the report and the transcript were made before the "Choose type" and "Send to AI" buttons at the bottom of a meeting (26 December 2026): redo them before publishing.
 - Image 4 is `2026-12-26_A001_DES_screenshot-{en,ja}-4_v4.png` (older ones promise that the recording is only shared with the attendees). It shows the sample announcement of this edition (`playAnnouncements`): text made on the device, then sent to an online AI service. The wording is an AI draft for the lawyer to check; redo image 4 if it changes.

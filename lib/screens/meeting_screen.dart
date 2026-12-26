@@ -38,6 +38,8 @@ import '../services/learning.dart';
 import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/prompts.dart';
+import '../services/ai_prompts.dart';
+import '../services/export_mark.dart';
 import '../services/share_ai.dart';
 import '../services/transcript_edit.dart';
 import '../services/translate.dart';
@@ -48,6 +50,7 @@ import '../settings.dart';
 import '../projects.dart';
 import '../services/project_memory.dart';
 import '../storage.dart';
+import 'ai_send.dart';
 import 'dictionary_screen.dart';
 import 'pack_dialog.dart';
 import 'plans_screen.dart';
@@ -1010,9 +1013,9 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       case 'share_ics':
         _shareIcs();
       case 'exec_report':
-        isPlayEdition ? _sendExec(pdf: false) : _shareToChatApp(report: true);
+        _sendExec(pdf: false);
       case 'chat_app':
-        _shareToChatApp();
+        _pickAiReport();
       case 'meeting_type':
         _changeType();
       case 'prep':
@@ -1116,12 +1119,13 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       t('share_ics'),
       enabled: m.analysis != null,
     ),
-    _menuItem(
-      'exec_report',
-      Icons.assignment_ind_outlined,
-      t('exec_report'),
-      enabled: isPlayEdition ? execOf(m) != null : m.segments.isNotEmpty,
-    ),
+    if (isPlayEdition)
+      _menuItem(
+        'exec_report',
+        Icons.assignment_ind_outlined,
+        t('exec_report'),
+        enabled: execOf(m) != null,
+      ),
     _menuItem(
       'chat_app',
       Icons.forum_outlined,
@@ -1307,6 +1311,16 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                 ],
               ),
             ),
+            bottomNavigationBar: m.segments.isEmpty
+                ? null
+                : AiSendBar(
+                    report: _aiReport,
+                    sent: _aiSent,
+                    // Its own report is there: nothing left to do.
+                    quiet: isPlayEdition && m.analysis != null,
+                    onPick: _pickAiReport,
+                    onSend: _sendToAi,
+                  ),
             body: Readable(
               child: SafeArea(
                 top: false,

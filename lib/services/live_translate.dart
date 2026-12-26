@@ -2,6 +2,7 @@
 /// another, without holding up the transcript.
 library;
 
+import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
@@ -11,6 +12,7 @@ import '../models.dart';
 import 'keep_meaning.dart';
 import 'live_stt.dart';
 import 'term_pairs.dart';
+import 'translate_packs.dart';
 import 'translator.dart';
 
 /// Which language a line in [from] is translated into, when [spoken] are the
@@ -30,20 +32,6 @@ String? targetLang(
   return other == from ? null : other;
 }
 
-enum TranslateState {
-  /// Off, or nothing to say.
-  idle,
-
-  /// A language model is being downloaded.
-  downloading,
-
-  /// A model could not be downloaded, e.g. no network.
-  noModel,
-
-  /// This device or language cannot be translated.
-  unsupported,
-}
-
 class LiveTranslator extends ChangeNotifier {
   LiveTranslator(
     this.live, {
@@ -53,7 +41,10 @@ class LiveTranslator extends ChangeNotifier {
     required this.terms,
     this.names = const [],
   }) {
+    _open++;
     live.addListener(_onLines);
+    _packs.addListener(_onPacks);
+    if (!_packs.known) unawaited(_packs.refresh());
     _onLines();
   }
 
@@ -70,21 +61,33 @@ class LiveTranslator extends ChangeNotifier {
   /// People and companies whose names must come through as they are.
   final List<String> names;
 
-  TranslateState state = TranslateState.idle;
+  static final _packs = TranslatePacks.instance;
 
-  /// Language of the model being downloaded or missing.
-  String? stateLang;
+  /// Recordings being translated now: they need the engine.
+  static int _open = 0;
 
   final _queue = ListQueue<Segment>();
   final _seen = HashSet<Segment>.identity();
   bool _busy = false;
   bool _closed = false;
-  Set<String>? _models;
-  final _failed = <String, DateTime>{};
+
+  /// Packs that were there at the last look.
+  int _had = -1;
   Future<void> _work = Future.value();
 
-  /// Longest wait before a model that failed to download is tried again.
-  static const retryAfter = Duration(seconds: 30);
+  /// Packs this meeting needs and the phone does not have.
+  List<String> get missing =>
+      _packs.missing(neededPacks(spoken(), reader(), other()));
+
+  /// A pack has come: what was said before it is translated now.
+  void _onPacks() {
+    if (_closed) return;
+    final had = missing.length;
+    final fewer = had < _had || _had < 0;
+    _had = had;
+    if (fewer) again();
+    notifyListeners();
+  }
 
   void _onLines() {
     if (_closed) return;
@@ -125,7 +128,8 @@ class LiveTranslator extends ChangeNotifier {
     if (from == null) return;
     final to = targetLang(from, langs, reader(), other: other());
     if (to == null || to == from) return;
-    if (!await _ready(from) || !await _ready(to)) return;
+    // Without a pack the line waits for [_onPacks].
+    if (!_packs.has(from) || !_packs.has(to)) return;
     final r = await translateKeeping(
       engine,
       line.text,
@@ -151,45 +155,6 @@ class LiveTranslator extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Makes sure the model of [lang] is on the device.
-  Future<bool> _ready(String lang) async {
-    final engine = TranslateEngine.instance;
-    final have = _models ??= await engine.models();
-    if (have.contains(lang)) return true;
-    final failed = _failed[lang];
-    if (failed != null && DateTime.now().difference(failed) < retryAfter) {
-      return false;
-    }
-    _say(TranslateState.downloading, lang);
-    try {
-      await engine.download(lang);
-      have.add(lang);
-      _say(TranslateState.idle, null);
-      // What was said while it could not be had.
-      if (_failed.containsKey(lang)) again();
-      return true;
-    } catch (e) {
-      debugPrint('translation model $lang not downloaded: $e');
-      _failed[lang] = DateTime.now();
-      _say(TranslateState.noModel, lang);
-      return false;
-    }
-  }
-
-  void _say(TranslateState s, String? lang) {
-    if (_closed) return;
-    state = s;
-    stateLang = lang;
-    notifyListeners();
-  }
-
-  /// Downloads what the languages chosen now need, before anyone speaks.
-  Future<void> prepare() async {
-    for (final l in neededModels(spoken(), reader(), other())) {
-      if (_closed || !await _ready(l)) return;
-    }
-  }
-
   /// Translates again, e.g. after a term was added: the lines that hold
   /// [word], or every line without a translation when it is null.
   void again({String? word}) {
@@ -201,7 +166,6 @@ class LiveTranslator extends ChangeNotifier {
           : l.text.toLowerCase().contains(w);
       if (hit && !_queue.contains(l)) _queue.addFirst(l);
     }
-    _failed.clear();
     if (_queue.isNotEmpty && !_busy) _work = _run();
   }
 
@@ -214,14 +178,95 @@ class LiveTranslator extends ChangeNotifier {
   void close() {
     if (_closed) return;
     _closed = true;
+    _open--;
     live.removeListener(_onLines);
+    _packs.removeListener(_onPacks);
     TranslateEngine.instance.close();
     dispose();
   }
 }
 
-/// Models to have on the device for a meeting in [spoken].
-List<String> neededModels(List<String> spoken, String reader, String? other) {
+/// Whether the packs for a meeting in [spoken] are all on the device.
+Future<bool> canTranslate(
+  List<String> spoken,
+  String reader,
+  String? other,
+) async {
+  if (!TranslateEngine.instance.available) return false;
+  final packs = TranslatePacks.instance;
+  await packs.refresh();
+  return packs.known &&
+      packs.missing(neededPacks(spoken, reader, other)).isEmpty;
+}
+
+/// How much of [lines] has a translation, 0 to 1, by the letters spoken.
+double translatedShare(List<Segment> lines) {
+  var all = 0, done = 0;
+  for (final l in lines) {
+    all += l.text.length;
+    if (l.translation != null) done += l.text.length;
+  }
+  return all == 0 ? 0 : done / all;
+}
+
+/// Translates the [lines] of a finished meeting the way [LiveTranslator]
+/// does. A line that fails twice is left without a translation; when all of
+/// it takes longer than [limit], a [TimeoutException] is thrown.
+Future<List<Segment>> translateLines(
+  List<Segment> lines, {
+  required List<String> spoken,
+  required String reader,
+  required String? other,
+  required Duration limit,
+  List<TermPair> terms = const [],
+  List<String> names = const [],
+}) async {
+  final engine = TranslateEngine.instance;
+  final clock = Stopwatch()..start();
+  Future<Segment> one(Segment line) async {
+    final from = await lineLang(line.text, spoken, engine);
+    if (from == null) return line;
+    final to = targetLang(from, spoken, reader, other: other);
+    if (to == null || to == from) return line;
+    final r = await translateKeeping(
+      engine,
+      line.text,
+      from,
+      to,
+      terms: terms,
+      names: names,
+    );
+    if (r.text.isEmpty) return line;
+    return line.withTranslation(r.text, lang: from, doubt: r.doubt);
+  }
+
+  try {
+    final out = <Segment>[];
+    for (final line in lines) {
+      var now = line;
+      // Twice: a recording that ends meanwhile closes the engine.
+      for (var i = 0; i < 2; i++) {
+        final left = limit - clock.elapsed;
+        if (left <= Duration.zero) throw TimeoutException('translation', limit);
+        try {
+          now = await one(line).timeout(left);
+          break;
+        } on TimeoutException {
+          rethrow;
+        } catch (e) {
+          debugPrint('line not translated: $e');
+        }
+      }
+      out.add(now);
+    }
+    return out;
+  } finally {
+    if (LiveTranslator._open == 0) unawaited(engine.close());
+  }
+}
+
+/// Packs to have on the device for a meeting in [spoken].
+List<String> neededPacks(List<String> spoken, String reader, String? other) {
   final out = <String>{...spoken};
   for (final l in spoken) {
     final to = targetLang(l, spoken, reader, other: other);
