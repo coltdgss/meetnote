@@ -12,10 +12,12 @@ import '../services/translator.dart';
 import '../settings.dart';
 import 'term_pairs_screen.dart';
 
-/// Shown next to every translation, as Google asks
-/// (docs.cloud.google.com/translate/attribution). Not translated: the name
-/// may not be changed.
+/// What Google's badge says. It is shown next to every translation, as Google
+/// asks (docs.cloud.google.com/translate/attribution).
 const googleAttribution = 'powered by Google Translate';
+
+/// How Google wants what starts a translation in an app to be labelled.
+const googleAction = 'Translate with Google';
 
 /// Google's own disclaimer, in its words.
 const googleDisclaimer =
@@ -39,7 +41,7 @@ String? translateOther(Settings s) {
   return translateReader(s) == 'en' ? null : 'en';
 }
 
-/// Google's attribution, a link to Google Translate.
+/// Google's badge, a link to Google Translate.
 class GoogleAttribution extends StatelessWidget {
   const GoogleAttribution({super.key});
 
@@ -49,10 +51,15 @@ class GoogleAttribution extends StatelessWidget {
       Uri.parse('https://translate.google.com'),
       mode: LaunchMode.externalApplication,
     ),
-    child: Text(
-      googleAttribution,
-      style: Theme.of(context).textTheme.labelMedium
-          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Image.asset(
+        'assets/google/translate-'
+        '${Theme.of(context).brightness == Brightness.dark ? 'white' : 'color'}'
+        '.png',
+        height: 16,
+        semanticLabel: googleAttribution,
+      ),
     ),
   );
 }
@@ -179,7 +186,7 @@ class TranslateSettings extends StatelessWidget {
           SwitchListTile(
             key: const ValueKey('translate_switch'),
             contentPadding: EdgeInsets.zero,
-            title: Text(t('translate_live')),
+            title: Text('${t('translate_live')} ($googleAction)'),
             subtitle: Text(
               t('translate_live_desc').replaceAll('{mb}', '$translateModelMb'),
             ),

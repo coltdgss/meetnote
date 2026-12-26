@@ -534,7 +534,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(notice, findsNothing);
       // Google is still named, and the button still opens the notice.
-      expect(find.text(googleAttribution), findsOneWidget);
+      expect(find.byType(GoogleAttribution), findsOneWidget);
       await tester.tap(find.byType(TranslateNoticeButton));
       await tester.pumpAndSettle();
       expect(notice, findsOneWidget);
@@ -546,7 +546,7 @@ void main() {
       TranslateEngine.instance = MlKitEngine();
       await open(tester);
       expect(toggle, findsNothing);
-      expect(find.text(googleAttribution), findsNothing);
+      expect(find.byType(GoogleAttribution), findsNothing);
     }, skip: Platform.isAndroid);
   });
 
@@ -636,7 +636,7 @@ void main() {
       session!.onFinal!([_seg('はい、分かりました')]);
       await settle(tester);
       expect(find.byType(TranslationLine), findsNothing);
-      expect(find.text(googleAttribution), findsNothing);
+      expect(find.byType(GoogleAttribution), findsNothing);
       await tester.tap(button);
       await settle(tester, 600);
       expect(Settings.instance.liveTranslate, isTrue);
@@ -649,13 +649,13 @@ void main() {
         find.textContaining(RegExp('^.?はい、分'), findRichText: true),
         findsOneWidget,
       );
-      expect(find.text(googleAttribution), findsOneWidget);
+      expect(find.byType(GoogleAttribution), findsOneWidget);
       expect(find.byType(TranslateNoticeButton), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tap(button);
       await settle(tester);
       expect(find.byType(TranslationLine), findsNothing);
-      expect(find.text(googleAttribution), findsNothing);
+      expect(find.byType(GoogleAttribution), findsNothing);
       expect(Settings.instance.liveTranslate, isFalse);
       await close(tester);
     });

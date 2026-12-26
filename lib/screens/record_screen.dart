@@ -2019,7 +2019,7 @@ class _RecordScreenState extends State<RecordScreen> {
             if (live != null && TranslateEngine.instance.available) ...[
               IconButton(
                 key: const ValueKey('rec_translate'),
-                tooltip: t('translate_live'),
+                tooltip: googleAction,
                 isSelected: _translator != null,
                 style: _translator == null
                     ? null
