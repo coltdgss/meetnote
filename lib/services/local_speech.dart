@@ -8,6 +8,7 @@
 library;
 
 import 'dart:async';
+import 'dart:ffi' show Abi;
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
@@ -70,7 +71,7 @@ class LocalPack {
     this.moreLanguages = 0,
     this.heavy = false,
     this.minRamMb = 0,
-    this.windowsOnly = false,
+    this.demanding = false,
   });
 
   /// Folder name, and the archive name in sherpa-onnx's asr-models release.
@@ -97,8 +98,9 @@ class LocalPack {
   /// pack is suggested; once installed it is used all the same.
   final int minRamMb;
 
-  /// Offered on Windows only: too big for most phones, and not tried there.
-  final bool windowsOnly;
+  /// Offered only where it fits: on Windows and on phones with the memory
+  /// for it (see [LocalPacks.strongPhone]).
+  final bool demanding;
   final int downloadBytes;
 
   /// Space it takes once installed.
@@ -151,7 +153,7 @@ const hugePackRamMb = 7000;
 const localPacks = [
   // The user's own choice (heavy), so the best there is once installed.
   // Measured 24/12/2026 as above: Vietnamese 4/9, Japanese 3/5, English
-  // 5/11. 0.1 s of work a second of speech on 4 cores, 1.5 GB of memory.
+  // 5/11. 0.1 s of work a second of speech on 4 cores, 1.2 GB of memory.
   LocalPack(
     id: 'sherpa-onnx-cohere-transcribe-2.0-nano-int8',
     name: 'Cohere Transcribe 2 Nano',
@@ -160,7 +162,7 @@ const localPacks = [
     languages: nanoLanguages,
     moreLanguages: 1,
     heavy: true,
-    windowsOnly: true,
+    demanding: true,
     minRamMb: hugePackRamMb,
     downloadBytes: 515904224,
     diskMb: 955,
@@ -298,8 +300,14 @@ const localPacks = [
 /// The packs offered on this device, in the order of [localPacks].
 List<LocalPack> get offeredPacks => [
   for (final p in localPacks)
-    if (!p.windowsOnly || LocalPacks.onWindows) p,
+    if (!p.demanding || LocalPacks.onWindows || LocalPacks.strongPhone) p,
 ];
+
+/// Whether [p] only hears meetings again once they are over. On a phone a
+/// model this big would drain the battery during the meeting, and running
+/// out of memory then would cost the recording; afterwards it costs
+/// nothing but the better transcript.
+bool afterwardsOnly(LocalPack p) => p.demanding && !LocalPacks.onWindows;
 
 /// Packs that transcribe meeting language [lang], best first. A mix takes
 /// the packs that know all its languages, then those that detect any
@@ -345,7 +353,11 @@ bool _hasPair(String lang, Set<String> installed) {
 /// The pack for meeting language [lang]: the best one of [installed], or
 /// else the one to suggest downloading.
 LocalPack? localPackFor(String lang, [Set<String> installed = const {}]) {
-  final all = localPacksFor(lang);
+  // What transcribes during the meeting: a pack for afterwards comes on top.
+  final all = [
+    for (final p in localPacksFor(lang))
+      if (!afterwardsOnly(p)) p,
+  ];
   final best = all.where((p) => installed.contains(p.id)).firstOrNull;
   if (best?.kind != LocalModelKind.cohereNano && _hasPair(lang, installed)) {
     return pairFor(lang).first;
@@ -387,7 +399,10 @@ Map<SpokenScript, LocalPack> expertPacksFor(
 Map<SpokenScript, List<LocalPack>> _expertChoices(String lang) {
   final mix = mixParts(lang);
   final ram = LocalPacks.ramMb;
-  if (localPacksFor(lang).firstOrNull?.kind != LocalModelKind.dolphin ||
+  // Whether Dolphin hears this mix does not depend on the big optional pack
+  // being offered on this device.
+  final first = localPacksFor(lang).where((p) => !p.demanding).firstOrNull;
+  if (first?.kind != LocalModelKind.dolphin ||
       (ram != null && ram < bigPackRamMb)) {
     return const {};
   }
@@ -524,6 +539,11 @@ class LocalPacks extends ChangeNotifier {
   /// Whether this is a Windows PC. Tests set it.
   static bool onWindows = Platform.isWindows;
 
+  /// Whether this is a 64-bit Android phone sold with 8 GB of memory or
+  /// more. Tests set it.
+  static bool strongPhone =
+      Abi.current() == Abi.androidArm64 && (ramMb ?? 0) >= hugePackRamMb;
+
   /// Pack id -> 0-1 while it downloads (1 while it unpacks).
   final Map<String, double> downloading = {};
 
@@ -562,11 +582,27 @@ class LocalPacks extends ChangeNotifier {
   }
 
   /// The best installed pack for meeting language [lang], if any.
-  Future<LocalPack?> _packFor(String lang) async {
+  /// During the meeting ([live]) one for afterwards only when there is no
+  /// other.
+  Future<LocalPack?> _packFor(String lang, {bool live = false}) async {
+    LocalPack? later;
     for (final p in localPacksFor(lang)) {
-      if (await _ready(p)) return p;
+      if (!await _ready(p)) continue;
+      if (!live || !afterwardsOnly(p)) return p;
+      later ??= p;
     }
-    return null;
+    return later;
+  }
+
+  /// The model that hears a meeting in [lang] again once it is over, better
+  /// than what transcribed it live. Null when there is none, or when it is
+  /// used live already.
+  Future<LocalModel?> modelForAfterwards(String lang) async {
+    final p = await _packFor(lang);
+    if (p == null || !afterwardsOnly(p)) return null;
+    final live = await _packFor(lang, live: true);
+    if (live == p && !await _pairReady(lang)) return null;
+    return _model(p, lang);
   }
 
   /// Whether meeting language [lang] can be transcribed on this device.
@@ -582,9 +618,12 @@ class LocalPacks extends ChangeNotifier {
   }
 
   /// Recogniser files for meeting language [lang], or null when no pack
-  /// for it is installed.
-  Future<LocalModel?> modelFor(String lang) async {
-    final p = await _packFor(lang);
+  /// for it is installed; [live] for use during the meeting.
+  Future<LocalModel?> modelFor(String lang, {bool live = false}) async {
+    var p = await _packFor(lang, live: live);
+    if (live && p != null && afterwardsOnly(p) && await _pairReady(lang)) {
+      p = null;
+    }
     if (p?.kind != LocalModelKind.cohereNano && await _pairReady(lang)) {
       final [vi, others] = pairFor(lang);
       return _model(
@@ -1292,11 +1331,20 @@ List<HeardLine> transcribeSamples(
   return out;
 }
 
+/// The device is too slow for a model (see [LocalStt.slowest]).
+class TooSlow implements Exception {
+  const TooSlow();
+}
+
 /// After-meeting transcription with an installed pack. Lines get one
 /// speaker; the pipeline tells voices apart afterwards when it can.
 class LocalStt implements SpeechToText {
-  LocalStt(this.model);
+  LocalStt(this.model, {this.slowest = double.infinity});
   final LocalModel model;
+
+  /// Seconds of work a second of sound may take. When a long recording goes
+  /// slower than this, [TooSlow] is thrown after the first piece.
+  final double slowest;
 
   /// Seconds decoded and recognised at a time: bounded memory on long
   /// meetings, and one model load per piece.
@@ -1319,6 +1367,7 @@ class LocalStt implements SpeechToText {
     final m = model.withTerms(keyterms);
     final out = <Segment>[];
     for (var a = 0.0; a < total; a += pieceSec) {
+      final clock = Stopwatch()..start();
       final b = a + pieceSec;
       final samples = wav
           ? await readWavRange(audio.path, a, b)
@@ -1329,6 +1378,11 @@ class LocalStt implements SpeechToText {
         for (final (s, e, t, sure) in lines)
           Segment(speaker: 'A', text: t, start: s, end: e, confidence: sure),
       ]);
+      if (a == 0 &&
+          b < total &&
+          clock.elapsedMilliseconds / 1000 > pieceSec * slowest) {
+        throw const TooSlow();
+      }
     }
     return out;
   }
@@ -1351,7 +1405,7 @@ class LocalLive extends LiveConnection {
 
   @override
   Future<void> open() async {
-    final model = await LocalPacks.instance.modelFor(language);
+    final model = await LocalPacks.instance.modelFor(language, live: true);
     if (model == null) throw StateError('no_local_pack');
     final from = ReceivePort();
     final ready = Completer<SendPort>();

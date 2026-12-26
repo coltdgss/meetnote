@@ -30,7 +30,8 @@ String packFor(LocalPack p) => t(switch (p.kind) {
   LocalModelKind.nemoCtc => 'pack_for_parakeet_ja',
   LocalModelKind.dolphin => 'pack_for_dolphin',
   LocalModelKind.omnilingual => 'pack_for_omni',
-  LocalModelKind.cohereNano => 'pack_for_nano',
+  LocalModelKind.cohereNano =>
+    afterwardsOnly(p) ? 'pack_for_nano_phone' : 'pack_for_nano',
   LocalModelKind.whisper =>
     p.heavy ? 'pack_for_whisper_turbo' : 'pack_for_whisper_base',
 });
@@ -131,7 +132,14 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
   /// "For you" first (packs for the usual meeting languages), then every
   /// other pack under its region.
   List<Widget> _sections(Settings s, ThemeData theme) {
-    final suggested = suggestedPacks(usualMeetingLangs(s), _packs.installed);
+    final langs = usualMeetingLangs(s);
+    final suggested = {
+      // Where it fits, the most accurate one comes first. Only here: it is
+      // large, so no tip asks for it.
+      for (final p in offeredPacks)
+        if (p.demanding && langs.any(p.covers)) p: [...langs.where(p.covers)],
+      ...suggestedPacks(langs, _packs.installed),
+    };
     Widget header(String title, [String? sub]) => Padding(
       padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
       child: Column(

@@ -345,6 +345,7 @@ class Meeting {
     List<LiveChunk>? liveChunks,
     this.liveStt,
     this.livePending = false,
+    this.heardAgain = false,
     this.analysis,
     this.sttProvider,
     this.llmProvider,
@@ -435,6 +436,11 @@ class Meeting {
   /// transcription missed ([liveGaps]) and, without live speaker labels,
   /// grouping the lines by voice.
   bool livePending;
+
+  /// A better pack was given its try at the whole recording after live
+  /// transcription. Set before it starts, so that a phone that runs out of
+  /// memory over it does not try again and again.
+  bool heardAgain;
 
   /// Parts of the recording live transcription did not cover.
   List<MicGap> liveGaps;
@@ -556,6 +562,7 @@ class Meeting {
     micGaps = o.micGaps;
     liveStt = o.liveStt;
     livePending = o.livePending;
+    heardAgain = o.heardAgain;
     liveGaps = o.liveGaps;
     liveChunks = o.liveChunks;
     voiced = o.voiced;
@@ -603,6 +610,7 @@ class Meeting {
     if (micGaps.isNotEmpty) 'micGaps': micGaps.map((g) => g.toJson()).toList(),
     if (liveStt != null) 'liveStt': liveStt,
     if (livePending) 'livePending': true,
+    if (heardAgain) 'heardAgain': true,
     if (liveGaps.isNotEmpty)
       'liveGaps': liveGaps.map((g) => g.toJson()).toList(),
     if (liveChunks.isNotEmpty)
@@ -679,6 +687,7 @@ class Meeting {
     ],
     liveStt: j['liveStt'] as String?,
     livePending: j['livePending'] == true,
+    heardAgain: j['heardAgain'] == true,
     liveGaps: [
       for (final g in (j['liveGaps'] as List?) ?? const [])
         if (g is Map) MicGap.fromJson(Map<String, dynamic>.from(g)),
