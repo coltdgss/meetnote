@@ -398,11 +398,12 @@ class Pipeline extends ChangeNotifier {
               meetingType: m.meetingType ?? s.meetingType,
               customTemplate: s.customTemplate,
             ) +
+            s.myContext.reportRule() +
             (s.autoGlossary ? lessonsPrompt(s.lessons) : '');
         final dictNotes = await _dictNotes(m, s);
         var transcript = transcriptForPrompt(
           m,
-          glossary: s.glossary,
+          glossary: s.contextText,
           dictNotes: dictNotes,
           earlier: memory.promptNote(),
           people: await _peopleNote(m),
@@ -709,7 +710,7 @@ class Pipeline extends ChangeNotifier {
     final s = Settings.instance;
     final m = await MeetingStore.instance.load(id);
     if (m == null || m.segments.isEmpty || isRunning(id)) return false;
-    var transcript = transcriptForPrompt(m, glossary: s.glossary);
+    var transcript = transcriptForPrompt(m, glossary: s.contextText);
     final limit = contextLimit(s.llmChain);
     if (transcript.length > limit) {
       try {
@@ -1157,7 +1158,7 @@ class Pipeline extends ChangeNotifier {
   }
 
   List<String> _knownTerms(Settings s) => [
-    ...sttKeyterms(s.glossary, const []),
+    ...sttKeyterms(s.hearingText, const []),
     ...s.learnedFixes.values,
     ...s.knownPeople,
     ...s.learnedTerms,
@@ -1180,7 +1181,7 @@ class Pipeline extends ChangeNotifier {
   Future<String> _dictNotes(Meeting m, Settings s) async {
     try {
       return await Dictionary.instance.promptNotes(
-        [...m.terms, ...sttKeyterms(s.glossary, const [])],
+        [...m.terms, ...sttKeyterms(s.hearingText, const [])],
         meanings: s.termMeanings,
         transcript: m.segments.map((x) => x.text).join('\n'),
       );

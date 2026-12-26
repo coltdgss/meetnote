@@ -135,7 +135,7 @@ class _MemoScreenState extends State<MemoScreen> {
         outputLang: reportLangFor(_lang, m.meetingLang),
         chain: s.llmChain,
         previous: previous,
-        glossary: s.glossary,
+        glossary: s.contextText,
       );
       // Versions in other languages were of the old memo.
       m.analysis = {...?m.analysis, 'memo': memo}..remove('memo_by_lang');

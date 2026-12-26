@@ -102,6 +102,8 @@ void main() {
     );
     await tester.tap(row);
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('my_context')));
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextField, t('glossary_hint')),
       'PLX = new product',
@@ -123,6 +125,8 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('my_context')));
     await tester.pumpAndSettle();
     await Settings.instance.set('glossary', 'from sync');
     await tester.pump();

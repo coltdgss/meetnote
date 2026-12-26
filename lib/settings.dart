@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'services/my_context.dart';
 import 'services/record_presets.dart';
 import 'services/usage.dart';
 import 'languages.dart';
@@ -219,6 +220,29 @@ class Settings extends ChangeNotifier {
   /// Terms with a fixed translation (services/term_pairs.dart), as JSON.
   List<String> termPairs = [];
 
+  /// What the user confirmed about themselves and their work.
+  MyContext myContext = const MyContext();
+
+  /// Suggest updates to [myContext] every week; null until the user
+  /// chooses: on for the first months, then off. Kept on this device.
+  bool? contextWeekly;
+
+  /// When suggestions were last gone through or put off on this device.
+  DateTime? contextCheckedAt;
+
+  bool contextWeeklyAt(DateTime now) =>
+      contextWeekly ??
+      (autoGlossary && (myContext.trialEnd?.isAfter(now) ?? false));
+
+  /// Background for the AI: the user's context, then their own note.
+  String get contextText => [
+    myContext.promptNote(),
+    glossary.trim(),
+  ].where((x) => x.isNotEmpty).join('\n\n');
+
+  /// Names and terms to listen for: the user's note, then their context.
+  String get hearingText => '$glossary\n${myContext.hearing}';
+
   /// Let the app find names and terms in each meeting, fix clear mishearings
   /// and remember the terms for later recordings.
   bool autoGlossary = true;
@@ -295,6 +319,22 @@ class Settings extends ChangeNotifier {
     translateTo = _prefs.getString('translateTo') ?? translateTo;
     translateNotice = _prefs.getBool('translateNotice') ?? translateNotice;
     termPairs = _prefs.getStringList('termPairs') ?? termPairs;
+    try {
+      myContext = MyContext.fromJson(
+        jsonDecode(_prefs.getString('myContext') ?? '{}'),
+      );
+    } catch (e) {
+      debugPrint('my context unreadable: $e');
+      myContext = const MyContext();
+    }
+    if (myContext.since == null) {
+      myContext = myContext.withSince(DateTime.now());
+      await _prefs.setString('myContext', jsonEncode(myContext.toJson()));
+    }
+    contextWeekly = _prefs.getBool('contextWeekly');
+    contextCheckedAt = DateTime.tryParse(
+      _prefs.getString('contextCheckedAt') ?? '',
+    );
     autoGlossary = _prefs.getBool('autoGlossary') ?? autoGlossary;
     learnedTerms = _prefs.getStringList('learnedTerms') ?? learnedTerms;
     knownPeople = _prefs.getStringList('knownPeople') ?? knownPeople;
@@ -462,6 +502,19 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setMyContext(MyContext c) async {
+    myContext = c;
+    await _prefs.setString('myContext', jsonEncode(c.toJson()));
+    notifyListeners();
+  }
+
+  /// Suggestions were gone through or put off: the next ones in a week.
+  Future<void> setContextChecked(DateTime at) async {
+    contextCheckedAt = at;
+    await _prefs.setString('contextCheckedAt', at.toIso8601String());
+    notifyListeners();
+  }
+
   /// Puts new terms first, drops duplicates (ignoring case) and keeps the
   /// list at [maxLearnedTerms].
   Future<void> learnTerms(Iterable<String> terms) =>
@@ -599,6 +652,8 @@ class Settings extends ChangeNotifier {
         liveTranslate = v;
       case 'translateNotice':
         translateNotice = v;
+      case 'contextWeekly':
+        contextWeekly = v;
       default:
         throw ArgumentError('Unknown setting $name');
     }

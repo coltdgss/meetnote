@@ -34,6 +34,7 @@ import 'dictionary_screen.dart';
 import 'lang_board.dart';
 import 'meeting_filter_bar.dart';
 import 'meeting_screen.dart';
+import 'my_context_screen.dart';
 import 'pack_dialog.dart';
 import 'projects_ui.dart';
 import 'record_screen.dart';
@@ -926,6 +927,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   const Padding(
                     padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
                     child: ReadyTipsCard(max: 1),
+                  ),
+                if (!_picking && !_loading)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: ContextSuggestCard(meetings: _all),
                   ),
                 Expanded(
                   child: _loading
