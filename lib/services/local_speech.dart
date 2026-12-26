@@ -1445,14 +1445,18 @@ class LocalLive extends LiveConnection {
               confidence: sure,
             ),
           ]);
-        case bool speaking:
-          onInterim?.call(speaking ? '…' : '');
+        case LiveWork work:
+          onWork?.call(work);
         case 'ended':
           _ended?.complete();
           from.close();
           if (!_done.isCompleted) _done.complete();
         case String error:
           if (!ready.isCompleted) ready.completeError(StateError(error));
+          if (_ended case final ended? when !ended.isCompleted) {
+            cut = true;
+            ended.complete();
+          }
           from.close();
           if (!_done.isCompleted) _done.completeError(StateError(error));
       }
@@ -1511,15 +1515,18 @@ void _liveWorker((SendPort, LocalModel) start) {
   out.send(port.sendPort);
   const w = 512;
   var buf = Float32List(0);
-  var speaking = false;
+  var work = LiveWork.idle;
+
+  void tell(LiveWork now) {
+    if (now == work) return;
+    work = now;
+    out.send(now);
+  }
 
   void drain() {
-    final now = vad.isDetected();
-    if (now != speaking) {
-      speaking = now;
-      out.send(now);
-    }
     while (!vad.isEmpty()) {
+      // Said before the work: this isolate answers nothing meanwhile.
+      tell(LiveWork.writing);
       final seg = vad.front();
       vad.pop();
       final at = seg.start / liveSampleRate;
@@ -1527,9 +1534,10 @@ void _liveWorker((SendPort, LocalModel) start) {
         out.send((at + a, at + b, text, sure));
       }
     }
+    tell(vad.isDetected() ? LiveWork.listening : LiveWork.idle);
   }
 
-  port.listen((msg) {
+  void take(Object? msg) {
     if (msg is TransferableTypedData) {
       final x = pcmToFloat(msg.materialize().asUint8List());
       final all = Float32List(buf.length + x.length)
@@ -1548,6 +1556,17 @@ void _liveWorker((SendPort, LocalModel) start) {
       hearing.free();
       port.close();
       out.send('ended');
+    }
+  }
+
+  port.listen((msg) {
+    try {
+      take(msg);
+    } catch (e) {
+      // Told, so a new session starts rather than waiting for words that
+      // never come.
+      port.close();
+      out.send('$e');
     }
   });
 }

@@ -4,6 +4,10 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Ba chấm chuyển động khi đang chờ chép lời
+- Khi có người nói mà chữ chưa ra, chỗ câu tiếp theo sẽ hiện có ba chấm nhảy lần lượt, kèm chữ "Đang nghe…" rồi "Đang chép lời…". Trước đây chỉ có dấu "…" đứng yên, và dấu này tắt đúng lúc máy đang chép nên trông như bị dừng.
+- Ba chấm theo đúng việc máy đang làm: tạm dừng thì đứng yên; im lặng, tắt mic hoặc mất kết nối thì không hiện.
+
 ### Bộ prompt làm báo cáo bằng app AI, có dẫn hướng
 - Cuối màn hình cuộc họp có hai nút cạnh nhau: **Chọn loại** và **Gửi sang AI**. Chọn loại xong là prompt được chép sẵn; bấm Gửi sang AI thì chọn ChatGPT, Claude, Gemini… có trên máy, app đó mở ra với file chép lời và prompt. Ô chat trống thì chỉ cần dán.
 - 32 loại báo cáo cho 6 nhóm nghề (dùng chung, kinh doanh, sản xuất, xây dựng – IT, nhân sự – đào tạo, chuyên môn khác), trình bày kiểu báo cáo Nhật: khung thông tin đầu trang, kết luận trước, kẻ bảng, khổ A4 để in, ô ký duyệt cho loại trang trọng. Xem được prompt trước khi dùng; mẫu riêng trong Cài đặt → Biên bản cũng nằm trong danh sách.
