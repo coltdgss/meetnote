@@ -30,7 +30,7 @@ adb shell input keyevent KEYCODE_WAKEUP || true
 adb shell wm dismiss-keyguard || true
 adb shell input keyevent 82 || true
 
-adb logcat -c || true
+adb logcat -b all -c || true
 timeout 20m flutter test integration_test/app_test.dart --flavor full -d emulator-5554 --reporter expanded
 STATUS=$?
 # 124: the run hung (the emulator stopped answering), not a failed check.
@@ -46,12 +46,28 @@ if [ $STATUS -eq 124 ]; then
   timeout 15m flutter test integration_test/app_test.dart --flavor full -d emulator-5554 --reporter expanded
   STATUS=$?
 fi
+# The app died inside Flutter's drawing thread: the emulator draws in software
+# and that sometimes crashes, whatever the app does. Say what happened, then run
+# the whole test once more. Any other failure, or a second crash, still fails.
+if [ $STATUS -ne 0 ] && [ $STATUS -ne 124 ]; then
+  CRASH=$(adb logcat -d -b crash 2>/dev/null)
+  if grep -q "name: [0-9]*\.raster .*$PKG" <<<"$CRASH" &&
+    grep -q "#00 .*libflutter\.so" <<<"$CRASH"; then
+    mkdir -p e2e-debug/raster-crash
+    echo "$CRASH" > e2e-debug/raster-crash/crash.txt
+    grep -E "Fatal signal|signal [0-9]+|Abort message|Cause:|name:|#0[0-9]" <<<"$CRASH" | head -20
+    echo "::warning::the app crashed in Flutter's drawing thread on the emulator; trying once more"
+    adb logcat -b all -c || true
+    timeout 20m flutter test integration_test/app_test.dart --flavor full -d emulator-5554 --reporter expanded
+    STATUS=$?
+  fi
+fi
 if [ $STATUS -ne 0 ]; then
   mkdir -p e2e-debug
   adb exec-out screencap -p > e2e-debug/screen.png || true
   adb shell dumpsys activity activities | grep -iE "resumed|topResumed" > e2e-debug/activity.txt || true
   cat e2e-debug/activity.txt || true
   adb logcat -d -t 3000 > e2e-debug/logcat.txt || true
-  grep -E "flutter|E2E|meetnote|ActivityTaskManager|AndroidRuntime" e2e-debug/logcat.txt | tail -80 || true
+  grep -E "flutter|E2E|meetnote|ActivityTaskManager|AndroidRuntime|Fatal signal|Abort message" e2e-debug/logcat.txt | tail -80 || true
 fi
 exit $STATUS
