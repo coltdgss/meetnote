@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
+import '../l10n.dart';
 import '../platform.dart';
+import 'notify.dart';
 import 'recorder.dart';
 
 /// What the notification service can do. Swapped for a fake in tests.
@@ -26,6 +28,15 @@ class ForegroundBackend implements ServiceBackend {
     required String title,
     required String text,
   }) async {
+    // Android shows the channel's name in its settings: use the language the
+    // app has now. The plugin names a new channel only, so one made earlier
+    // is renamed.
+    initForegroundService();
+    await Notify.nameChannel(
+      recordingChannel,
+      t('notif_channel_rec'),
+      t('notif_channel_rec_desc'),
+    );
     final r = await FlutterForegroundTask.startService(
       serviceId: 701,
       // One type only. Android 15 limits dataSync services to 6 hours a

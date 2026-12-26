@@ -91,8 +91,17 @@ class MainActivity : FlutterActivity() {
                                 call.argument<String>("text") ?: "",
                                 call.argument<String>("meetingId"),
                                 call.argument<String>("shareLabel"),
+                                call.argument<String>("channel"),
                             )
                             result.success(true)
+                        }
+                        "nameChannel" -> {
+                            nameChannel(
+                                call.argument<String>("id")!!,
+                                call.argument<String>("name")!!,
+                                call.argument<String>("about")!!,
+                            )
+                            result.success(null)
                         }
                         "launchMeeting" -> {
                             val id = launchMeeting
@@ -207,7 +216,11 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "supported" -> result.success(SystemAudio.supported())
-                    "start" -> startSystemAudio(result)
+                    "start" -> {
+                        SystemAudioService.channelName = call.argument<String>("channel")
+                        SystemAudioService.text = call.argument<String>("text")
+                        startSystemAudio(result)
+                    }
                     "read" -> result.success(SystemAudio.drain())
                     "capturing" -> result.success(SystemAudio.capturing)
                     "stop" -> {
@@ -384,6 +397,16 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    /** Renames a notification channel that exists; its other settings stay. */
+    private fun nameChannel(id: String, name: String, about: String) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val nm = getSystemService(NotificationManager::class.java)
+        val channel = nm.getNotificationChannel(id) ?: return
+        channel.name = name
+        channel.description = about
+        nm.createNotificationChannel(channel)
+    }
+
     /**
      * A notification that a meeting finished processing or failed. Tapping it
      * opens the app on that meeting. Separate from the ongoing service
@@ -395,13 +418,14 @@ class MainActivity : FlutterActivity() {
         text: String,
         meetingId: String?,
         shareLabel: String?,
+        channel: String?,
     ) {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
                 NotificationChannel(
                     "results",
-                    "Meeting results",
+                    channel ?: "Meeting results",
                     NotificationManager.IMPORTANCE_DEFAULT,
                 ),
             )

@@ -22,7 +22,8 @@ class Brand {
   /// Developer credit shown under the watermark.
   static const developer = 'Nguyễn Văn Trung';
   static const developerEmail = 'decode9.0525@gmail.com';
-  static const credit = 'Phát triển bởi $developer / Email: $developerEmail';
+  static String get credit =>
+      '${t('dev_by').replaceAll('{x}', developer)} / Email: $developerEmail';
 
   // The main brand colours follow the owner's feng shui (Canh Ngọ 1990,
   // Lộ Bàng Thổ): Hỏa colours (purple, red, orange) feed Thổ, and Thổ
@@ -194,23 +195,24 @@ class _MarkPainter extends CustomPainter {
 class BrandTitle extends StatelessWidget {
   const BrandTitle({super.key});
 
+  // Narrow phones with many app bar buttons: smaller, never a cut name.
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      const BrandMark(size: 30),
-      const SizedBox(width: 10),
-      // Narrow phones with many app bar buttons: shorten the name.
-      Flexible(
-        child: Text(
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const BrandMark(size: 30),
+        const SizedBox(width: 10),
+        Text(
           Brand.name,
           maxLines: 1,
-          overflow: TextOverflow.fade,
           softWrap: false,
           style: Theme.of(context).appBarTheme.titleTextStyle,
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }
 

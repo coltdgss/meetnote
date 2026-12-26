@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_helper_label">MeetNote – 통화 중에도 녹음</string>
+    <string name="call_helper_summary">전화, Zoom, Meet, Lark 등으로 통화하는 동안에도 녹음을 계속합니다.</string>
+    <string name="call_helper_description">통화가 시작되면 Android는 마이크를 통화 앱에 넘기고 다른 녹음 앱의 소리를 끕니다. 이 기능을 켜면 MeetNote가 회의를 계속 녹음할 수 있습니다(상대방 목소리도 녹음하려면 스피커폰을 켜세요).\n\nMeetNote는 화면을 읽지 않고, 입력 내용을 보지 않으며, 다른 앱을 제어하지 않습니다. MeetNote에서 회의를 녹음하는 동안에만 녹음합니다. 통화를 녹음한다는 사실을 항상 상대방에게 알리세요.</string>
+</resources>

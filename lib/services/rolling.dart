@@ -70,7 +70,10 @@ class RollingNotes extends ChangeNotifier {
       lines: () => live.lines,
       clock: () => live.seconds,
       request: ai.chunkNotes,
-      system: chunkSystemPrompt(outputLang ?? s.outputLang),
+      system: chunkSystemPrompt(
+        outputLang ?? s.outputLang,
+        meaningLang: s.effectiveUiLang,
+      ),
       header: knownTermsHeader(s),
     );
     live.addListener(r.poll);

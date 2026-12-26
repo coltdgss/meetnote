@@ -75,6 +75,8 @@ class Settings extends ChangeNotifier {
   /// Keeps the languages ticked on the board for the next recordings. A mix
   /// is also offered first in the other pickers.
   Future<void> setQuickLang(String lang) async {
+    // Settings shows the same language as the home screen.
+    await set('meetingLang', lang);
     await set('quickLang', lang);
     if (isMixLang(lang)) await set('mixLang', lang);
   }
@@ -304,7 +306,7 @@ class Settings extends ChangeNotifier {
   /// The user's feedback on earlier reports, newest first.
   List<String> lessons = [];
 
-  /// Vietnamese meanings the AI wrote for terms: term -> "【reading】 meaning".
+  /// Meanings the AI wrote for terms: term -> "【reading】 meaning".
   Map<String, String> termMeanings = {};
 
   static const maxMeanings = 500;
@@ -558,10 +560,7 @@ class Settings extends ChangeNotifier {
 
   /// The spoken language picked in Settings: the next recording starts in
   /// it, so the button next to the record button shows it too.
-  Future<void> setMeetingLang(String value) async {
-    await set('meetingLang', value);
-    await set('quickLang', value);
-  }
+  Future<void> setMeetingLang(String value) => setQuickLang(value);
 
   Future<void> setTermPairs(List<String> pairs) async {
     termPairs = pairs;

@@ -1304,7 +1304,7 @@ class _RecordScreenState extends State<RecordScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: Text(t('cancel')),
+            child: Text(t('discard_keep')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
@@ -1688,9 +1688,10 @@ class _RecordScreenState extends State<RecordScreen> {
     style: Theme.of(context).textTheme.labelMedium,
   );
 
-  Widget _buttons(bool wide) => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-    children: [
+  /// On a phone the name of the stop button stands below it, in the same
+  /// third of the width ([_stopLabel]).
+  Widget _buttons(bool wide) {
+    final buttons = [
       IconButton.outlined(
         iconSize: 32,
         tooltip: t('discard'),
@@ -1719,14 +1720,30 @@ class _RecordScreenState extends State<RecordScreen> {
           onPressed: _meeting == null || _stopping ? null : _stop,
           icon: const Icon(Icons.stop),
         ),
-    ],
-  );
+    ];
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: wide
+          ? buttons
+          : [for (final b in buttons) Expanded(child: Center(child: b))],
+    );
+  }
 
-  Widget _stopLabel() => Text(
-    t('stop_and_process'),
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    style: Theme.of(context).textTheme.labelMedium,
+  Widget _stopLabel() => Row(
+    children: [
+      const Spacer(flex: 2),
+      Expanded(
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              t('stop_and_process'),
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+          ),
+        ),
+      ),
+    ],
   );
 
   /// Without live text: the clock and messages centred (they scroll when the

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../l10n.dart';
 import '../platform.dart';
 
 /// Notifications that a meeting is ready or failed, outside the ongoing
@@ -81,6 +82,22 @@ class Notify {
         'text': text,
         'meetingId': meetingId,
         'shareLabel': ?shareLabel,
+        'channel': t('notif_channel_results'),
+      });
+    } catch (e) {
+      debugPrint('notify: $e');
+    }
+  }
+
+  /// Gives a notification channel that already exists its name in the app's
+  /// language. The user's own choices for the channel stay.
+  static Future<void> nameChannel(String id, String name, String about) async {
+    if (!isAndroid) return;
+    try {
+      await _ch.invokeMethod('nameChannel', {
+        'id': id,
+        'name': name,
+        'about': about,
       });
     } catch (e) {
       debugPrint('notify: $e');
