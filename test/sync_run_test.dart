@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/projects.dart';
 import 'package:meetnote/screens/meeting_screen.dart';
+import 'package:meetnote/services/prep_store.dart';
 import 'package:meetnote/services/sync.dart';
 import 'package:meetnote/settings.dart';
 import 'package:meetnote/storage.dart';
@@ -368,5 +369,58 @@ void main() {
     await store.deleteFromTrash('x2');
     await sync();
     expect(onDrive('meetings/x2/a.ogg'), isNull);
+  });
+
+  group('scheduled meetings', () {
+    final preps = PrepStore.instance;
+    Map<String, dynamic> onDrive() => drive.files.values.firstWhere(
+      (f) =>
+          f['trashed'] != true &&
+          (f['appProperties'] as Map)['path'] == PrepStore.syncPath,
+    );
+    void otherPhoneSaves(List<MeetingPrep> l) => drive.put(
+      onDrive()['id'] as String,
+      {},
+      utf8.encode(jsonEncode([for (final p in l) p.toJson()])),
+    );
+    MeetingPrep other(String id, String name) => MeetingPrep(
+      id: id,
+      name: name,
+      startAt: DateTime(2027, 1, 5, 9),
+      updatedAt: DateTime.now(),
+    );
+    List<String> names() => [for (final p in preps.preps) p.name]..sort();
+
+    test('one made on another phone shows here and is not lost', () async {
+      await preps.reload();
+      final a = await preps.save(MeetingPrep(name: 'A'));
+      await SyncService.instance.sync();
+      otherPhoneSaves([a, other('b', 'B')]);
+      var told = 0;
+      void count() => told++;
+      preps.addListener(count);
+      await SyncService.instance.sync();
+      preps.removeListener(count);
+      expect(SyncService.instance.lastError, isNull);
+      expect(names(), ['A', 'B']);
+      // The reminders are planned again when the store says so.
+      expect(told, greaterThan(0));
+      await preps.save(MeetingPrep(name: 'C'));
+      await SyncService.instance.sync();
+      expect(names(), ['A', 'B', 'C']);
+      expect(drive.text(PrepStore.syncPath), contains('"B"'));
+    });
+
+    test('new ones on both phones are both kept, a deleted one goes', () async {
+      final a = preps.preps.firstWhere((p) => p.name == 'A');
+      final b = preps.preps.firstWhere((p) => p.name == 'B');
+      final c = preps.preps.firstWhere((p) => p.name == 'C');
+      await preps.delete(a.id);
+      await preps.save(MeetingPrep(name: 'D'));
+      otherPhoneSaves([a, b, c, other('e', 'E')]);
+      await SyncService.instance.sync();
+      expect(SyncService.instance.lastError, isNull);
+      expect(names(), ['B', 'C', 'D', 'E']);
+    });
   });
 }

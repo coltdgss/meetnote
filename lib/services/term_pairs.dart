@@ -66,6 +66,23 @@ Future<void> savePairs(List<TermPair> pairs) => Settings.instance.setTermPairs([
   for (final p in pairs) jsonEncode(p.toJson()),
 ]);
 
+/// Hands the pairs of project [from] to [to] (null: every meeting), where
+/// its meetings go when it is deleted. A term [to] already has is kept as
+/// it is there.
+Future<void> movePairs(String from, String? to) async {
+  final all = savedPairs();
+  if (!all.any((p) => p.project == from)) return;
+  final out = [
+    for (final p in all)
+      if (p.project != from) p,
+  ];
+  for (final p in all.where((p) => p.project == from)) {
+    final moved = TermPair(words: p.words, note: p.note, project: to);
+    if (!out.any(moved.sameTerm)) out.add(moved);
+  }
+  await savePairs(out);
+}
+
 /// Pairs that hold in a meeting of [project]: its own first, then those of
 /// the projects above it, then the shared ones.
 List<TermPair> pairsFor(String? project, {ProjectTree? tree}) {

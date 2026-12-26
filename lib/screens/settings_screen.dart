@@ -33,6 +33,7 @@ import 'call_guide.dart';
 import 'consent_check.dart';
 import 'dictionary_screen.dart';
 import 'language_packs_screen.dart';
+import 'legal_screen.dart';
 import 'meeting_lang_picker.dart';
 import 'meeting_setup_screen.dart';
 import 'mic_picker.dart';

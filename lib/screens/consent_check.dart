@@ -13,38 +13,38 @@ import 'widgets.dart';
 const announcements = {
   'vi':
       'Xin phép mọi người: cuộc họp này sẽ được ghi âm và chép lời bằng AI '
-      'để làm biên bản. Bản ghi chỉ dùng cho cuộc họp này và chỉ chia sẻ với '
-      'người tham dự. Nếu ai không đồng ý, xin cho biết để tôi không ghi âm.',
+      'để làm biên bản. Bản ghi chỉ dùng cho công việc của cuộc họp này và chỉ chia sẻ '
+      'với người có liên quan. Nếu ai không đồng ý, xin cho biết để tôi không ghi âm.',
   'ja':
       '皆さま、本日の会議は議事録作成のため録音し、AIで文字起こしいたします。'
-      '録音はこの会議の目的にのみ使い、出席者以外には共有しません。'
+      '録音はこの会議の目的にのみ使い、関係者以外には共有しません。'
       'ご都合の悪い方がいらっしゃれば、録音はいたしませんのでお知らせください。',
   'en':
       'Before we start: this meeting will be recorded and transcribed by an '
       'AI service to prepare the minutes. The recording is only used for this '
-      'meeting and only shared with the attendees. If anyone does not agree, '
+      'meeting and only shared with the people concerned. If anyone does not agree, '
       'please say so and I will not record.',
   'ko':
       '시작하기 전에 알려 드립니다. 회의록 작성을 위해 이 회의를 녹음하고 AI로 '
-      '받아 적습니다. 녹음은 이 회의 용도로만 쓰고 참석자에게만 공유합니다. '
+      '받아 적습니다. 녹음은 이 회의 용도로만 쓰고 관련된 사람에게만 공유합니다. '
       '동의하지 않으시는 분은 말씀해 주시면 녹음하지 않겠습니다.',
   'zh':
       '開始前說明一下：為了製作會議紀錄，本次會議將錄音並由AI轉寫成文字。'
-      '錄音只用於本次會議，只分享給與會者。如有人不同意，請告訴我，我就不錄音。',
+      '錄音只用於本次會議，只分享給相關人員。如有人不同意，請告訴我，我就不錄音。',
   'de':
       'Bevor wir beginnen: Dieses Meeting wird für das Protokoll aufgenommen '
       'und von einem KI-Dienst transkribiert. Die Aufnahme wird nur für dieses '
-      'Meeting verwendet und nur mit den Teilnehmenden geteilt. Wenn jemand '
+      'Meeting verwendet und nur mit den Beteiligten geteilt. Wenn jemand '
       'nicht einverstanden ist, sagen Sie es bitte, dann nehme ich nicht auf.',
   'es':
       'Antes de empezar: esta reunión se grabará y un servicio de IA la '
       'transcribirá para preparar el acta. La grabación solo se usa para esta '
-      'reunión y solo se comparte con los asistentes. Si alguien no está de '
+      'reunión y solo se comparte con las personas implicadas. Si alguien no está de '
       'acuerdo, dígalo y no grabaré.',
   'pt':
       'Antes de começarmos: esta reunião será gravada e transcrita por um '
       'serviço de IA para preparar a ata. A gravação só será usada para esta '
-      'reunião e só será partilhada com os participantes. Se alguém não '
+      'reunião e só será partilhada com as pessoas envolvidas. Se alguém não '
       'concordar, diga e eu não gravo.',
 };
 
