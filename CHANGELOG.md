@@ -4,10 +4,6 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
-### Màn chép lời trực tiếp: ba chấm chuyển động khi đang nghe hoặc đang chép
-- Khi có người nói hoặc máy đang chép một câu dài, ba chấm chuyển động hiện đúng chỗ câu sắp hiện ra. Trước đây chỉ có dấu "…" đứng yên, và dấu này mất đi đúng lúc máy đang chép nên trông như app bị dừng.
-- Ba chấm theo trạng thái thật: im lặng, tạm dừng, mất tiếng hoặc lỗi thì không có. Máy tắt hiệu ứng chuyển động thì ba chấm đứng yên kèm chữ "Đang chép lời".
-
 ### Báo cáo song ngữ với hai ngôn ngữ bất kỳ, mọi nơi chọn ngôn ngữ dùng chung bảng ô tích
 - Ngôn ngữ báo cáo chọn trên bảng ô tích như ở màn hình chính: tích 1 ngôn ngữ, tích 2 để viết song ngữ (ví dụ Nhật + Anh), hoặc "Theo ngôn ngữ cuộc họp". Trước đây chỉ có sẵn cặp Việt + Nhật. Áp dụng ở Cài đặt, bảng trước khi ghi, cài đặt cho cuộc họp, chuẩn bị cuộc họp, phân tích lại, biên bản và lúc gửi báo cáo bằng ngôn ngữ khác.
 - Ngôn ngữ nói trong cuộc họp cũng dùng bảng này ở mọi nơi, có thêm "Tự động nhận diện". Mục "Ngôn ngữ trộn" riêng trong Cài đặt được bỏ, vì tích từ 2 ô trên bảng là trộn.

@@ -70,27 +70,6 @@ class FakeConn extends LiveConnection {
 }
 
 void main() {
-  test('says it is at work only while speech waits for its words', () async {
-    final conn = FakeConn();
-    final live = LiveTranscriber('assemblyai', () => conn);
-    live.add(frame());
-    await pumpEventQueue();
-    expect(live.connected, isTrue);
-    expect(live.working, isFalse);
-    live.add(loud());
-    expect(live.working, isTrue);
-    // Long silence, whatever was heard before.
-    for (var i = 0; i < 40; i++) {
-      live.add(frame());
-    }
-    expect(live.working, isFalse);
-    live.add(loud());
-    expect(live.working, isTrue);
-    conn.onFinal!([Segment(speaker: 'A', text: 'Hello', start: 4, end: 4.2)]);
-    expect(live.working, isFalse);
-    live.cancel();
-  });
-
   group('WAV', () {
     test('writer keeps a valid header and slices by time', () async {
       final dir = await Directory.systemTemp.createTemp('wav');

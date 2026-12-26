@@ -8,7 +8,6 @@ import '../models.dart';
 import '../services/keep_meaning.dart';
 import '../services/live_stt.dart';
 import '../services/live_translate.dart';
-import 'listening_dots.dart';
 
 /// Silence between two lines from which the second starts a new paragraph.
 /// A line of its own already ends after half a second.
@@ -36,7 +35,6 @@ class LiveTranscriptView extends StatefulWidget {
     required this.controls,
     required this.controlsHeight,
     this.keepControls = false,
-    this.listening = true,
     this.translator,
     this.onFixTerm,
   });
@@ -47,9 +45,6 @@ class LiveTranscriptView extends StatefulWidget {
   /// Holds the controls in place, e.g. while paused, so that going on is not
   /// forgotten.
   final bool keepControls;
-
-  /// False while paused: nothing is being heard, whatever came before.
-  final bool listening;
 
   /// Shows its translation under each line; null: the transcript alone.
   final LiveTranslator? translator;
@@ -218,32 +213,9 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
     );
   }
 
-  /// Under the last line: the words still being heard, and dots that move
-  /// while more are on their way.
-  Widget _coming(BuildContext context, bool words, bool working) {
-    if (!words && !working) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (words)
-            Text(
-              widget.live.interim,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                height: 1.5,
-                color: Theme.of(context).colorScheme.outline,
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-          if (working) const ListeningDots(),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final live = widget.live;
     final media = MediaQuery.of(context);
@@ -255,8 +227,6 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
     final slide = media.disableAnimations
         ? Duration.zero
         : const Duration(milliseconds: 200);
-    final words = LiveTranscriber.hasWords(live.interim);
-    final working = widget.listening && live.working;
     final later = _lines.length - _pivot;
     return Stack(
       children: [
@@ -290,7 +260,19 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
                         itemCount: later + 1,
                         itemBuilder: (c, k) => k < later
                             ? _line(c, _pivot + k)
-                            : _coming(context, words, working),
+                            : live.interim.isEmpty
+                            ? const SizedBox.shrink()
+                            : Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(
+                                  live.interim,
+                                  style: text.bodyLarge?.copyWith(
+                                    height: 1.5,
+                                    color: scheme.outline,
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                                ),
+                              ),
                       ),
                     ),
                     SliverPadding(
@@ -307,7 +289,7 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
             ),
           ),
         ),
-        if (_lines.isEmpty && !words && !working)
+        if (_lines.isEmpty && live.interim.isEmpty)
           Positioned.fill(
             bottom: widget.controlsHeight,
             child: IgnorePointer(

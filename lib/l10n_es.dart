@@ -807,7 +807,6 @@ const Map<String, String> esStrings = {
   'live_reconnecting': 'Reconectando la transcripción en vivo… sigue grabando.',
   'live_quiet': 'voz baja o lejana, se amplifica automáticamente',
   'live_offline': 'Se perdió la conexión, sigue grabando. La parte que falta se transcribe después de la reunión.',
-  'live_working': 'Transcribiendo',
   'live_waiting': 'El texto aparece aquí cuando alguien habla.',
   'live_notif_text': 'Grabando y transcribiendo en vivo. Toca para ver.',
   'step_rehear': 'Escuchando de nuevo con el paquete más preciso…',
