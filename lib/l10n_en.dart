@@ -820,6 +820,7 @@ const Map<String, String> enStrings = {
   'live_reconnecting': 'Reconnecting live transcription… still recording.',
   'live_quiet': 'quiet/distant voice, boosting automatically',
   'live_offline': 'Connection lost, still recording. The missing part is transcribed after the meeting.',
+  'live_working': 'Transcribing',
   'live_waiting': 'Text appears here when someone speaks.',
   'live_notif_text': 'Recording and transcribing live. Tap to view.',
   'step_rehear': 'Listening again with the more accurate pack…',

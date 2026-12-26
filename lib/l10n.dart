@@ -1717,6 +1717,7 @@ const Map<String, List<String>> _strings = {
     'Mất kết nối, vẫn đang ghi âm. Phần bị thiếu sẽ được chép sau khi họp xong.',
     '接続が切れましたが録音は続いています。抜けた部分は会議後に文字起こしします。',
   ],
+  'live_working': ['Đang chép lời', '文字起こし中'],
   'live_waiting': [
     'Chữ sẽ hiện ở đây khi có người nói.',
     '話し始めるとここに文字が表示されます。',

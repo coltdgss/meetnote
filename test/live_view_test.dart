@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meetnote/l10n.dart';
 import 'package:meetnote/models.dart';
+import 'package:meetnote/screens/listening_dots.dart';
 import 'package:meetnote/screens/live_transcript_view.dart';
 import 'package:meetnote/services/live_stt.dart';
 import 'package:meetnote/settings.dart';
@@ -18,6 +22,14 @@ class _Silent extends LiveConnection {
   void close() {}
   @override
   Future<void> get done async {}
+}
+
+/// Recognition on the device, told by the test what it is doing.
+class _Device extends _Silent {
+  @override
+  bool get canStall => false;
+  @override
+  Future<void> get done => Completer<void>().future;
 }
 
 Segment _seg(String text, double start, double end, [String who = 'A']) =>
@@ -203,6 +215,94 @@ void main() {
       redraw(() => say(1));
       await tester.pumpAndSettle();
       expect(find.text('Line number 302', findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('dots move while a sentence is heard or written down', (
+      tester,
+    ) async {
+      await open(tester, lines: 0);
+      final device = _Device();
+      live = LiveTranscriber('local', () => device);
+      var listening = true;
+      late StateSetter set;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (_, s) {
+                set = s;
+                return LiveTranscriptView(
+                  live: live,
+                  listening: listening,
+                  controlsHeight: 110,
+                  controls: const SizedBox(),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      Future<void> sound() async {
+        live.add(Uint8List(3200));
+        await tester.pump();
+        set(() {});
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+
+      final dots = find.byType(ListeningDots);
+      // Silence: nothing is on its way.
+      await sound();
+      expect(live.connected, isTrue);
+      expect(dots, findsNothing);
+      expect(find.text(t('live_waiting')), findsOneWidget);
+
+      device.onInterim!('…');
+      await sound();
+      expect(dots, findsOneWidget);
+      expect(find.text('…'), findsNothing);
+      expect(find.text(t('live_waiting')), findsNothing);
+      expect(tester.hasRunningAnimations, isTrue);
+      expect(tester.getBottomLeft(dots).dy, lessThan(640 - 110));
+
+      // The line came while the speaker goes on.
+      device.onFinal!([_seg('A long sentence', 0, .1)]);
+      device.onInterim!('…');
+      live.lines.add(_seg('A long sentence', 0, .1));
+      await sound();
+      final line = find.textContaining('A long sentence', findRichText: true);
+      expect(
+        tester.getTopLeft(dots).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(line).dy),
+      );
+
+      // Paused in the middle of a sentence.
+      set(() => listening = false);
+      await tester.pump();
+      expect(dots, findsNothing);
+      set(() => listening = true);
+      await tester.pump();
+      expect(dots, findsOneWidget);
+
+      device.onInterim!('');
+      await sound();
+      expect(dots, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      live.cancel();
+    });
+
+    testWidgets('with animations off the dots stand still, with words', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(disableAnimations: true),
+            child: Scaffold(body: ListeningDots()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(t('live_working')), findsOneWidget);
     });
 
     testWidgets('they stay while paused and with a screen reader', (

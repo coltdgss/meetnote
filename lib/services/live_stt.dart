@@ -231,6 +231,32 @@ class LiveTranscriber extends ChangeNotifier {
 
   double get seconds => _clock;
 
+  /// When sound last came in: none does while paused or when the
+  /// microphone is lost.
+  DateTime _addedAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Whether words are on their way: someone is being heard, a sentence is
+  /// being recognised, or speech waits for the recogniser to start. False
+  /// in silence, without sound coming in and when transcription failed, so
+  /// that a sign of work on the screen is never a false one.
+  bool get working {
+    if (_finished ||
+        failing ||
+        DateTime.now().difference(_addedAt) > const Duration(seconds: 3)) {
+      return false;
+    }
+    final c = _conn;
+    if (c == null || !connected) {
+      return _connecting && _pending.any((p) => p.$3 >= speechDb);
+    }
+    // Recognition on the device says itself when it is at work.
+    if (!c.canStall) return interim.isNotEmpty;
+    final info = _of(c);
+    return info.lastSpeech >= 0 &&
+        _clock - info.lastSpeech < 3 &&
+        (interim.isNotEmpty || info.speechAfterHeard >= 0);
+  }
+
   /// Where the audio was loud enough to hold speech. A final line with no
   /// such sound near it was made up by the service and is not kept.
   final SpeechMap speech = SpeechMap();
@@ -257,6 +283,7 @@ class LiveTranscriber extends ChangeNotifier {
   /// Adds microphone audio as it is recorded.
   void add(Uint8List pcm) {
     if (_finished) return;
+    _addedAt = DateTime.now();
     if (_frame.isEmpty) _frameAt = _clock;
     _clock += pcm.length / (liveSampleRate * 2);
     _frame.add(pcm);
@@ -347,7 +374,7 @@ class LiveTranscriber extends ChangeNotifier {
   /// still hearing are kept as a line instead (see [_closed]).
   void _gapForCut(_ConnInfo info) {
     final start = info.start;
-    if (start == null || info.abandoned || _hasWords(info.interim)) return;
+    if (start == null || info.abandoned || hasWords(info.interim)) return;
     final from = math.max(start, info.heardTo);
     // Line times are rough: the last second may well be in the last line.
     final after = info.heardTo < 0 ? from : from + 1;
@@ -358,7 +385,7 @@ class LiveTranscriber extends ChangeNotifier {
 
   /// Whether interim text holds words, not only the "…" on-device
   /// recognition shows while someone speaks.
-  static bool _hasWords(String text) =>
+  static bool hasWords(String text) =>
       RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(text);
 
   Future<void> _open() async {
@@ -465,7 +492,7 @@ class LiveTranscriber extends ChangeNotifier {
       // Words still being heard when it ended are kept as a line.
       final text = info.interim.trim();
       final off = info.interimAt >= 0 ? info.interimAt : info.sentTo;
-      if (_hasWords(text) &&
+      if (hasWords(text) &&
           !info.abandoned &&
           _keep(text, (off - 2).clamp(info.start ?? 0, off), info.sentTo)) {
         lines.add(

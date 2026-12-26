@@ -1837,6 +1837,7 @@ class _RecordScreenState extends State<RecordScreen> {
                     translator: _translator,
                     onFixTerm: _fixTerm,
                     keepControls: _paused || _stopping,
+                    listening: !_paused,
                     controlsHeight: wide ? 88 : 156 + label,
                     controls: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),

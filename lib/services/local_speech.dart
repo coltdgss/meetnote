@@ -1485,8 +1485,8 @@ class LocalLive extends LiveConnection {
               confidence: sure,
             ),
           ]);
-        case bool speaking:
-          onInterim?.call(speaking ? '…' : '');
+        case bool busy:
+          onInterim?.call(busy ? '…' : '');
         case 'ended':
           _ended?.complete();
           from.close();
@@ -1551,21 +1551,28 @@ void _liveWorker((SendPort, LocalModel) start) {
   out.send(port.sendPort);
   const w = 512;
   var buf = Float32List(0);
-  var speaking = false;
+  // Whether the screen was told that words are on their way. True while
+  // someone speaks and also while the sentence is being recognised, which
+  // takes seconds for a long one.
+  var busy = false;
+
+  void tell(bool now) {
+    if (now == busy) return;
+    busy = now;
+    out.send(now);
+  }
 
   void drain() {
-    final now = vad.isDetected();
-    if (now != speaking) {
-      speaking = now;
-      out.send(now);
-    }
+    tell(vad.isDetected() || !vad.isEmpty());
     while (!vad.isEmpty()) {
       final seg = vad.front();
       vad.pop();
       final at = seg.start / liveSampleRate;
       for (final (a, b, text, sure) in hearing.lines(seg.samples)) {
         out.send((at + a, at + b, text, sure));
+        busy = false; // a line takes the sign away
       }
+      tell(vad.isDetected() || !vad.isEmpty());
     }
   }
 
