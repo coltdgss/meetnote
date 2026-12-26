@@ -55,12 +55,23 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         launchMeeting = intent?.getStringExtra(EXTRA_MEETING)
         launchAction = intent?.getStringExtra(EXTRA_ACTION)
+        if (launchAction?.startsWith("prep") == true) {
+            // Opened from Recents, Android hands over the old intent again:
+            // that must not start another recording.
+            val again = savedInstanceState != null ||
+                intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+            if (again) launchMeeting = null
+            else launchMeeting?.let { MeetingAlarms.opened(this, it) }
+        }
         super.onCreate(savedInstanceState)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val id = intent.getStringExtra(EXTRA_MEETING) ?: return
+        if (intent.getStringExtra(EXTRA_ACTION)?.startsWith("prep") == true) {
+            MeetingAlarms.opened(this, id)
+        }
         notifyChannel?.invokeMethod(
             "open",
             mapOf("id" to id, "action" to intent.getStringExtra(EXTRA_ACTION)),
@@ -118,6 +129,30 @@ class MainActivity : FlutterActivity() {
                             call.argument<List<Map<String, Any>>>("items")!!,
                         )
                         result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/alarms")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "plan" -> {
+                        MeetingAlarms.plan(
+                            applicationContext,
+                            call.argument<String>("channel")!!,
+                            call.argument<List<String>>("live")!!,
+                            call.argument<List<Map<String, Any>>>("items")!!,
+                        )
+                        result.success(null)
+                    }
+                    "exact" -> result.success(MeetingAlarms.exact(this))
+                    "askExact" -> {
+                        try {
+                            MeetingAlarms.askExact(this)
+                            result.success(null)
+                        } catch (e: android.content.ActivityNotFoundException) {
+                            result.error("settings", e.toString(), null)
+                        }
                     }
                     else -> result.notImplemented()
                 }
