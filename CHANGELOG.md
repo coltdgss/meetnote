@@ -48,6 +48,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Có bộ prompt làm báo cáo bằng app AI khác như bản đầy đủ, gồm 30 loại: bỏ phiếu đánh giá phỏng vấn và bản ghi buổi khám để tránh rủi ro pháp lý. Trước khi gửi, app nói rõ nội dung nào đi tới app đã chọn. Cuộc họp đã có báo cáo của Meet Note thì không nhắc nữa.
 - **Watermark Meet Note** trên file Word và PDF: gói miễn phí và kỳ dùng thử luôn có; đã trả phí Pro thì tắt được ở Cài đặt → Biên bản. Hết gói thì file mới có lại, file cũ không đổi.
 - Gói Nano nghe lại cuộc họp rồi dịch luôn phần chữ mới.
+- Sửa, lưu và khoá prompt, "không hỏi lại" và dòng "Meet Note · wtemple.app" bấm được ở cuối trang như bản đầy đủ. Dòng này đi cùng watermark: gói miễn phí và kỳ dùng thử luôn có, đã trả phí Pro thì tắt được.
 
 ### Chọn ngôn ngữ ghi âm bằng bảng ô tích
 - Cạnh nút Ghi âm chỉ còn một nút hiện ngôn ngữ đang chọn (ví dụ "VI+JA"). Bấm vào là mở bảng ô tích: tích tùy ý từ 1 đến 5 ngôn ngữ, lưu ngay khi tích. 8 ngôn ngữ chính hiện sẵn, 17 ngôn ngữ còn lại nằm trong "Thêm ngôn ngữ khác".
@@ -68,6 +69,9 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 ### Bộ prompt làm báo cáo bằng app AI, có dẫn hướng
 - Cuối màn hình cuộc họp có hai nút cạnh nhau: **Chọn loại** và **Gửi sang AI**. Chọn loại xong là prompt được chép sẵn; bấm Gửi sang AI thì chọn ChatGPT, Claude, Gemini… có trên máy, app đó mở ra với file chép lời và prompt. Ô chat trống thì chỉ cần dán.
 - 32 loại báo cáo cho 6 nhóm nghề (dùng chung, kinh doanh, sản xuất, xây dựng – IT, nhân sự – đào tạo, chuyên môn khác), trình bày kiểu báo cáo Nhật: khung thông tin đầu trang, kết luận trước, kẻ bảng, khổ A4 để in, ô ký duyệt cho loại trang trọng. Xem được prompt trước khi dùng; mẫu riêng trong Cài đặt → Biên bản cũng nằm trong danh sách.
+- **Không hỏi lại:** tích "Luôn dùng loại này" trong danh sách loại báo cáo và "Luôn mở app này" khi chọn app AI. Từ đó bấm Gửi sang AI là gửi luôn. Đổi lại ngay cạnh nút gửi, hoặc trong Cài đặt → Biên bản.
+- **Sửa prompt:** chạm vào bút chì cạnh từng loại báo cáo (hoặc Cài đặt → Biên bản) để xem, sửa và lưu. Prompt luôn khoá khi mở ra và khoá lại sau khi lưu, nên không sửa nhầm; có nút lấy lại bản gốc. Bản đã sửa được đồng bộ sang máy khác.
+- **Dòng "MeetNote · wtemple.app"** ở cuối mỗi trang PDF và Word, chạm vào là mở trang web. Tắt cùng watermark. Prompt và mục gửi nhiều cuộc họp ưu tiên file PDF.
 - Hai mục cũ "Báo cáo trợ lý giám đốc bằng app AI" và "Phân tích bằng app ChatGPT / Claude / Gemini" gộp vào đây.
 - **Hướng dẫn kiểu spotlight:** cả màn hình tối đi, chỉ sáng chỗ cần bấm trong vài giây. Dùng cho hai nút trên, tải gói ngôn ngữ, tải gói dịch, gợi ý Bối cảnh của tôi và Lịch họp. Mỗi hướng dẫn hiện một lần, chạm đâu cũng đóng, không bao giờ hiện khi đang ghi âm. Xem lại: Cài đặt → Giới thiệu.
 - **Watermark MeetNote** mờ sau nội dung của file PDF và Word. Tắt được ở Cài đặt → Biên bản; bản Google Play chỉ tắt được khi có gói trả phí.

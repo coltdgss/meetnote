@@ -243,6 +243,17 @@ class Settings extends ChangeNotifier {
   /// services/ai_prompts.dart, separated by commas).
   String aiRecent = '';
 
+  /// Report instructions the user edited, by report id (see
+  /// services/my_prompts.dart).
+  Map<String, String> aiPrompts = {};
+
+  /// Kind of report every meeting is sent with, without asking (an id of
+  /// services/ai_prompts.dart); empty: ask each time.
+  String aiReport = '';
+
+  /// The AI app opened without asking, as "name|id"; empty: ask each time.
+  String aiApp = '';
+
   /// Hints (screens/spotlight.dart) already shown on this device.
   Set<String> hintsSeen = {};
 
@@ -428,6 +439,13 @@ class Settings extends ChangeNotifier {
     } catch (_) {
       termMeanings = {};
     }
+    try {
+      aiPrompts = Map<String, String>.from(
+        jsonDecode(_prefs.getString('aiPrompts') ?? '{}') as Map,
+      );
+    } catch (_) {
+      aiPrompts = {};
+    }
     _pickedAt.clear();
     for (final k in _habitKeys) {
       final at = _prefs.getInt('pickedAt_$k');
@@ -448,6 +466,8 @@ class Settings extends ChangeNotifier {
     customTemplate = _prefs.getString('customTemplate') ?? customTemplate;
     emailTo = _prefs.getString('emailTo') ?? emailTo;
     aiRecent = _prefs.getString('aiRecent') ?? '';
+    aiReport = _prefs.getString('aiReport') ?? '';
+    aiApp = _prefs.getString('aiApp') ?? '';
     hintsSeen = {...?_prefs.getStringList('hintsSeen')};
     exportMark = _prefs.getBool('exportMark') ?? true;
     audioKeepDays = _prefs.getInt('audioKeepDays') ?? audioKeepDays;
@@ -556,6 +576,10 @@ class Settings extends ChangeNotifier {
         emailTo = value;
       case 'aiRecent':
         aiRecent = value;
+      case 'aiReport':
+        aiReport = value;
+      case 'aiApp':
+        aiApp = value;
       case 'lastPreset':
         lastPreset = value;
       case 'micMode':
@@ -645,6 +669,15 @@ class Settings extends ChangeNotifier {
         e.key.trim(): e.value.trim(),
     };
     await _prefs.setString('learnedFixes', jsonEncode(learnedFixes));
+    notifyListeners();
+  }
+
+  Future<void> setAiPrompts(Map<String, String> prompts) async {
+    aiPrompts = {
+      for (final e in prompts.entries)
+        if (e.value.trim().isNotEmpty) e.key: e.value,
+    };
+    await _prefs.setString('aiPrompts', jsonEncode(aiPrompts));
     notifyListeners();
   }
 

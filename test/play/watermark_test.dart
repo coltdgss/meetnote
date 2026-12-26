@@ -18,6 +18,7 @@ import 'package:meetnote/services/account.dart';
 import 'package:meetnote/services/ai_prompts.dart';
 import 'package:meetnote/services/docx.dart';
 import 'package:meetnote/services/export_mark.dart';
+import 'package:meetnote/services/my_prompts.dart';
 import 'package:meetnote/services/share_ai.dart';
 import 'package:meetnote/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -135,7 +136,8 @@ void main() {
       MaterialApp(
         home: Builder(
           builder: (c) => TextButton(
-            onPressed: () async => got = await pickAiApp(c, const []),
+            onPressed: () async =>
+                got = await pickAiApp(c, const [(id: 'x', name: 'Claude')]),
             child: const Text('open'),
           ),
         ),
@@ -144,9 +146,9 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('ai_send_note')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('ai_app_')));
+    await tester.tap(find.byKey(const ValueKey('ai_app_Claude')));
     await tester.pumpAndSettle();
-    expect(got?.id, isEmpty);
+    expect(got?.id, 'x');
   });
 
   testWidgets('no pointing at another AI once there is a report', (
@@ -161,6 +163,7 @@ void main() {
             quiet: quiet,
             onPick: () {},
             onSend: () {},
+            onChangeApp: () {},
           ),
         ),
       ),
@@ -171,5 +174,32 @@ void main() {
     await show(true);
     expect(find.text(t('ai_guide_pick')), findsNothing);
     expect(find.byKey(const ValueKey('ai_send')), findsOneWidget);
+  });
+
+  test('an edited prompt keeps the mark on the free plan only', () async {
+    final r = aiReports.first;
+    await savePrompt(r, 'en', 'My own way of writing it.');
+    const line = 'Meet Note · wtemple.app';
+    expect(promptFor(r, 'en'), contains(line));
+    account.state = plan(pro: true);
+    await s.setBool('exportMark', false);
+    expect(promptFor(r, 'en'), 'My own way of writing it.');
+  });
+
+  test('a report type this edition lacks is asked for again', () async {
+    // Kept on the full edition and brought here by a backup.
+    await s.set('aiReport', 'interview');
+    expect(keptAiReport(), isNull);
+  });
+
+  test('the foot of a Word file links to the site with the mark only', () {
+    bool link(List<int> docx) => utf8
+        .decode(
+          ZipDecoder().decodeBytes(docx).findFile('word/footer1.xml')!.content
+              as List<int>,
+        )
+        .contains('Meet Note · ');
+    expect(link(markdownToDocx('# A')), isTrue);
+    expect(link(markdownToDocx('# A', mark: false)), isFalse);
   });
 }

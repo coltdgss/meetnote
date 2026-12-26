@@ -211,18 +211,45 @@ Future<Uint8List> markdownToPdf(
         buildBackground: mark ? (_) => _pdfMark(bold) : null,
       ),
       maxPages: 2000,
-      footer: (c) => pw.Align(
-        alignment: pw.Alignment.centerRight,
-        child: pw.Text(
-          '${c.pageNumber}/${c.pagesCount}',
-          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
-        ),
+      footer: (c) => pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          if (mark) _siteLink() else pw.SizedBox(),
+          pw.Text(
+            '${c.pageNumber}/${c.pagesCount}',
+            style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
+          ),
+        ],
       ),
       build: (_) => blocks,
     ),
   );
   return doc.save();
 }
+
+/// "MeetNote · wtemple.app" at the foot of the page; a tap opens the site.
+pw.Widget _siteLink() => pw.UrlLink(
+  destination: Brand.siteUrl,
+  child: pw.Padding(
+    // Room for a finger.
+    padding: const pw.EdgeInsets.symmetric(vertical: 6),
+    child: pw.RichText(
+      text: const pw.TextSpan(
+        style: pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
+        children: [
+          pw.TextSpan(text: '${Brand.name} · '),
+          pw.TextSpan(
+            text: Brand.site,
+            style: pw.TextStyle(
+              color: PdfColor.fromInt(0xff7e2a8e),
+              decoration: pw.TextDecoration.underline,
+            ),
+          ),
+        ],
+      ),
+    ),
+  ),
+);
 
 /// The MeetNote mark: pale letters across the page, light enough to read
 /// the text over them, also in print.

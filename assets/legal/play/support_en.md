@@ -13,7 +13,7 @@ Write to info@wtemple.app. Say which phone and which app version you use (Settin
 
 - AI reports, translations and questions need Pro. The free trial includes a smaller number of minutes than paid Pro; the app shows both.
 - One minute of meeting uses one AI minute. A meeting is counted once, also when you redo its report.
-- **Watermark:** Word and PDF files carry a pale "Meet Note" mark on the free plan and during the free trial. With paid Pro you can turn it off in Settings, Minutes. When paid Pro ends, new files have it again; files you made before do not change.
+- **Watermark:** Word and PDF files carry a pale "Meet Note" mark and a small link to wtemple.app on the free plan and during the free trial. With paid Pro you can turn it off in Settings, Minutes. When paid Pro ends, new files have it again; files you made before do not change.
 - **Extra minutes:** with paid Pro you can buy more on the "Plan & AI minutes" page. You pay once and nothing renews. They are used after your monthly minutes and end 180 days after the purchase.
 - **Bought extra minutes that do not show:** open the app again while online; it checks the purchase by itself. If they are still missing, write to us with the order number that starts with GPA.
 - When the minutes run out, recording and on-device transcription keep working. A report that is waiting can be written once there are minutes again.

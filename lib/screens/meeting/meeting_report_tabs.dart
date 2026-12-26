@@ -1174,16 +1174,16 @@ class _ExecTabState extends State<_ExecTab> {
           runSpacing: 8,
           children: [
             _button(
-              'word',
-              Icons.description_outlined,
-              'Word',
-              () => widget.send(pdf: false),
-            ),
-            _button(
               'pdf',
               Icons.picture_as_pdf_outlined,
               'PDF',
               () => widget.send(pdf: true),
+            ),
+            _button(
+              'word',
+              Icons.description_outlined,
+              'Word',
+              () => widget.send(pdf: false),
             ),
           ],
         ),

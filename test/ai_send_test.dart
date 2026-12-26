@@ -8,7 +8,11 @@ import 'package:meetnote/models.dart';
 import 'package:meetnote/screens/guide_pulse.dart';
 import 'package:meetnote/screens/meeting_screen.dart';
 import 'package:meetnote/screens/recording_host.dart';
+import 'package:meetnote/screens/settings_screen.dart';
 import 'package:meetnote/screens/spotlight.dart';
+import 'package:meetnote/services/ai_prompts.dart';
+import 'package:meetnote/services/my_prompts.dart';
+import 'package:meetnote/services/sync.dart';
 import 'package:meetnote/settings.dart';
 import 'package:meetnote/storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -116,6 +120,193 @@ void main() {
     expect(opened.single, contains('claude.ai'));
     expect(glows(tester, 'ai_send'), isFalse);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('kept answers send at once, and can be changed', (tester) async {
+    await open(tester);
+    await tester.tap(find.byKey(const ValueKey('ai_pick')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('ai_keep')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('ai_minutes')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('ai_send')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('ai_keep')));
+    await tester.pump();
+    await tester.tap(find.text('Claude'));
+    await tester.pumpAndSettle();
+    expect(opened.length, 1);
+
+    // Another visit: one tap, no question.
+    await tester.pumpWidget(const SizedBox());
+    copied = null;
+    await open(tester);
+    expect(find.text(t('ai_r_minutes')), findsOneWidget);
+    expect(glows(tester, 'ai_send'), isFalse);
+    await tester.tap(find.byKey(const ValueKey('ai_send')));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(opened.length, 2);
+    expect(opened.last, contains('claude.ai'));
+    expect(copied, allOf(contains('議事録'), contains('Xin chào')));
+
+    // Another app from now on; without the tick it asks again.
+    await tester.tap(find.byKey(const ValueKey('ai_change_app')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gemini'));
+    await tester.pumpAndSettle();
+    expect(Settings.instance.aiApp, startsWith('Gemini|'));
+    await tester.tap(find.byKey(const ValueKey('ai_pick')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('ai_keep')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('ai_again_minutes')));
+    await tester.pumpAndSettle();
+    expect(Settings.instance.aiReport, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Settings show and clear what is kept', (tester) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await Settings.instance.set('aiReport', 'minutes');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (c) => TextButton(
+            onPressed: () => openSettingsPage(c, 'minutes'),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    final tile = find.byKey(const ValueKey('kept_aiReport'));
+    Finder inTile(String text) =>
+        find.descendant(of: tile, matching: find.text(text));
+    expect(inTile(t('ai_r_minutes')), findsOneWidget);
+    await tester.tap(
+      find.descendant(of: tile, matching: find.byTooltip(t('ai_ask'))),
+    );
+    await tester.pumpAndSettle();
+    expect(inTile(t('ai_ask')), findsOneWidget);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('ai_exec')));
+    await tester.pumpAndSettle();
+    expect(Settings.instance.aiReport, 'exec');
+    expect(inTile(t('ai_r_exec')), findsOneWidget);
+
+    // The list to edit prompts opens them without choosing.
+    await tester.tap(find.byKey(const ValueKey('ai_prompts')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('ai_minutes')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ai_lock')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ai_use')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a kept app that is gone asks again', (tester) async {
+    await Settings.instance.set('aiReport', 'minutes');
+    await Settings.instance.set('aiApp', 'Old|https://gone.example');
+    await open(tester);
+    await tester.tap(find.byKey(const ValueKey('ai_send')));
+    await tester.pumpAndSettle();
+    expect(opened, isEmpty);
+    expect(find.text(t('chat_app_pick')), findsOneWidget);
+  });
+
+  testWidgets('a prompt is locked, edited, saved and restored', (tester) async {
+    final minutes = aiReportOf('minutes')!;
+    await open(tester);
+    await tester.tap(find.byKey(const ValueKey('ai_pick')));
+    await tester.pumpAndSettle();
+    final edit = find.descendant(
+      of: find.byKey(const ValueKey('ai_minutes')),
+      matching: find.byTooltip(t('ai_see')),
+    );
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    final box = find.byKey(const ValueKey('ai_prompt_text'));
+    TextField field() => tester.widget<TextField>(box);
+    expect(field().readOnly, isTrue);
+    await tester.tap(find.byKey(const ValueKey('ai_lock')));
+    await tester.pumpAndSettle();
+    expect(field().readOnly, isFalse);
+    final text = field().controller!.text;
+    await tester.enterText(box, '$text\nThêm mục nhân sự.');
+    await tester.pumpAndSettle();
+
+    // Leaving with unsaved text asks first.
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    expect(find.text(t('ai_drop_q')), findsOneWidget);
+    await tester.tap(find.text(t('cancel')).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('ai_save')));
+    await tester.pumpAndSettle();
+    expect(field().readOnly, isTrue);
+    expect(find.byKey(const ValueKey('ai_save')), findsNothing);
+
+    // The copied prompt is the edited one.
+    await tester.tap(find.byKey(const ValueKey('ai_use')));
+    await tester.pumpAndSettle();
+    expect(copied, contains('Thêm mục nhân sự.'));
+    expect(copied, contains('Ngôn ngữ báo cáo: '));
+    expect(promptFor(minutes, 'ja'), contains('Ngôn ngữ báo cáo: 日本語.'));
+
+    await tester.tap(find.byKey(const ValueKey('ai_pick')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(t('ai_edited')), findsWidgets);
+    await tester.ensureVisible(edit);
+    await tester.pumpAndSettle();
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('ai_original')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('ai_original')).last);
+    await tester.pumpAndSettle();
+    expect(Settings.instance.aiPrompts, isEmpty);
+    expect(field().controller!.text, text);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('edited prompts follow the language and the mark, and sync', () async {
+    final s = Settings.instance;
+    final r = aiReportOf('exec')!;
+    final shown = promptFor(r, 'vi');
+    expect(shown, contains('Watermark'));
+    await savePrompt(r, 'vi', '$shown\nNgắn thôi.');
+    expect(promptFor(r, 'vi'), '$shown\nNgắn thôi.');
+    await s.setBool('exportMark', false);
+    expect(promptFor(r, 'vi'), isNot(contains('Watermark')));
+    await s.setBool('exportMark', true);
+    await savePrompt(r, 'vi', 'Chỉ viết một câu.');
+    expect(promptFor(r, 'vi'), contains('Watermark'));
+    expect(promptFor(r, 'vi'), startsWith('Chỉ viết một câu.'));
+
+    // Another device; one with an older app; one that restored the text.
+    final here = learnedFromSettings(s);
+    final old = {...here}..remove('aiPrompts');
+    expect(mergeLearned(old, here, base: here)['aiPrompts'], s.aiPrompts);
+    expect(
+      mergeLearned(here, {
+        ...here,
+        'aiPrompts': <String, String>{},
+      }, base: here)['aiPrompts'],
+      isEmpty,
+    );
+    await s.setAiPrompts({});
+    await applyLearned(s, old);
+    expect(s.aiPrompts, isEmpty);
+    await applyLearned(s, here);
+    expect(s.aiPrompts, hasLength(1));
+    await s.load();
+    expect(s.aiPrompts, hasLength(1));
   });
 
   testWidgets('the glow stops beating by itself', (tester) async {

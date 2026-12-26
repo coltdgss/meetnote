@@ -39,7 +39,7 @@ import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/prompts.dart';
 import '../services/ai_prompts.dart';
-import '../services/export_mark.dart';
+import '../services/my_prompts.dart';
 import '../services/share_ai.dart';
 import '../services/transcript_edit.dart';
 import '../services/translate.dart';
@@ -1320,6 +1320,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                     quiet: isPlayEdition && m.analysis != null,
                     onPick: _pickAiReport,
                     onSend: _sendToAi,
+                    onChangeApp: _changeAiApp,
+                    kept: _aiPicked == null,
                   ),
             body: Readable(
               child: SafeArea(
