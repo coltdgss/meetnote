@@ -997,18 +997,11 @@ object AudioDecoder {
             codec.configure(format, null, null, 0)
             codec.start()
             try {
-                // What the file says, until the codec tells what it makes. Asking
-                // the codec before it has said so throws IllegalStateException.
-                val sound = Sound(
-                    format.getIntegerOrNull(MediaFormat.KEY_SAMPLE_RATE) ?: 48000,
-                    format.getIntegerOrNull(MediaFormat.KEY_CHANNEL_COUNT) ?: 1,
-                )
                 for ((i, r) in ranges.withIndex()) {
-                    ex.seekTo((r[0] * 1e6).toLong(), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-                    // Not right after start(): that can throw away the setup data
-                    // the codec has not read yet.
+                    // Not right after start(): that can throw away the setup
+                    // data the codec has not read yet.
                     if (i > 0) codec.flush()
-                    decodeRange(ex, codec, (r[0] * 1e6).toLong(), (r[1] * 1e6).toLong(), sound, out)
+                    decodeRange(ex, codec, (r[0] * 1e6).toLong(), (r[1] * 1e6).toLong(), out)
                 }
             } finally {
                 codec.stop()
@@ -1020,17 +1013,19 @@ object AudioDecoder {
         return out.toByteArray()
     }
 
-    /** What the codec puts out; it says so once, not again for each range. */
-    private class Sound(var rate: Int, var channels: Int)
-
     private fun decodeRange(
         ex: MediaExtractor,
         codec: MediaCodec,
         startUs: Long,
         endUs: Long,
-        sound: Sound,
         out: ByteArrayOutputStream,
     ) {
+        ex.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+        // Read from the first sound that comes out: before that the codec may
+        // not know its format yet, and asking throws IllegalStateException.
+        var known = false
+        var rate = 48000
+        var channels = 1
         val info = MediaCodec.BufferInfo()
         val mono = ArrayList<Float>()
         var inputDone = false
@@ -1053,24 +1048,26 @@ object AudioDecoder {
             }
             val o = codec.dequeueOutputBuffer(info, 5000)
             when {
-                o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                    val f = codec.outputFormat
-                    f.getIntegerOrNull(MediaFormat.KEY_SAMPLE_RATE)?.let { sound.rate = it }
-                    f.getIntegerOrNull(MediaFormat.KEY_CHANNEL_COUNT)?.let { sound.channels = it }
-                }
+                o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> known = false
                 o >= 0 -> {
                     idle = 0
+                    if (!known) {
+                        val f = codec.getOutputFormat(o)
+                        rate = f.getIntegerOrNull(MediaFormat.KEY_SAMPLE_RATE) ?: rate
+                        channels = f.getIntegerOrNull(MediaFormat.KEY_CHANNEL_COUNT) ?: channels
+                        known = true
+                    }
                     val buf: ByteBuffer = codec.getOutputBuffer(o)!!
                     buf.position(info.offset)
                     buf.limit(info.offset + info.size)
                     val shorts = buf.order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
-                    val frames = shorts.remaining() / sound.channels
+                    val frames = shorts.remaining() / channels
                     for (f in 0 until frames) {
-                        val t = info.presentationTimeUs + f * 1_000_000L / sound.rate
+                        val t = info.presentationTimeUs + f * 1_000_000L / rate
                         if (t < startUs || t > endUs) continue
                         var sum = 0f
-                        for (c in 0 until sound.channels) sum += shorts.get(f * sound.channels + c)
-                        mono.add(sum / sound.channels)
+                        for (c in 0 until channels) sum += shorts.get(f * channels + c)
+                        mono.add(sum / channels)
                     }
                     codec.releaseOutputBuffer(o, false)
                     if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0 ||
@@ -1083,7 +1080,7 @@ object AudioDecoder {
             }
         }
         // Linear resample to 16 kHz and write as 16-bit PCM.
-        val step = sound.rate.toDouble() / OUT_RATE
+        val step = rate.toDouble() / OUT_RATE
         val n = (mono.size / step).toInt()
         val bytes = ByteBuffer.allocate(n * 2).order(ByteOrder.LITTLE_ENDIAN)
         for (i in 0 until n) {

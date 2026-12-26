@@ -165,7 +165,7 @@ class _BugReportButtonState extends State<_BugReportButton> {
         ),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(sayError(e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

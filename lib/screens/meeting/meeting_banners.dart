@@ -1,8 +1,8 @@
 part of '../meeting_screen.dart';
 
 class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message, required this.onRetry});
-  final String message;
+  const _ErrorBanner({required this.error, required this.onRetry});
+  final String error;
   final VoidCallback onRetry;
 
   @override
@@ -16,9 +16,10 @@ class _ErrorBanner extends StatelessWidget {
           Icon(Icons.error, color: scheme.onErrorContainer),
           const SizedBox(width: 12),
           Expanded(
-            child: SelectableText(
-              message,
-              style: TextStyle(color: scheme.onErrorContainer),
+            child: ErrorNote(
+              error,
+              color: scheme.onErrorContainer,
+              recordingKept: true,
             ),
           ),
           if (isPlayEdition && Account.instance.outOfMinutes)

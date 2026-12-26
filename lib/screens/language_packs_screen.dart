@@ -207,6 +207,8 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
     final progress = _packs.downloading[p.id];
     final error = _packs.errors[p.id];
     final mb = (p.downloadBytes / 1e6).round();
+    final kept = _packs.partial[p.id] ?? 0;
+    final left = ((p.downloadBytes - kept) / 1e6).ceil();
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
@@ -237,7 +239,11 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
                 else
                   FilledButton.tonal(
                     onPressed: () => _download(p),
-                    child: Text(t('pack_download').replaceAll('{mb}', '$mb')),
+                    child: Text(
+                      kept > 0
+                          ? t('pack_resume').replaceAll('{mb}', '$left')
+                          : t('pack_download').replaceAll('{mb}', '$mb'),
+                    ),
                   ),
               ],
             ),
@@ -274,13 +280,18 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
                   value: progress >= .97 ? null : progress,
                 ),
               ),
-            if (error != null)
+            if (_packs.reconnecting.contains(p.id))
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  t('pack_failed').replaceAll('{e}', friendlyError(error)),
-                  style: TextStyle(color: theme.colorScheme.error),
+                  t('pack_reconnecting'),
+                  style: theme.textTheme.bodySmall,
                 ),
+              ),
+            if (error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: ErrorNote(error),
               ),
           ],
         ),

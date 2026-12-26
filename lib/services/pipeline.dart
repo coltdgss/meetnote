@@ -9,7 +9,8 @@ import '../l10n.dart';
 import '../languages.dart';
 import '../models.dart';
 import '../screens/ready_tips.dart' show prefetchPackFor;
-import '../screens/widgets.dart' show errorKind, friendlyError;
+import 'app_log.dart';
+import '../screens/error_note.dart' show errorKind, friendlyError;
 import 'auto_name.dart';
 import 'calendar.dart';
 import 'channel_split.dart';
@@ -571,7 +572,9 @@ class Pipeline extends ChangeNotifier {
       }
     } catch (e) {
       m.status = MeetingStatus.error;
-      m.error = '$e';
+      // Kept with the meeting (and synced): never a key or a signed link.
+      m.error = redactSecrets('$e');
+      debugPrint('processing failed: $e');
       // The failure may be this very save (a file Windows keeps locked):
       // the user is still told, and the list offers to try again.
       try {
@@ -585,12 +588,12 @@ class Pipeline extends ChangeNotifier {
         PipelineResult(
           id: id,
           title: shownTitle(m),
-          error: friendlyError('$e').split('\n').first,
+          error: friendlyError('$e'),
           retrying: retry,
         ),
       );
       if (!Notify.appVisible || retry) {
-        final why = friendlyError('$e').split('\n').first;
+        final why = friendlyError('$e');
         await Notify.show(
           meetingId: id,
           title: t('notif_error_title'),

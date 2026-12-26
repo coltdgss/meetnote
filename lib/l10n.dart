@@ -787,7 +787,6 @@ const Map<String, List<String>> _strings = {
     '{x} を削除しますか？再び使うにはダウンロードし直す必要があります。',
   ],
   'pack_ready': ['Đã tải · {mb} MB trên máy', 'ダウンロード済み · 端末上 {mb} MB'],
-  'pack_failed': ['Tải không được: {e}', 'ダウンロードできませんでした: {e}'],
   'pack_langs': ['Ngôn ngữ: {x}', '言語: {x}'],
   'pack_downloaded': ['Đã tải xong gói {x}', '{x} のダウンロードが完了しました'],
   'lang_more_meeting': [
@@ -1347,16 +1346,68 @@ const Map<String, List<String>> _strings = {
     '利用上限に達したか、リクエストが多すぎます。少し待って再試行するか、残高を確認してください。',
   ],
   'err_server': [
-    'Máy chủ của nhà cung cấp đang lỗi. Bản ghi âm vẫn được giữ, hãy thử lại sau.',
-    'プロバイダーのサーバーエラーです。録音は保存されています。後で再試行してください。',
+    'Máy chủ của nhà cung cấp đang lỗi. Hãy thử lại sau ít phút.',
+    'プロバイダーのサーバーエラーです。数分後に再試行してください。',
   ],
   'err_network': [
-    'Không kết nối được mạng. Kiểm tra Internet rồi bấm Thử lại. Bản ghi âm vẫn được giữ.',
-    'ネットワークに接続できません。接続を確認して再試行してください。録音は保存されています。',
+    'Mất kết nối mạng. Kiểm tra Internet rồi thử lại.',
+    'ネットワークに接続できません。接続を確認して再試行してください。',
   ],
   'err_too_long': [
     'Cuộc họp quá dài cho một lần phân tích. Hãy thử chế độ Nhanh hoặc đổi sang mô hình khác.',
     '会議が長すぎて1回で分析できません。「クイック」モードか別のモデルをお試しください。',
+  ],
+  'pack_reconnecting': [
+    'Mạng bị ngắt, app đang tự tải tiếp…',
+    '通信が切れました。自動で続きをダウンロードします…',
+  ],
+  'pack_resume': [
+    'Tải tiếp (còn {mb} MB)',
+    '続きから（残り {mb} MB）',
+  ],
+  'err_copied': [
+    'Đã sao chép chi tiết lỗi',
+    'エラーの詳細をコピーしました',
+  ],
+  'err_details': [
+    'Chi tiết kỹ thuật',
+    '技術的な詳細',
+  ],
+  'err_download_server': [
+    'Máy chủ chưa cho tải. Hãy thử lại sau ít phút.',
+    'サーバーからダウンロードできませんでした。数分後に再試行してください。',
+  ],
+  'err_download': [
+    'Mạng bị ngắt khi đang tải. Phần đã tải vẫn được giữ, lần sau sẽ tải tiếp từ đó.',
+    'ダウンロード中に通信が切れました。途中までのデータは残っており、続きから再開できます。',
+  ],
+  'err_next': [
+    'Hãy thử lại. Nếu vẫn lỗi, bấm Gửi báo lỗi trong Cài đặt.',
+    'もう一度お試しください。続く場合は、設定の「不具合を報告」を押してください。',
+  ],
+  'err_unknown': [
+    'Có lỗi ngoài dự kiến.',
+    '予期しないエラーが発生しました。',
+  ],
+  'err_audio': [
+    'Máy không đọc được file âm thanh này. Hãy thử lại, hoặc nhập lại file ở dạng MP3 hay M4A.',
+    'この音声ファイルを読み込めませんでした。再試行するか、MP3またはM4Aで取り込み直してください。',
+  ],
+  'err_model': [
+    'Mô hình AI đang chọn không dùng được. Hãy chọn mô hình khác trong Cài đặt.',
+    '選択中のAIモデルは使えません。設定で別のモデルを選んでください。',
+  ],
+  'err_drive_full': [
+    'Google Drive hết chỗ trống. Dọn bớt Drive rồi đồng bộ lại.',
+    'Google ドライブの容量が足りません。整理してから再度同期してください。',
+  ],
+  'err_storage': [
+    'Máy hết chỗ trống. Xoá bớt video, ảnh hoặc ứng dụng không dùng rồi thử lại.',
+    '空き容量が足りません。不要な動画・写真・アプリを削除してから再試行してください。',
+  ],
+  'err_rec_kept': [
+    'Bản ghi âm vẫn được giữ.',
+    '録音は保存されています。',
   ],
   'ai_meaning': ['Nghĩa do AI ghi', 'AIによる意味'],
   'term_meanings': ['Nghĩa thuật ngữ (AI)', '用語の意味 (AI)'],
@@ -1734,9 +1785,13 @@ const Map<String, List<String>> _strings = {
     'Phần đã ghi được giữ lại và đang được xử lý. Hãy giải phóng bộ nhớ trước cuộc họp sau.',
     '録音済みの部分は保存され、処理を続けています。次の会議の前に空き容量を増やしてください。',
   ],
+  'err_timeout_play': [
+    'AI trả lời quá lâu nên bị hết giờ chờ. Hãy thử lại hoặc chọn chế độ Nhanh.',
+    'AIの応答に時間がかかりすぎました。再試行するか、「クイック」モードをお試しください。',
+  ],
   'err_timeout': [
-    'AI trả lời quá lâu nên bị hết giờ chờ. Bản ghi vẫn được giữ. Hãy bấm Thử lại, chọn chế độ Nhanh hoặc đổi mô hình.',
-    'AIの応答に時間がかかりすぎてタイムアウトしました。録音は保存されています。再試行するか、「クイック」モードや別のモデルをお試しください。',
+    'AI trả lời quá lâu nên bị hết giờ chờ. Hãy thử lại, chọn chế độ Nhanh hoặc đổi mô hình.',
+    'AIの応答に時間がかかりすぎました。再試行するか、「クイック」モードや別のモデルをお試しください。',
   ],
   'step_compress': ['Đang nén file ghi âm cho nhẹ…', '録音ファイルを圧縮中…'],
   'exec_report': [

@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,6 +15,7 @@ import '../edition.dart';
 import '../l10n.dart';
 import '../main.dart' show messengerKey;
 import '../services/account.dart';
+import '../services/fetch_file.dart' show downloadInterrupted;
 import '../services/llm.dart';
 import '../services/local_speech.dart';
 import '../services/mic_watch.dart';
@@ -198,9 +200,20 @@ Future<void> guidedPackDownload(BuildContext context, LocalPack p) async {
   await _downloadAndSay(p);
 }
 
+/// How often each pack was continued by itself since the app started.
+final Map<String, int> _resumes = {};
+
 Future<void> _downloadAndSay(LocalPack p) async {
   final packs = LocalPacks.instance;
   await packs.download(p);
+  if (packs.installed.contains(p.id)) {
+    _resumes.remove(p.id);
+  } else if ((packs.errors[p.id] ?? '').contains(downloadInterrupted) &&
+      (_resumes[p.id] ?? 0) < 3) {
+    // Goes on by itself the next time the device joins Wi-Fi.
+    _resumes[p.id] = (_resumes[p.id] ?? 0) + 1;
+    await WifiPackQueue.add(p.id, checkNow: false);
+  }
   final text = packs.installed.contains(p.id)
       ? t('pack_downloaded').replaceAll('{x}', p.name)
       : packs.errors.containsKey(p.id)
@@ -314,21 +327,35 @@ class WifiPackQueue {
   static Future<List<String>> ids() async =>
       (await SharedPreferences.getInstance()).getStringList(_key) ?? [];
 
-  static Future<void> add(String id) async {
+  /// [checkNow] false waits for the next change of network, so a download
+  /// that just failed on this Wi-Fi does not start again at once.
+  static Future<void> add(String id, {bool checkNow = true}) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
       _key,
       {...?prefs.getStringList(_key), id}.toList(),
     );
-    await start();
+    await start(checkNow: checkNow);
   }
 
   /// Listens for Wi-Fi while packs wait; called at app start too.
-  static Future<void> start() async {
+  static Future<void> start({bool checkNow = true}) async {
     if (!_netKnown || _sub != null || (await ids()).isEmpty) return;
     try {
-      _sub = Connectivity().onConnectivityChanged.listen(_check);
-      _check(await Connectivity().checkConnectivity());
+      final changes = Connectivity().onConnectivityChanged;
+      if (checkNow) {
+        _sub = changes.listen(_check);
+        _check(await Connectivity().checkConnectivity());
+      } else {
+        // Android tells the current network first: wait until it is lost.
+        final now = await Connectivity().checkConnectivity();
+        var same = true;
+        _sub = changes.listen((r) {
+          if (same && setEquals(r.toSet(), now.toSet())) return;
+          same = false;
+          _check(r);
+        });
+      }
     } catch (_) {}
   }
 
@@ -345,7 +372,9 @@ class WifiPackQueue {
     _sub = null;
     for (final id in waiting) {
       final p = localPacks.where((p) => p.id == id).firstOrNull;
-      if (p != null) unawaited(_downloadAndSay(p));
+      // Finished by hand meanwhile: not fetched twice.
+      if (p == null || LocalPacks.instance.installed.contains(id)) continue;
+      unawaited(_downloadAndSay(p));
     }
   }
 }

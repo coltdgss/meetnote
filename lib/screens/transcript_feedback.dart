@@ -8,6 +8,7 @@ import '../brand.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/bug_report.dart';
+import 'error_note.dart' show sayError;
 import '../services/transcript_feedback.dart';
 
 /// Under a transcript: "Is this right?" with thumbs up / down and a
@@ -140,7 +141,7 @@ class _ReportSheetState extends State<_ReportSheet> {
         ),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(sayError(e))));
       if (mounted) setState(() => _busy = false);
     }
   }

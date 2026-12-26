@@ -65,7 +65,7 @@ class _AskScreenState extends State<AskScreen> {
       );
       if (mounted) setState(() => _answer = a);
     } catch (e) {
-      if (mounted) setState(() => _error = friendlyError('$e'));
+      if (mounted) setState(() => _error = '$e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -135,8 +135,7 @@ class _AskScreenState extends State<AskScreen> {
             const SizedBox(height: 16),
             if (n == 0) Text(t('ask_no_reports')),
             if (_busy) const Center(child: CircularProgressIndicator()),
-            if (_error != null)
-              Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+            if (_error != null) ErrorNote(_error!),
             if (a != null) ...[
               SelectableText(a.answer, style: theme.textTheme.bodyLarge),
               const SizedBox(height: 12),
