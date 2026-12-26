@@ -52,5 +52,5 @@ Redone on 24 December 2026 for this edition, English and Japanese: files `2026-1
 - The images of the report and of Ask say that AI needs a Pro subscription.
 - Redo an image when its screen changes: 1 report tab, 2 transcript, 3 recording with live text, 4 consent question, 5 Ask.
 - The store icon is square; Google Play rounds it.
-- Image 3 is `_v3`: its `_v2` shows the recording screen before the text covered the whole screen.
+- Image 3 is `2026-12-26_A001_DES_screenshot-{en,ja}-3_v4.png`: older ones show the row of quick languages, now one button.
 - Image 4 is `_v3` (its `_v2` has an older announcement). It shows the sample announcement of this edition (`playAnnouncements`): text made on the device, then sent to an online AI service. The wording is an AI draft for the lawyer to check; redo image 4 if it changes.
