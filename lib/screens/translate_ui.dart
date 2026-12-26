@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n.dart';
 import '../languages.dart';
+import '../legal.dart';
 import '../platform.dart';
 import '../projects.dart';
 import '../services/live_translate.dart';
@@ -191,7 +192,9 @@ class _TranslateNoticeState extends State<_TranslateNotice> {
   void initState() {
     super.initState();
     // ML Kit reports its use to Google: not asked before this is read.
-    if (Settings.instance.translateNoticeSeen) _packs.refresh();
+    if (legalAccepted() && Settings.instance.translateNoticeSeen) {
+      _packs.refresh();
+    }
   }
 
   late bool _hide = !Settings.instance.translateNotice;
@@ -329,7 +332,9 @@ class _TranslatePackCardState extends State<TranslatePackCard> {
   void initState() {
     super.initState();
     // Google is not involved before the notice has been read.
-    if (Settings.instance.translateNoticeSeen) _packs.refresh();
+    if (legalAccepted() && Settings.instance.translateNoticeSeen) {
+      _packs.refresh();
+    }
   }
 
   Future<void> _get(List<String> langs) async {
@@ -345,7 +350,9 @@ class _TranslatePackCardState extends State<TranslatePackCard> {
     listenable: Listenable.merge([_packs, Settings.instance]),
     builder: (context, _) {
       final s = Settings.instance;
-      if (!TranslateEngine.instance.available || !s.liveTranslate) {
+      if (!TranslateEngine.instance.available ||
+          !legalAccepted(s) ||
+          !s.liveTranslate) {
         return const SizedBox.shrink();
       }
       final missing = _packs.missing(translateNeeds(widget.lang));

@@ -8,6 +8,7 @@ import 'package:record/record.dart' show InputDevice;
 import '../edition.dart';
 import '../l10n.dart';
 import '../languages.dart';
+import '../legal.dart';
 import '../models.dart';
 import '../platform.dart';
 import '../projects.dart';
@@ -941,6 +942,7 @@ class _RecordScreenState extends State<RecordScreen> {
     final on =
         live != null &&
         !_stopping &&
+        legalAccepted(s) &&
         s.liveTranslate &&
         TranslateEngine.instance.available;
     if (on && !s.translateNoticeSeen) {
