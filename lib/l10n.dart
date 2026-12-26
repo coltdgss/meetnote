@@ -713,6 +713,10 @@ const Map<String, List<String>> _strings = {
     'Họp ở châu Âu, châu Mỹ: Anh, Pháp, Đức, Tây Ban Nha, Bồ Đào Nha, Ý, Nga… Rất chính xác, có dấu câu; gói nặng.',
     'ヨーロッパ・南北アメリカの会議に（英・仏・独・西・葡・伊・露など）。とても正確で句読点付き。大きなパックです。',
   ],
+  'pack_for_nano_phone': [
+    'Dùng sau khi họp xong: ghi âm xong, app nghe lại cả cuộc họp bằng gói này rồi thay phần chữ đã chép lúc họp. Gói chính xác nhất với tiếng Việt, Nhật và Anh khi nói rõ, kể cả khi đổi giữa câu; biết 13 thứ tiếng. Trong lúc họp vẫn dùng gói nhẹ hơn. Của Cohere Labs, giấy phép Apache 2.0.',
+    '会議後に使うパック：録音が終わると、アプリがこのパックで聞き直し、会議中の文字を置き換えます。はっきりした話し声の日本語・ベトナム語・英語で最も正確で、文の途中で言語が変わっても対応。13言語対応。会議中は軽いパックが文字起こしします。Cohere Labs製、Apache 2.0ライセンス。',
+  ],
   'pack_for_nano': [
     'Cuộc họp đổi qua lại nhiều thứ tiếng, kể cả giữa câu: gói chính xác nhất với tiếng Việt, Nhật và Anh khi nói rõ, biết 13 thứ tiếng. Dành cho máy tính có RAM từ 8 GB. Của Cohere Labs, giấy phép Apache 2.0.',
     '言語が切り替わる会議向け（文の途中でも可）：はっきりした話し声の日本語・ベトナム語・英語で最も正確なパック、13言語対応。メモリ8GB以上のPC向け。Cohere Labs製、Apache 2.0ライセンス。',
@@ -1554,6 +1558,7 @@ const Map<String, List<String>> _strings = {
     'Đang ghi âm và chép lời trực tiếp. Chạm để xem.',
     '録音とリアルタイム文字起こし中。タップで表示。',
   ],
+  'step_rehear': ['Đang nghe lại bằng gói chính xác hơn…', 'より正確なパックで聞き直しています…'],
   'step_gaps': ['Đang chép bù phần bị mất kết nối…', '接続が切れた部分を文字起こし中…'],
   'notif_step': ['Bước {n}/{total}:', 'ステップ {n}/{total}:'],
   'notif_done_title': ['Báo cáo cuộc họp đã xong', '会議レポートができました'],

@@ -439,6 +439,7 @@ const Map<String, String> koStrings = {
   'pack_for_dolphin': '아시아 회의용, 베트남어+일본어 혼합 회의도 가능. 매우 가볍고 아시아 40개 언어(태국어, 인도네시아어, 힌디어, 아랍어…), 영어는 안 됩니다.',
   'pack_for_parakeet': '유럽·아메리카 회의용: 영어, 프랑스어, 독일어, 스페인어, 포르투갈어, 이탈리아어, 러시아어… 매우 정확하고 문장부호 포함, 큰 팩입니다.',
   'pack_for_parakeet_ja': '일본어 회의용: 이름과 빠른 말에서 SenseVoice보다 정확합니다. 큰 팩입니다.',
+  'pack_for_nano_phone': '회의가 끝난 뒤에 쓰는 팩: 녹음이 끝나면 앱이 이 팩으로 다시 듣고 실시간 텍스트를 바꿉니다. 또렷한 베트남어·일본어·영어에서 가장 정확하며 한 문장 안에서 언어가 바뀌어도 됩니다. 13개 언어 지원. 회의 중에는 더 가벼운 팩이 받아씁니다. Cohere Labs 제작, Apache 2.0 라이선스.',
   'pack_for_nano': '언어가 바뀌는 회의용(한 문장 안에서도): 또렷한 베트남어·일본어·영어에서 가장 정확한 팩, 13개 언어 지원. 메모리 8GB 이상 PC용. Cohere Labs 제작, Apache 2.0 라이선스.',
   'pack_for_whisper_base':
       '다국어 회의나 전용 팩이 없는 언어용, 일반 폰에서도 됩니다. 언어 자동 감지, 정확도 보통.',
@@ -738,6 +739,7 @@ const Map<String, String> koStrings = {
   'live_offline': '연결이 끊겼지만 녹음은 계속됩니다. 빠진 부분은 회의 후 받아씁니다.',
   'live_waiting': '누군가 말하면 여기에 텍스트가 나타납니다.',
   'live_notif_text': '녹음하며 실시간으로 받아쓰는 중. 탭하여 보기.',
+  'step_rehear': '더 정확한 팩으로 다시 듣는 중…',
   'step_gaps': '연결이 끊긴 부분 받아쓰는 중…',
   'notif_step': '{n}/{total}단계:',
   'notif_done_title': '회의 보고서가 준비되었습니다',

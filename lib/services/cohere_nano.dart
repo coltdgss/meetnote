@@ -209,6 +209,10 @@ class CohereNano {
   final _ids = <String, int>{};
   final _pieces = <int, String>{};
 
+  /// Throws when the ONNX Runtime shipped with the app cannot be used.
+  @visibleForTesting
+  static void checkRuntime() => _Ort.open();
+
   /// What is said in [samples] (16 kHz, up to about 30 s), and how sure the
   /// model is of it (0-1). Empty for silence and noise.
   ({String text, double sure}) hear(Float32List samples) {
@@ -387,6 +391,8 @@ class _Ort {
           >();
   late final _createOptions = _at<_Status Function(Pointer<_P>)>(10)
       .asFunction<_Status Function(Pointer<_P>)>();
+  late final _noMemoryPool = _at<_Status Function(_P)>(19)
+      .asFunction<_Status Function(_P)>();
   late final _setThreads = _at<_Status Function(_P, Int32)>(24)
       .asFunction<_Status Function(_P, int)>();
   late final _createTensor =
@@ -455,6 +461,9 @@ class _Ort {
     final options = out.value;
     try {
       _check(_setThreads(options, threads));
+      // Without the runtime's own memory pool: it kept 0.2 GB for itself,
+      // and speed is the same.
+      _check(_noMemoryPool(options));
       // Paths are in UTF-16 on Windows, UTF-8 elsewhere.
       final p = Platform.isWindows
           ? path.toNativeUtf16(allocator: a).cast<Void>()
