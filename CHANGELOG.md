@@ -4,6 +4,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Báo cáo song ngữ với hai ngôn ngữ bất kỳ, mọi nơi chọn ngôn ngữ dùng chung bảng ô tích
+- Ngôn ngữ báo cáo chọn trên bảng ô tích như ở màn hình chính: tích 1 ngôn ngữ, tích 2 để viết song ngữ (ví dụ Nhật + Anh), hoặc "Theo ngôn ngữ cuộc họp". Trước đây chỉ có sẵn cặp Việt + Nhật. Áp dụng ở Cài đặt, bảng trước khi ghi, cài đặt cho cuộc họp, chuẩn bị cuộc họp, phân tích lại, biên bản và lúc gửi báo cáo bằng ngôn ngữ khác.
+- Ngôn ngữ nói trong cuộc họp cũng dùng bảng này ở mọi nơi, có thêm "Tự động nhận diện". Mục "Ngôn ngữ trộn" riêng trong Cài đặt được bỏ, vì tích từ 2 ô trên bảng là trộn.
+- Báo cáo song ngữ dài hơn nên tốn thêm AI. Báo cáo và lựa chọn Việt + Nhật cũ vẫn dùng như trước. Máy chưa cập nhật app sẽ không hiểu các cặp mới và viết bằng tiếng Việt.
+
 ### Sửa lỗi: số viết bằng chữ không còn bị báo nhầm
 - Khi bản chép lời ghi số bằng chữ ("one thousand and twenty", "một nghìn không trăm hai mươi", "二千"), app hiểu đúng con số nên không còn báo nhầm là số đó không có trong cuộc họp. Có tiếng Anh, Việt, Nhật và Trung.
 
@@ -37,6 +42,9 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Bản đầy đủ (APK, Windows) không đổi cách dùng.
 - Chính sách quyền riêng tư nói rõ thêm: sao lưu điện thoại của Android, phông chữ PDF tải từ Google, và những gì app đã học (từ ngữ, "Bối cảnh của tôi") vẫn còn sau khi xoá cuộc họp.
 - Câu mẫu để đọc trước khi ghi không còn hứa chỉ chia sẻ bản ghi với người tham dự.
+- Dịch trực tiếp vẫn tắt sẵn. Trước lần ghi đầu, app hỏi một lần có bật không, hai nút ngang nhau.
+- Ngôn ngữ báo cáo chọn trên bảng ô tích, một ngôn ngữ bất kỳ trong 8. Song ngữ vẫn chỉ có Việt + Nhật.
+- Có sẵn cách viết báo cáo song ngữ rẻ hơn, **đang tắt**: Sonnet viết một ngôn ngữ, Haiku dịch sang ngôn ngữ thứ hai; con số bị đổi khi dịch thì Sonnet dịch lại. Chỉ bật sau khi so chất lượng.
 
 ### Chọn ngôn ngữ ghi âm bằng bảng ô tích
 - Cạnh nút Ghi âm chỉ còn một nút hiện ngôn ngữ đang chọn (ví dụ "VI+JA"). Bấm vào là mở bảng ô tích: tích tùy ý từ 1 đến 5 ngôn ngữ, lưu ngay khi tích. 8 ngôn ngữ chính hiện sẵn, 17 ngôn ngữ còn lại nằm trong "Thêm ngôn ngữ khác".

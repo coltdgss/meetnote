@@ -21,6 +21,7 @@ import 'package:meetnote/services/pipeline.dart';
 import 'package:meetnote/services/llm.dart';
 import 'package:meetnote/services/prompts.dart';
 import 'package:meetnote/services/rolling.dart';
+import 'package:meetnote/services/second_language.dart';
 import 'package:meetnote/services/verify.dart';
 import 'package:meetnote/settings.dart';
 import 'package:meetnote/storage.dart';
@@ -115,7 +116,11 @@ void main() {
     }
     MeetingStore.instance.useRoot(dir);
     final lang = _env['REPORT_LANG'] ?? 'en';
-    SharedPreferences.setMockInitialValues({'uiLang': lang});
+    // What is compared: report_mix, or report_translate with REPORT_LANG=both.
+    final flag = _env['SWITCH'] ?? 'report_mix';
+    SharedPreferences.setMockInitialValues({
+      'uiLang': lang == 'both' ? 'vi' : lang,
+    });
     await Settings.instance.load();
     await Account.instance.load();
 
@@ -131,9 +136,13 @@ void main() {
       if (only.isNotEmpty && !only.contains(name)) continue;
       // The order changes, so neither way always finds the server busier.
       for (final mix in n.isEven ? [false, true] : [true, false]) {
-        await _hub('PATCH', 'settings', {'report_mix': mix});
+        await _hub('PATCH', 'settings', {flag: mix});
         await Account.instance.refresh();
-        expect(Account.instance.state?.reportMix, mix);
+        final state = Account.instance.state!;
+        expect(
+          flag == 'report_mix' ? state.reportMix : state.reportTranslate,
+          mix,
+        );
         final before = await _parts();
         final segments = readMeeting(f);
         final m = Meeting(
@@ -160,7 +169,7 @@ void main() {
           if (segments[i].end - segments[from].start < 600) continue;
           final part = segments.sublist(from, i);
           final answer = await notes.chunkNotes(
-            chunkSystemPrompt(lang),
+            chunkSystemPrompt(writeLangFor(m, Settings.instance)),
             chunkPrompt(part, m.liveChunks, ''),
           );
           m.liveChunks.add(chunkFromAnswer(answer, part));

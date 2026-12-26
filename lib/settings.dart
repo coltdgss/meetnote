@@ -110,8 +110,8 @@ class Settings extends ChangeNotifier {
     if (isMixLang(lang)) await set('mixLang', lang);
   }
 
-  /// Language of the report: a code in [languageCodes] or both
-  /// (Vietnamese + Japanese).
+  /// Language of the report: `meeting`, one language or two (see
+  /// [reportLangs]).
   String outputLang = isPlayEdition ? 'meeting' : 'vi';
 
   /// free: only Gemini on a free AI Studio key. paid: any provider, with
@@ -245,6 +245,10 @@ class Settings extends ChangeNotifier {
   /// again in the next recording.
   bool liveTranslate = false;
 
+  /// Whether the user has decided about it, in the question before the first
+  /// recording (commercial edition) or with the switch.
+  bool translateAsked = false;
+
   /// The language the user reads: lines in other languages are translated
   /// into it, and lines in it into the meeting's other language. Empty: the
   /// language of the interface.
@@ -356,6 +360,7 @@ class Settings extends ChangeNotifier {
     llmAutoSwitch = _prefs.getBool('llmAutoSwitch') ?? llmAutoSwitch;
     readyTips = _prefs.getBool('readyTips') ?? readyTips;
     glossary = _prefs.getString('glossary') ?? glossary;
+    translateAsked = _prefs.containsKey('liveTranslate');
     liveTranslate = _prefs.getBool('liveTranslate') ?? liveTranslate;
     translateTo = _prefs.getString('translateTo') ?? translateTo;
     translateNotice = _prefs.getBool('translateNotice') ?? translateNotice;
@@ -714,6 +719,7 @@ class Settings extends ChangeNotifier {
         readyTips = v;
       case 'liveTranslate':
         liveTranslate = v;
+        translateAsked = true;
       case 'translateNotice':
         translateNotice = v;
       case 'contextWeekly':

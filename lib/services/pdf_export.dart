@@ -72,6 +72,10 @@ class PdfFonts {
 
 final _kana = RegExp(r'[぀-ヿ]');
 final _hangul = RegExp(r'[가-힯ᄀ-ᇿ㄰-㆏]');
+
+/// Everyday Chinese characters that Japanese does not use: a text with them
+/// and kana is in both languages.
+final _chinese = RegExp(r'[這們說為沒還麼嗎您啟]');
 final _han = RegExp(r'[㐀-鿿豈-﫿]');
 
 /// Names of the fonts a PDF of [text] needs: the main font and its bold,
@@ -83,7 +87,8 @@ List<String> fontsFor(String text, {bool preferJapanese = false}) {
     'NotoSans-Bold',
     if (kana || (preferJapanese && _han.hasMatch(text))) 'NotoSansJP-Regular',
     if (_hangul.hasMatch(text)) 'NotoSansKR-Regular',
-    if (!kana && !preferJapanese && _han.hasMatch(text)) 'NotoSansTC-Regular',
+    if (kana ? _chinese.hasMatch(text) : !preferJapanese && _han.hasMatch(text))
+      'NotoSansTC-Regular',
   ];
 }
 

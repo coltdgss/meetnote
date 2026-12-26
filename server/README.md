@@ -61,6 +61,10 @@ With `report_mix` on, `model_report` (Sonnet) writes the director's report and t
 
 `ai_part.<part>.<model>.<n | input | write | read | output | cost_micros>` in the metrics tells what each part costs. `<part>_redo` counts the parts that were written again.
 
+### A report in two languages (`report_translate`, off)
+
+The app offers Vietnamese + Japanese. With the switch off `model_report` writes both, which is planned at $0.80 to $0.95 a meeting hour instead of $0.57, so $3 covers about 190 to 225 minutes. With it on, `model_report` writes the language of the meeting (or Vietnamese) and `model_mix` (Haiku) translates the finished texts, for about $0.01 to $0.02 more an hour. Only texts go along, never the transcript. A text whose figures changed on the way is translated again by `model_report`; without any translation the report stays in one language. The minutes counted do not change. Only the Owner's key may switch it. Leave it off until the translation has been compared: `SWITCH=report_translate REPORT_LANG=both server/compare/run.sh`.
+
 To compare, with a Claude key in the environment:
 
 ```sh

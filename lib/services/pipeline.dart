@@ -35,8 +35,10 @@ import 'follow_up.dart';
 import 'project_memory.dart';
 import 'prompts.dart';
 import 'rolling.dart';
+import 'second_language.dart';
 import 'speech_gate.dart';
 import 'stt.dart';
+import 'translate.dart';
 import 'usage.dart';
 import 'verify.dart';
 import 'voice_engine.dart';
@@ -409,7 +411,7 @@ class Pipeline extends ChangeNotifier {
         final useMode = mode ?? s.analysisMode;
         final system =
             analysisSystemPrompt(
-              reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
+              writeLangFor(m, s),
               durationSec: m.durationSec,
               mode: useMode,
               meetingType: m.meetingType ?? s.meetingType,
@@ -449,6 +451,10 @@ class Pipeline extends ChangeNotifier {
         // plan has few requests a day: there it is written when the user
         // asks for it, and from then on again with the rest.
         final execBefore = m.analysis?['exec'];
+        // What stays of a bilingual report is not translated again.
+        final inBoth = reportLangs('${m.analysis?['report_lang']}').length > 1
+            ? textsOf(_previousReport(m))
+            : <String>{};
         Future<Map<String, dynamic>?>? exec;
         void startExec() => exec ??= _execReport(
           m,
@@ -509,10 +515,7 @@ class Pipeline extends ChangeNotifier {
           }
           // Check every quote and time against the transcript in code.
           m.analysis = verifyAnalysis(result, m.segments);
-          m.analysis!['report_lang'] = reportLangFor(
-            m.outputLang ?? s.outputLang,
-            m.meetingLang,
-          );
+          m.analysis!['report_lang'] = writeLangFor(m, s);
           _reportRuns[m.id] = reportRun(m.id) + 1;
           useTitle(result);
         }
@@ -527,6 +530,23 @@ class Pipeline extends ChangeNotifier {
               ...m.analysis!,
               'exec': x,
             }, m.segments);
+          }
+        }
+        if (translatedPair(m, s) != null && m.analysis != null) {
+          _step(id, 'translate');
+          final both = await addSecondLanguage(
+            m,
+            s,
+            _previousReport(m),
+            keep: inBoth,
+          );
+          // Without it the report stays, in one language.
+          if (both != null) {
+            m.analysis = verifyAnalysis(both, m.segments);
+            m.analysis!['report_lang'] = reportLangFor(
+              m.outputLang ?? s.outputLang,
+              m.meetingLang,
+            );
           }
         }
         m.analysisMode = useMode;
@@ -713,10 +733,7 @@ class Pipeline extends ChangeNotifier {
     Map<String, dynamic> raw,
   ) async {
     m.analysis = verifyAnalysis(raw, m.segments);
-    m.analysis!['report_lang'] = reportLangFor(
-      m.outputLang ?? s.outputLang,
-      m.meetingLang,
-    );
+    m.analysis!['report_lang'] = writeLangFor(m, s);
     _reportRuns[m.id] = reportRun(m.id) + 1;
     await _save(m);
     notifyListeners();
@@ -869,9 +886,7 @@ class Pipeline extends ChangeNotifier {
     void Function()? onStart,
   }) async {
     final clock = Stopwatch()..start();
-    final rules = execSystemPrompt(
-      reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
-    );
+    final rules = execSystemPrompt(writeLangFor(m, s));
     try {
       final r = await retryTransient(
         () =>
@@ -922,8 +937,12 @@ class Pipeline extends ChangeNotifier {
         return false;
       }
     }
-    final x = await _execReport(m, s, transcript);
+    var x = await _execReport(m, s, transcript);
     if (x == null) return false;
+    if (reportLangs('${m.analysis?['report_lang']}').length > 1) {
+      final both = await addSecondLanguage(m, s, {'exec': x});
+      if (both?['exec'] case final Map<String, dynamic> e) x = e;
+    }
     // The meeting may have been edited meanwhile: change only this part.
     final now = await MeetingStore.instance.load(id);
     if (now?.analysis == null) return false;
@@ -952,9 +971,7 @@ class Pipeline extends ChangeNotifier {
     }
     final clock = Stopwatch()..start();
     try {
-      final rules = followUpSystem(
-        reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
-      );
+      final rules = followUpSystem(writeLangFor(m, s));
       final shared = _sharesTranscript(s);
       final r =
           await Analyzer.fromSettings(

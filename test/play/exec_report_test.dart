@@ -114,6 +114,13 @@ void main() {
   var sloppy = false;
   // The server has the mix of two models on, and what goes wrong in it.
   var mix = false;
+
+  // The light model translates the second language, and gets figures wrong.
+  var translate = false;
+  var wrongFigure = false;
+
+  // The main model fails too, not only the light one.
+  var failsAll = false;
   var invents = <String>{};
   var fails = <String>{};
   void Function(Map<String, dynamic> body)? onAsk;
@@ -125,8 +132,11 @@ void main() {
     status = 200;
     sloppy = false;
     mix = false;
+    translate = false;
+    wrongFigure = false;
     invents = {};
     fails = {};
+    failsAll = false;
     onAsk = null;
     Account.instance.state = null;
     SharedPreferences.setMockInitialValues({'uiLang': 'en'});
@@ -161,7 +171,11 @@ void main() {
           'minutes_limit': 450,
           'pro_minutes': 450,
           'trial_minutes': 120,
-          'flags': {'ai': true, 'report_mix': mix},
+          'flags': {
+            'ai': true,
+            'report_mix': mix,
+            'report_translate': translate,
+          },
         });
       }
       if (r.url.path != '/v1/ai') return json({});
@@ -177,11 +191,14 @@ void main() {
       if (mix && body['part'] != 'exec') {
         await Future<void>.delayed(const Duration(milliseconds: 60));
       }
-      if (body['fast'] == true && fails.contains(body['part'])) {
+      if ((failsAll || body['fast'] == true) && fails.contains(body['part'])) {
         return json({
           'error': {'message': 'no'},
         }, 400);
       }
+      final list = body['part'] == 'second_language'
+          ? jsonDecode('${body['user']}') as List
+          : null;
       final part = [
         overviewPart,
         ...reportParts,
@@ -191,7 +208,16 @@ void main() {
       final text = sloppy && body['schema'] == null
           ? 'Here is the report.'
           : jsonEncode(
-              part == null
+              list != null
+                  ? {
+                      'items': [
+                        for (final x in list)
+                          wrongFigure && body['fast'] == true
+                              ? 'JA 98765'
+                              : 'JA $x',
+                      ],
+                    }
+                  : part == null
                   ? {'exec': answer}
                   : fill(
                       sample(part.schema),
@@ -310,6 +336,81 @@ void main() {
     expect(m.error, isNull);
     expect(execOf(m)!['title'], answer['title']);
     expect(asked.where((b) => b['schema'] != null), hasLength(7));
+  });
+
+  group('a report in two languages:', () {
+    Future<Meeting> run({String? spoken}) async {
+      await Account.instance.refresh();
+      final m = meeting()
+        ..analysis = null
+        ..outputLang = 'both'
+        ..meetingLang = spoken;
+      await MeetingStore.instance.save(m);
+      asked.clear();
+      await Pipeline.instance.process('m1', transcribe: false);
+      return (await MeetingStore.instance.load('m1'))!;
+    }
+
+    Iterable<Map<String, dynamic>> second() =>
+        asked.where((b) => b['part'] == 'second_language');
+
+    test('the main model writes both while the switch is off', () async {
+      final m = await run();
+      expect(m.error, isNull);
+      expect(second(), isEmpty);
+      expect(asked.first['system'], contains('in Japanese'));
+      expect(m.analysis!['report_lang'], 'both');
+    });
+
+    test('the light model adds the second one once it is on', () async {
+      translate = true;
+      final m = await run();
+      expect(m.error, isNull);
+      expect(asked.first['system'], contains('in Vietnamese.'));
+      expect(asked.first['system'], isNot(contains('Japanese.')));
+      expect(second(), hasLength(1));
+      expect(second().single['fast'], isTrue);
+      // No transcript goes along: only the finished texts.
+      expect(second().single['user'], isNot(contains('[#')));
+      final title = '${answer['title']}';
+      expect(execOf(m)!['title'], '$title\nJA $title');
+      expect(m.analysis!['report_lang'], 'both');
+      // Written again, nothing is translated twice.
+      asked.clear();
+      await Pipeline.instance.process('m1', transcribe: false);
+      final again = (await MeetingStore.instance.load('m1'))!;
+      expect(execOf(again)!['title'], '$title\nJA $title');
+      expect(jsonEncode(again.analysis), isNot(contains('JA JA')));
+    });
+
+    test('a Japanese meeting is written in Japanese first', () async {
+      translate = true;
+      final m = await run(spoken: 'ja');
+      expect(asked.first['system'], contains('in Japanese.'));
+      final title = '${answer['title']}';
+      // Vietnamese still stands above.
+      expect(execOf(m)!['title'], 'JA $title\n$title');
+    });
+
+    test('a changed figure is translated again by the main model', () async {
+      translate = true;
+      wrongFigure = true;
+      final m = await run();
+      expect(second(), hasLength(2));
+      expect(second().last['fast'], isNot(isTrue));
+      expect(second().last['redo'], isTrue);
+      expect(jsonEncode(m.analysis), isNot(contains('98765')));
+    });
+
+    test('without a translation the report stays in one language', () async {
+      translate = true;
+      fails = {'second_language'};
+      failsAll = true;
+      final m = await run();
+      expect(m.error, isNull);
+      expect(m.analysis!['report_lang'], 'vi');
+      expect(execOf(m)!['title'], answer['title']);
+    });
   });
 
   group('two models share the report:', () {

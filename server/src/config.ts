@@ -64,6 +64,7 @@ export const PARTS = new Set([
   'timeline',
   'synthesis',
   'follow_up',
+  'second_language',
   'terms',
   'notes',
 ]);
@@ -100,7 +101,11 @@ export interface Settings {
    *  and the summary, model_mix everything lighter, at the same time. Off
    *  until the Owner has compared both ways without knowing which is which. */
   report_mix: boolean;
-  /** Takes the place of model_fast while report_mix is on. */
+  /** model_mix translates a bilingual report into its second language
+   *  instead of model_report writing both. Off until compared, as above. */
+  report_translate: boolean;
+  /** Takes the place of model_fast while report_mix is on, and translates
+   *  while report_translate is. */
   model_mix: string;
 }
 
@@ -124,6 +129,7 @@ export const DEFAULTS: Settings = {
   model_report: 'claude-sonnet-5-6',
   model_fast: 'claude-sonnet-5-6',
   report_mix: false,
+  report_translate: false,
   model_mix: 'claude-haiku-5-5',
 };
 

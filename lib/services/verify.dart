@@ -2,6 +2,8 @@
 /// not have to trust the model about what was said or when.
 library;
 
+import 'package:flutter/foundation.dart' show setEquals;
+
 import '../models.dart';
 import 'spoken_numbers.dart';
 
@@ -74,6 +76,16 @@ Iterable<String> _numbers(String s) =>
     RegExp(r'\d+(?:[.,]\d+)*')
         .allMatches(_asciiDigits(s))
         .map((m) => m[0]!.replaceAll(RegExp('[.,]'), ''));
+
+/// Whether two texts hold the same figures, as a translation should. Single
+/// digits do not count: one language writes them as words, another does not.
+bool sameNumbers(String a, String b) {
+  Set<String> figures(String s) => {
+    for (final n in _numbers(s))
+      if (n.length >= 2) n,
+  };
+  return setEquals(figures(a), figures(b));
+}
 
 /// All numbers said in the meeting, for [unseenNumbers].
 Set<String> transcriptNumbers(List<Segment> segments) => {

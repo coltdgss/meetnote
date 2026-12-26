@@ -245,6 +245,26 @@ describe('AI gateway', () => {
     expect(main.model).toBe('claude-sonnet-5-6');
     expect(main.fallbacks).toBe('default');
   });
+  it('translates the second language with the light model once the Owner allows it', async () => {
+    const t = await member();
+    const models = async () => {
+      calls = [];
+      await call('POST', '/v1/ai', t, ask({ fast: true, part: 'second_language' }));
+      await call('POST', '/v1/ai', t, ask({ part: 'second_language', redo: true }));
+      await call('POST', '/v1/ai', t, ask({ fast: true, part: 'details' }));
+      return calls
+        .filter((c) => c.url.includes('anthropic'))
+        .map((c) => JSON.parse(String(c.init!.body)).model);
+    };
+    const sonnet = 'claude-sonnet-5-6';
+    expect((await call('GET', '/v1/me', t)).data.flags.report_translate).toBe(false);
+    expect(await models()).toEqual([sonnet, sonnet, sonnet]);
+    expect((await set({ report_translate: true }, 'auto-key')).status).toBe(403);
+    expect((await set({ report_translate: true })).status).toBe(200);
+    expect((await set({ report_translate: false }, 'auto-key')).status).toBe(403);
+    expect((await call('GET', '/v1/me', t)).data.flags.report_translate).toBe(true);
+    expect(await models()).toEqual(['claude-haiku-5-5', sonnet, sonnet]);
+  });
   it('counts what each part costs with each model, under known names only', async () => {
     const t = await member();
     await set({ report_mix: true });

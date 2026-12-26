@@ -58,40 +58,44 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    // The mix last chosen is one tap away.
-    expect(find.text(meetingLangName('vi+ja')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('lang-+')));
-    await tester.pumpAndSettle();
-    // Start from the remembered mix, swap Japanese for English + Español.
-    await tester.tap(find.byKey(const ValueKey('mix-ja')));
-    await tester.tap(find.byKey(const ValueKey('mix-en')));
-    await tester.tap(find.byKey(const ValueKey('mix-es')));
-    await tester.pump();
-    await tester.tap(find.text('OK'));
+    // Detecting the language is in use until one is ticked.
+    for (final c in ['vi', 'en', 'es']) {
+      await tester.tap(find.byKey(ValueKey('board-$c')));
+      await tester.pump();
+    }
+    await tester.tap(find.byKey(const ValueKey('board-done')));
     await tester.pumpAndSettle();
     expect(got, 'vi+en+es');
     expect(Settings.instance.mixLang, 'vi+en+es');
     expect(meetingLangOptions().keys, contains('vi+en+es'));
   });
 
-  testWidgets('a mix of fewer than two cannot be saved', (tester) async {
+  testWidgets('detecting the language can be chosen again', (tester) async {
     await _load({'mixLang': 'vi+ja'});
+    String? got = 'none';
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
           builder: (context) => TextButton(
-            onPressed: () => pickMixLangs(context, 'vi+ja'),
+            onPressed: () async =>
+                got = await pickMeetingLang(context, 'Lang', 'vi+ja'),
             child: const Text('open'),
           ),
         ),
       ),
     );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('mix-ja')));
-    await tester.pump();
-    final ok = tester.widget<FilledButton>(find.byType(FilledButton));
-    expect(ok.onPressed, isNull);
+    Future<void> tap(Finder f) async {
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('open'));
+    await tap(find.byKey(const ValueKey('board-done')));
+    expect(got, isNull, reason: 'nothing changed');
+    await tap(find.text('open'));
+    await tap(find.byKey(const ValueKey('board-auto')));
+    await tap(find.byKey(const ValueKey('board-done')));
+    expect(got, 'auto');
   });
 
   test('a mix is two or more known languages, kept in picker order', () {

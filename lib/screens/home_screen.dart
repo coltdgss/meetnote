@@ -44,6 +44,7 @@ import 'schedule_screen.dart';
 import 'upcoming_card.dart';
 import 'ready_tips.dart';
 import 'settings_screen.dart';
+import 'translate_ui.dart';
 import 'widgets.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -687,6 +688,8 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       if (!mounted) return;
     }
+    await askLiveTranslate(context);
+    if (!mounted) return;
     // Recording people without their agreement can be against the law:
     // ask before every recording (unless the preparation already says so).
     if (!await confirmRecordingConsent(context, setup) || !mounted) return;

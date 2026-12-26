@@ -272,6 +272,7 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
       ai: s.ai_enabled && (!a.trial || s.ai_trial_enabled),
       live_notes: pro && s.live_notes,
       report_mix: s.report_mix,
+      report_translate: s.report_translate,
       sales: s.sales_enabled,
       packs: pro && !a.trial && s.pack_sales_enabled,
     },

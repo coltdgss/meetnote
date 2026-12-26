@@ -401,8 +401,9 @@ String analysisSystemPrompt(
   String customTemplate = '',
   int durationSec = 0,
 }) {
-  final lang = outputLang == 'both'
-      ? 'Write every text value in Vietnamese, then a line break, then the same text in Japanese.'
+  final pair = writtenPair(outputLang);
+  final lang = pair != null
+      ? 'Write every text value in ${pair.$1}, then a line break, then the same text in ${pair.$2}.'
       : 'Write every text value in ${writtenName(outputLang)}.';
   return '''
 You analyse meeting transcripts for people who attend many meetings. The transcript may be in any language or a mix of languages (often Vietnamese, Japanese or English). $lang
@@ -661,8 +662,9 @@ String chatAppAnalysisPrompt(
   String meetingType = 'general',
   String customTemplate = '',
 }) {
-  final lang = outputLang == 'both'
-      ? 'Write the report in Vietnamese, with each paragraph followed by the same text in Japanese.'
+  final pair = writtenPair(outputLang);
+  final lang = pair != null
+      ? 'Write the report in ${pair.$1}, with each paragraph followed by the same text in ${pair.$2}.'
       : 'Write the report in ${writtenName(outputLang)}.';
   return '''
 Analyse the meeting transcript below (or attached). It may be in any language or a mix of languages, and comes from speech recognition, so some words may be misheard: interpret them from context and do not build conclusions on a likely recognition error. $lang
@@ -690,6 +692,9 @@ String execReportPrompt(String outputLang, {String uiLang = 'vi'}) {
       'both' => 'tiếng Việt, mỗi đoạn kèm bản tiếng Nhật ngay dưới',
       'meeting' => 'ngôn ngữ chính của cuộc họp',
       'vi' => 'tiếng Việt',
+      _ when isMixLang(outputLang) =>
+        '${languageOf(reportLangs(outputLang)[0])!.native}, mỗi đoạn kèm bản '
+            '${languageOf(reportLangs(outputLang)[1])!.native} ngay dưới',
       _ => languageOf(outputLang)?.native ?? 'tiếng Việt',
     };
     return '''
@@ -714,8 +719,9 @@ TRÌNH BÀY
 - Bảng rộng hết khổ, dòng đầu tô xám nhạt; không cắt ngang dòng của bảng, không để đề mục rời khỏi nội dung khi sang trang.
 - Nếu không tạo được file, trình bày ngay trong khung chat theo đúng bố cục trên.''';
   }
-  final lang = outputLang == 'both'
-      ? 'Vietnamese, with each paragraph followed by the same text in Japanese'
+  final pair = writtenPair(outputLang);
+  final lang = pair != null
+      ? '${pair.$1}, with each paragraph followed by the same text in ${pair.$2}'
       : writtenName(outputLang);
   return '''
 You are the director's executive assistant. From the attached meeting transcript, write a report for the director. Report language: $lang.

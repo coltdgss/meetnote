@@ -85,47 +85,15 @@ mixin _MeetingExport on State<MeetingScreen> {
     if (m.analysis == null) return m;
     final from = docLangOf(m);
     final saved = {
-      for (final l in [...languageOptions.keys, 'both'])
-        if (savedTranslation(m, l) != null) l,
+      if (m.analysis?['translations'] case final Map all)
+        for (final l in all.keys)
+          if (savedTranslation(m, '$l') != null) '$l',
     };
-    String name(String l) => l == 'both'
-        ? t('lang_both')
-        : (languageOptions[l] ?? t('lang_meeting'));
-    final pick = await showDialog<String>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: Text(t('out_lang_title')),
-        children: [
-          for (final l in [
-            from,
-            for (final x in [...languageOptions.keys, 'both'])
-              if (x != from) x,
-          ])
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(c, l),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  l == from
-                      ? Icons.check_circle_outline
-                      : saved.contains(l)
-                      ? Icons.translate
-                      : Icons.auto_awesome_outlined,
-                ),
-                title: Text(name(l)),
-                subtitle: Text(
-                  t(
-                    l == from
-                        ? 'out_lang_original'
-                        : saved.contains(l)
-                        ? 'out_lang_saved'
-                        : 'out_lang_translate',
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+    final pick = await pickOutLang(
+      context,
+      title: t('out_lang_title'),
+      from: from,
+      saved: saved,
     );
     if (pick == null || !mounted) return null;
     if (pick == from) return m;

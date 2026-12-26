@@ -5,6 +5,7 @@ import 'l10n_es.dart';
 import 'l10n_ko.dart';
 import 'l10n_pt.dart';
 import 'l10n_zh.dart';
+import 'languages.dart';
 import 'settings.dart';
 
 /// Interface strings. Vietnamese and Japanese live here; every other
@@ -24,40 +25,38 @@ String t(String key) {
 final _plainName = RegExp(r'(?<![/"“«「『])MeetNote');
 
 String _t(String key) {
-  final lang = _docLang ?? Settings.instance.effectiveUiLang;
-  if (lang == 'both') {
-    final vi = _strings[key]?[0], ja = _strings[key]?[1];
-    if (vi == null || ja == null) return vi ?? key;
-    return vi == ja ? vi : '$vi / $ja';
-  }
+  final langs = _docLangs ?? [Settings.instance.effectiveUiLang];
+  return {for (final l in langs) _in(l, key)}.join(' / ');
+}
+
+String _in(String lang, String key) {
   if (lang == 'vi' || lang == 'ja') {
     return (_strings[key]?[lang == 'ja' ? 1 : 0]) ?? key;
   }
   return otherStrings[lang]?[key] ?? enStrings[key] ?? _strings[key]?[0] ?? key;
 }
 
-/// Language that [t] uses while a document for others (report, memo,
+/// Languages that [t] uses while a document for others (report, memo,
 /// email, Word, PDF) is being written; null means the interface language.
-String? _docLang;
+List<String>? _docLangs;
 
 /// Runs [build] with [t] answering in [lang], so the headings of a
 /// document sent out match the language its content was written in,
-/// whatever language the app itself is shown in. 'both' gives "vi / ja".
-/// Unknown codes ('meeting' left unresolved, 'auto') keep the interface
-/// language.
+/// whatever language the app itself is shown in. A bilingual report gives
+/// both, "vi / ja". Languages without headings ('meeting' left unresolved,
+/// Thai...) keep the interface language.
 R inDocLang<R>(String lang, R Function() build) {
-  final known =
-      lang == 'both' ||
-      lang == 'vi' ||
-      lang == 'ja' ||
-      otherStrings.containsKey(lang);
-  if (!known) return build();
-  final before = _docLang;
-  _docLang = lang;
+  final known = [
+    for (final l in reportLangs(lang))
+      if (languageCodes.contains(l)) l,
+  ];
+  if (known.isEmpty) return build();
+  final before = _docLangs;
+  _docLangs = known;
   try {
     return build();
   } finally {
-    _docLang = before;
+    _docLangs = before;
   }
 }
 
@@ -459,17 +458,19 @@ const Map<String, List<String>> _strings = {
   'meeting_lang': ['Ngôn ngữ cuộc họp', '会議の言語'],
   'lang_auto': ['Tự động nhận diện', '自動判定'],
   'lang_mix': ['Trộn: {x}', '混在: {x}'],
-  'lang_mix_other': ['Trộn các ngôn ngữ khác…', 'ほかの言語を混在で選ぶ…'],
   'lang_mix_title': ['Ngôn ngữ nói trong cuộc họp', '会議で話される言語'],
-  'lang_mix_hint': [
-    'Chọn từ 2 ngôn ngữ trở lên. Nhận diện giọng nói chỉ nghe các ngôn ngữ này, kể cả khi đổi giữa câu.',
-    '2つ以上選んでください。音声認識はこれらの言語だけを聞き取り、文の途中で切り替わっても対応します。',
-  ],
-  'lang_mix_setting': ['Ngôn ngữ trộn', '混在する言語'],
-  'lang_mix_need': ['Chọn ít nhất 2 ngôn ngữ', '2つ以上選んでください'],
   'lang_system': ['Theo ngôn ngữ của máy', '端末の言語に合わせる'],
   'output_lang': ['Ngôn ngữ báo cáo', 'レポートの言語'],
-  'lang_both': ['Song ngữ Việt + Nhật', 'ベトナム語＋日本語'],
+  'lang_bilingual': ['Song ngữ: {x}', '2言語: {x}'],
+  'lang_bilingual_pick': ['Song ngữ, tự chọn 2 ngôn ngữ…', '2言語で書く（言語を選択）…'],
+  'report_board_hint': [
+    'Tích 1 hoặc 2 ngôn ngữ. Tích 2 thì viết song ngữ, dài hơn nên tốn thêm AI.',
+    '1つか2つの言語にチェックしてください。2つなら2言語で書きます（長くなり、AIの使用量も増えます）。',
+  ],
+  'report_board_meeting': [
+    'Đang theo ngôn ngữ cuộc họp. Tích vào ô để chọn ngôn ngữ khác.',
+    '現在は会議の言語に合わせています。チェックすると、その言語で書きます。',
+  ],
   'lang_meeting': ['Theo ngôn ngữ cuộc họp', '会議の言語に合わせる'],
   'report_lang': ['Ngôn ngữ báo cáo', 'レポートの言語'],
   'plan': ['Chế độ sử dụng AI', 'AIの利用プラン'],
@@ -789,10 +790,6 @@ const Map<String, List<String>> _strings = {
   'pack_ready': ['Đã tải · {mb} MB trên máy', 'ダウンロード済み · 端末上 {mb} MB'],
   'pack_langs': ['Ngôn ngữ: {x}', '言語: {x}'],
   'pack_downloaded': ['Đã tải xong gói {x}', '{x} のダウンロードが完了しました'],
-  'lang_more_meeting': [
-    'Ngôn ngữ họp khác (giao diện app chưa có tiếng này)',
-    'その他の会議言語（アプリの表示言語にはありません）',
-  ],
   'pack_group_suggest': ['Gợi ý cho bạn', 'あなたへのおすすめ'],
   'pack_group_suggest_desc': [
     'Theo ngôn ngữ bạn hay họp (Cài đặt > Ngôn ngữ). Mỗi gói chỉ cần tải một lần.',
@@ -2893,5 +2890,26 @@ const Map<String, List<String>> _strings = {
   'term_for': [
     'Lưu cho: {x}',
     '保存先：{x}',
+  ],
+  'step_translate': ['Đang thêm ngôn ngữ thứ hai…', '2つ目の言語を追加中…'],
+  'report_board_hint_play': [
+    'Tích 1 ngôn ngữ. Muốn viết song ngữ thì tích cả Tiếng Việt và 日本語.',
+    '1つ選んでください。2言語で書く場合は「Tiếng Việt」と「日本語」の両方にチェックします。',
+  ],
+  'translate_ask_title': [
+    'Hiện bản dịch khi ghi âm? (Translate with Google)',
+    '録音中に翻訳を表示しますか？（Translate with Google）',
+  ],
+  'translate_ask_on': [
+    'Bật dịch',
+    '翻訳をオン',
+  ],
+  'translate_ask_off': [
+    'Không bật',
+    'オンにしない',
+  ],
+  'translate_ask_later': [
+    'Có thể bật hoặc tắt bất cứ lúc nào ở màn đang ghi hoặc trong Cài đặt.',
+    '録音画面または設定で、いつでも切り替えられます。',
   ],
 };

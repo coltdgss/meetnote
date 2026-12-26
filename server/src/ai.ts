@@ -293,7 +293,8 @@ export async function handleAi(
   const limit = limits(s, a);
   const who = pool(a);
   const day = dayOf(now);
-  const model = !r.fast ? s.model_report : s.report_mix ? s.model_mix : s.model_fast;
+  const light = s.report_mix || (s.report_translate && r.part === 'second_language');
+  const model = !r.fast ? s.model_report : light ? s.model_mix : s.model_fast;
 
   const held = Math.ceil(estimate(model, r));
   const spans = [{ owner: a.owner, period: a.period, ...limit }, ...(await packSpans(db, now, a))];

@@ -2,6 +2,8 @@
 # Compares the report of one model with the report of two (see README.md).
 # ANTHROPIC_API_KEY=... server/compare/run.sh [output folder]
 # FAKE=1 server/compare/run.sh   tries the tools without Claude or a key.
+# SWITCH=report_translate REPORT_LANG=both compares a second language written
+# by the main model ("one") with one translated by the light model ("mix").
 # ONLY="m1 m4" takes some of the meetings; REPORT_LANG=vi the report language.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)

@@ -67,6 +67,7 @@ class PlanState {
     this.aiOn = true,
     this.liveNotes = false,
     this.reportMix = false,
+    this.reportTranslate = false,
     this.sales = true,
     this.extra = 0,
     this.extraUntil,
@@ -94,6 +95,10 @@ class PlanState {
 
   /// Two models share a report (see `mixedParts` in prompts.dart).
   final bool reportMix;
+
+  /// The second language of a bilingual report is translated by the light
+  /// model (see second_language.dart).
+  final bool reportTranslate;
   final bool sales;
 
   /// Extra minutes bought on top, and when the first of them end. They are
@@ -142,6 +147,7 @@ class PlanState {
       aiOn: flags['ai'] != false,
       liveNotes: flags['live_notes'] == true,
       reportMix: flags['report_mix'] == true,
+      reportTranslate: flags['report_translate'] == true,
       sales: flags['sales'] != false,
       extra: (j['extra_minutes'] as num?)?.toInt() ?? 0,
       extraUntil: at(j['extra_expires_at']),

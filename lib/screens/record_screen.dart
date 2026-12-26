@@ -27,6 +27,7 @@ import '../services/notify.dart';
 import '../services/project_memory.dart';
 import '../services/recorder.dart';
 import '../services/record_habits.dart';
+import '../services/second_language.dart';
 import '../services/storage_guard.dart';
 import '../services/system_audio.dart';
 import '../services/term_pairs.dart';
@@ -420,11 +421,7 @@ class _RecordScreenState extends State<RecordScreen> {
             x.text,
       }.where((n) => n.trim().isNotEmpty).toList();
       _syncTranslator();
-      _notes = RollingNotes.forLive(
-        live,
-        s,
-        outputLang: reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
-      );
+      _notes = RollingNotes.forLive(live, s, outputLang: writeLangFor(m, s));
     }
     final title = t('recording');
     final text = t(provider != null ? 'live_notif_text' : 'notif_text');
