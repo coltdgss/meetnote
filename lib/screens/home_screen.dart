@@ -16,6 +16,7 @@ import '../projects.dart';
 import '../search.dart';
 import '../services/audio_info.dart';
 import '../services/local_backup.dart';
+import '../services/meeting_alarms.dart';
 import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/prep_store.dart';
@@ -75,6 +76,9 @@ class _HomeScreenState extends State<HomeScreen> {
     Pipeline.instance.addListener(_reload);
     ProjectStore.instance.addListener(_applyFilter);
     SyncService.instance.addListener(_onSync);
+    MeetingAlarms.instance.toRecord.addListener(_recordAsked);
+    // Asked for before this page was there: a reminder started the app.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _recordAsked());
     ProjectStore.instance.load();
     MeetingOrder.instance.load().then((_) {
       _filter.sort = MeetingOrder.instance.sort;
@@ -112,6 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
     Pipeline.instance.removeListener(_reload);
     ProjectStore.instance.removeListener(_applyFilter);
     SyncService.instance.removeListener(_onSync);
+    MeetingAlarms.instance.toRecord.removeListener(_recordAsked);
     _search.dispose();
     super.dispose();
   }
@@ -633,6 +638,15 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     if (deleted == true && mounted) _offerUndo([m.id]);
     _reload();
+  }
+
+  /// Start was pressed on a reminder or in the calendar.
+  Future<void> _recordAsked() async {
+    final asked = MeetingAlarms.instance.toRecord;
+    final p = asked.value;
+    if (p == null || !mounted) return;
+    asked.value = null;
+    await _record(prepared: p);
   }
 
   Future<void> _record({MeetingPrep? prepared}) async {

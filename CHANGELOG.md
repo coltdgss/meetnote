@@ -10,6 +10,15 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Tên bạn gõ không bao giờ bị ghi đè. Tên trong lịch và tên do AI viết vẫn được ưu tiên hơn tên này.
 - Khi đổi tên có sẵn vài gợi ý để chạm chọn, dùng được cả cho cuộc họp cũ. App không tự đổi tên cuộc họp cũ.
 
+### Lịch họp và hẹn giờ họp
+- Menu bên trái có thêm hai mục dưới "Chuẩn bị cuộc họp":
+  - **Lịch họp:** xem cả tháng, ngày nào có họp thì có chấm. Chạm vào ngày để xem cuộc họp đã ghi, cuộc họp đã hẹn và (nếu cho phép) sự kiện trong lịch của điện thoại hoặc Google. Vuốt ngang để đổi tháng.
+  - **Hẹn giờ họp:** chọn ngày giờ và lúc nhắc (đúng giờ, 5, 10, 15, 30 phút, 1 giờ, 1 ngày trước, hoặc không nhắc). Mặc định nhắc trước 10 phút.
+- **Android báo cả khi app đã đóng.** Chạm thông báo để xem cuộc họp, hoặc bấm "Bắt đầu ghi" ngay trên thông báo. Màn hình khoá không hiện tên cuộc họp. App không tự bật ghi âm khi đang đóng.
+- Android có thể nhắc trễ vài phút nếu chưa cho phép báo đúng giờ; màn hẹn giờ có nút để cho phép.
+- **Windows:** chỉ nhắc khi app đang mở.
+- Cuộc họp đã chuẩn bị sẵn có đặt giờ từ trước cũng được nhắc trước 10 phút.
+
 ### Cắm thêm mic ngoài
 - **Android tự dùng mic ngoài khi cắm:** mic cúc áo, mic không dây (cục thu cắm USB), mic chân 3.5 mm. Cắm giữa lúc đang ghi thì app chuyển sang mic đó; rút ra thì ghi tiếp bằng mic của máy.
 - **Chọn mic trong app** (Cài đặt → Ghi âm, bảng trước khi ghi, hoặc ngay lúc đang ghi). App nhớ mic đã chọn. Trên Windows mặc định theo cài đặt của Windows; mic USB cắm thêm lúc đang ghi thì được dùng luôn.

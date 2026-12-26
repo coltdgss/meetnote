@@ -2240,6 +2240,110 @@ const Map<String, List<String>> _strings = {
     'Chọn sẵn giờ, ngôn ngữ, nguồn âm thanh, mẫu tóm tắt và người tham dự. Gói ngôn ngữ được tải sẵn. Đến giờ, mở app và bấm Bắt đầu ghi.',
     '時間・言語・音源・要約テンプレート・参加者を事前に設定。言語パックも先にダウンロードします。時間になったらアプリを開いて「録音を開始」を押すだけ。',
   ],
+  'cal_title': [
+    'Lịch họp',
+    '会議カレンダー',
+  ],
+  'cal_add': [
+    'Hẹn giờ họp',
+    '会議の時刻を設定',
+  ],
+  'cal_today': [
+    'Hôm nay',
+    '今日',
+  ],
+  'cal_empty': [
+    'Không có cuộc họp nào.',
+    '会議はありません。',
+  ],
+  'cal_recorded': [
+    'Đã ghi',
+    '録音済み',
+  ],
+  'cal_planned': [
+    'Đã hẹn',
+    '予定',
+  ],
+  'cal_missed': [
+    'Đã qua, chưa ghi',
+    '終了（録音なし）',
+  ],
+  'cal_phone': [
+    'Lịch của bạn',
+    'カレンダーの予定',
+  ],
+  'cal_show_phone': [
+    'Hiện cả sự kiện trong lịch của bạn',
+    'カレンダーの予定も表示',
+  ],
+  'cal_all_day': [
+    'Cả ngày',
+    '終日',
+  ],
+  'cal_prev': [
+    'Tháng trước',
+    '前の月',
+  ],
+  'cal_next': [
+    'Tháng sau',
+    '次の月',
+  ],
+  'alarm_label': [
+    'Nhắc',
+    'お知らせ',
+  ],
+  'alarm_none': [
+    'Không nhắc',
+    'なし',
+  ],
+  'alarm_at_start': [
+    'Đúng giờ họp',
+    '開始時刻',
+  ],
+  'alarm_minutes': [
+    '{n} phút trước',
+    '{n}分前',
+  ],
+  'alarm_hour': [
+    '1 giờ trước',
+    '1時間前',
+  ],
+  'alarm_day': [
+    '1 ngày trước',
+    '1日前',
+  ],
+  'alarm_saved': [
+    'Đã hẹn giờ. Nhắc: {when}.',
+    '時刻を設定しました。お知らせ：{when}',
+  ],
+  'alarm_blocked': [
+    'Đã lưu, nhưng điện thoại đang chặn thông báo của MeetNote nên sẽ không nhắc được. Hãy bật thông báo trong cài đặt điện thoại.',
+    '保存しましたが、MeetNoteの通知がオフのためお知らせできません。端末の設定で通知をオンにしてください。',
+  ],
+  'alarm_inexact': [
+    'Điện thoại có thể nhắc trễ vài phút.',
+    'お知らせが数分遅れることがあります。',
+  ],
+  'alarm_allow': [
+    'Cho nhắc đúng giờ',
+    '時刻どおりに通知',
+  ],
+  'alarm_desktop': [
+    'Trên máy tính, app chỉ nhắc được khi đang mở.',
+    'パソコンでは、アプリを開いている間だけお知らせします。',
+  ],
+  'alarm_channel': [
+    'Nhắc giờ họp',
+    '会議のお知らせ',
+  ],
+  'alarm_open': [
+    'Chạm để mở.',
+    'タップして開きます。',
+  ],
+  'alarm_view': [
+    'Xem chuẩn bị',
+    '準備を見る',
+  ],
   'sched_name': ['Tên cuộc họp', '会議名'],
   'sched_from_calendar': ['Lấy từ lịch', 'カレンダーから'],
   'sched_no_events': [
