@@ -28,6 +28,9 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Mỗi lần bật, bảng thông báo về bản dịch tự động tự mở từ nút chuông ở góc trên bên phải; có ô "Không hiển thị lại lần sau". Dòng "powered by Google Translate" luôn nằm cạnh bản dịch.
 - Bản dịch được lưu cùng bản chép lời để xem lại sau cuộc họp, chưa có trong file xuất ra.
 
+### Sửa lỗi trên Android: đọc lại bản ghi thỉnh thoảng bị lỗi
+- Khi chép lời ngay trên máy từ file ghi âm đã nén, hoặc khi nhận ra giọng người quen, app đôi khi báo lỗi hoặc bỏ qua bước đó vì hỏi bộ giải mã quá sớm. Nay app chờ có âm thanh rồi mới hỏi.
+
 ### Sửa lỗi trên Windows: họp Việt + Nhật chỉ dùng gói Dolphin
 - Từ khi có gói Cohere Nano, app Windows chưa cài gói này lại bỏ qua gói Tiếng Việt và gói tiếng Nhật trong cuộc họp trộn, nên chép kém hẳn. Nay các gói đó được dùng lại như trước.
 
