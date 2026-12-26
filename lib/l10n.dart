@@ -976,6 +976,30 @@ const Map<String, List<String>> _strings = {
     'Không ghi được âm thanh máy. Kiểm tra loa/tai nghe đang bật rồi thử lại.',
     '端末の音を録音できませんでした。スピーカー/ヘッドホンを確認して再試行してください。',
   ],
+  'mic_dev': ['Micro thu âm', '録音に使うマイク'],
+  'mic_dev_auto': [
+    'Tự động (có mic ngoài thì dùng mic ngoài)',
+    '自動（外部マイクがあれば使用）',
+  ],
+  'mic_dev_auto_win': ['Theo cài đặt Windows', 'Windowsの設定に従う'],
+  'mic_dev_builtin': ['Mic của điện thoại', 'スマホ本体のマイク'],
+  'mic_dev_default': ['Mic mặc định của Windows', 'Windowsの既定マイク'],
+  'mic_dev_wired': ['Mic cắm dây 3.5 mm', '有線マイク（3.5 mm）'],
+  'mic_dev_usb': ['Mic USB', 'USBマイク'],
+  'mic_dev_absent': ['{x} (chưa cắm)', '{x}（未接続）'],
+  'mic_dev_switched': ['Đang thu bằng: {x}', '録音中のマイク：{x}'],
+  'mic_dev_lost': [
+    'Mic ngoài đã bị rút. Vẫn đang ghi bằng mic của máy.',
+    '外部マイクが外れました。本体のマイクで録音を続けています。',
+  ],
+  'mic_dev_failed': [
+    'Không mở được {x}. Vẫn đang ghi bằng mic của máy.',
+    '{x}を開けません。本体のマイクで録音を続けています。',
+  ],
+  'mic_dev_tips': [
+    '• Mic cúc áo, mic không dây: cắm mic hoặc cục thu vào cổng USB.\n• Mic chân 3.5 mm: điện thoại cần chân 4 nấc (TRRS), hoặc đầu chuyển có hỗ trợ mic.\n• Phòng họp chỉ nghe được qua loa: đặt mic gần loa, cách khoảng nửa mét, và tắt lọc ồn trên bộ mic.\n• Nói thử một câu: thanh âm lượng khi ghi phải nhảy theo.',
+    '• ピンマイク・ワイヤレスマイク：マイクまたは受信機をUSB端子に接続します。\n• 3.5 mmマイク：スマホでは4極（TRRS）プラグ、またはマイク対応の変換アダプタが必要です。\n• 会議室でスピーカーの音しか聞こえない場合：マイクをスピーカーから50 cmほどの所に置き、マイク側のノイズ除去を切ってください。\n• 一言話して、録音中の音量バーが動くか確かめてください。',
+  ],
   'bt_mic': ['Dùng micro tai nghe Bluetooth', 'Bluetoothヘッドセットのマイクを使う'],
   'bt_mic_desc': [
     'Tai nghe Bluetooth thu qua kênh gọi thoại, chỉ 8–16 kHz nên nhận diện kém hơn micro điện thoại. Chỉ bật khi không thể đặt điện thoại gần người nói. Tắt để luôn dùng micro của điện thoại.',

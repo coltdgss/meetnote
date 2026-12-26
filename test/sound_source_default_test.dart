@@ -13,6 +13,7 @@ import 'package:meetnote/screens/record_screen.dart';
 import 'package:meetnote/screens/record_setup.dart';
 import 'package:meetnote/services/keep_alive.dart';
 import 'package:meetnote/services/live_stt.dart';
+import 'package:meetnote/services/mic_devices.dart';
 import 'package:meetnote/services/record_habits.dart';
 import 'package:meetnote/services/record_presets.dart';
 import 'package:meetnote/services/system_audio.dart';
@@ -28,6 +29,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _FakeMic extends RecordPlatform {
   final sound = StreamController<Uint8List>.broadcast();
 
+  /// The microphone of every opening, and one that refuses to open.
+  final opened = <String?>[];
+  String? broken;
+
   @override
   Future<void> create(String recorderId) async {}
   @override
@@ -37,7 +42,14 @@ class _FakeMic extends RecordPlatform {
   Future<Stream<Uint8List>> startStream(
     String recorderId,
     RecordConfig config,
-  ) async => sound.stream;
+  ) async {
+    opened.add(config.device?.id);
+    if (broken != null && config.device?.id == broken) {
+      throw PlatformException(code: 'record');
+    }
+    return sound.stream;
+  }
+
   @override
   Stream<RecordState> onStateChanged(String recorderId) => const Stream.empty();
   @override
@@ -336,6 +348,71 @@ void main() {
       expect(find.text(t('device_sound_lost')), findsOneWidget);
       // Part of the meeting has it.
       expect(saved().single.soundSource, 'both');
+      await close(tester);
+    });
+
+    testWidgets('a microphone plugged in while recording takes over, and '
+        'unplugging it does not stop the recording', (tester) async {
+      const own = InputDevice(
+        id: 'own',
+        label: 'Phone',
+        type: InputDeviceType.builtIn,
+      );
+      const usb = InputDevice(
+        id: 'usb',
+        label: 'DJI MIC MINI',
+        type: InputDeviceType.usb,
+      );
+      final mic = RecordPlatform.instance as _FakeMic;
+      var mics = [own];
+      phoneForTest = true;
+      MicLister.listForTest = () async => mics;
+      addTearDown(() {
+        phoneForTest = null;
+        MicLister.listForTest = null;
+      });
+      answer = true;
+      await open(tester, _setup('both'));
+      expect(mic.opened, [null]);
+      expect(find.text(t('mic_dev_builtin')), findsOneWidget);
+
+      mics = [own, usb];
+      await settle(tester, 4000);
+      expect(mic.opened.last, 'usb');
+      expect(find.text('DJI MIC MINI'), findsOneWidget);
+      final n = mic.opened.length;
+
+      // The recorder itself moves to the phone's microphone.
+      mics = [own];
+      await settle(tester, 4000);
+      expect(find.text(t('mic_dev_builtin')), findsOneWidget);
+      expect(find.text(t('mic_dev_lost')), findsOneWidget);
+      expect(mic.opened.skip(n), everyElement(isNull));
+
+      // One that does not open is tried once, not over and over.
+      mic.broken = 'usb';
+      mics = [own, usb];
+      await settle(tester, 9000);
+      expect(mic.opened.skip(n).where((x) => x == 'usb'), hasLength(1));
+      expect(find.text(t('mic_dev_builtin')), findsOneWidget);
+      expect(find.text(t('recording')), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('a plugged-in microphone that fails at the start: the phone '
+        'records', (tester) async {
+      const usb = InputDevice(id: 'usb', label: 'X', type: InputDeviceType.usb);
+      final mic = RecordPlatform.instance as _FakeMic..broken = 'usb';
+      phoneForTest = true;
+      MicLister.listForTest = () async => [usb];
+      addTearDown(() {
+        phoneForTest = null;
+        MicLister.listForTest = null;
+      });
+      answer = true;
+      await open(tester, _setup('both'));
+      expect(mic.opened, ['usb', null]);
+      expect(find.text(t('recording')), findsOneWidget);
       await close(tester);
     });
 

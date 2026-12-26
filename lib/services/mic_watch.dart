@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:record/record.dart' show InputDevice;
 
 import '../edition.dart';
 import '../models.dart';
@@ -212,6 +213,20 @@ class MicPlatform {
       );
     } catch (_) {
       return noMicStatus;
+    }
+  }
+
+  /// The microphone Android really records from now, which can differ from
+  /// the one asked for; null when unknown.
+  static Future<InputDevice?> recordingFrom() async {
+    if (!Platform.isAndroid) return null;
+    try {
+      final r = await _channel.invokeMapMethod<String, dynamic>(
+        'recordingFrom',
+      );
+      return r == null ? null : InputDevice.fromMap({...r, 'id': r['type']});
+    } catch (_) {
+      return null;
     }
   }
 

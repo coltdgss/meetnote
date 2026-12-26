@@ -16,6 +16,7 @@ import 'account.dart';
 import '../storage.dart';
 import '../version.dart';
 import 'app_log.dart';
+import 'mic_devices.dart';
 
 /// The report's text: app and device, settings that matter (never keys),
 /// the latest meetings' status, steps, timings and errors, and the log.
@@ -50,7 +51,13 @@ Future<String> buildBugReport({List<Meeting>? meetings}) async {
     )
     ..writeln(
       'mic: ${s.micMode}, quality ${s.audioQuality}, '
-      'bluetooth ${s.useBluetoothMic}',
+      'bluetooth ${s.useBluetoothMic}, '
+      // Not its name: headsets are often named after their owner.
+      'device ${s.micDevice.isEmpty
+          ? 'auto'
+          : s.micDevice == builtInMic
+          ? builtInMic
+          : 'chosen'}',
     )
     ..writeln(
       'languages: meeting ${s.meetingLang}, output ${s.outputLang}; '

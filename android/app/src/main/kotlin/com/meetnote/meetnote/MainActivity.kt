@@ -277,6 +277,7 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "status" -> result.success(micStatus())
+                    "recordingFrom" -> result.success(recordingFrom())
                     // "Record during calls" helper (accessibility service).
                     "callHelper" -> result.success(CallHelperService.isEnabled(this))
                     "openCallHelper" -> {
@@ -487,6 +488,34 @@ class MainActivity : FlutterActivity() {
         ) ?: return null
         contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: return null
         return "Download/MeetNote/$name"
+    }
+
+    /**
+     * The microphone in use now, named as the recording plugin does; null
+     * when nothing records or apps record from different ones.
+     */
+    private fun recordingFrom(): Map<String, Any>? {
+        val am = getSystemService(AUDIO_SERVICE) as AudioManager
+        val mics = am.activeRecordingConfigurations
+            .mapNotNull { it.audioDevice }
+            // Device sound being captured is no microphone.
+            .filter { it.type != android.media.AudioDeviceInfo.TYPE_REMOTE_SUBMIX }
+            .distinctBy { it.id }
+        val mic = mics.singleOrNull() ?: return null
+        val type = when (mic.type) {
+            android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC -> "builtIn"
+            android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET -> "wiredHeadset"
+            android.media.AudioDeviceInfo.TYPE_LINE_ANALOG,
+            android.media.AudioDeviceInfo.TYPE_LINE_DIGITAL,
+            android.media.AudioDeviceInfo.TYPE_AUX_LINE -> "lineIn"
+            android.media.AudioDeviceInfo.TYPE_USB_DEVICE,
+            android.media.AudioDeviceInfo.TYPE_USB_ACCESSORY,
+            android.media.AudioDeviceInfo.TYPE_USB_HEADSET -> "usb"
+            android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "bluetoothSco"
+            android.media.AudioDeviceInfo.TYPE_BLE_HEADSET -> "bluetoothLe"
+            else -> return null
+        }
+        return mapOf("label" to mic.productName.toString(), "type" to type)
     }
 
     private fun micStatus(): Map<String, Any> {

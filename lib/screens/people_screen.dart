@@ -7,6 +7,7 @@ import 'package:record/record.dart';
 import '../brand.dart';
 import '../edition.dart';
 import '../l10n.dart';
+import '../services/mic_devices.dart';
 import '../services/mic_watch.dart';
 import '../services/people.dart';
 import '../services/recorder.dart';
@@ -486,6 +487,7 @@ class _SampleDialogState extends State<_SampleDialog> {
   static const _max = 30;
   static const _min = 5;
   final _rec = AudioRecorder();
+  final _mics = MicLister();
   final _watch = Stopwatch();
   Timer? _tick;
   StreamSubscription<Amplitude>? _amp;
@@ -504,6 +506,7 @@ class _SampleDialogState extends State<_SampleDialog> {
     _tick?.cancel();
     _amp?.cancel();
     _rec.dispose();
+    _mics.dispose();
     super.dispose();
   }
 
@@ -514,10 +517,15 @@ class _SampleDialogState extends State<_SampleDialog> {
     }
     final path = await PeopleStore.instance.newSamplePath();
     final s = Settings.instance;
+    final mic = chooseMic(
+      await _mics.list(limit: const Duration(seconds: 3)),
+      choice: s.micDevice,
+    );
     await _rec.start(
       MeetingRecorder.sampleConfig(
         micMode: s.micMode,
-        bluetooth: s.useBluetoothMic,
+        bluetooth: micOverBluetooth(mic),
+        device: mic,
       ),
       path: path,
     );
