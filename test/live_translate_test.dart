@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide KeepAlive;
+import 'package:meetnote/legal.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/projects.dart';
 import 'package:meetnote/screens/language_packs_screen.dart';
@@ -138,6 +139,7 @@ void main() {
     await Settings.instance.load();
     // Loading keeps what is not saved: the test before.
     Settings.instance
+      ..legalAccepted = legalVersion
       ..liveTranslate = false
       ..translateNoticeSeen = true
       ..translateTo = ''
@@ -581,6 +583,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(engine.got, ['vi', 'ja']);
       expect(get, findsNothing);
+    });
+
+    testWidgets('no offer before the terms are accepted', (tester) async {
+      Settings.instance
+        ..legalAccepted = 0
+        ..liveTranslate = true;
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: TranslatePackTip())),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('translate_pack_card')), findsNothing);
     });
 
     testWidgets('put off, the offer goes; translation off, there is none', (
