@@ -15,6 +15,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meetnote/services/cohere_nano.dart';
 import 'package:meetnote/services/prompts.dart';
 import 'package:meetnote/main.dart';
 import 'package:meetnote/services/http_util.dart';
@@ -224,6 +225,11 @@ void _step(String s) => print('E2E step: $s');
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  // The model itself is too large for the emulator.
+  test('the runtime of the Cohere pack opens on Android', () {
+    CohereNano.checkRuntime();
+  });
 
   testWidgets('record → transcribe → analyse → read every tab', (tester) async {
     final apis = FakeApis();

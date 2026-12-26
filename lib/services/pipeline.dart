@@ -922,6 +922,12 @@ class Pipeline extends ChangeNotifier {
       return out;
     }
     m.sttProvider = m.liveStt;
+    final again = await _hearAgain(m, audio, s, keyterms, total);
+    if (again != null) {
+      m.liveGaps = [];
+      m.livePending = false;
+      return again;
+    }
     final left = <MicGap>[];
     if (m.liveGaps.isNotEmpty) {
       _step(id, 'gaps');
@@ -976,6 +982,46 @@ class Pipeline extends ChangeNotifier {
     m.liveGaps = left;
     m.livePending = false;
     return segs;
+  }
+
+  /// Makes the pack for afterwards, when there is one.
+  @visibleForTesting
+  static SpeechToText Function(LocalModel) hearAgainWith = (model) =>
+      LocalStt(model, slowest: 1);
+
+  /// Transcribes a meeting that was transcribed live on the device once
+  /// more, with the better pack a phone only uses afterwards. Null when
+  /// there is none or it did not work out: the live lines then stay.
+  Future<List<Segment>?> _hearAgain(
+    Meeting m,
+    File audio,
+    Settings s,
+    List<String> keyterms,
+    double total,
+  ) async {
+    if (m.liveStt != 'local' || m.heardAgain) return null;
+    final lang = m.wholeLang ?? s.meetingLang;
+    try {
+      final model = await LocalPacks.instance.modelForAfterwards(lang);
+      if (model == null) return null;
+      m.heardAgain = true;
+      await MeetingStore.instance.save(m);
+      _step(m.id, 'rehear');
+      final out = await hearAgainWith(model).transcribe(
+        audio,
+        language: lang,
+        keyterms: keyterms,
+        durationSec: total,
+      );
+      int letters(List<Segment> l) => l.fold(0, (n, x) => n + x.text.length);
+      // Far less than was heard live: something went wrong.
+      if (letters(out) * 2 < letters(m.segments)) return null;
+      _step(m.id, 'voices');
+      return await groupByVoice(out, audio.path);
+    } catch (e) {
+      debugPrint('not heard again: $e');
+      return null;
+    }
   }
 
   /// Finds the meeting's names and terms, fixes clear mishearings of them in
@@ -1178,7 +1224,7 @@ class Pipeline extends ChangeNotifier {
     // "Step 2/4: ..." in the processing notification.
     final plan = _plans[id] ?? const [];
     final group = switch (step) {
-      'upload' || 'transcribe' || 'gaps' => 'transcribe',
+      'upload' || 'transcribe' || 'gaps' || 'rehear' => 'transcribe',
       _ => step,
     };
     final n = plan.indexOf(group) + 1;

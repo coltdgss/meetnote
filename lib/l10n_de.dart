@@ -444,6 +444,7 @@ const Map<String, String> deStrings = {
   'pack_for_dolphin': 'Besprechungen in Asien, auch Vietnamesisch + Japanisch gemischt. Sehr leicht, 40 asiatische Sprachen (Thai, Indonesisch, Hindi, Arabisch…), kein Englisch.',
   'pack_for_parakeet': 'Besprechungen in Europa und Amerika: Englisch, Französisch, Deutsch, Spanisch, Portugiesisch, Italienisch, Russisch… Sehr genau, mit Satzzeichen; großes Paket.',
   'pack_for_parakeet_ja': 'Besprechungen auf Japanisch: genauer als SenseVoice bei Namen und schnellem Sprechen; großes Paket.',
+  'pack_for_nano_phone': 'Für nach der Besprechung: Nach der Aufnahme hört die App sie mit diesem Paket noch einmal an und ersetzt den Live-Text. Das genaueste Paket bei deutlichem Vietnamesisch, Japanisch und Englisch, auch bei Wechsel mitten im Satz; kennt 13 Sprachen. Während der Besprechung transkribiert weiter ein leichteres Paket. Von Cohere Labs, Lizenz Apache 2.0.',
   'pack_for_nano': 'Besprechungen mit wechselnden Sprachen, auch mitten im Satz: das genaueste Paket bei deutlichem Vietnamesisch, Japanisch und Englisch; kennt 13 Sprachen. Für PCs ab 8 GB Arbeitsspeicher. Von Cohere Labs, Lizenz Apache 2.0.',
   'pack_for_whisper_base': 'Mehrsprachige Besprechungen oder Sprachen ohne eigenes Paket, auf jedem Handy. Erkennt die Sprache selbst; mittlere Genauigkeit.',
   'pack_for_whisper_turbo': 'Hohe Genauigkeit in jeder Sprache (99), für starke Handys. Etwa 1 GB, langsamer.',
@@ -747,6 +748,7 @@ const Map<String, String> deStrings = {
   'live_waiting': 'Hier erscheint Text, sobald jemand spricht.',
   'live_notif_text':
       'Aufnahme und Live-Transkription laufen. Tippen zum Ansehen.',
+  'step_rehear': 'Wird mit dem genaueren Paket noch einmal angehört…',
   'step_gaps': 'Teile ohne Verbindung werden transkribiert…',
   'notif_step': 'Schritt {n}/{total}:',
   'notif_done_title': 'Besprechungsbericht fertig',
