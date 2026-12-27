@@ -7,6 +7,7 @@ import 'package:record/record.dart' show InputDevice;
 
 import '../edition.dart';
 import '../l10n.dart';
+import '../languages.dart';
 import '../legal.dart';
 import '../models.dart';
 import '../platform.dart';
