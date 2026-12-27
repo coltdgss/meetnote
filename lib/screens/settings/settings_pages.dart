@@ -157,7 +157,7 @@ List<_SearchEntry> _searchIndex() {
     e(t('legal_guide'), _PageId.about),
     e(t('spot_again'), _PageId.about),
     e(t('auto_process'), _PageId.recording),
-    e(t('lang_packs'), _PageId.recording, s.liveStt != 'local'),
+    e(t('lang_packs'), _PageId.language),
     e(t('sound_source'), _PageId.recording, true),
     e(t('audio_quality'), _PageId.recording, true),
     if (isAndroid) e(t('bt_mic'), _PageId.recording, true),
@@ -427,7 +427,10 @@ List<Widget> _languageBasic(BuildContext context) {
         if (v != null) await s.setMeetingLang(v);
       },
     ),
-    const SizedBox(height: 16),
+    const SizedBox(height: 8),
+    // People look for the packs next to the languages they speak.
+    _langPacksTile(context),
+    const SizedBox(height: 8),
     LangField(
       key: const ValueKey('set-output-lang'),
       label: t('output_lang'),
