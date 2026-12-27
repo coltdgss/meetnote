@@ -738,6 +738,14 @@ const Map<String, String> nlStrings = {
   'sum_output': 'Notulen: {l}',
   'about_section': 'Over',
   'version': 'Versie',
+  'play_update_available':
+      'Er staat een nieuwe versie van Meet Note op Google Play.',
+  'play_update_open':
+      'Google Play openen',
+  'play_update_elsewhere':
+      'Deze app is niet via Google Play geïnstalleerd en kan daarom niet nagaan of er een nieuwere versie is.',
+  'play_update_failed':
+      'Controleren bij Google Play is niet gelukt. Controleer de verbinding en het Google-account in Google Play en probeer het opnieuw.',
   'update_check': 'Controleren op updates',
   'update_latest': 'Je hebt de nieuwste versie.',
   'update_available': 'Er is een nieuwe MeetNote (build {n}).',

@@ -729,6 +729,14 @@ const Map<String, String> frStrings = {
   'sum_output': 'Compte rendu : {l}',
   'about_section': 'À propos',
   'version': 'Version',
+  'play_update_available':
+      'Une nouvelle version de Meet Note est disponible sur Google Play.',
+  'play_update_open':
+      'Ouvrir Google Play',
+  'play_update_elsewhere':
+      "Cette copie n'a pas été installée depuis Google Play. L'app ne peut donc pas vérifier s'il existe une version plus récente.",
+  'play_update_failed':
+      'Impossible de vérifier auprès de Google Play. Vérifiez la connexion et le compte Google dans Google Play, puis réessayez.',
   'update_check': 'Rechercher des mises à jour',
   'update_latest': 'Vous avez la dernière version.',
   'update_available': 'Un nouveau MeetNote est disponible (build {n}).',

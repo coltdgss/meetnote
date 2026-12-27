@@ -739,6 +739,14 @@ const Map<String, String> trStrings = {
   'sum_output': 'Tutanak: {l}',
   'about_section': 'Hakkında',
   'version': 'Sürüm',
+  'play_update_available':
+      "Google Play'de Meet Note'un yeni bir sürümü var.",
+  'play_update_open':
+      "Google Play'i aç",
+  'play_update_elsewhere':
+      "Bu uygulama Google Play'den yüklenmediği için daha yeni bir sürüm olup olmadığını kontrol edemiyor.",
+  'play_update_failed':
+      "Google Play'e sorulamadı. Bağlantınızı ve Google Play'deki Google hesabını kontrol edip tekrar deneyin.",
   'update_check': 'Güncellemeleri denetle',
   'update_latest': 'En son sürümü kullanıyorsunuz.',
   'update_available': 'Yeni bir MeetNote çıktı (yapı {n}).',

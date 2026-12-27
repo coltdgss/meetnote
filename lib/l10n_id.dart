@@ -735,6 +735,14 @@ const Map<String, String> idStrings = {
   'sum_output': 'Notulen: {l}',
   'about_section': 'Tentang',
   'version': 'Versi',
+  'play_update_available':
+      'Versi baru Meet Note tersedia di Google Play.',
+  'play_update_open':
+      'Buka Google Play',
+  'play_update_elsewhere':
+      'Aplikasi ini tidak dipasang dari Google Play, jadi tidak bisa memeriksa apakah ada versi yang lebih baru.',
+  'play_update_failed':
+      'Tidak bisa memeriksa ke Google Play. Periksa koneksi dan akun Google di Google Play, lalu coba lagi.',
   'update_check': 'Periksa pembaruan',
   'update_latest': 'Anda memakai versi terbaru.',
   'update_available': 'MeetNote baru sudah tersedia (build {n}).',

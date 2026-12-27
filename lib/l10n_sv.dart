@@ -738,6 +738,14 @@ const Map<String, String> svStrings = {
   'sum_output': 'Protokoll: {l}',
   'about_section': 'Om',
   'version': 'Version',
+  'play_update_available':
+      'Det finns en ny version av Meet Note på Google Play.',
+  'play_update_open':
+      'Öppna Google Play',
+  'play_update_elsewhere':
+      'Den här appen installerades inte från Google Play och kan därför inte kontrollera om det finns en nyare version.',
+  'play_update_failed':
+      'Det gick inte att fråga Google Play. Kontrollera anslutningen och Google-kontot i Google Play och försök igen.',
   'update_check': 'Sök efter uppdateringar',
   'update_latest': 'Du har den senaste versionen.',
   'update_available': 'En ny MeetNote finns (build {n}).',
