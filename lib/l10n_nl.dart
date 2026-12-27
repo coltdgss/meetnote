@@ -1539,6 +1539,22 @@ const Map<String, String> nlStrings = {
   'translate_off': 'Vertaling uitzetten',
   'translate_need_live':
       'Live vertaling heeft de live tekst nodig, dus die verschijnt ook niet.',
+  'rec_said':
+      'Transcriptie',
+  'rec_split_columns':
+      'Naast elkaar splitsen',
+  'rec_split_rows':
+      'Boven en onder splitsen',
+  'rec_split_off':
+      'Niet meer splitsen',
+  'translate_here':
+      'De vertaling verschijnt hier.',
+  'translate_here_pack':
+      'Nog geen vertaling: het vertaalpakket ontbreekt. Download het hierboven.',
+  'translate_packs_unknown':
+      'Er wordt niet vertaald: de vertaalpakketten konden niet worden gecontroleerd.',
+  'translate_failing':
+      'De laatste regels konden niet worden vertaald. De transcriptie loopt gewoon door.',
   'ai_pick': 'Type kiezen',
   'ai_send': 'Naar AI sturen',
   'ai_guide_pick':

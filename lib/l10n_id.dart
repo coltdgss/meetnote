@@ -1541,6 +1541,22 @@ const Map<String, String> idStrings = {
   'translate_pack_get': 'Unduh (sekitar {mb} MB)',
   'translate_off': 'Nonaktifkan terjemahan',
   'translate_need_live': 'Terjemahan langsung memerlukan teks langsung, jadi terjemahan juga tidak tampil.',
+  'rec_said':
+      'Transkrip',
+  'rec_split_columns':
+      'Bagi kiri dan kanan',
+  'rec_split_rows':
+      'Bagi atas dan bawah',
+  'rec_split_off':
+      'Berhenti membagi',
+  'translate_here':
+      'Terjemahan akan tampil di sini.',
+  'translate_here_pack':
+      'Belum ada terjemahan: paket terjemahan belum ada. Unduh di atas.',
+  'translate_packs_unknown':
+      'Belum menerjemahkan: paket terjemahan tidak bisa diperiksa.',
+  'translate_failing':
+      'Baris terbaru tidak bisa diterjemahkan. Transkrip tetap berjalan seperti biasa.',
   'ai_pick': 'Pilih jenis',
   'ai_send': 'Kirim ke AI',
   'ai_guide_pick':

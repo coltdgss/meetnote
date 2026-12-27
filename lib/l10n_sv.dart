@@ -1545,6 +1545,22 @@ const Map<String, String> svStrings = {
   'translate_off': 'Stäng av översättningen',
   'translate_need_live':
       'Direktöversättningen behöver direkttexten, så den visas inte heller.',
+  'rec_said':
+      'Utskrift',
+  'rec_split_columns':
+      'Dela sida vid sida',
+  'rec_split_rows':
+      'Dela uppe och nere',
+  'rec_split_off':
+      'Sluta dela',
+  'translate_here':
+      'Översättningen visas här.',
+  'translate_here_pack':
+      'Ingen översättning än: översättningspaketet saknas. Ladda ner det ovan.',
+  'translate_packs_unknown':
+      'Översätter inte: översättningspaketen kunde inte kontrolleras.',
+  'translate_failing':
+      'De senaste raderna kunde inte översättas. Utskriften fortsätter som vanligt.',
   'ai_pick': 'Välj typ',
   'ai_send': 'Skicka till AI',
   'ai_guide_pick': 'Steg 1: välj en rapporttyp. Prompten kopieras åt dig.',

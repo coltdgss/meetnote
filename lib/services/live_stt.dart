@@ -12,6 +12,7 @@ import 'speech_gate.dart';
 import 'wav_writer.dart';
 import '../languages.dart';
 import '../l10n.dart';
+import 'line_breaks.dart';
 import 'local_speech.dart';
 
 /// Live transcription providers the user can pick in Settings.
@@ -150,6 +151,11 @@ abstract class LiveConnection {
   /// stuck. Not for on-device recognition: there is no network to lose,
   /// and starting it again only reloads the model.
   bool get canStall => true;
+
+  /// Whether the words of [onInterim] always come again in a final line.
+  /// They are then only shown, never kept: sound that was cut off is heard
+  /// again after the meeting instead.
+  bool get interimIsDraft => false;
 }
 
 /// What the transcriber knows about one connection. Times are seconds of
@@ -178,9 +184,13 @@ class _ConnInfo {
 /// people speak is replaced, and audio that a dropped or stuck connection
 /// never transcribed is listed in [gaps] too, so nothing is silently lost.
 class LiveTranscriber extends ChangeNotifier {
-  LiveTranscriber(this.provider, this._connect);
+  LiveTranscriber(this.provider, this._connect, {this.languages});
 
   final String provider;
+
+  /// The languages spoken in the meeting, which decide where long lines are
+  /// broken; asked each time, as they can change while recording.
+  final List<String> Function()? languages;
   final LiveConnection Function() _connect;
 
   /// Final lines so far, times in seconds from the start of the recording.
@@ -188,6 +198,11 @@ class LiveTranscriber extends ChangeNotifier {
 
   /// Words heard but not final yet.
   String interim = '';
+
+  /// [interim] in lines, as it will be broken once it is final.
+  List<String> get interimLines => interim.trim().isEmpty
+      ? const []
+      : linesOf(interim.trim(), languages?.call() ?? const []);
 
   /// What is going on with the words not shown yet: read from the
   /// recogniser itself, or for a service that does not say, from speech it
@@ -406,14 +421,26 @@ class LiveTranscriber extends ChangeNotifier {
         info.heardTo = math.max(info.heardTo, s.end + off);
         if (s.text.trim().isEmpty) continue;
         if (!_keep(s.text, s.start + off, s.end + off)) continue;
-        lines.add(
-          Segment(
-            speaker: s.speaker,
-            text: s.text.trim(),
-            start: s.start + off,
-            end: s.end + off,
-          ),
-        );
+        // The device breaks its own lines, by the pauses it heard.
+        final parts = provider == 'local'
+            ? [(s.start, s.end, s.text.trim(), null)]
+            : brokenLines(
+                s.start,
+                s.end,
+                s.text.trim(),
+                null,
+                languages?.call() ?? const [],
+              );
+        for (final (a, b, text, _) in parts) {
+          lines.add(
+            Segment(
+              speaker: s.speaker,
+              text: text,
+              start: a + off,
+              end: b + off,
+            ),
+          );
+        }
       }
       info
         ..heardAny = true
@@ -442,10 +469,12 @@ class LiveTranscriber extends ChangeNotifier {
       info
         ..heardAny = true
         ..speechAfterHeard = -1;
-      if (info.interim.isEmpty && text.trim().isNotEmpty) {
-        info.interimAt = info.sentTo;
+      if (!c.interimIsDraft) {
+        if (info.interim.isEmpty && text.trim().isNotEmpty) {
+          info.interimAt = info.sentTo;
+        }
+        info.interim = text;
       }
-      info.interim = text;
       if (_conn == c) {
         interim = text;
         _failures = 0;

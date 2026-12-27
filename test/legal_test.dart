@@ -56,7 +56,7 @@ void main() {
           reason: f.path,
         );
         expect(md.contains('Tầng 18'), isFalse, reason: f.path);
-        expect(md.contains('support@wtemple.app'), isTrue, reason: f.path);
+        expect(md.contains('info@wtemple.app'), isTrue, reason: f.path);
       }
       expect(counts.length, 1, reason: '${doc.name} sections differ');
     }

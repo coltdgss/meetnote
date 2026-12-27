@@ -1528,6 +1528,22 @@ const Map<String, String> frStrings = {
   'translate_pack_get': 'Télécharger (environ {mb} Mo)',
   'translate_off': 'Désactiver la traduction',
   'translate_need_live': 'La traduction en direct a besoin du texte en direct, elle ne s\'affiche donc pas non plus.',
+  'rec_said':
+      'Transcription',
+  'rec_split_columns':
+      'Partager côte à côte',
+  'rec_split_rows':
+      'Partager en haut et en bas',
+  'rec_split_off':
+      'Ne plus partager',
+  'translate_here':
+      'La traduction apparaîtra ici.',
+  'translate_here_pack':
+      'Pas encore de traduction : le pack de traduction manque. Téléchargez-le ci-dessus.',
+  'translate_packs_unknown':
+      'Pas de traduction : impossible de vérifier les packs de traduction.',
+  'translate_failing':
+      "Les dernières lignes n'ont pas pu être traduites. La transcription continue normalement.",
   'ai_pick': 'Choisir le type',
   'ai_send': 'Envoyer à l\'IA',
   'ai_guide_pick': 'Étape 1 : choisissez un type de rapport. Son prompt est copié pour vous.',

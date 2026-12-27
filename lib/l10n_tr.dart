@@ -1546,6 +1546,22 @@ const Map<String, String> trStrings = {
   'translate_off': 'Çeviriyi kapat',
   'translate_need_live':
       'Canlı çeviri için canlı metin gerekir, bu yüzden o da görünmez.',
+  'rec_said':
+      'Döküm',
+  'rec_split_columns':
+      'Yan yana böl',
+  'rec_split_rows':
+      'Üst ve alt olarak böl',
+  'rec_split_off':
+      'Bölmeyi kapat',
+  'translate_here':
+      'Çeviri burada görünecek.',
+  'translate_here_pack':
+      'Henüz çeviri yok: çeviri paketi eksik. Yukarıdan indirin.',
+  'translate_packs_unknown':
+      'Çevrilmiyor: çeviri paketleri kontrol edilemedi.',
+  'translate_failing':
+      'Son satırlar çevrilemedi. Döküm her zamanki gibi devam ediyor.',
   'ai_pick': 'Türü seç',
   'ai_send': 'Yapay zekâya gönder',
   'ai_guide_pick':

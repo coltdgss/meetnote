@@ -4,6 +4,19 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Sửa lỗi: dịch trực tiếp không chạy trên bản Android phát hành
+- Bật dịch mà không câu nào được dịch, cũng không thấy lỗi: khi đóng gói bản phát hành, một phần của thư viện dịch Google ML Kit bị lược mất. Bản này giữ lại đủ. Cần thử lại trên điện thoại thật.
+
+### Chia đôi màn chép lời và bản dịch, gói ngôn ngữ ở trang Ngôn ngữ
+- Màn đang ghi, khi bật dịch: nút biểu tượng cạnh bánh răng chia đôi màn hình. Bấm lần một: chép lời bên trái, bản dịch bên phải, câu nào ngang hàng câu đó. Bấm lần hai: chép lời ở trên, bản dịch ở dưới, mỗi nửa cuộn riêng. Bấm lần ba: trở lại như cũ. App nhớ kiểu đã chọn cho lần ghi sau.
+- Khi dịch đang bật mà không ra bản dịch, app nói rõ lý do (thiếu gói dịch, chưa kiểm tra được gói, dịch lỗi) và có nút "Thử lại". Một câu dịch bị treo không còn chặn các câu sau.
+- Cài đặt → Ngôn ngữ có thêm lối vào "Gói ngôn ngữ trên máy". Lối vào cũ ở trang Ghi âm vẫn giữ; ô tìm kiếm trong Cài đặt dẫn tới trang Ngôn ngữ.
+
+### Chữ hiện ngay khi đang nói, ngắt câu theo từng ngôn ngữ
+- Chép lời trên máy: chữ hiện dần sau hơn 1 giây kể từ lúc bắt đầu nói, thay vì chờ nói hết câu. Dòng đang nói có màu xám vì còn có thể đổi; hết câu thì máy nghe lại trọn câu và ghi bản cuối, nên độ chính xác giữ nguyên. Máy yếu thì chữ hiện thưa hơn, hoặc chỉ hiện khi hết câu.
+- Câu dài được ngắt dòng theo quy luật của ngôn ngữ đang nói. Tiếng Việt khoảng 22–25 từ, ngắt trước "nhưng", "vì", "nếu"…, không tách từ ghép và số. Tiếng Nhật 38–42 chữ, ngắt sau ので, ですが, ました…; tiếng Trung 26–29 chữ, ngắt trước 但是, 因为…; tiếng Hàn 11–13 cụm, ngắt sau 는데, 니까, 습니다…; Anh và Đức 16–18 từ, Tây Ban Nha 19–21, Bồ Đào Nha 17–19, không ngắt sau mạo từ hay giới từ. Chỗ người nói dừng hơi được ưu tiên ở mọi ngôn ngữ.
+- Họp nhiều thứ tiếng: mỗi câu dùng luật của tiếng đang nói. Áp dụng cho cả lúc ghi (mọi dịch vụ) và khi nhận diện lại trên máy.
+
 ### Thêm 7 ngôn ngữ hiển thị (tổng 15) và nút đề xuất ngôn ngữ
 - Giao diện có thêm tiếng Pháp, Ý, Indonesia, Hà Lan, Ba Lan, Thổ Nhĩ Kỳ và Thụy Điển: mọi màn hình, prompt báo cáo gửi sang app AI, câu xin phép ghi âm, biên bản, đoạn đọc mẫu giọng và tên nhóm thông báo. Bản dịch do AI viết, đã kiểm bằng LanguageTool và Hunspell, chưa có người bản ngữ đọc.
 - Bản thương mại: dưới danh sách ngôn ngữ có nút "Chưa có ngôn ngữ của bạn?" để đề xuất một trong 58 ngôn ngữ chưa có. Máy chủ chỉ đếm theo ngôn ngữ và ngày, không lưu ai đã đề xuất.
@@ -30,6 +43,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Khi bản chép lời ghi số bằng chữ ("one thousand and twenty", "một nghìn không trăm hai mươi", "二千"), app hiểu đúng con số nên không còn báo nhầm là số đó không có trong cuộc họp. Có tiếng Anh, Việt, Nhật và Trung.
 
 ### Bản thương mại Meet Note (`com.gsslabs.meetnote`, chưa phát hành)
+- Cài đặt → Ngôn ngữ có thêm lối vào **Gói ngôn ngữ trên máy** để tải gói chép lời và gói dịch. Lối vào ở trang Ghi âm vẫn còn.
 - Cài đặt → Giới thiệu có nút **Kiểm tra bản mới**, hỏi Google Play (không hỏi GitHub). Có bản mới thì có nút mở trang của app trên Google Play để cập nhật. Bản cài bằng file tải tay thì app nói rõ là không kiểm tra được, không báo là mới nhất.
 - Khách không phải nhập API key. Phần AI chạy qua máy chủ riêng (`server/`), tính bằng phút AI: phải đăng ký gói Pro mới dùng được AI; 7 ngày thử có tối đa 120 phút AI, sau đó có phút mới mỗi tháng. Ghi âm và chép lời chạy trên máy, không giới hạn.
 - Màn "Plan & AI minutes": phút còn lại, so sánh hai gói, giá theo năm hoặc tháng, ngày và số tiền bị trừ lần đầu, khôi phục gói đã mua, hủy qua Google Play. Hết phút thì bản chép lời vẫn xem được, báo cáo viết sau khi có phút.

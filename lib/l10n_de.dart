@@ -1547,8 +1547,15 @@ const Map<String, String> deStrings = {
   'translate_pack_need': 'Für die Live-Übersetzung bei der Aufnahme bitte laden: {x}. Kostenlos und nur einmal.',
   'translate_pack_get': 'Laden (etwa {mb} MB)',
   'translate_off': 'Übersetzung ausschalten',
-  'translate_need_live':
-      'Auch die Übersetzung braucht den Live-Text und fehlt daher.',
+  'translate_need_live': 'Auch die Übersetzung braucht den Live-Text und fehlt daher.',
+  'rec_said': 'Transkript',
+  'rec_split_columns': 'Nebeneinander teilen',
+  'rec_split_rows': 'Übereinander teilen',
+  'rec_split_off': 'Teilung aufheben',
+  'translate_here': 'Die Übersetzung erscheint hier.',
+  'translate_here_pack': 'Noch keine Übersetzung: Das Übersetzungspaket fehlt. Bitte oben herunterladen.',
+  'translate_packs_unknown': 'Keine Übersetzung: Die Übersetzungspakete konnten nicht geprüft werden.',
+  'translate_failing': 'Die letzten Sätze konnten nicht übersetzt werden. Das Transkript läuft normal weiter.',
   'ai_pick': 'Art wählen',
   'ai_send': 'An KI senden',
   'ai_guide_pick':

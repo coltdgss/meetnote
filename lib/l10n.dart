@@ -3060,6 +3060,38 @@ const Map<String, List<String>> _strings = {
     'Bản dịch song ngữ cần có chữ trực tiếp nên cũng chưa hiện.',
     '対訳も、リアルタイムの文字が出ないと表示されません。',
   ],
+  'rec_said': [
+    'Chép lời',
+    '文字起こし',
+  ],
+  'rec_split_columns': [
+    'Chia đôi trái – phải',
+    '左右に分割',
+  ],
+  'rec_split_rows': [
+    'Chia đôi trên – dưới',
+    '上下に分割',
+  ],
+  'rec_split_off': [
+    'Bỏ chia đôi',
+    '分割をやめる',
+  ],
+  'translate_here': [
+    'Bản dịch sẽ hiện ở đây.',
+    '翻訳はここに表示されます。',
+  ],
+  'translate_here_pack': [
+    'Chưa có gói dịch nên chưa có bản dịch. Hãy tải gói dịch ở phía trên.',
+    '翻訳データがないため、翻訳を表示できません。上のボタンからダウンロードしてください。',
+  ],
+  'translate_packs_unknown': [
+    'Chưa dịch được: máy chưa kiểm tra được gói dịch.',
+    '翻訳できません：翻訳データを確認できませんでした。',
+  ],
+  'translate_failing': [
+    'Các câu gần đây chưa dịch được. Phần chép lời vẫn chạy bình thường.',
+    '直近の文を翻訳できませんでした。文字起こしは続いています。',
+  ],
   'ai_pick': ['Chọn loại', '種類を選ぶ'],
   'ai_send': ['Gửi sang AI', 'AIに送る'],
   'ai_guide_pick': [

@@ -1541,6 +1541,22 @@ const Map<String, String> itStrings = {
   'translate_pack_get': 'Scarica (circa {mb} MB)',
   'translate_off': 'Disattiva la traduzione',
   'translate_need_live': 'La traduzione in diretta ha bisogno del testo in diretta, quindi non compare nemmeno quella.',
+  'rec_said':
+      'Trascrizione',
+  'rec_split_columns':
+      'Dividi affiancati',
+  'rec_split_rows':
+      'Dividi sopra e sotto',
+  'rec_split_off':
+      'Non dividere più',
+  'translate_here':
+      'La traduzione comparirà qui.',
+  'translate_here_pack':
+      'Ancora nessuna traduzione: manca il pacchetto di traduzione. Scaricalo qui sopra.',
+  'translate_packs_unknown':
+      'Traduzione ferma: impossibile controllare i pacchetti di traduzione.',
+  'translate_failing':
+      'Le ultime righe non sono state tradotte. La trascrizione continua normalmente.',
   'ai_pick': 'Scegli il tipo',
   'ai_send': 'Invia all\'IA',
   'ai_guide_pick': 'Passo 1: scegli un tipo di rapporto. Il suo prompt viene copiato per te.',

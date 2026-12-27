@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide KeepAlive;
+import 'package:meetnote/l10n.dart';
 import 'package:meetnote/legal.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/projects.dart';
@@ -34,6 +35,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Engine extends TranslateEngine {
   final asked = <String>[];
   final have = <String>{'en'};
+  bool broken = false;
+  bool hang = false;
   final got = <String>[];
   bool online = true;
   int closed = 0;
@@ -46,6 +49,7 @@ class _Engine extends TranslateEngine {
   @override
   Future<Set<String>> models() async {
     looked++;
+    if (broken) throw Exception('no answer');
     return {...have};
   }
 
@@ -63,6 +67,7 @@ class _Engine extends TranslateEngine {
   @override
   Future<String> translate(String text, String from, String to) async {
     asked.add('$from>$to $text');
+    if (hang) await Completer<void>().future;
     return answer?.call(text, from, to) ??
         (text.startsWith('$from:') ? text.substring(3) : '$to:$text');
   }
@@ -415,6 +420,62 @@ void main() {
       tr.close();
     });
 
+    test('packs that cannot be looked up are said, and tried again', () async {
+      engine.broken = true;
+      tr = start();
+      say('はい、分かりました');
+      await tr.settle();
+      expect(tr.trouble, TranslateTrouble.packsUnknown);
+      engine.broken = false;
+      await tr.retry();
+      await tr.settle();
+      expect(tr.trouble, isNull);
+      expect(live.lines.single.translation, 'vi:はい、分かりました');
+      tr.close();
+    });
+
+    test('lines that fail are said, one alone is not', () async {
+      await TranslatePacks.instance.refresh();
+      engine.answer = (_, _, _) => throw Exception('no model');
+      tr = start();
+      say('Dạ vâng ạ');
+      await tr.settle();
+      expect(tr.trouble, isNull);
+      expect(tr.pending(live.lines.first), isFalse);
+      say('Em hiểu rồi');
+      await tr.settle();
+      expect(tr.trouble, TranslateTrouble.failing);
+      engine.answer = null;
+      await tr.retry();
+      await tr.settle();
+      expect(tr.trouble, isNull);
+      expect(live.lines.map((l) => l.translation), [
+        'ja:Dạ vâng ạ',
+        'ja:Em hiểu rồi',
+      ]);
+      tr.close();
+    });
+
+    testWidgets('a call that never answers does not hold up the next', (
+      tester,
+    ) async {
+      await TranslatePacks.instance.refresh();
+      engine.hang = true;
+      tr = start();
+      live.lines.add(_seg('Dạ vâng ạ'));
+      tr.again();
+      await tester.pump();
+      expect(tr.pending(live.lines.first), isTrue);
+      engine.hang = false;
+      live.lines.add(_seg('Em hiểu rồi', 3));
+      tr.again();
+      await tester.pump(LiveTranslator.lineLimit);
+      await tester.pump();
+      expect(tr.pending(live.lines.first), isFalse);
+      expect(live.lines.last.translation, 'ja:Em hiểu rồi');
+      tr.close();
+    });
+
     test('a corrected term changes the lines that hold it', () async {
       tr = start();
       say('Mười kỹ sư cầu nối');
@@ -737,6 +798,97 @@ void main() {
       expect(find.byType(TranslationLine), findsNothing);
       expect(find.byType(GoogleAttribution), findsNothing);
       expect(Settings.instance.liveTranslate, isFalse);
+      await close(tester);
+    });
+
+    testWidgets('one button splits side by side, then top and bottom', (
+      tester,
+    ) async {
+      engine.have.addAll(['vi', 'ja']);
+      await Settings.instance.setBool('liveTranslate', true);
+      await open(tester, const Size(320, 568));
+      session!.onFinal!([_seg('はい、分かりました')]);
+      await settle(tester);
+      final split = find.byKey(const ValueKey('rec_split'));
+      final said = find.textContaining(RegExp('^.?はい、分'), findRichText: true);
+      final done = find.textContaining('vi:はい', findRichText: true);
+      expect(
+        find.descendant(of: split, matching: find.byType(Text)),
+        findsNothing,
+      );
+      double left(Finder f) => tester.getTopLeft(f).dx;
+      double top(Finder f) => tester.getTopLeft(f).dy;
+
+      await tester.tap(split);
+      await settle(tester);
+      expect(Settings.instance.liveSplit, 'columns');
+      expect(left(said), lessThan(160));
+      expect(left(done), greaterThan(160));
+      expect((top(said) - top(done)).abs(), lessThan(2));
+      expect(find.byType(GoogleAttribution), findsOneWidget);
+
+      await tester.tap(split);
+      await settle(tester, 600);
+      expect(Settings.instance.liveSplit, 'rows');
+      final badge = find.byType(GoogleAttribution);
+      expect(badge, findsOneWidget);
+      expect(top(said), lessThan(top(badge)));
+      expect(top(done), greaterThan(top(badge)));
+      // Both halves clear of the buttons.
+      expect(
+        tester.getBottomLeft(done).dy,
+        lessThan(top(find.byKey(const ValueKey('live_controls')))),
+      );
+      expect(tester.takeException(), isNull);
+
+      // Off with the translation, back with it; remembered.
+      await tester.tap(button);
+      await settle(tester);
+      expect(split, findsNothing);
+      expect(find.byKey(const ValueKey('live_translated')), findsNothing);
+      await Settings.instance.setBool('liveTranslate', true);
+      await settle(tester);
+      expect(find.byKey(const ValueKey('live_translated')), findsOneWidget);
+      await tester.tap(split);
+      await settle(tester);
+      expect(Settings.instance.liveSplit, 'off');
+      expect(find.byKey(const ValueKey('live_translated')), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('draft words keep to the left half', (tester) async {
+      engine.have.addAll(['vi', 'ja']);
+      await Settings.instance.setBool('liveTranslate', true);
+      await Settings.instance.set('liveSplit', 'columns');
+      addTearDown(() => Settings.instance.liveSplit = 'off');
+      await open(tester, const Size(360, 700));
+      session!.onInterim!('Hôm nay mình bàn về lịch phái cử kỹ sư sang Nhật');
+      await settle(tester);
+      final draft = find.textContaining('Hôm nay mình');
+      expect(draft, findsOneWidget);
+      expect(tester.getTopRight(draft).dx, lessThan(180));
+      await Settings.instance.set('liveSplit', 'rows');
+      await settle(tester);
+      expect(draft, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    });
+
+    testWidgets('an empty half says why', (tester) async {
+      await Settings.instance.setBool('liveTranslate', true);
+      await Settings.instance.set('liveSplit', 'rows');
+      addTearDown(() => Settings.instance.liveSplit = 'off');
+      await open(tester, const Size(360, 700));
+      session!.onFinal!([_seg('はい、分かりました')]);
+      await settle(tester);
+      expect(find.text(t('translate_here_pack')), findsOneWidget);
+      expect(find.byKey(const ValueKey('translate_pack_card')), findsOneWidget);
+      engine.have.addAll(['vi', 'ja']);
+      await TranslatePacks.instance.refresh();
+      await settle(tester);
+      expect(find.text(t('translate_here_pack')), findsNothing);
+      expect(find.textContaining('vi:はい', findRichText: true), findsOneWidget);
+      expect(tester.takeException(), isNull);
       await close(tester);
     });
 

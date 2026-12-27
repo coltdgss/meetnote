@@ -1546,6 +1546,22 @@ const Map<String, String> plStrings = {
   'translate_off': 'Wyłącz tłumaczenie',
   'translate_need_live':
       'Tłumaczenie na żywo wymaga tekstu na żywo, więc też się nie pojawia.',
+  'rec_said':
+      'Transkrypcja',
+  'rec_split_columns':
+      'Podziel obok siebie',
+  'rec_split_rows':
+      'Podziel góra i dół',
+  'rec_split_off':
+      'Nie dziel ekranu',
+  'translate_here':
+      'Tłumaczenie pojawi się tutaj.',
+  'translate_here_pack':
+      'Nie ma jeszcze tłumaczenia: brakuje pakietu tłumaczenia. Pobierz go powyżej.',
+  'translate_packs_unknown':
+      'Brak tłumaczenia: nie udało się sprawdzić pakietów tłumaczenia.',
+  'translate_failing':
+      'Nie udało się przetłumaczyć ostatnich wierszy. Transkrypcja działa dalej jak zwykle.',
   'ai_pick': 'Wybierz typ',
   'ai_send': 'Wyślij do AI',
   'ai_guide_pick': 'Krok 1: wybierz typ raportu. Jego prompt zostanie dla ciebie skopiowany.',

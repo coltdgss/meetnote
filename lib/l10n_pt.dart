@@ -1542,8 +1542,15 @@ const Map<String, String> ptStrings = {
   'translate_pack_need': 'Para ver a tradução durante a gravação, baixe: {x}. Grátis e uma única vez.',
   'translate_pack_get': 'Baixar (cerca de {mb} MB)',
   'translate_off': 'Desativar a tradução',
-  'translate_need_live':
-      'A tradução precisa do texto ao vivo, por isso também não aparece.',
+  'translate_need_live': 'A tradução precisa do texto ao vivo, por isso também não aparece.',
+  'rec_said': 'Transcrição',
+  'rec_split_columns': 'Dividir lado a lado',
+  'rec_split_rows': 'Dividir em cima e embaixo',
+  'rec_split_off': 'Desfazer a divisão',
+  'translate_here': 'A tradução aparecerá aqui.',
+  'translate_here_pack': 'Ainda sem tradução: falta o pacote de tradução. Baixe-o acima.',
+  'translate_packs_unknown': 'Sem tradução: não foi possível verificar os pacotes de tradução.',
+  'translate_failing': 'Não foi possível traduzir as últimas frases. A transcrição continua normalmente.',
   'ai_pick': 'Escolher tipo',
   'ai_send': 'Enviar à IA',
   'ai_guide_pick':
