@@ -856,6 +856,24 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('draft words keep to the left half', (tester) async {
+      engine.have.addAll(['vi', 'ja']);
+      await Settings.instance.setBool('liveTranslate', true);
+      await Settings.instance.set('liveSplit', 'columns');
+      addTearDown(() => Settings.instance.liveSplit = 'off');
+      await open(tester, const Size(360, 700));
+      session!.onInterim!('Hôm nay mình bàn về lịch phái cử kỹ sư sang Nhật');
+      await settle(tester);
+      final draft = find.textContaining('Hôm nay mình');
+      expect(draft, findsOneWidget);
+      expect(tester.getTopRight(draft).dx, lessThan(180));
+      await Settings.instance.set('liveSplit', 'rows');
+      await settle(tester);
+      expect(draft, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    });
+
     testWidgets('an empty half says why', (tester) async {
       await Settings.instance.setBool('liveTranslate', true);
       await Settings.instance.set('liveSplit', 'rows');
