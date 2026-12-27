@@ -24,6 +24,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Khi bản chép lời ghi số bằng chữ ("one thousand and twenty", "một nghìn không trăm hai mươi", "二千"), app hiểu đúng con số nên không còn báo nhầm là số đó không có trong cuộc họp. Có tiếng Anh, Việt, Nhật và Trung.
 
 ### Bản thương mại Meet Note (`com.gsslabs.meetnote`, chưa phát hành)
+- Cài đặt → Giới thiệu có nút **Kiểm tra bản mới**, hỏi Google Play (không hỏi GitHub). Có bản mới thì có nút mở trang của app trên Google Play để cập nhật. Bản cài bằng file tải tay thì app nói rõ là không kiểm tra được, không báo là mới nhất.
 - Khách không phải nhập API key. Phần AI chạy qua máy chủ riêng (`server/`), tính bằng phút AI: phải đăng ký gói Pro mới dùng được AI; 7 ngày thử có tối đa 120 phút AI, sau đó có phút mới mỗi tháng. Ghi âm và chép lời chạy trên máy, không giới hạn.
 - Màn "Plan & AI minutes": phút còn lại, so sánh hai gói, giá theo năm hoặc tháng, ngày và số tiền bị trừ lần đầu, khôi phục gói đã mua, hủy qua Google Play. Hết phút thì bản chép lời vẫn xem được, báo cáo viết sau khi có phút.
 - Mở cuộc họp là thấy **báo cáo trình giám đốc**: kết luận chính, bảng việc cần quyết định (vấn đề, tình trạng, đề xuất), nội dung đã thống nhất, rủi ro và hướng xử lý, bảng việc tiếp theo, điểm cần nghe lại (chạm giờ để nghe). Xuất được Word và PDF có bảng, 1–2 trang A4. Cùng mẫu với mục "Trợ lý giám đốc" của bản đầy đủ, nhưng không cần app AI khác. Cuộc họp cũ có nút để viết thêm báo cáo này, không trừ thêm phút.

@@ -743,6 +743,14 @@ const Map<String, String> enStrings = {
   'sum_output': 'Minutes: {l}',
   'about_section': 'About',
   'version': 'Version',
+  'play_update_available':
+      'A new version of Meet Note is on Google Play.',
+  'play_update_open':
+      'Open Google Play',
+  'play_update_elsewhere':
+      "This copy was not installed from Google Play, so the app can't check whether there is a newer version.",
+  'play_update_failed':
+      "Couldn't check with Google Play. Check your connection and the Google account in Google Play, then try again.",
   'update_check': 'Check for updates',
   'update_latest': 'You have the latest version.',
   'update_available': 'A new MeetNote is out (build {n}).',

@@ -128,6 +128,7 @@ class MainActivity : FlutterActivity() {
             launchAction = null
         }
         Translate(flutterEngine.dartExecutor.binaryMessenger)
+        PlayUpdate(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meetnote/reminders")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
