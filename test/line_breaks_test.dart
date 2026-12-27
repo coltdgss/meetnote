@@ -196,17 +196,53 @@ void main() {
     expect(lines.every((l) => l.$1 < l.$2 && l.$4 == .8), isTrue);
   });
 
-  test('looking again never takes more than a quarter of the time', () {
+  test('looking again never takes more than two fifths of the time', () {
     final p = DraftPace();
-    expect(p.due(1), isFalse);
-    expect(p.due(1.3), isTrue);
-    p.took(1.3, 1);
-    expect(p.due(4), isFalse);
-    expect(p.due(5.4), isTrue);
-    // A device that needs longer than this shows whole sentences only.
-    p.took(5.4, 3);
+    expect(p.due(.7), isFalse);
+    expect(p.due(.8), isTrue);
+    p.took(.8, 1);
+    expect(p.due(2.2), isFalse);
+    expect(p.due(2.4), isTrue);
+  });
+
+  test('one slow look does not end the drafts for good', () {
+    // It did: loading a second model during a sentence turned them off for
+    // the rest of the meeting.
+    final p = DraftPace();
+    p.took(4, 3);
     p.next();
-    expect(p.due(30), isFalse);
+    expect(p.due(4.6), isTrue);
+    p.took(4.6, .1);
+    expect(p.due(5.1), isTrue);
+  });
+
+  test('drafts wait while the work is behind', () {
+    final p = DraftPace();
+    expect(p.due(3, lag: 2), isFalse);
+    expect(p.due(3, lag: .2), isTrue);
+  });
+
+  test('a long sentence is not heard from its start again and again', () {
+    final heard = <int>[];
+    var pieces = 0;
+    final d = DraftText((x) {
+      heard.add(x.length);
+      return 'Nói';
+    }, () => pieces++);
+    // Speech with a short pause every 3 s.
+    final all = Float32List(24 * 16000);
+    for (var i = 0; i < all.length; i++) {
+      if (i % 48000 < 44000) all[i] = i.isEven ? .3 : -.3;
+    }
+    var text = '';
+    for (var sec = 1; sec <= 24; sec++) {
+      text = d.look(Float32List.sublistView(all, 0, sec * 16000));
+    }
+    expect(heard.every((n) => n <= 9 * 16000), isTrue);
+    expect(pieces, greaterThan(2));
+    expect(text, startsWith('Nói nói nói'));
+    d.next();
+    expect(d.look(Float32List(16000)), 'Nói');
   });
 
   group('live', () {
