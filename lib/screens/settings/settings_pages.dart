@@ -433,6 +433,7 @@ List<Widget> _languageBasic(BuildContext context) {
       },
     ),
     const SizedBox(height: 16),
+    _langPacksTile(context),
   ];
 }
 

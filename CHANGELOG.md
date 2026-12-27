@@ -4,6 +4,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Chia đôi màn chép lời và bản dịch, gói ngôn ngữ ở trang Ngôn ngữ
+- Màn đang ghi, khi bật dịch: nút biểu tượng cạnh bánh răng chia đôi màn hình. Bấm lần một: chép lời bên trái, bản dịch bên phải, câu nào ngang hàng câu đó. Bấm lần hai: chép lời ở trên, bản dịch ở dưới, mỗi nửa cuộn riêng. Bấm lần ba: trở lại như cũ. App nhớ kiểu đã chọn cho lần ghi sau.
+- Khi dịch đang bật mà không ra bản dịch, app nói rõ lý do (thiếu gói dịch, chưa kiểm tra được gói, dịch lỗi) và có nút "Thử lại". Một câu dịch bị treo không còn chặn các câu sau.
+- Cài đặt → Ngôn ngữ có thêm lối vào "Gói ngôn ngữ trên máy". Lối vào cũ ở trang Ghi âm vẫn giữ.
+
 ### Đủ bản dịch ở cả 8 ngôn ngữ, sửa các chỗ chưa khớp
 - Nội dung 32 prompt báo cáo gửi sang app AI nay có đủ 8 ngôn ngữ giao diện (trước đây chỉ tiếng Việt và tiếng Anh), kèm dòng tóm tắt các mục trong danh sách chọn loại.
 - Theo ngôn ngữ của app: dòng "Phát triển bởi…", trang báo kết nối Google và OpenRouter trên trình duyệt, thông báo khi ghi âm thanh máy, tên nhóm thông báo "Ghi âm và xử lý" trong cài đặt Android, nghĩa của từ tiếng Nhật do AI ghi (nghĩa đã lưu trước đó giữ nguyên). Phần giải thích micro Bluetooth ở 6 ngôn ngữ có lại cảnh báo nhận diện kém hơn.

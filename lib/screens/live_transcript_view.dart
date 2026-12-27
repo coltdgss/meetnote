@@ -9,6 +9,7 @@ import '../models.dart';
 import '../services/keep_meaning.dart';
 import '../services/live_stt.dart';
 import '../services/live_translate.dart';
+import '../services/translate_packs.dart';
 
 /// Silence between two lines from which the second starts a new paragraph.
 /// A line of its own already ends after half a second.
@@ -20,6 +21,19 @@ bool startsParagraph(List<Segment> lines, int i) =>
     i == 0 ||
     lines[i].speaker != lines[i - 1].speaker ||
     lines[i].start - lines[i - 1].end >= paragraphGapSec;
+
+/// What a [LiveTranscriptView] shows of each line.
+enum LiveShow {
+  /// What was said, its translation below it.
+  both,
+
+  /// What was said on the left, its translation on the right.
+  columns,
+
+  /// Only what was said, or only its translation.
+  said,
+  translated,
+}
 
 /// What live transcription heard so far, over the whole screen, newest at
 /// the bottom.
@@ -33,16 +47,21 @@ class LiveTranscriptView extends StatefulWidget {
   const LiveTranscriptView({
     super.key,
     required this.live,
-    required this.controls,
-    required this.controlsHeight,
+    this.controls,
+    this.controlsHeight = 0,
+    this.show = LiveShow.both,
     this.keepControls = false,
     this.still = false,
     this.translator,
     this.onFixTerm,
+    this.onControls,
   });
   final LiveTranscriber live;
-  final Widget controls;
+
+  /// Null: a half of a split screen whose other half has them.
+  final Widget? controls;
   final double controlsHeight;
+  final LiveShow show;
 
   /// Holds the controls in place, e.g. while paused, so that going on is not
   /// forgotten.
@@ -58,6 +77,9 @@ class LiveTranscriptView extends StatefulWidget {
   /// A translated line was tapped, to correct one of its terms.
   final void Function(Segment line)? onFixTerm;
 
+  /// The controls came or went, for what shares the screen with this view.
+  final ValueChanged<bool>? onControls;
+
   /// How long the controls stay before they slide away.
   static const controlsFor = Duration(seconds: 6);
 
@@ -70,6 +92,9 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
   final _center = GlobalKey();
   Timer? _hide;
   bool _shown = true;
+
+  /// What [LiveTranscriptView.onControls] was told last.
+  bool? _told;
 
   /// At the newest line, and staying there.
   bool _following = true;
@@ -109,7 +134,7 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
   /// Starts the time after which the controls slide away.
   void _arm() {
     _hide?.cancel();
-    if (widget.keepControls) return;
+    if (widget.keepControls || widget.controls == null) return;
     _hide = Timer(LiveTranscriptView.controlsFor, () {
       if (!mounted) return;
       // Nothing to read yet: the room is not needed.
@@ -171,8 +196,15 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
     final scheme = Theme.of(context).colorScheme;
     final translator = widget.translator;
     final translated = translator != null && l.translation != null;
+    final gap = EdgeInsets.only(top: start && i > 0 ? 16 : 4);
+    if (widget.show == LiveShow.translated) {
+      return Padding(
+        padding: gap,
+        child: _translation(l, start: start),
+      );
+    }
     final line = Padding(
-      padding: EdgeInsets.only(top: start && i > 0 ? 16 : 4),
+      padding: gap,
       child: Text.rich(
         TextSpan(
           children: [
@@ -198,6 +230,19 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
         style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.5),
       ),
     );
+    if (widget.show == LiveShow.said) return line;
+    if (widget.show == LiveShow.columns) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: line),
+          const SizedBox(width: 24),
+          Expanded(
+            child: Padding(padding: gap, child: _translation(l)),
+          ),
+        ],
+      );
+    }
     if (!translated) return line;
     final fix = widget.onFixTerm;
     return InkWell(
@@ -217,6 +262,80 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
         ],
       ),
     );
+  }
+
+  /// The translation of [l] in a half of its own: dots while it is on its
+  /// way, nothing when there is none. [start]: name who speaks, as beside
+  /// what was said.
+  Widget _translation(Segment l, {bool start = false}) {
+    final translator = widget.translator;
+    if (translator == null) return const SizedBox.shrink();
+    if (l.translation == null) {
+      return translator.pending(l)
+          ? Text(
+              '…',
+              style: TextStyle(color: Theme.of(context).colorScheme.outline),
+            )
+          : const SizedBox.shrink();
+    }
+    final fix = widget.onFixTerm;
+    return InkWell(
+      onTap: fix == null ? null : () => fix(l),
+      child: TranslationLine(
+        l,
+        framed: false,
+        spans: [
+          if (start) const WidgetSpan(child: SizedBox(width: 24)),
+          if (widget.show == LiveShow.translated &&
+              liveHasSpeakers(widget.live.provider))
+            TextSpan(
+              text: '${l.speaker}  ',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+          ...markedWords(
+            l.translation!,
+            translator.targetOf(l) ?? '',
+            translator,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Lets [child] keep to the left half when the right one is for
+  /// translations.
+  Widget _half(Widget child) => widget.show == LiveShow.columns
+      ? Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: child),
+            const SizedBox(width: 24),
+            const Expanded(child: SizedBox.shrink()),
+          ],
+        )
+      : child;
+
+  /// Said in the middle while there is nothing to read yet.
+  String? _hint() {
+    final live = widget.live;
+    if (widget.show != LiveShow.translated) {
+      return _lines.isEmpty &&
+              live.interim.isEmpty &&
+              live.work == LiveWork.idle
+          ? t('live_waiting')
+          : null;
+    }
+    final tr = widget.translator;
+    if (tr == null || _lines.any((l) => l.translation != null)) return null;
+    // Said above the halves already.
+    if (tr.trouble != null) return null;
+    if (TranslatePacks.instance.known && tr.missing.isNotEmpty) {
+      return t('translate_here_pack');
+    }
+    return _lines.any(tr.pending) ? null : t('translate_here');
   }
 
   /// Where the next words will appear, while they are on their way.
@@ -243,7 +362,12 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
     final live = widget.live;
     final media = MediaQuery.of(context);
     // Someone using a screen reader cannot pull: nothing hides from them.
-    final shown = _shown || widget.keepControls || media.accessibleNavigation;
+    final controls = widget.controls;
+    final shown =
+        _shown ||
+        widget.keepControls ||
+        controls == null ||
+        media.accessibleNavigation;
     // Room for the controls below the text. It is only given back while
     // following: less room in the middle of a drag would end the drag.
     final roomy = shown || !_following;
@@ -251,8 +375,21 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
         ? Duration.zero
         : const Duration(milliseconds: 200);
     final later = _lines.length - _pivot;
+    final onlyTranslated = widget.show == LiveShow.translated;
+    final side = widget.show == LiveShow.columns ? 12.0 : 20.0;
+    final hint = _hint();
+    if (_told != shown && widget.onControls != null) {
+      _told = shown;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onControls?.call(shown);
+      });
+    }
     return Stack(
       children: [
+        if (widget.show == LiveShow.columns)
+          const Positioned.fill(
+            child: Center(child: VerticalDivider(width: 1)),
+          ),
         Positioned.fill(
           child: Listener(
             onPointerSignal: _onPointer,
@@ -261,7 +398,9 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
               child: Scrollbar(
                 controller: _scroll,
                 child: CustomScrollView(
-                  key: const ValueKey('live_text'),
+                  key: ValueKey(
+                    onlyTranslated ? 'live_translated' : 'live_text',
+                  ),
                   controller: _scroll,
                   reverse: true,
                   center: _center,
@@ -278,23 +417,27 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
                       ),
                     ),
                     SliverPadding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      padding: EdgeInsets.symmetric(horizontal: side),
                       sliver: SliverList.builder(
                         itemCount: later + 2,
                         itemBuilder: (c, k) => k < later
                             ? _line(c, _pivot + k)
+                            : onlyTranslated
+                            ? const SizedBox.shrink()
                             : k > later
-                            ? _waiting(live.work)
+                            ? _half(_waiting(live.work))
                             : live.interim.isEmpty
                             ? const SizedBox.shrink()
-                            : Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Text(
-                                  live.interim,
-                                  style: text.bodyLarge?.copyWith(
-                                    height: 1.5,
-                                    color: scheme.outline,
-                                    fontStyle: FontStyle.italic,
+                            : _half(
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Text(
+                                    live.interim,
+                                    style: text.bodyLarge?.copyWith(
+                                      height: 1.5,
+                                      color: scheme.outline,
+                                      fontStyle: FontStyle.italic,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -302,7 +445,7 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
                     ),
                     SliverPadding(
                       key: _center,
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                      padding: EdgeInsets.fromLTRB(side, 12, side, 0),
                       sliver: SliverList.builder(
                         itemCount: _pivot,
                         itemBuilder: (c, k) => _line(c, _pivot - 1 - k),
@@ -314,9 +457,7 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
             ),
           ),
         ),
-        if (_lines.isEmpty &&
-            live.interim.isEmpty &&
-            live.work == LiveWork.idle)
+        if (hint != null)
           Positioned.fill(
             bottom: widget.controlsHeight,
             child: IgnorePointer(
@@ -324,7 +465,7 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(
-                    t('live_waiting'),
+                    hint,
                     textAlign: TextAlign.center,
                     style: text.bodyMedium,
                   ),
@@ -332,7 +473,7 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
               ),
             ),
           ),
-        _controls(shown, slide),
+        if (controls != null) _controls(controls, shown, slide),
         if (!shown || !_following)
           AnimatedPositioned(
             duration: slide,
@@ -352,7 +493,7 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
     );
   }
 
-  Widget _controls(bool shown, Duration slide) => Positioned(
+  Widget _controls(Widget controls, bool shown, Duration slide) => Positioned(
     left: 0,
     right: 0,
     bottom: 0,
@@ -375,7 +516,7 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(20),
                   ),
-                  child: widget.controls,
+                  child: controls,
                 ),
               ),
             ),
@@ -531,8 +672,11 @@ List<InlineSpan> markedWords(String text, String lang, LiveTranslator t) {
 
 /// The translation of a line, set apart from what was really said.
 class TranslationLine extends StatelessWidget {
-  const TranslationLine(this.line, {super.key, this.spans});
+  const TranslationLine(this.line, {super.key, this.spans, this.framed = true});
   final Segment line;
+
+  /// Set in, with a line on its left. Not needed in a half of its own.
+  final bool framed;
 
   /// The translation with its key words marked.
   final List<InlineSpan>? spans;
@@ -542,18 +686,22 @@ class TranslationLine extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     return Container(
-      margin: const EdgeInsets.only(top: 2, bottom: 6),
-      padding: const EdgeInsets.only(left: 10),
-      decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: scheme.tertiary, width: 3)),
-      ),
+      margin: framed ? const EdgeInsets.only(top: 2, bottom: 6) : null,
+      padding: framed ? const EdgeInsets.only(left: 10) : null,
+      decoration: framed
+          ? BoxDecoration(
+              border: Border(
+                left: BorderSide(color: scheme.tertiary, width: 3),
+              ),
+            )
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text.rich(
             TextSpan(children: spans ?? [TextSpan(text: line.translation)]),
             style: text.bodyLarge?.copyWith(
-              height: 1.45,
+              height: framed ? 1.45 : 1.5,
               color: scheme.onSurfaceVariant,
             ),
           ),

@@ -32,6 +32,15 @@ String? targetLang(
   return other == from ? null : other;
 }
 
+/// Why nothing is being translated although it is switched on.
+enum TranslateTrouble {
+  /// The phone did not say which packs it has.
+  packsUnknown,
+
+  /// The packs are there, but the last lines did not come back translated.
+  failing,
+}
+
 class LiveTranslator extends ChangeNotifier {
   LiveTranslator(
     this.live, {
@@ -44,7 +53,7 @@ class LiveTranslator extends ChangeNotifier {
     _open++;
     live.addListener(_onLines);
     _packs.addListener(_onPacks);
-    if (!_packs.known) unawaited(_packs.refresh());
+    if (!_packs.known) unawaited(_look());
     _onLines();
   }
 
@@ -70,6 +79,48 @@ class LiveTranslator extends ChangeNotifier {
   final _seen = HashSet<Segment>.identity();
   bool _busy = false;
   bool _closed = false;
+
+  /// The line being translated now.
+  Segment? _now;
+
+  /// Lines in a row that failed.
+  int _fails = 0;
+
+  /// Longest wait for one line: a call that never answers must not hold up
+  /// all the lines after it.
+  static const lineLimit = Duration(seconds: 20);
+
+  /// What to tell the user when translations stay away; null: all is well,
+  /// or packs are [missing], which has its own offer.
+  TranslateTrouble? get trouble => !_packs.known
+      ? (_looked ? TranslateTrouble.packsUnknown : null)
+      : _fails >= 2 && missing.isEmpty
+      ? TranslateTrouble.failing
+      : null;
+
+  /// Whether the packs were looked for at least once.
+  bool _looked = false;
+
+  /// Whether the translation of [line] is still on its way.
+  bool pending(Segment line) =>
+      identical(line, _now) || _queue.any((l) => identical(l, line));
+
+  Future<void> _look() async {
+    await _packs.refresh().timeout(lineLimit, onTimeout: () {});
+    if (_closed) return;
+    _looked = true;
+    notifyListeners();
+  }
+
+  /// Tries again after [trouble], with the engine started anew.
+  Future<void> retry() async {
+    if (_closed) return;
+    _fails = 0;
+    notifyListeners();
+    await TranslateEngine.instance.close();
+    await _look();
+    again();
+  }
 
   /// Packs that were there at the last look.
   int _had = -1;
@@ -109,15 +160,22 @@ class LiveTranslator extends ChangeNotifier {
     try {
       while (_queue.isNotEmpty && !_closed) {
         // The newest first: that is what is being read. Older ones follow.
-        final line = _queue.removeLast();
+        final line = _now = _queue.removeLast();
+        final before = trouble;
         try {
-          await _translate(line);
+          await _translate(line).timeout(lineLimit);
         } catch (e) {
+          _fails++;
           debugPrint('live translation failed: $e');
         }
+        _now = null;
+        if (!_closed && trouble != before) notifyListeners();
       }
     } finally {
+      _now = null;
       _busy = false;
+      // The last line may have got no translation: it waits no more.
+      if (!_closed) notifyListeners();
     }
   }
 
@@ -138,6 +196,7 @@ class LiveTranslator extends ChangeNotifier {
       terms: terms(),
       names: names,
     );
+    _fails = 0;
     if (_closed || r.text.isEmpty) return;
     _replace(line, line.withTranslation(r.text, lang: from, doubt: r.doubt));
   }
