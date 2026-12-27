@@ -737,6 +737,14 @@ const Map<String, String> koStrings = {
   'sum_output': '회의록: {l}',
   'about_section': '정보',
   'version': '버전',
+  'play_update_available':
+      'Google Play에 새 버전의 Meet Note가 있습니다.',
+  'play_update_open':
+      'Google Play 열기',
+  'play_update_elsewhere':
+      '이 앱은 Google Play에서 설치한 것이 아니어서 새 버전이 있는지 확인할 수 없습니다.',
+  'play_update_failed':
+      'Google Play에 확인하지 못했습니다. 연결 상태와 Google Play의 Google 계정을 확인한 뒤 다시 시도하세요.',
   'update_check': '업데이트 확인',
   'update_latest': '최신 버전입니다.',
   'update_available': '새 MeetNote가 나왔습니다(빌드 {n}).',

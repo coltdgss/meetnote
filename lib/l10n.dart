@@ -1316,6 +1316,22 @@ const Map<String, List<String>> _strings = {
   'sum_output': ['Biên bản: {l}', '議事録：{l}'],
   'about_section': ['Giới thiệu', 'このアプリについて'],
   'version': ['Phiên bản', 'バージョン'],
+  'play_update_available': [
+    'Google Play có bản Meet Note mới.',
+    'Google Playに新しいMeet Noteがあります。',
+  ],
+  'play_update_open': [
+    'Mở Google Play',
+    'Google Playを開く',
+  ],
+  'play_update_elsewhere': [
+    'Bản này không được cài từ Google Play nên không kiểm tra được có bản mới hay chưa.',
+    'このアプリはGoogle Playからインストールされたものではないため、新しいバージョンがあるか確認できません。',
+  ],
+  'play_update_failed': [
+    'Chưa hỏi được Google Play. Hãy kiểm tra mạng và tài khoản Google trong Google Play, rồi thử lại.',
+    'Google Playに確認できませんでした。通信状態とGoogle PlayのGoogleアカウントを確認して、もう一度お試しください。',
+  ],
   'update_check': ['Kiểm tra bản mới', '更新を確認'],
   'update_latest': ['Bạn đang dùng bản mới nhất.', '最新版を使用しています。'],
   'update_available': [

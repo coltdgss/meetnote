@@ -731,6 +731,14 @@ const Map<String, String> zhStrings = {
   'sum_output': '紀錄：{l}',
   'about_section': '關於',
   'version': '版本',
+  'play_update_available':
+      'Google Play 上有新版 Meet Note。',
+  'play_update_open':
+      '開啟 Google Play',
+  'play_update_elsewhere':
+      '此應用程式並非從 Google Play 安裝，因此無法檢查是否有新版本。',
+  'play_update_failed':
+      '無法向 Google Play 查詢。請檢查網路連線和 Google Play 中的 Google 帳戶，然後再試一次。',
   'update_check': '檢查更新',
   'update_latest': '你已在使用最新版本。',
   'update_available': 'MeetNote 有新版本（版本號 {n}）。',

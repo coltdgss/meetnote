@@ -741,6 +741,14 @@ const Map<String, String> deStrings = {
   'sum_output': 'Protokoll: {l}',
   'about_section': 'Über',
   'version': 'Version',
+  'play_update_available':
+      'Bei Google Play gibt es eine neue Version von Meet Note.',
+  'play_update_open':
+      'Google Play öffnen',
+  'play_update_elsewhere':
+      'Diese App wurde nicht über Google Play installiert. Deshalb lässt sich nicht prüfen, ob es eine neuere Version gibt.',
+  'play_update_failed':
+      'Die Prüfung bei Google Play hat nicht geklappt. Prüfe die Verbindung und das Google-Konto in Google Play und versuche es noch einmal.',
   'update_check': 'Nach Updates suchen',
   'update_latest': 'Du hast die neueste Version.',
   'update_available': 'Eine neue MeetNote-Version ist da (Build {n}).',

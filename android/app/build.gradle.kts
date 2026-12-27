@@ -94,4 +94,6 @@ dependencies {
     implementation("com.google.mlkit:translate:17.0.3")
     // Tells which of the meeting's languages a line is in.
     implementation("com.google.mlkit:language-id:17.0.6")
+    // Asks Google Play for a newer version (PlayUpdate.kt, commercial edition).
+    implementation("com.google.android.play:app-update:2.1.0")
 }
