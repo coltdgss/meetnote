@@ -60,7 +60,7 @@ Future<void> sendMeetings(BuildContext context, List<Meeting> meetings) async {
       copyAudio: choice.save,
       zipName:
           'MeetNote ${d.year}-${two(d.month)}-${two(d.day)} (${items.length})',
-      preferJapanese: s.outputLang == 'ja' || s.uiLang == 'ja',
+      preferJapanese: s.outputLang == 'ja' || s.effectiveUiLang == 'ja',
     );
     messenger.hideCurrentSnackBar();
     Future<void> share() => shareWithAiPrompt(

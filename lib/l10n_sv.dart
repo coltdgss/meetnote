@@ -104,6 +104,8 @@ const Map<String, String> svStrings = {
   'stt_pack_failed': 'Det gick inte att ladda ner språkpaketet {x} för utskrift på enheten. Kontrollera anslutningen och ledigt utrymme och tryck sedan på Försök igen.',
   'no_ai_report': 'Hela utskriften finns på fliken Utskrift. Ange en API-nyckel för AI i Inställningar för att få en sammanfattning och välj sedan Analysera igen.',
   'process_now': 'Bearbeta nu',
+  'part_broken':
+      'Den här delen kan inte visas på grund av ett fel. Skicka en felrapport från Inställningar → Om.',
   'retry': 'Försök igen',
   'reanalyze': 'Analysera igen',
   'retranscribe': 'Skriv ut igen',

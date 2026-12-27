@@ -106,6 +106,8 @@ const Map<String, String> plStrings = {
   'stt_pack_failed': 'Nie udało się pobrać pakietu językowego {x} do transkrypcji na urządzeniu. Sprawdź połączenie i wolne miejsce, a potem dotknij Ponów.',
   'no_ai_report': 'Pełna transkrypcja jest na karcie Transkrypcja. Aby uzyskać podsumowanie, wpisz klucz API do AI w Ustawieniach, a potem wybierz Analizuj ponownie.',
   'process_now': 'Przetwórz teraz',
+  'part_broken':
+      'Nie można wyświetlić tej części z powodu błędu. Wyślij zgłoszenie błędu: Ustawienia → Informacje.',
   'retry': 'Ponów',
   'reanalyze': 'Analizuj ponownie',
   'retranscribe': 'Transkrybuj ponownie',

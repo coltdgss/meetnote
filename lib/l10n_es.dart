@@ -105,6 +105,7 @@ const Map<String, String> esStrings = {
   'stt_pack_failed': 'No se pudo descargar el paquete de idioma {x}. Revisa la conexión y el espacio libre y vuelve a intentarlo.',
   'no_ai_report': 'La transcripción completa está en la pestaña Transcripción. Para un resumen, introduce una clave API de IA en Ajustes y vuelve a analizar.',
   'process_now': 'Procesar ahora',
+  'part_broken': 'Esta parte no se puede mostrar por un error. Envía un informe desde Ajustes → Acerca de.',
   'retry': 'Reintentar',
   'reanalyze': 'Volver a analizar',
   'retranscribe': 'Volver a transcribir',

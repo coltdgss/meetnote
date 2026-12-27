@@ -105,6 +105,8 @@ const Map<String, String> nlStrings = {
   'stt_pack_failed': 'Het taalpakket {x} voor transcriptie op dit apparaat kon niet worden gedownload. Controleer de verbinding en de vrije ruimte en tik op Opnieuw proberen.',
   'no_ai_report': 'De volledige transcriptie staat op het tabblad Transcriptie. Voer voor een samenvatting een AI-API-sleutel in bij Instellingen en kies daarna Opnieuw analyseren.',
   'process_now': 'Nu verwerken',
+  'part_broken':
+      'Dit deel kan door een fout niet worden getoond. Stuur een bugrapport via Instellingen → Over.',
   'retry': 'Opnieuw proberen',
   'reanalyze': 'Opnieuw analyseren',
   'retranscribe': 'Opnieuw uitschrijven',

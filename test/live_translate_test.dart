@@ -628,6 +628,22 @@ void main() {
       expect(Settings.instance.liveTranslate, isFalse);
     });
 
+    testWidgets('with the interface in the language of the phone', (
+      tester,
+    ) async {
+      await Settings.instance.set('uiLang', 'system');
+      Settings.instance.liveTranslate = true;
+      await open(tester);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(
+        translateReader(Settings.instance),
+        Settings.instance.effectiveUiLang,
+      );
+      // The packs below it can be reached.
+      await tester.scrollUntilVisible(find.byType(FilledButton).last, 300);
+    });
+
     testWidgets('missing packs are offered with their size', (tester) async {
       Settings.instance
         ..liveTranslate = true
@@ -924,6 +940,29 @@ void main() {
       expect(Settings.instance.liveTranslate, isFalse);
       expect(find.byType(GoogleAttribution), findsNothing);
       expect(engine.looked, 0);
+      await close(tester);
+    });
+
+    testWidgets('translates with the interface in the language of the phone', (
+      tester,
+    ) async {
+      engine.have.addAll(['vi', 'ja']);
+      await Settings.instance.set('uiLang', 'system');
+      await Settings.instance.setBool('liveTranslate', true);
+      await open(tester, const Size(360, 700));
+      session!.onFinal!([_seg('はい、分かりました')]);
+      await settle(tester);
+      expect(
+        find.textContaining(
+          '${Settings.instance.effectiveUiLang}:はい',
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('translate_settings')));
+      await settle(tester, 600);
+      expect(find.byKey(const ValueKey('translate_to')), findsOneWidget);
+      expect(tester.takeException(), isNull);
       await close(tester);
     });
 

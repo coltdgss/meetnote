@@ -105,6 +105,8 @@ const Map<String, String> frStrings = {
   'stt_pack_failed': 'Impossible de télécharger le pack de langue {x} pour la transcription sur l\'appareil. Vérifiez la connexion et l\'espace libre, puis touchez Réessayer.',
   'no_ai_report': 'La transcription complète est dans l\'onglet Transcription. Pour un résumé, saisissez une clé API d\'IA dans les Paramètres, puis choisissez Réanalyser.',
   'process_now': 'Traiter maintenant',
+  'part_broken':
+      'Cette partie ne peut pas être affichée à cause d\'une erreur. Envoyez un rapport de bug depuis Paramètres → À propos.',
   'retry': 'Réessayer',
   'reanalyze': 'Réanalyser',
   'retranscribe': 'Transcrire à nouveau',

@@ -105,6 +105,7 @@ const Map<String, String> deStrings = {
   'stt_pack_failed': 'Das Sprachpaket {x} konnte nicht geladen werden. Verbindung und Speicherplatz prüfen und erneut versuchen.',
   'no_ai_report': 'Das vollständige Transkript steht im Tab Transkript. Für eine Zusammenfassung in den Einstellungen einen KI-API-Schlüssel eingeben und neu analysieren.',
   'process_now': 'Jetzt verarbeiten',
+  'part_broken': 'Dieser Teil kann wegen eines Fehlers nicht angezeigt werden. Bitte unter Einstellungen → Über einen Fehlerbericht senden.',
   'retry': 'Erneut versuchen',
   'reanalyze': 'Neu analysieren',
   'retranscribe': 'Neu transkribieren',

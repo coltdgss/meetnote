@@ -105,6 +105,8 @@ const Map<String, String> trStrings = {
   'stt_pack_failed': 'Cihazda yazıya dökme için {x} dil paketi indirilemedi. Bağlantıyı ve boş alanı kontrol edip Yeniden dene\'ye dokunun.',
   'no_ai_report': 'Dökümün tamamı Döküm sekmesinde. Özet için Ayarlar\'da bir yapay zekâ API anahtarı girin, ardından Yeniden analiz et\'i seçin.',
   'process_now': 'Şimdi işle',
+  'part_broken':
+      'Bir hata nedeniyle bu bölüm gösterilemiyor. Ayarlar → Hakkında bölümünden hata raporu gönderin.',
   'retry': 'Yeniden dene',
   'reanalyze': 'Yeniden analiz et',
   'retranscribe': 'Yeniden yazıya dök',

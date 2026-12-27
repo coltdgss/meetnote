@@ -55,11 +55,15 @@ class Settings extends ChangeNotifier {
   /// Languages the interface is translated into.
   static final uiLangs = languageCodes;
 
+  /// The phone's language in tests, which cannot set the real one.
+  @visibleForTesting
+  static String? phoneLang;
+
   /// The interface language in use: the phone's language when uiLang is
   /// system (English if the phone uses a language the app does not have).
   String get effectiveUiLang {
     if (uiLang != 'system') return uiLang;
-    final code = PlatformDispatcher.instance.locale.languageCode;
+    final code = phoneLang ?? PlatformDispatcher.instance.locale.languageCode;
     return uiLangs.contains(code) ? code : 'en';
   }
 

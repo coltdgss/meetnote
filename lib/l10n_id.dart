@@ -103,6 +103,8 @@ const Map<String, String> idStrings = {
   'stt_pack_failed': 'Tidak dapat mengunduh paket bahasa {x} untuk transkripsi di perangkat. Periksa koneksi dan ruang kosong, lalu ketuk Coba lagi.',
   'no_ai_report': 'Transkrip lengkap ada di tab Transkrip. Untuk ringkasan, masukkan kunci API AI di Pengaturan, lalu pilih Analisis ulang.',
   'process_now': 'Proses sekarang',
+  'part_broken':
+      'Bagian ini tidak bisa ditampilkan karena ada kesalahan. Kirim laporan bug dari Pengaturan → Tentang.',
   'retry': 'Coba lagi',
   'reanalyze': 'Analisis ulang',
   'retranscribe': 'Transkripsi ulang',

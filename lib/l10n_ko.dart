@@ -104,6 +104,7 @@ const Map<String, String> koStrings = {
   'no_ai_report':
       '전체 받아쓰기는 받아쓰기 탭에 있습니다. 요약이 필요하면 설정에서 AI API 키를 입력하고 다시 분석하세요.',
   'process_now': '지금 처리',
+  'part_broken': '오류 때문에 이 부분을 표시할 수 없습니다. 설정 → 정보에서 오류 신고를 보내 주세요.',
   'retry': '다시 시도',
   'reanalyze': '다시 분석',
   'retranscribe': '다시 받아쓰기',

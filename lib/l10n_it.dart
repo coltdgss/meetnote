@@ -107,6 +107,8 @@ const Map<String, String> itStrings = {
   'stt_pack_failed': 'Impossibile scaricare il pacchetto lingua {x} per la trascrizione sul dispositivo. Controlla la connessione e lo spazio libero, poi tocca Riprova.',
   'no_ai_report': 'La trascrizione completa è nella scheda Trascrizione. Per un riassunto, inserisci una chiave API di un\'IA nelle Impostazioni, poi scegli Analizza di nuovo.',
   'process_now': 'Elabora ora',
+  'part_broken':
+      'Questa parte non può essere mostrata a causa di un errore. Invia una segnalazione da Impostazioni → Informazioni.',
   'retry': 'Riprova',
   'reanalyze': 'Analizza di nuovo',
   'retranscribe': 'Trascrivi di nuovo',

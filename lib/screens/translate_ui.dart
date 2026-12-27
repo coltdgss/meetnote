@@ -36,9 +36,12 @@ const googleDisclaimer =
     'AND NONINFRINGEMENT.';
 
 /// The language translations are made into: the one chosen, else the
-/// interface's.
-String translateReader(Settings s) =>
-    languageOf(s.translateTo) != null ? s.translateTo : s.uiLang;
+/// interface's (English when nothing can be translated into that one). Always
+/// a language that can be translated, never "as the phone".
+String translateReader(Settings s) => [
+  s.translateTo,
+  s.effectiveUiLang,
+].firstWhere((l) => languageOf(l) != null, orElse: () => 'en');
 
 /// The language to translate into when the whole meeting is held in the
 /// one the user reads: the other one of the user's usual mix.
