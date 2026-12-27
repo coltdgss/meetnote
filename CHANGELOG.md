@@ -6,6 +6,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ### Sửa lỗi: dịch trực tiếp không chạy trên bản Android phát hành
 - Bật dịch mà không câu nào được dịch, cũng không thấy lỗi: khi đóng gói bản phát hành, một phần của thư viện dịch Google ML Kit bị lược mất. Bản này giữ lại đủ. Cần thử lại trên điện thoại thật.
+- Khi ngôn ngữ hiển thị để "Theo hệ thống" (mặc định của bản thương mại) và đang bật dịch: trang "Gói ngôn ngữ trên máy" bị một khối xám che hết, và câu nói không được dịch. Nay app dịch sang ngôn ngữ đang hiển thị; ngôn ngữ nào không dịch được thì dịch sang tiếng Anh.
 
 ### Chia đôi màn chép lời và bản dịch, gói ngôn ngữ ở trang Ngôn ngữ
 - Màn đang ghi, khi bật dịch: nút biểu tượng cạnh bánh răng chia đôi màn hình. Bấm lần một: chép lời bên trái, bản dịch bên phải, câu nào ngang hàng câu đó. Bấm lần hai: chép lời ở trên, bản dịch ở dưới, mỗi nửa cuộn riêng. Bấm lần ba: trở lại như cũ. App nhớ kiểu đã chọn cho lần ghi sau.
