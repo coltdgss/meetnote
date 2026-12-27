@@ -35,10 +35,13 @@ class _KeepAliveHandler extends TaskHandler {
   Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {}
 }
 
+/// The Android notification channel of recording and processing.
+const recordingChannel = 'recording';
+
 void initForegroundService() {
   FlutterForegroundTask.init(
     androidNotificationOptions: AndroidNotificationOptions(
-      channelId: 'recording',
+      channelId: recordingChannel,
       channelName: t('notif_channel_rec'),
       channelDescription: t('notif_channel_rec_desc'),
       onlyAlertOnce: true,

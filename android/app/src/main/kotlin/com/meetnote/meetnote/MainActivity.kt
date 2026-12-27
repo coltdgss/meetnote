@@ -95,6 +95,14 @@ class MainActivity : FlutterActivity() {
                             )
                             result.success(true)
                         }
+                        "nameChannel" -> {
+                            nameChannel(
+                                call.argument<String>("id")!!,
+                                call.argument<String>("name")!!,
+                                call.argument<String>("about")!!,
+                            )
+                            result.success(null)
+                        }
                         "launchMeeting" -> {
                             val id = launchMeeting
                             result.success(
@@ -387,6 +395,16 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /** Renames a notification channel that exists; its other settings stay. */
+    private fun nameChannel(id: String, name: String, about: String) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val nm = getSystemService(NotificationManager::class.java)
+        val channel = nm.getNotificationChannel(id) ?: return
+        channel.name = name
+        channel.description = about
+        nm.createNotificationChannel(channel)
     }
 
     /**
