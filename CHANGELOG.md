@@ -4,6 +4,10 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Sửa ô xám che trang Gói ngôn ngữ, và dịch không ra chữ khi app theo ngôn ngữ của máy
+- Khi Ngôn ngữ giao diện là "Theo ngôn ngữ của máy", phần dịch trực tiếp bị lỗi: ô xám che kín trang Gói ngôn ngữ, và lúc ghi âm không câu nào được dịch. Nay app dịch sang đúng ngôn ngữ đang hiển thị.
+- Nếu một phần của trang bị lỗi, chỉ phần đó hiện một dòng báo, các phần còn lại vẫn dùng được.
+
 ### Sửa lỗi: dịch trực tiếp không chạy trên bản Android phát hành
 - Bật dịch mà không câu nào được dịch, cũng không thấy lỗi: khi đóng gói bản phát hành, một phần của thư viện dịch Google ML Kit bị lược mất. Bản này giữ lại đủ. Cần thử lại trên điện thoại thật.
 

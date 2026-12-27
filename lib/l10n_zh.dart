@@ -99,6 +99,7 @@ const Map<String, String> zhStrings = {
   'stt_pack_failed': '無法下載「{x}」語言包。請檢查網路與可用空間後再試一次。',
   'no_ai_report': '完整逐字稿在「逐字稿」分頁。若需要摘要，請在設定中輸入 AI API 金鑰後重新分析。',
   'process_now': '立即處理',
+  'part_broken': '此部分發生錯誤，無法顯示。請到「設定 → 關於」回報問題。',
   'retry': '重試',
   'reanalyze': '重新分析',
   'retranscribe': '重新轉錄',

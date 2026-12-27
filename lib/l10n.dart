@@ -219,6 +219,10 @@ const Map<String, List<String>> _strings = {
     '全文の文字起こしは「文字起こし」タブにあります。要約が必要な場合は設定でAIのAPIキーを入力し、再分析してください。',
   ],
   'process_now': ['Xử lý ngay', '今すぐ処理'],
+  'part_broken': [
+    'Phần này đang bị lỗi nên không hiện được. Bạn gửi báo lỗi trong Cài đặt → Giới thiệu nhé.',
+    'この部分はエラーのため表示できません。「設定」→「このアプリについて」から不具合をご報告ください。',
+  ],
   'retry': ['Thử lại', '再試行'],
   'reanalyze': ['Phân tích lại', '再分析'],
   'retranscribe': ['Nhận diện lại giọng nói', '文字起こしをやり直す'],

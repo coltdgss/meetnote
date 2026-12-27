@@ -97,6 +97,7 @@ const Map<String, String> enStrings = {
   'stt_pack_failed': 'Could not download the {x} language pack for on-device transcription. Check the connection and free space, then tap Retry.',
   'no_ai_report': 'The full transcript is in the Transcript tab. For a summary, enter an AI API key in Settings, then choose Re-analyze.',
   'process_now': 'Process now',
+  'part_broken': 'This part could not be shown because of an error. Please send a bug report from Settings → About.',
   'retry': 'Retry',
   'reanalyze': 'Re-analyse',
   'retranscribe': 'Transcribe again',
