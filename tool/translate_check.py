@@ -160,12 +160,12 @@ def translate():
         expect(any(s.startswith('Dịch sang: Tiếng Việt') for s in seen), 'the sheet opens, in Vietnamese as the phone')
         expect(not any('Phần này đang bị lỗi' in s for s in seen), 'no part of the sheet is broken')
         t0 = time.time()
-        tap('Tải (')
+        tap('Tải về (khoảng')
         page('downloading')
-        while time.time() - t0 < 300 and (shows('Đang tải') or shows('Tải (')):
+        while time.time() - t0 < 300 and (shows('Đang tải') or shows('Tải về (khoảng')):
             time.sleep(3)
         seen = page('after the download')
-        expect(not any('Đang tải' in s or 'Tải (' in s or 'Chưa tải được' in s for s in seen), f'both packs installed ({time.time() - t0:.0f} s)')
+        expect(not any('Đang tải' in s or 'Tải về (khoảng' in s or 'Chưa tải được' in s for s in seen), f'both packs installed ({time.time() - t0:.0f} s)')
         d.press('back')
         time.sleep(45)
         page('side by side, translated')
@@ -173,7 +173,7 @@ def translate():
         right = [s for s, b in texts() if b[0] >= half - 20 and len(s) > 8]
         expect(bool(right), f'translations in the right half: {right[:4]}')
         app_log('translation')
-        tap('Chia đôi trên', 'Chia đôi trái', 'Tắt chia đôi', wait=8)
+        tap('Chia đôi trên', 'Chia đôi trái', 'Bỏ chia đôi', wait=8)
         time.sleep(4)
         page('one above the other')
     finally:
@@ -189,7 +189,7 @@ def offline():
     try:
         record()
         tap('Cài đặt')
-        tap('Tải (')
+        tap('Tải về (khoảng')
         for n in range(4):
             page(f'no network, {n * 25} s after asking for the pack', picture=n in (0, 3))
             time.sleep(25)
