@@ -84,4 +84,4 @@ Android、Windows、端末メーカーは、通話中、省電力機能の作動
 
 所在地：18th Floor, CEO Tower, Lot HH2-1, Me Tri Ha Urban Area, Pham Hung Street, Tu Liem Ward, Hanoi, Vietnam
 
-メール：support@wtemple.app
+メール：info@wtemple.app

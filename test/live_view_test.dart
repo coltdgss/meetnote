@@ -241,6 +241,25 @@ void main() {
       await tester.pump(const Duration(seconds: 7));
     });
 
+    testWidgets('full lines stop being grey while someone talks on', (
+      tester,
+    ) async {
+      await open(tester, lines: 1);
+      const said =
+          'bên mình đã làm việc với nhà máy từ tháng trước và họ đồng ý với '
+          'phương án mới nhưng mà phần chi phí thì vẫn chưa thống nhất được '
+          'vì bên kế toán đang chờ báo giá';
+      redraw(() => live.interim = said);
+      await tester.pump();
+      final lines = live.interimLines;
+      expect(lines.length, greaterThan(1));
+      FontStyle? of(String s) =>
+          tester.widget<Text>(find.text(s)).style?.fontStyle;
+      expect(of(lines.first), isNot(FontStyle.italic));
+      expect(of(lines.last), FontStyle.italic);
+      await wait(tester);
+    });
+
     testWidgets('new lines do not move what is being read', (tester) async {
       await open(tester);
       await tester.drag(list, const Offset(0, 900));
