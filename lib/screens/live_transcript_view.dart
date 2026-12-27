@@ -219,6 +219,31 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
     );
   }
 
+  /// Words of the sentence going on now. A line that is full already reads
+  /// like the ones above; the one being filled is grey, as it may change.
+  Widget _spoken(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.5);
+    final lines = widget.live.interimLines;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, line) in lines.indexed)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              line,
+              style: i < lines.length - 1
+                  ? style
+                  : style?.copyWith(
+                      color: Theme.of(context).colorScheme.outline,
+                      fontStyle: FontStyle.italic,
+                    ),
+            ),
+          ),
+      ],
+    );
+  }
+
   /// Where the next words will appear, while they are on their way.
   Widget _waiting(LiveWork work) => work == LiveWork.idle
       ? const SizedBox.shrink()
@@ -238,7 +263,6 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final live = widget.live;
     final media = MediaQuery.of(context);
@@ -287,17 +311,7 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
                             ? _waiting(live.work)
                             : live.interim.isEmpty
                             ? const SizedBox.shrink()
-                            : Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Text(
-                                  live.interim,
-                                  style: text.bodyLarge?.copyWith(
-                                    height: 1.5,
-                                    color: scheme.outline,
-                                    fontStyle: FontStyle.italic,
-                                  ),
-                                ),
-                              ),
+                            : _spoken(context),
                       ),
                     ),
                     SliverPadding(

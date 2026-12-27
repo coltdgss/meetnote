@@ -405,6 +405,7 @@ class _RecordScreenState extends State<RecordScreen> {
           language: _lang,
           terms: hearingTerms(s, m, memory),
         ),
+        languages: () => spokenParts(_lang),
       );
       live.addListener(_onLive);
       _live = live;
