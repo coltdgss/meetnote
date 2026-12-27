@@ -17,7 +17,9 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Cài đặt → Ngôn ngữ có thêm lối vào "Gói ngôn ngữ trên máy". Lối vào cũ ở trang Ghi âm vẫn giữ; ô tìm kiếm trong Cài đặt dẫn tới trang Ngôn ngữ.
 
 ### Chữ hiện ngay khi đang nói, ngắt câu theo từng ngôn ngữ
-- Chép lời trên máy: chữ hiện dần sau hơn 1 giây kể từ lúc bắt đầu nói, thay vì chờ nói hết câu. Dòng đang nói có màu xám vì còn có thể đổi; hết câu thì máy nghe lại trọn câu và ghi bản cuối, nên độ chính xác giữ nguyên. Máy yếu thì chữ hiện thưa hơn, hoặc chỉ hiện khi hết câu.
+- Chép lời trên máy: chữ hiện dần sau khoảng 1 giây kể từ lúc bắt đầu nói rồi thêm liên tục, thay vì chờ nói hết câu. Dòng đang nói có màu xám vì còn có thể đổi; hết câu thì máy nghe lại trọn câu và ghi bản cuối, nên độ chính xác giữ nguyên. Máy yếu thì chữ hiện thưa hơn.
+- Sửa lỗi khi họp nhiều thứ tiếng (như Việt + Nhật): chữ nháp tắt hẳn từ câu đầu tiên. Các gói ngôn ngữ nay được nạp sẵn khi bắt đầu ghi, và câu dài không còn làm chữ hiện chậm dần.
+- File "Gửi báo lỗi" có thêm số đo tốc độ chép lời (chỉ là số giây, không có nội dung cuộc họp).
 - Câu dài được ngắt dòng theo quy luật của ngôn ngữ đang nói. Tiếng Việt khoảng 22–25 từ, ngắt trước "nhưng", "vì", "nếu"…, không tách từ ghép và số. Tiếng Nhật 38–42 chữ, ngắt sau ので, ですが, ました…; tiếng Trung 26–29 chữ, ngắt trước 但是, 因为…; tiếng Hàn 11–13 cụm, ngắt sau 는데, 니까, 습니다…; Anh và Đức 16–18 từ, Tây Ban Nha 19–21, Bồ Đào Nha 17–19, không ngắt sau mạo từ hay giới từ. Chỗ người nói dừng hơi được ưu tiên ở mọi ngôn ngữ.
 - Họp nhiều thứ tiếng: mỗi câu dùng luật của tiếng đang nói. Áp dụng cho cả lúc ghi (mọi dịch vụ) và khi nhận diện lại trên máy.
 
