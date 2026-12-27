@@ -104,6 +104,7 @@ const Map<String, String> ptStrings = {
   'stt_pack_failed': 'Não foi possível baixar o pacote de idioma {x}. Verifique a conexão e o espaço livre e tente de novo.',
   'no_ai_report': 'A transcrição completa está na aba Transcrição. Para um resumo, insira uma chave de API de IA nas Configurações e analise de novo.',
   'process_now': 'Processar agora',
+  'part_broken': 'Esta parte não pode ser exibida por causa de um erro. Envie um relatório em Configurações → Sobre.',
   'retry': 'Tentar de novo',
   'reanalyze': 'Analisar de novo',
   'retranscribe': 'Transcrever de novo',

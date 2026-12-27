@@ -36,8 +36,8 @@ const googleDisclaimer =
     'AND NONINFRINGEMENT.';
 
 /// The language translations are made into: the one chosen, else the
-/// interface's. English when the interface is in one that cannot be
-/// translated into.
+/// interface's (English when nothing can be translated into that one). Always
+/// a language that can be translated, never "as the phone".
 String translateReader(Settings s) => [
   s.translateTo,
   s.effectiveUiLang,

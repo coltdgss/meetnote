@@ -38,8 +38,8 @@ void main() {
     return;
   }
 
-  // Swedish: a phone language that cannot be translated into.
-  for (final (phone, reader) in [('vi', 'vi'), ('ja', 'ja'), ('sv', 'en')]) {
+  // Finnish: a phone language the app does not have.
+  for (final (phone, reader) in [('vi', 'vi'), ('ja', 'ja'), ('fi', 'en')]) {
     testWidgets('a phone in $phone reads translations in $reader', (
       tester,
     ) async {
