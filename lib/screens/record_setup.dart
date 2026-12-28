@@ -23,6 +23,7 @@ import 'language_packs_screen.dart';
 import 'meeting_lang_picker.dart';
 import 'meeting_type_picker.dart';
 import 'mic_picker.dart';
+import 'prep_docs.dart';
 import 'prep_screen.dart';
 import 'preset_cards.dart';
 import 'ready_tips.dart';
@@ -535,6 +536,32 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     if (p != null && mounted) _usePrep(p);
   }
 
+  bool _reading = false;
+
+  /// How the last upload went; said in the card, as a message bar would be
+  /// hidden behind this sheet.
+  String _docNote = '';
+
+  /// Adds documents to the preparation without opening it.
+  Future<void> _uploadDocs() async {
+    try {
+      final got = await pickPrepDocs(
+        onReading: () {
+          if (mounted) setState(() => _reading = true);
+        },
+      );
+      if (got == null) return;
+      if (mounted && got.docs.isNotEmpty) {
+        final p = _setup.prep?.copy() ?? MeetingPrep();
+        addPrepDocs(p.docs, got.docs);
+        _usePrep(p);
+      }
+      if (mounted) setState(() => _docNote = got.message);
+    } finally {
+      if (mounted) setState(() => _reading = false);
+    }
+  }
+
   Widget _prepCard() {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -567,6 +594,28 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                 : const Icon(Icons.chevron_right),
             onTap: _openPrep,
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const ValueKey('setup_doc_upload'),
+                icon: _reading
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.upload_file),
+                label: Text(t('doc_upload')),
+                onPressed: _reading ? null : _uploadDocs,
+              ),
+            ),
+          ),
+          if (_docNote.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: Text(_docNote, style: theme.textTheme.bodySmall),
+            ),
           if (!ready && saved.isNotEmpty)
             SizedBox(
               height: 44,
@@ -782,7 +831,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                               onPeople: (v) => _expected = v,
                               onDone: setTodoDone,
                             ),
-                          if (_setup.prep != null && !_advanced) _prepCard(),
+                          _prepCard(),
                           ListTile(
                             key: _advancedKey,
                             contentPadding: EdgeInsets.zero,
@@ -794,7 +843,6 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                             onTap: () => _openAdvanced(!_advanced),
                           ),
                           if (_advanced) ...[
-                            _prepCard(),
                             SetupOption(
                               icon: Icons.article_outlined,
                               label: t('meeting_type'),

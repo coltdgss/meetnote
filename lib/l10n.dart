@@ -2379,10 +2379,7 @@ const Map<String, List<String>> _strings = {
     'Tải tài liệu lên (máy hoặc Google Drive)',
     '資料をアップロード（端末・Google ドライブ）',
   ],
-  'doc_upload_hint': [
-    'PDF, Word, PowerPoint, Excel, văn bản. Nội dung được thêm vào ô bên dưới để AI hiểu bối cảnh cuộc họp.',
-    'PDF・Word・PowerPoint・Excel・テキスト。内容は下の欄に追加され、AI が会議の背景を理解するのに使います。',
-  ],
+  'doc_upload_hint': ['PDF, Word, PowerPoint, Excel, văn bản. AI đọc các tài liệu này để hiểu bối cảnh cuộc họp; tài liệu dài thì chỉ đọc phần đầu.', 'PDF・Word・PowerPoint・Excel・テキスト。AI が会議の背景を理解するために読みます。長い資料は最初の部分だけ読みます。'],
   'doc_added': ['Đã thêm {n} tài liệu.', '資料を {n} 件追加しました。'],
   'doc_failed_unsupported': [
     'Không đọc được loại tệp này: {x}.',
@@ -2529,15 +2526,14 @@ const Map<String, List<String>> _strings = {
   'sched_when': ['Thời gian', '日時'],
   'sched_no_time': ['Chưa đặt giờ (lưu làm mẫu)', '日時なし（テンプレートとして保存）'],
   'sched_minutes': ['{n} phút', '{n} 分'],
-  'sched_people_none': [
-    'Chưa có. Chọn lại danh sách cũ bên dưới, hoặc thêm trong phần chuẩn bị.',
-    '未設定。下のリストから選ぶか、準備で追加してください。',
-  ],
-  'sched_content': ['Thành phần, chương trình, tài liệu', '参加者・議題・資料'],
-  'sched_content_hint': [
-    'Không bắt buộc: mục đích, chương trình, tài liệu (tải lên từ máy hoặc Google Drive).',
-    '任意：目的・議題・資料（端末や Google ドライブからアップロード）。',
-  ],
+  'sched_people_hint': ['Mỗi dòng một người, ví dụ: Nguyễn An, Giám đốc', '1行に1名。例: 山田 太郎, 部長'],
+  'prep_home_hint': ['Nhập thông tin, tải tài liệu trước khi họp', '会議前に情報を入力し、資料をアップロード'],
+  'doc_section': ['Tài liệu dùng trong cuộc họp', '会議で使う資料'],
+  'doc_chars': ['{n} ký tự', '{n} 文字'],
+  'prep_doc_count': ['{n} tài liệu', '資料{n}件'],
+  'sched_recording': ['Cài đặt ghi âm', '録音の設定'],
+  'sched_content': ['Thêm chi tiết', '詳しく入力'],
+  'sched_content_hint': ['Không bắt buộc: mục đích, chương trình, vai trò từng người, thuật ngữ.', '任意：目的・議題・各参加者の役割・用語。'],
   'sched_saved': [
     'Đã lưu. Đến giờ họp, mở app và bấm Bắt đầu ghi.',
     '保存しました。会議の時間にアプリを開いて「録音を開始」を押してください。',

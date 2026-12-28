@@ -1231,7 +1231,7 @@ const Map<String, String> enStrings = {
   'roster_reuse_hint':
       'From earlier meetings and saved preparations. Type to search.',
   'doc_upload': 'Upload documents (device or Google Drive)',
-  'doc_upload_hint': 'PDF, Word, PowerPoint, Excel or text. Their text goes into the box below so the AI knows the meeting\'s background.',
+  'doc_upload_hint': 'PDF, Word, PowerPoint, Excel or text. The AI reads them to know the meeting\'s background; of long documents, only the beginning.',
   'doc_added': 'Added {n} document(s).',
   'doc_failed_unsupported': 'This file type cannot be read: {x}.',
   'doc_failed_empty': 'No text found in {x} (it may be a scanned image).',
@@ -1254,10 +1254,14 @@ const Map<String, String> enStrings = {
   'sched_when': 'When',
   'sched_no_time': 'No time (kept as a template)',
   'sched_minutes': '{n} min',
-  'sched_people_none':
-      'None yet. Pick an earlier list below, or add people in the preparation.',
-  'sched_content': 'People, agenda, documents',
-  'sched_content_hint': 'Optional: purpose, agenda, documents (upload from the device or Google Drive).',
+  'sched_people_hint': 'One person per line, e.g. Anna Lee, Director',
+  'prep_home_hint': 'Fill in the details and upload documents before the meeting',
+  'doc_section': 'Documents for the meeting',
+  'doc_chars': '{n} characters',
+  'prep_doc_count': '{n} document(s)',
+  'sched_recording': 'Recording options',
+  'sched_content': 'More details',
+  'sched_content_hint': 'Optional: purpose, agenda, each person\'s role, terms.',
   'sched_saved':
       'Saved. At meeting time, open the app and tap Start recording.',
   'sched_delete_confirm': 'Delete this prepared meeting?',
