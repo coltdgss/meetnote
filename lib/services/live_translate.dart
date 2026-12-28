@@ -54,7 +54,18 @@ class LiveTranslator extends ChangeNotifier {
     live.addListener(_onLines);
     _packs.addListener(_onPacks);
     if (!_packs.known) unawaited(_look());
+    _warmUp();
     _onLines();
+  }
+
+  /// Has the engine ready before the first line is said.
+  void _warmUp() {
+    if (_closed || !_packs.known || missing.isNotEmpty) return;
+    unawaited(
+      TranslateEngine.instance.prepare().catchError(
+        (Object e) => debugPrint('translation not ready: $e'),
+      ),
+    );
   }
 
   final LiveTranscriber live;
@@ -136,7 +147,10 @@ class LiveTranslator extends ChangeNotifier {
     final had = missing.length;
     final fewer = had < _had || _had < 0;
     _had = had;
-    if (fewer) again();
+    if (fewer) {
+      _warmUp();
+      again();
+    }
     notifyListeners();
   }
 
@@ -195,6 +209,10 @@ class LiveTranslator extends ChangeNotifier {
       to,
       terms: terms(),
       names: names,
+      before: linesBefore(
+        live.lines,
+        live.lines.lastIndexWhere((l) => identical(l, line)),
+      ),
     );
     _fails = 0;
     if (_closed || r.text.isEmpty) return;
@@ -245,6 +263,23 @@ class LiveTranslator extends ChangeNotifier {
   }
 }
 
+/// What was said just before line [at] of [lines], oldest first: enough to
+/// tell who or what a short answer is about, and no more, as the model reads
+/// it all again for each line.
+List<String> linesBefore(List<Segment> lines, int at) {
+  final out = <String>[];
+  var letters = 0;
+  for (var i = at - 1; i >= 0 && out.length < 3; i--) {
+    final l = lines[i];
+    // A long pause: probably something else.
+    if (lines[at].start - l.end > 60) break;
+    letters += l.text.length;
+    if (letters > 300) break;
+    out.insert(0, l.text);
+  }
+  return out;
+}
+
 /// Whether the packs for a meeting in [spoken] are all on the device.
 Future<bool> canTranslate(
   List<String> spoken,
@@ -282,7 +317,7 @@ Future<List<Segment>> translateLines(
 }) async {
   final engine = TranslateEngine.instance;
   final clock = Stopwatch()..start();
-  Future<Segment> one(Segment line) async {
+  Future<Segment> one(int i, Segment line) async {
     final from = await lineLang(line.text, spoken, engine);
     if (from == null) return line;
     final to = targetLang(from, spoken, reader, other: other);
@@ -294,6 +329,7 @@ Future<List<Segment>> translateLines(
       to,
       terms: terms,
       names: names,
+      before: linesBefore(lines, i),
     );
     if (r.text.isEmpty) return line;
     return line.withTranslation(r.text, lang: from, doubt: r.doubt);
@@ -301,14 +337,14 @@ Future<List<Segment>> translateLines(
 
   try {
     final out = <Segment>[];
-    for (final line in lines) {
+    for (final (at, line) in lines.indexed) {
       var now = line;
       // Twice: a recording that ends meanwhile closes the engine.
       for (var i = 0; i < 2; i++) {
         final left = limit - clock.elapsed;
         if (left <= Duration.zero) throw TimeoutException('translation', limit);
         try {
-          now = await one(line).timeout(left);
+          now = await one(at, line).timeout(left);
           break;
         } on TimeoutException {
           rethrow;

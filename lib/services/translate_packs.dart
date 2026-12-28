@@ -1,6 +1,7 @@
 /// The language packs of live translation: which are on the phone, and
-/// getting the missing ones when the user says so. A pack is 35 to 50 MB, so
-/// none is downloaded unasked.
+/// getting the missing ones when the user says so. A pack is 35 to 50 MB on
+/// a phone and 1.3 GB on a PC (one for all languages), so none is downloaded
+/// unasked.
 library;
 
 import 'package:flutter/foundation.dart';
@@ -80,17 +81,46 @@ class TranslatePacks extends ChangeNotifier {
     return _busy ? _work : _work = _download();
   }
 
+  bool _cancelled = false;
+
+  /// 0 to 1 while a pack downloads, when the engine can tell.
+  ValueListenable<double?>? get progress => TranslateEngine.instance.progress;
+
+  /// Stops the download going on; the rest is not fetched either.
+  void cancel() {
+    _cancelled = true;
+    TranslateEngine.instance.cancelDownload();
+  }
+
+  /// Removes the pack of an engine that has one for all languages.
+  Future<void> removeAll() async {
+    _follow();
+    final engine = _engine!;
+    if (!engine.onePack) return;
+    await engine.delete('');
+    await refresh();
+  }
+
   Future<void> _download() async {
     final engine = _engine!;
     _busy = true;
+    _cancelled = false;
     while (_wanted.isNotEmpty) {
       final l = _wanted.first;
       try {
         await engine.download(l);
         (_have ??= {}).add(l);
+        if (engine.onePack) {
+          _have = await engine.models();
+          _wanted.removeWhere((x) => x != l && has(x));
+        }
       } catch (e) {
         debugPrint('translation pack $l not downloaded: $e');
-        failed.add(l);
+        if (_cancelled) {
+          _wanted.removeWhere((x) => x != l);
+        } else {
+          failed.add(l);
+        }
       }
       // Replaced meanwhile (in tests): this list is another engine's.
       if (!identical(engine, _engine)) return;

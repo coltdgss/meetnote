@@ -1,16 +1,22 @@
-/// Live translation of what is said, on the phone itself, with Google
-/// ML Kit (android/.../Translate.kt). Nothing said leaves the phone and it
-/// costs nothing; the language models are downloaded once.
+/// Live translation of what is said, on the device itself. Nothing said
+/// leaves it and it costs nothing; the models are downloaded once. A phone
+/// uses Google ML Kit (android/.../Translate.kt), a Windows PC the larger
+/// and better Hy-MT3 (pc_translator.dart).
 library;
+
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../platform.dart';
+import 'pc_translator.dart';
 
 /// What the translation needs from the device; replaced in tests.
 abstract class TranslateEngine {
-  static TranslateEngine instance = MlKitEngine();
+  static TranslateEngine instance = Platform.isWindows
+      ? PcTranslator()
+      : MlKitEngine();
 
   /// Whether this device can translate by itself.
   bool get available;
@@ -26,6 +32,38 @@ abstract class TranslateEngine {
 
   /// Frees memory once nothing is translated any more.
   Future<void> close();
+
+  /// Whether Google translates: its badge and notice are then shown.
+  bool get byGoogle => true;
+
+  /// Whether one download serves every language.
+  bool get onePack => false;
+
+  /// About what the packs of [langs] languages take to download, in MB.
+  int packMb(int langs) => langs * translateModelMb;
+
+  /// 0 to 1 while a pack downloads, for engines that can tell.
+  ValueListenable<double?>? get progress => null;
+
+  /// Stops the download going on, where [progress] is known.
+  void cancelDownload() {}
+
+  /// Whether [translateIn] uses the terms and the lines before.
+  bool get understands => false;
+
+  /// Translates [text] with the fixed translations [words] (term in [from],
+  /// term in [to]) and what was said just [before] it, which tells who or
+  /// what is meant.
+  Future<String> translateIn(
+    String text,
+    String from,
+    String to, {
+    List<(String, String)> words = const [],
+    List<String> before = const [],
+  }) => translate(text, from, to);
+
+  /// Loads what the first line needs, so it does not wait for it.
+  Future<void> prepare() async {}
 }
 
 /// About what one language model takes, for "downloads about ... MB".
