@@ -562,6 +562,13 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     }
   }
 
+  /// Adds pasted text to the preparation without opening it.
+  Future<void> _pasteDoc() async {
+    final p = _setup.prep?.copy() ?? MeetingPrep();
+    final d = await pastePrepDoc(context, p.docs);
+    if (d != null && mounted) _usePrep(p..docs.add(d));
+  }
+
   Widget _prepCard() {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -598,16 +605,26 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: const ValueKey('setup_doc_upload'),
-                icon: _reading
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.upload_file),
-                label: Text(t('doc_upload')),
-                onPressed: _reading ? null : _uploadDocs,
+              child: Wrap(
+                children: [
+                  TextButton.icon(
+                    key: const ValueKey('setup_doc_upload'),
+                    icon: _reading
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.upload_file),
+                    label: Text(t('doc_upload_short')),
+                    onPressed: _reading ? null : _uploadDocs,
+                  ),
+                  TextButton.icon(
+                    key: const ValueKey('setup_doc_paste'),
+                    icon: const Icon(Icons.content_paste),
+                    label: Text(t('doc_paste')),
+                    onPressed: _pasteDoc,
+                  ),
+                ],
               ),
             ),
           ),

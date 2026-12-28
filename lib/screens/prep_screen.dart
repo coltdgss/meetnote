@@ -61,7 +61,9 @@ String prepSummary(MeetingPrep? p, {String? empty, bool withName = true}) {
   return [
     if (withName && p.name.isNotEmpty) p.name,
     if (p.purpose.isNotEmpty) t('purpose_${p.purpose}'),
-    if (p.partyCount > 0 || p.peopleCount > 0)
+    if (p.partyCount == 0 && p.peopleCount > 0)
+      t('roster_people').replaceAll('{n}', '${p.peopleCount}')
+    else if (p.partyCount > 0)
       t('prep_count')
           .replaceAll('{p}', '${p.partyCount}')
           .replaceAll('{n}', '${p.peopleCount}'),

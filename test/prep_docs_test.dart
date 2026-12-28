@@ -220,6 +220,50 @@ void main() {
       expect(PrepStore.instance.preps, isEmpty);
     });
 
+    void copied(String text) => TestDefaultBinaryMessengerBinding
+        .instance
+        .defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          SystemChannels.platform,
+          (c) async => c.method == 'Clipboard.getData' ? {'text': text} : null,
+        );
+
+    testWidgets('text copied elsewhere is pasted, and can be changed', (
+      tester,
+    ) async {
+      copied('Chào anh An,\nGiá mới là 5 tỷ.');
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      await open(tester, const PrepareTile(), const Size(360, 780));
+      await tester.tap(find.byKey(const ValueKey('home_prepare')));
+      await settle(tester);
+      // Twice the same: both are kept, under names of their own.
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.byKey(const ValueKey('doc_paste')));
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('paste_save')));
+        await settle(tester);
+      }
+      expect(find.text('Chào anh An,'), findsOneWidget);
+      await tester.tap(find.text('Chào anh An, (2)'));
+      await settle(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('paste_text')),
+        'Giá mới là 6 tỷ.',
+      );
+      await tester.tap(find.byKey(const ValueKey('paste_save')));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('sched_save')));
+      await settle(tester);
+      final p = PrepStore.instance.preps.single;
+      expect(p.docs.map((d) => d.pasted), [true, true]);
+      expect(p.promptNote(), contains('Giá mới là 5 tỷ.'));
+      expect(p.promptNote(), contains('Giá mới là 6 tỷ.'));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('before recording, the card shows and takes documents', (
       tester,
     ) async {
@@ -250,9 +294,23 @@ void main() {
       await tester.tap(upload);
       await settle(tester);
       expect(find.textContaining('trong.txt'), findsOneWidget);
+      final paste = find.byKey(const ValueKey('setup_doc_paste'));
+      await tester.ensureVisible(paste);
+      await tester.tap(paste);
+      await settle(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('paste_text')),
+        'Ghi chú từ chat',
+      );
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('paste_save')));
+      await settle(tester);
       await tester.tap(find.text(t('record_setup_start')));
       await settle(tester);
-      expect(result!.prep!.docs.single.name, 'huong dan.txt');
+      expect(result!.prep!.docs.map((d) => d.name), [
+        'huong dan.txt',
+        'Ghi chú từ chat',
+      ]);
     });
   });
 }

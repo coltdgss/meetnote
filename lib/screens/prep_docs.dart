@@ -3,6 +3,7 @@
 library;
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
@@ -70,7 +71,121 @@ void addPrepDocs(List<PrepDoc> docs, List<PrepDoc> more) {
   }
 }
 
-/// The upload button with the list of [docs], which it changes in place.
+/// Asks for text from outside the app (an email, a chat, notes), filled in
+/// from the clipboard, or shows [edit] to change it. Returns null when
+/// cancelled or left empty. Its name differs from those in [docs].
+Future<PrepDoc?> pastePrepDoc(
+  BuildContext context,
+  List<PrepDoc> docs, {
+  PrepDoc? edit,
+}) async {
+  var text = edit?.text ?? '';
+  if (edit == null) {
+    try {
+      text = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
+    } catch (e) {
+      debugPrint('clipboard unreadable: $e');
+    }
+    if (!context.mounted) return null;
+  }
+  final typed = await showDialog<({String name, String text})>(
+    context: context,
+    // A tap beside it must not lose what was pasted.
+    barrierDismissible: false,
+    builder: (_) => _PasteDialog(name: edit?.name ?? '', text: text),
+  );
+  if (typed == null || typed.text.isEmpty) return null;
+  var name = typed.name;
+  if (name.isEmpty) {
+    // Its first line tells it apart in the list.
+    final line = typed.text.split('\n').first.trim();
+    name = line.characters.length > 40 ? '${line.characters.take(40)}…' : line;
+  }
+  final base = name;
+  for (var n = 2; docs.any((d) => !identical(d, edit) && d.name == name); n++) {
+    name = '$base ($n)';
+  }
+  return PrepDoc(name: name, text: typed.text, pasted: true);
+}
+
+class _PasteDialog extends StatefulWidget {
+  const _PasteDialog({required this.name, required this.text});
+  final String name;
+  final String text;
+
+  @override
+  State<_PasteDialog> createState() => _PasteDialogState();
+}
+
+class _PasteDialogState extends State<_PasteDialog> {
+  late final _name = TextEditingController(text: widget.name);
+  late final _text = TextEditingController(text: widget.text);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(t('doc_paste')),
+    scrollable: true,
+    content: SizedBox(
+      width: 560,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 6),
+          TextField(
+            key: const ValueKey('paste_text'),
+            controller: _text,
+            autofocus: widget.text.isEmpty,
+            minLines: 6,
+            maxLines: 12,
+            decoration: InputDecoration(
+              hintText: t('doc_paste_hint'),
+              hintMaxLines: 3,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('paste_name'),
+            controller: _name,
+            decoration: InputDecoration(
+              labelText: t('doc_paste_name'),
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(t('cancel')),
+      ),
+      ListenableBuilder(
+        listenable: _text,
+        builder: (context, _) => FilledButton(
+          key: const ValueKey('paste_save'),
+          onPressed: _text.text.trim().isEmpty
+              ? null
+              : () => Navigator.pop(context, (
+                  name: _name.text.trim(),
+                  text: _text.text.trim(),
+                )),
+          child: Text(t('save')),
+        ),
+      ),
+    ],
+  );
+}
+
+/// The upload and paste buttons with the list of [docs], which it changes in place.
 class PrepDocsBox extends StatefulWidget {
   const PrepDocsBox({super.key, required this.docs, required this.onChanged});
 
@@ -101,6 +216,16 @@ class _PrepDocsBoxState extends State<PrepDocsBox> {
       if (mounted) setState(() => _reading = false);
     }
     messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Pastes a new text, or changes [edit].
+  Future<void> _paste([PrepDoc? edit]) async {
+    final d = await pastePrepDoc(context, widget.docs, edit: edit);
+    if (d == null || !mounted) return;
+    final at = edit == null ? -1 : widget.docs.indexOf(edit);
+    at < 0 ? widget.docs.add(d) : widget.docs[at] = d;
+    widget.onChanged();
+    setState(() {});
   }
 
   void _remove(PrepDoc d) {
@@ -144,13 +269,14 @@ class _PrepDocsBoxState extends State<PrepDocsBox> {
     ),
   );
 
-  static IconData _icon(String name) =>
-      switch (name.split('.').last.toLowerCase()) {
-        'pdf' => Icons.picture_as_pdf_outlined,
-        'pptx' => Icons.slideshow_outlined,
-        'xlsx' || 'csv' || 'tsv' => Icons.table_chart_outlined,
-        _ => Icons.description_outlined,
-      };
+  static IconData _icon(PrepDoc d) => d.pasted
+      ? Icons.content_paste
+      : switch (d.name.split('.').last.toLowerCase()) {
+          'pdf' => Icons.picture_as_pdf_outlined,
+          'pptx' => Icons.slideshow_outlined,
+          'xlsx' || 'csv' || 'tsv' => Icons.table_chart_outlined,
+          _ => Icons.description_outlined,
+        };
 
   @override
   Widget build(BuildContext context) {
@@ -164,7 +290,7 @@ class _PrepDocsBoxState extends State<PrepDocsBox> {
             child: ListTile(
               dense: true,
               contentPadding: const EdgeInsets.only(left: 12, right: 4),
-              leading: Icon(_icon(d.name), color: theme.colorScheme.primary),
+              leading: Icon(_icon(d), color: theme.colorScheme.primary),
               title: Text(d.name, maxLines: 2, overflow: TextOverflow.ellipsis),
               subtitle: Text(
                 t('doc_chars').replaceAll('{n}', '${d.text.length}'),
@@ -174,7 +300,7 @@ class _PrepDocsBoxState extends State<PrepDocsBox> {
                 icon: const Icon(Icons.close),
                 onPressed: () => _remove(d),
               ),
-              onTap: () => _show(d),
+              onTap: () => d.pasted ? _paste(d) : _show(d),
             ),
           ),
         OutlinedButton.icon(
@@ -182,6 +308,13 @@ class _PrepDocsBoxState extends State<PrepDocsBox> {
           icon: const Icon(Icons.upload_file),
           label: Text(t('doc_upload')),
           onPressed: _reading ? null : _upload,
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const ValueKey('doc_paste'),
+          icon: const Icon(Icons.content_paste),
+          label: Text(t('doc_paste_from')),
+          onPressed: _paste,
         ),
         if (_reading)
           const Padding(

@@ -131,18 +131,28 @@ class AgendaItem {
   );
 }
 
-/// The text of a document uploaded for the meeting (資料).
+/// The text of a document uploaded, or pasted, for the meeting (資料).
 class PrepDoc {
-  PrepDoc({required this.name, required this.text});
+  PrepDoc({required this.name, required this.text, this.pasted = false});
 
   /// File name, e.g. "Bao gia.pdf".
   final String name;
   final String text;
 
-  Map<String, dynamic> toJson() => {'name': name, 'text': text};
+  /// Pasted from an email, a chat or notes rather than read from a file.
+  final bool pasted;
 
-  factory PrepDoc.fromJson(Map j) =>
-      PrepDoc(name: _s(j['name']), text: _s(j['text']));
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'text': text,
+    if (pasted) 'pasted': true,
+  };
+
+  factory PrepDoc.fromJson(Map j) => PrepDoc(
+    name: _s(j['name']),
+    text: _s(j['text']),
+    pasted: j['pasted'] == true,
+  );
 }
 
 class MeetingPrep {
