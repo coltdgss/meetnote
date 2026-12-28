@@ -41,6 +41,7 @@ import 'rolling.dart';
 import 'speech_gate.dart';
 import 'stt.dart';
 import 'term_pairs.dart';
+import 'translator.dart';
 import 'usage.dart';
 import 'verify.dart';
 import 'voice_engine.dart';
@@ -1060,6 +1061,7 @@ class Pipeline extends ChangeNotifier {
         );
         // Much less is translated than before: the reader would lose more.
         if (translatedShare(lines) < had * .8) return null;
+        m.translatedOnPc = !TranslateEngine.instance.byGoogle;
         if (s.autoGlossary) _fixed.add(m.id);
       }
       _step(m.id, 'voices');

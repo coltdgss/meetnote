@@ -61,7 +61,7 @@ class TranslatePacks extends ChangeNotifier {
     final engine = _engine!;
     if (!engine.available) return;
     try {
-      final have = await engine.models();
+      final have = {...await engine.models()};
       if (!identical(engine, _engine)) return;
       _have = have;
       notifyListeners();
@@ -111,7 +111,7 @@ class TranslatePacks extends ChangeNotifier {
         await engine.download(l);
         (_have ??= {}).add(l);
         if (engine.onePack) {
-          _have = await engine.models();
+          _have = {...await engine.models()};
           _wanted.removeWhere((x) => x != l && has(x));
         }
       } catch (e) {

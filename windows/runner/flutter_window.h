@@ -7,15 +7,20 @@
 #include <flutter/encodable_value.h>
 
 #include <memory>
+#include <string>
 
 #include "system_audio.h"
 #include "win32_window.h"
+
+// Marks a WM_COPYDATA that brings a "meetnote:" link from a second start.
+constexpr ULONG_PTR kOpenLinkMessage = 0x4D4E4C4B;
 
 // A window that does nothing but host a Flutter view.
 class FlutterWindow : public Win32Window {
  public:
   // Creates a new FlutterWindow hosting a Flutter view running |project|.
-  explicit FlutterWindow(const flutter::DartProject& project);
+  // |link| is the "meetnote:" link the app was started with, if any.
+  FlutterWindow(const flutter::DartProject& project, std::string link);
   virtual ~FlutterWindow();
 
  protected:
@@ -36,6 +41,12 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       audio_channel_;
   void RegisterAudioChannel();
+
+  // "meetnote/notify": notifications of Windows, now and at a set time.
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
+      notify_channel_;
+  std::string link_;
+  void RegisterNotifyChannel();
 
   // "meetnote/system_audio": records what the computer plays, for online
   // meetings and classes (Zoom, Teams, Slack, browsers...).

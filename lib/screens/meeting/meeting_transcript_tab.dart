@@ -180,7 +180,7 @@ class _TranscriptTabState extends State<_TranscriptTab> {
                       child: Row(
                         spacing: 12,
                         children: [
-                          const GoogleAttribution(),
+                          TranslateCredit(byPc: m.translatedOnPc),
                           Expanded(
                             child: Text(
                               t('translate_machine'),

@@ -8,12 +8,13 @@
 library;
 
 import 'dart:async';
-import 'dart:ffi' show Abi;
+import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:archive/archive_io.dart';
+import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
@@ -524,12 +525,13 @@ class LocalPacks extends ChangeNotifier {
   static Future<Directory> Function() rootDir = () async =>
       Directory('${(await getApplicationSupportDirectory()).path}/asr');
 
-  /// Memory of this device in MB, or null when the system does not say
-  /// (Windows). Tests set it.
+  /// Memory of this device in MB, or null when the system does not say.
+  /// Tests set it.
   static int? ramMb = _readRamMb();
 
   static int? _readRamMb() {
     try {
+      if (Platform.isWindows) return _windowsRamMb();
       final m = RegExp(r'MemTotal:\s+(\d+) kB')
           .firstMatch(File('/proc/meminfo').readAsStringSync());
       return m == null ? null : int.parse(m[1]!) ~/ 1024;
@@ -537,6 +539,19 @@ class LocalPacks extends ChangeNotifier {
       return null;
     }
   }
+
+  /// MEMORYSTATUSEX: its size, the load, then all memory in bytes.
+  static int? _windowsRamMb() => using((a) {
+    final status = a<Uint64>(8)
+      ..asTypedList(8).fillRange(0, 8, 0)
+      ..value = 64;
+    final ok = DynamicLibrary.open('kernel32.dll')
+        .lookupFunction<
+          Int32 Function(Pointer<Uint64>),
+          int Function(Pointer<Uint64>)
+        >('GlobalMemoryStatusEx')(status);
+    return ok == 0 ? null : status[1] ~/ (1024 * 1024);
+  });
 
   /// Whether this is a Windows PC. Tests set it.
   static bool onWindows = Platform.isWindows;

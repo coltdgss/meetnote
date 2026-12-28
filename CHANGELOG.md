@@ -4,6 +4,12 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Windows: dịch song ngữ trực tiếp, nhắc lịch khi app đã đóng
+- **Dịch song ngữ trực tiếp và chia đôi màn hình** nay có trên Windows. Máy tính dùng mô hình dịch riêng (Hy-MT3, giấy phép Apache 2.0) lớn hơn nhiều so với bộ dịch trên điện thoại: dịch thẳng Việt ↔ Nhật chứ không đi vòng qua tiếng Anh, biết Bảng thuật ngữ và vài câu nói ngay trước đó. Miễn phí, lời nói không rời máy. Tải một lần khoảng 1,35 GB cho mọi ngôn ngữ, tạm dừng mạng thì tải tiếp được; nên có RAM từ 8 GB. App không tự tải, xoá được ở Cài đặt → Gói ngôn ngữ.
+- **Nhắc lịch họp cả khi app đã đóng**, bằng thông báo của Windows, miễn là máy tính đang bật. Thông báo có nút "Bắt đầu ghi". Khi xử lý xong cuộc họp mà app đang ở nền, Windows cũng báo.
+- **Gợi ý gói chép lời chính xác nhất:** máy tính có RAM từ 8 GB được gợi ý gói Cohere Transcribe 2 Nano. App không tự tải. App nay biết dung lượng RAM của máy Windows nên không gợi ý gói quá nặng.
+- Mở MeetNote lần thứ hai thì cửa sổ đang chạy hiện lên, thay vì chạy hai bản cùng lúc và ghi đè dữ liệu của nhau.
+
 ### Sửa ô xám che trang Gói ngôn ngữ, và dịch không ra chữ khi app theo ngôn ngữ của máy
 - Khi Ngôn ngữ giao diện là "Theo ngôn ngữ của máy", phần dịch trực tiếp bị lỗi: ô xám che kín trang Gói ngôn ngữ, và lúc ghi âm không câu nào được dịch. Nay app dịch sang đúng ngôn ngữ đang hiển thị.
 - Nếu một phần của trang bị lỗi, chỉ phần đó hiện một dòng báo, các phần còn lại vẫn dùng được.
