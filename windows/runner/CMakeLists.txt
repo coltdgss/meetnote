@@ -33,9 +33,10 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_BUILD=${FLUTT
 target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 
 # Notifications use C++/WinRT, which needs C++ exceptions: the runner is built
-# without them, so this is a library of its own.
+# without them, so this is a library of its own. In C++17 its headers use
+# coroutines the compiler no longer accepts, hence C++20.
 add_library(meetnote_toasts STATIC "toasts.cpp")
-target_compile_features(meetnote_toasts PRIVATE cxx_std_17)
+target_compile_features(meetnote_toasts PRIVATE cxx_std_20)
 target_compile_options(meetnote_toasts PRIVATE /W4 /EHsc)
 target_compile_definitions(meetnote_toasts PRIVATE "NOMINMAX")
 target_link_libraries(meetnote_toasts PUBLIC "windowsapp.lib" "advapi32.lib")
