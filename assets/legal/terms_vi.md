@@ -38,7 +38,7 @@ Chép lời, gán người nói, bản dịch, tóm tắt, đánh giá logic, đ
 
 ## 6. Dịch vụ bên thứ ba, API key và chi phí
 
-Các tính năng trực tuyến do bên thứ ba cung cấp, như Google, Anthropic, OpenAI, OpenRouter, AssemblyAI, Soniox, dịch trực tiếp trên máy do Google Translate cung cấp qua Google ML Kit, và sao lưu do Google Drive cung cấp. Chúng tôi không kiểm soát các bên này. Bạn phải chấp nhận và tuân thủ điều khoản của họ, tự chịu trách nhiệm về tài khoản và API key của mình, giữ key bí mật, và trả mọi khoản phí họ thu. Chi phí ước tính, ngân sách và giới hạn hiện trong ứng dụng chỉ là ước lượng và có thể khác hóa đơn của nhà cung cấp. Chúng tôi không chịu trách nhiệm về tính sẵn có, giá cả, kết quả hay cách xử lý dữ liệu của dịch vụ bên thứ ba.
+Các tính năng trực tuyến do bên thứ ba cung cấp, như Google, Anthropic, OpenAI, OpenRouter, AssemblyAI, Soniox, dịch trực tiếp trên Android do Google Translate cung cấp qua Google ML Kit, trên Windows dùng mô hình Hy-MT3 của Tencent chạy trên máy, và sao lưu do Google Drive cung cấp. Chúng tôi không kiểm soát các bên này. Bạn phải chấp nhận và tuân thủ điều khoản của họ, tự chịu trách nhiệm về tài khoản và API key của mình, giữ key bí mật, và trả mọi khoản phí họ thu. Chi phí ước tính, ngân sách và giới hạn hiện trong ứng dụng chỉ là ước lượng và có thể khác hóa đơn của nhà cung cấp. Chúng tôi không chịu trách nhiệm về tính sẵn có, giá cả, kết quả hay cách xử lý dữ liệu của dịch vụ bên thứ ba.
 
 ## 7. Nội dung của bạn và sao lưu
 

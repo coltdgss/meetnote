@@ -18,6 +18,7 @@ import '../services/translator.dart';
 import '../settings.dart';
 import 'term_pairs_screen.dart';
 import 'spotlight.dart';
+import 'widgets.dart' show confirmAction;
 
 /// What Google's badge says. It is shown next to every translation, as Google
 /// asks (docs.cloud.google.com/translate/attribution).
@@ -69,7 +70,16 @@ List<String> translateNeeds(String lang) {
 }
 
 /// What the packs of [langs] take to download, in MB.
-String _mb(List<String> langs) => '${langs.length * translateModelMb}';
+String _mb(List<String> langs) =>
+    '${TranslateEngine.instance.packMb(langs.length)}';
+
+/// The text [key], or the one for a PC, where another engine translates.
+String _t(String key) =>
+    t(TranslateEngine.instance.byGoogle ? key : '${key}_pc');
+
+/// What the button that starts a translation is called.
+String get translateAction =>
+    TranslateEngine.instance.byGoogle ? googleAction : t('translate_live');
 
 String _names(List<String> langs) =>
     langs.map((l) => languageOf(l)?.native ?? l).join(', ');
@@ -129,6 +139,22 @@ class GoogleAttribution extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Whose translation it is, shown next to it: Google's badge, or the model
+/// on the PC. [byPc] is about a finished meeting; null: what translates here.
+class TranslateCredit extends StatelessWidget {
+  const TranslateCredit({super.key, this.byPc});
+  final bool? byPc;
+
+  @override
+  Widget build(BuildContext context) =>
+      byPc ?? !TranslateEngine.instance.byGoogle
+      ? Text(
+          t('translate_by_pc'),
+          style: Theme.of(context).textTheme.labelMedium,
+        )
+      : const GoogleAttribution();
 }
 
 /// Turns live translation on or off, and remembers it. Turning it on opens
@@ -223,19 +249,23 @@ class _TranslateNoticeState extends State<_TranslateNotice> {
                   children: [
                     Text(t('translate_notice_title'), style: text.titleMedium),
                     const SizedBox(height: 8),
-                    Text(t('translate_notice'), style: text.bodyMedium),
+                    Text(_t('translate_notice'), style: text.bodyMedium),
                     const SizedBox(height: 8),
-                    Text(t('translate_privacy'), style: text.bodySmall),
-                    ExpansionTile(
-                      shape: const Border(),
-                      tilePadding: EdgeInsets.zero,
-                      title: Text(
-                        t('translate_google_text'),
-                        style: text.bodySmall,
+                    Text(_t('translate_privacy'), style: text.bodySmall),
+                    if (TranslateEngine.instance.byGoogle) ...[
+                      ExpansionTile(
+                        shape: const Border(),
+                        tilePadding: EdgeInsets.zero,
+                        title: Text(
+                          t('translate_google_text'),
+                          style: text.bodySmall,
+                        ),
+                        children: [
+                          Text(googleDisclaimer, style: text.bodySmall),
+                        ],
                       ),
-                      children: [Text(googleDisclaimer, style: text.bodySmall)],
-                    ),
-                    const GoogleAttribution(),
+                      const GoogleAttribution(),
+                    ],
                   ],
                 ),
               ),
@@ -268,7 +298,7 @@ class _TranslateNoticeState extends State<_TranslateNotice> {
                     children: [
                       if (missing.isNotEmpty) ...[
                         Text(
-                          t('translate_pack_need')
+                          _t('translate_pack_need')
                               .replaceAll('{x}', _names(missing)),
                           style: text.bodyMedium,
                         ),
@@ -349,6 +379,33 @@ class _TranslatePackCardState extends State<TranslatePackCard> {
     await getTranslatePacks(context, langs);
   }
 
+  /// How far the download is, where the engine can tell, with a way out:
+  /// a gigabyte takes a while.
+  Widget _progress() {
+    final known = _packs.progress;
+    if (known == null) return const LinearProgressIndicator();
+    return ValueListenableBuilder(
+      valueListenable: known,
+      builder: (context, at, _) => Row(
+        spacing: 12,
+        children: [
+          Expanded(
+            // Full, the file is still being checked.
+            child: LinearProgressIndicator(
+              value: at == null || at >= 1 ? null : at,
+            ),
+          ),
+          if (at != null) Text('${(at * 100).floor()}%'),
+          TextButton(
+            key: const ValueKey('translate_pack_cancel'),
+            onPressed: _packs.cancel,
+            child: Text(t('cancel')),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([_packs, Settings.instance]),
@@ -384,13 +441,13 @@ class _TranslatePackCardState extends State<TranslatePackCard> {
                   Expanded(
                     child: Text(
                       loading != null
-                          ? t('translate_getting')
+                          ? _t('translate_getting')
                                 .replaceAll('{x}', _names([loading]))
-                                .replaceAll('{mb}', '$translateModelMb')
+                                .replaceAll('{mb}', _mb([loading]))
                           : failed.isNotEmpty
-                          ? t('translate_no_model')
+                          ? _t('translate_no_model')
                                 .replaceAll('{x}', _names(failed))
-                          : t('translate_pack_need')
+                          : _t('translate_pack_need')
                                 .replaceAll('{x}', _names(missing)),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: scheme.onSecondaryContainer,
@@ -400,9 +457,9 @@ class _TranslatePackCardState extends State<TranslatePackCard> {
                 ],
               ),
               if (loading != null)
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(0, 12, 6, 8),
-                  child: LinearProgressIndicator(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 12, 6, 8),
+                  child: _progress(),
                 )
               else
                 Wrap(
@@ -508,15 +565,20 @@ class TranslateSettings extends StatelessWidget {
           SwitchListTile(
             key: const ValueKey('translate_switch'),
             contentPadding: EdgeInsets.zero,
-            title: Text('${t('translate_live')} ($googleAction)'),
+            title: Text(
+              TranslateEngine.instance.byGoogle
+                  ? '${t('translate_live')} ($googleAction)'
+                  : t('translate_live'),
+            ),
             subtitle: Text(
-              t('translate_live_desc').replaceAll('{mb}', '$translateModelMb'),
+              _t('translate_live_desc').replaceAll('{mb}', _mb(const [''])),
             ),
             value: s.liveTranslate,
             onChanged: (v) => setLiveTranslate(context, v, lang: lang),
           ),
           if (s.liveTranslate) ...[
             TranslatePackCard(lang: lang ?? usualTranslateLang()),
+            const _InstalledPack(),
             ListTile(
               key: const ValueKey('translate_to'),
               contentPadding: EdgeInsets.zero,
@@ -548,17 +610,57 @@ class TranslateSettings extends StatelessWidget {
               ),
             ),
           ],
-          Align(
+          const Align(
             alignment: Alignment.centerLeft,
-            child: const Padding(
+            child: Padding(
               padding: EdgeInsets.symmetric(vertical: 4),
-              child: GoogleAttribution(),
+              child: TranslateCredit(),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// The one pack of a PC, once it is there: how much it takes, and a way to
+/// get the room back.
+class _InstalledPack extends StatelessWidget {
+  const _InstalledPack();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: TranslatePacks.instance,
+    builder: (context, _) {
+      final packs = TranslatePacks.instance;
+      if (!TranslateEngine.instance.onePack ||
+          !packs.known ||
+          !packs.has('vi')) {
+        return const SizedBox.shrink();
+      }
+      return ListTile(
+        key: const ValueKey('translate_pack_here'),
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.offline_pin),
+        title: Text(t('translate_pack_here')),
+        subtitle: Text(t('pack_ready').replaceAll('{mb}', _mb(const ['']))),
+        trailing: IconButton(
+          tooltip: t('delete'),
+          icon: const Icon(Icons.delete_outline),
+          onPressed: () async {
+            final ok = await confirmAction(
+              context,
+              t('pack_delete_confirm')
+                  .replaceAll('{x}', t('translate_pack_here')),
+              action: t('delete'),
+              destructive: true,
+            );
+            if (ok) await packs.removeAll();
+          },
+        ),
+      );
+    },
+  );
 }
 
 Future<String?> _pickReader(BuildContext context, String current) =>

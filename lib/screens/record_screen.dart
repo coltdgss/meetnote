@@ -1034,7 +1034,7 @@ class _RecordScreenState extends State<RecordScreen> {
                   if (split == 'rows')
                     Text(t('rec_said'), style: text.titleSmall)
                   else ...[
-                    const GoogleAttribution(),
+                    const TranslateCredit(),
                     Text(t('translate_machine'), style: text.bodySmall),
                   ],
                 ],
@@ -1084,7 +1084,7 @@ class _RecordScreenState extends State<RecordScreen> {
         spacing: 12,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          const GoogleAttribution(),
+          const TranslateCredit(),
           Text(
             t('translate_machine'),
             style: Theme.of(context).textTheme.bodySmall,
@@ -1380,6 +1380,7 @@ class _RecordScreenState extends State<RecordScreen> {
         await live.finish().catchError((_) {});
         await _translator?.settle();
         m.segments = List.of(live.lines);
+        m.translatedOnPc = !TranslateEngine.instance.byGoogle;
         m.liveGaps = List.of(live.gaps);
         m.livePending = true;
         _translator?.close();
@@ -2178,7 +2179,7 @@ class _RecordScreenState extends State<RecordScreen> {
             if (live != null && TranslateEngine.instance.available) ...[
               IconButton(
                 key: const ValueKey('rec_translate'),
-                tooltip: googleAction,
+                tooltip: translateAction,
                 isSelected: _translator != null,
                 style: _translator == null
                     ? null

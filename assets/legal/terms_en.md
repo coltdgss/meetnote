@@ -38,7 +38,7 @@ Speech recognition, speaker labels, translations, summaries, logic evaluations, 
 
 ## 6. Third-party services, API keys and costs
 
-Online features are provided by third parties such as Google, Anthropic, OpenAI, OpenRouter, AssemblyAI and Soniox, live translation on the device by Google Translate through Google ML Kit, and backup by Google Drive. They are not controlled by us. You must accept and follow their terms, and you are responsible for your accounts and API keys with them, for keeping your keys secret, and for all fees they charge. Cost estimates, budgets and limits shown in the app are approximate and may not match your provider's bill. We are not responsible for the availability, prices, results or data handling of third-party services.
+Online features are provided by third parties such as Google, Anthropic, OpenAI, OpenRouter, AssemblyAI and Soniox, live translation on Android by Google Translate through Google ML Kit and on Windows by Tencent's Hy-MT3 model running on the computer, and backup by Google Drive. They are not controlled by us. You must accept and follow their terms, and you are responsible for your accounts and API keys with them, for keeping your keys secret, and for all fees they charge. Cost estimates, budgets and limits shown in the app are approximate and may not match your provider's bill. We are not responsible for the availability, prices, results or data handling of third-party services.
 
 ## 7. Your content and backups
 

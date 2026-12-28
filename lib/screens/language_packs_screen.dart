@@ -148,8 +148,8 @@ class _LanguagePacksScreenState extends State<LanguagePacksScreen> {
   List<Widget> _sections(Settings s, ThemeData theme) {
     final langs = usualMeetingLangs(s);
     final suggested = {
-      // Where it fits, the most accurate one comes first. Only here: it is
-      // large, so no tip asks for it.
+      // Where it fits, the most accurate one comes first. It is large, so
+      // only a PC gets a tip about it as well.
       for (final p in offeredPacks)
         if (p.demanding && langs.any(p.covers)) p: [...langs.where(p.covers)],
       ...suggestedPacks(langs, _packs.installed),

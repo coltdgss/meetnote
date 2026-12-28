@@ -113,6 +113,7 @@ Future<void> bootstrap() async {
     Notify.init();
   }
   if (isDesktop) {
+    Notify.init();
     // Android and iOS have SQLite built in; on a computer it comes with the app.
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;

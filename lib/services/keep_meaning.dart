@@ -315,9 +315,13 @@ Future<KeptTranslation> translateKeeping(
   String to, {
   List<TermPair> terms = const [],
   List<String> names = const [],
+  List<String> before = const [],
 }) async {
   final clean = withoutFillers(text, from);
   if (clean.isEmpty) return const KeptTranslation('');
+  if (engine.understands) {
+    return _translateIn(engine, clean, from, to, terms, names, before);
+  }
   final spaced = !const {'ja', 'zh', 'ko', 'th'}.contains(from);
   // Everything goes through English: English words can go in as they are, and
   // help the rest of the sentence more than a mark.
@@ -374,6 +378,55 @@ Future<KeptTranslation> translateKeeping(
   final other = await check(clean, plain);
   // The marks can upset the rest of the sentence.
   return kept != null && kept.like >= other.like ? kept : other;
+}
+
+/// [translateKeeping] for a model that is told the terms and what was said
+/// before. It needs no marks, and translating back would take as long as the
+/// translation itself: what can be checked by reading is checked.
+Future<KeptTranslation> _translateIn(
+  TranslateEngine engine,
+  String clean,
+  String from,
+  String to,
+  List<TermPair> terms,
+  List<String> names,
+  List<String> before,
+) async {
+  final words = <(String, String)>[];
+  for (final (re, word) in _fixed(from, to, terms, names)) {
+    if (words.length > 9) break;
+    if (re.firstMatch(clean) case final m?) words.add((m[0]!, word));
+  }
+  List<String> lostIn(String out) => {
+    for (final (_, w) in words)
+      if (!termRe(w).hasMatch(out)) w,
+    ...lostNumbers(clean, from, out, to),
+  }.toList();
+
+  Future<String> ask(List<String> before) async => (await engine.translateIn(
+    clean,
+    from,
+    to,
+    words: words,
+    before: before,
+  )).trim();
+
+  var out = await ask(before);
+  var lost = lostIn(out);
+  // The lines before can draw attention away from this one.
+  if (before.isNotEmpty && (out.isEmpty || lost.isNotEmpty)) {
+    final alone = await ask(const []);
+    final less = lostIn(alone);
+    if (alone.isNotEmpty && (out.isEmpty || less.length < lost.length)) {
+      out = alone;
+      lost = less;
+    }
+  }
+  if (out.isEmpty) return const KeptTranslation('');
+  return KeptTranslation(
+    lost.isEmpty ? out : '$out [${lost.join(' · ')}]',
+    doubt: lost.isNotEmpty,
+  );
 }
 
 /// Letters and a digit, tried on ML Kit next to other marks. Between

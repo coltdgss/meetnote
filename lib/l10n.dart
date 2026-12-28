@@ -2501,8 +2501,8 @@ const Map<String, List<String>> _strings = {
     '時刻どおりに通知',
   ],
   'alarm_desktop': [
-    'Trên máy tính, app chỉ nhắc được khi đang mở.',
-    'パソコンでは、アプリを開いている間だけお知らせします。',
+    'Windows sẽ báo cả khi app đã đóng, miễn là máy tính đang bật và chưa tắt thông báo.',
+    'アプリを閉じていても Windows が通知します（パソコンの電源が入っていて、通知がオンの場合）。',
   ],
   'alarm_channel': [
     'Nhắc giờ họp',
@@ -2872,4 +2872,48 @@ const Map<String, List<String>> _strings = {
   'notif_channel_rec_desc': ['Hiện khi đang ghi âm hoặc xử lý cuộc họp', '会議の録音中または処理中に表示されます'],
   'notif_channel_sound': ['Ghi âm thanh máy', '端末の音声の録音'],
   'notif_sound_text': ['Đang ghi âm thanh của máy.', '端末の音声を録音しています。'],
+  'translate_by_pc': [
+    'Dịch trên máy tính này · Hy-MT3',
+    'このパソコン上で翻訳・Hy-MT3',
+  ],
+  'translate_live_desc_pc': [
+    'Khi ghi âm, bản dịch hiện ngay cạnh câu gốc. Máy tính tự dịch bằng mô hình Hy-MT3, miễn phí, lời nói không rời máy. Tải một lần khoảng {mb} MB cho mọi ngôn ngữ, nên có RAM từ 8 GB. Lựa chọn được nhớ cho lần sau.',
+    '録音中、発言のそばに訳文を表示します。Hy-MT3 モデルによりパソコン内で翻訳し、無料で、発言内容は外に出ません。全言語共通で約{mb} MBを一度だけダウンロードします。メモリは8 GB以上を推奨します。設定は次回も保持されます。',
+  ],
+  'translate_notice_pc': [
+    'Bản dịch do máy tự động tạo ra, có thể sai hoặc thiếu. Hãy đối chiếu với câu gốc trước khi dùng cho quyết định quan trọng. Nhà phát hành MeetNote không chịu trách nhiệm về nội dung bản dịch.',
+    '訳文は自動翻訳で、誤りや抜けが含まれる場合があります。重要な判断に使う前に、必ず原文と照らし合わせてください。MeetNote の発行元は翻訳内容について責任を負いません。',
+  ],
+  'translate_privacy_pc': [
+    'Câu nói được dịch ngay trên máy tính này, không gửi đi đâu.',
+    '発言はこのパソコン内で翻訳され、どこにも送信されません。',
+  ],
+  'translate_pack_need_pc': [
+    'Để có bản dịch song ngữ khi ghi âm, hãy tải gói dịch cho máy tính. Miễn phí, tải một lần, dùng cho mọi ngôn ngữ.',
+    '録音中に対訳を表示するには、パソコン用の翻訳データが必要です。無料で、一度ダウンロードすれば全言語で使えます。',
+  ],
+  'translate_getting_pc': [
+    'Đang tải gói dịch, khoảng {mb} MB',
+    '翻訳データをダウンロード中（約{mb} MB）',
+  ],
+  'translate_no_model_pc': [
+    'Chưa tải xong gói dịch. Hãy kiểm tra mạng và chỗ trống trên ổ đĩa, rồi bấm tải tiếp.',
+    '翻訳データを取得できませんでした。ネットワークとディスクの空き容量を確認して、もう一度お試しください。',
+  ],
+  'translate_pack_here': [
+    'Gói dịch cho máy tính',
+    'パソコン用翻訳データ',
+  ],
+  'tip_better': [
+    'Máy tính này chép lời chính xác hơn được',
+    'このパソコンなら、より正確に文字起こしできます',
+  ],
+  'tip_better_desc': [
+    'Gói {x} nghe {l} ít lỗi hơn gói đang dùng. Chạy ngay trên máy, miễn phí, tải một lần {mb} MB.',
+    '「{x}」は、現在のパックより{l}の認識ミスが少なくなります。端末内で動作し、無料です（ダウンロードは一度だけ、{mb} MB）。',
+  ],
+  'alarm_blocked_pc': [
+    'Đã lưu, nhưng Windows đang tắt thông báo của MeetNote nên chỉ nhắc được khi app mở. Bật lại ở Cài đặt Windows › Hệ thống › Thông báo.',
+    '保存しましたが、Windows で MeetNote の通知がオフのため、アプリを開いている間しかお知らせできません。Windows の「設定」›「システム」›「通知」でオンにしてください。',
+  ],
 };

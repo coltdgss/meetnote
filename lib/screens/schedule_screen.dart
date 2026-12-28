@@ -366,7 +366,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           !saved.scheduled
               ? t('prep_saved')
               : silent
-              ? t('alarm_blocked')
+              ? t(isAndroid ? 'alarm_blocked' : 'alarm_blocked_pc')
               : saved.remind < 0
               ? t('sched_saved')
               : t('alarm_saved')

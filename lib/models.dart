@@ -391,6 +391,7 @@ class Meeting {
     this.liveStt,
     this.livePending = false,
     this.heardAgain = false,
+    this.translatedOnPc = false,
     this.analysis,
     this.sttProvider,
     this.llmProvider,
@@ -491,6 +492,9 @@ class Meeting {
   /// transcription. Set before it starts, so that a phone that runs out of
   /// memory over it does not try again and again.
   bool heardAgain;
+
+  /// Whether the translations were made by the model on a PC, not Google.
+  bool translatedOnPc;
 
   /// Parts of the recording live transcription did not cover.
   List<MicGap> liveGaps;
@@ -614,6 +618,7 @@ class Meeting {
     liveStt = o.liveStt;
     livePending = o.livePending;
     heardAgain = o.heardAgain;
+    translatedOnPc = o.translatedOnPc;
     liveGaps = o.liveGaps;
     liveChunks = o.liveChunks;
     voiced = o.voiced;
@@ -663,6 +668,7 @@ class Meeting {
     if (liveStt != null) 'liveStt': liveStt,
     if (livePending) 'livePending': true,
     if (heardAgain) 'heardAgain': true,
+    if (translatedOnPc) 'translatedOnPc': true,
     if (liveGaps.isNotEmpty)
       'liveGaps': liveGaps.map((g) => g.toJson()).toList(),
     if (liveChunks.isNotEmpty)
@@ -741,6 +747,7 @@ class Meeting {
     liveStt: j['liveStt'] as String?,
     livePending: j['livePending'] == true,
     heardAgain: j['heardAgain'] == true,
+    translatedOnPc: j['translatedOnPc'] == true,
     liveGaps: [
       for (final g in (j['liveGaps'] as List?) ?? const [])
         if (g is Map) MicGap.fromJson(Map<String, dynamic>.from(g)),

@@ -224,6 +224,41 @@ List<ReadyTip> readyTips(ReadyState s) {
     }
   }
 
+  // A PC runs the most accurate pack while the meeting goes on, so there it
+  // is worth a tip once the light ones do their work. Never fetched unasked.
+  if (offline && allPacks && LocalPacks.onWindows) {
+    final ram = LocalPacks.ramMb;
+    for (final p in offeredPacks) {
+      final langs = s.langs.where(p.covers);
+      if (!p.demanding ||
+          langs.isEmpty ||
+          s.installed.contains(p.id) ||
+          s.downloading.containsKey(p.id) ||
+          ram == null ||
+          ram < p.minRamMb ||
+          (s.freeBytes ?? packNeedsBytes(p)) < packNeedsBytes(p)) {
+        continue;
+      }
+      final mb = _mb(p.downloadBytes);
+      out.add(
+        ReadyTip(
+          id: 'pack_better_${p.id}',
+          warn: false,
+          title: t('tip_better'),
+          body: t('tip_better_desc')
+              .replaceAll('{x}', p.name)
+              .replaceAll('{l}', langs.map(meetingLangName).join(', '))
+              .replaceAll('{mb}', mb),
+          action: TipAction.downloadPack,
+          actionLabel: t('tip_download').replaceAll('{mb}', mb),
+          second: TipAction.openPacks,
+          secondLabel: t('tip_other_packs'),
+          pack: p,
+        ),
+      );
+    }
+  }
+
   if (!s.online) {
     if (cloudLive && !allPacks) {
       out.add(
