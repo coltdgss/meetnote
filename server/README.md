@@ -39,7 +39,7 @@ Until step 1 is done, AI requests answer `ai_not_configured`; recording and tran
 | | Free | Plus (`meetnote_plus`, plan `plus`) | Premium (`meetnote_pro`, plan `pro`) |
 |---|---|---|---|
 | On the device: recording, transcript, live translation | yes | yes | yes |
-| Report | no | summary, decisions, to-dos, customer details | also the executive report, logic check and timeline |
+| Report | no | summary, decisions, to-dos, customer details | also the analysis report, logic check and timeline |
 | Written by | - | `model_mix` always | `model_report`, with `model_mix` when `report_mix` is on |
 | Notes while recording | no | no | yes |
 
@@ -77,7 +77,7 @@ The parts of a report read the transcript from Claude's cache, which works only 
 
 ### Two models in one report (`report_mix`, off)
 
-With `report_mix` on, `model_report` (Sonnet) writes the director's report and the summary, and `model_mix` (Haiku) writes the rest at the same time: customer details, reasoning, timeline, names and the notes made while recording. The app checks Haiku's quotes and numbers and asks the main model once to write a part again when one does not hold. Only the Owner's key may switch it, on or off. Leave it off until the Owner has compared both ways with `compare/` (below) and found the reports no worse.
+With `report_mix` on, `model_report` (Sonnet) writes the analysis report (part `exec`) and the summary, and `model_mix` (Haiku) writes the rest at the same time: customer details, reasoning, timeline, names and the notes made while recording. The app checks Haiku's quotes and numbers and asks the main model once to write a part again when one does not hold. Only the Owner's key may switch it, on or off. Leave it off until the Owner has compared both ways with `compare/` (below) and found the reports no worse.
 
 `ai_part.<part>.<model>.<n | input | write | read | output | cost_micros>` in the metrics tells what each part costs. `<part>_redo` counts the parts that were written again.
 

@@ -714,7 +714,7 @@ class _TierCard extends StatelessWidget {
         t('plan_f_devices').replaceAll('{n}', '5'),
         t('plan_row_mark'),
       ],
-      if (premium) ...[t('plan_f_full'), t('plan_row_live')],
+      if (premium) ...[t('plan_f_full'), t('plan_f_logic'), t('plan_row_live')],
     ];
   }
 
@@ -840,7 +840,8 @@ class PremiumPartCard extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 4),
-          Text(t('plan_f_full')),
+          _feature(context, t('plan_f_full')),
+          _feature(context, t('plan_f_logic')),
           const SizedBox(height: 12),
           FilledButton.tonal(
             style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),

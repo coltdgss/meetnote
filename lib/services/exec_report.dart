@@ -4,7 +4,7 @@ import '../models.dart';
 import 'export.dart';
 import 'export_mark.dart';
 
-/// The report an executive assistant hands to the director, written inside
+/// The analysis report, conclusion first and then what to decide, written inside
 /// the app: the same sections and rules as the 'exec' one in ai_prompts.dart, which asks a
 /// chat app of the user's for it. Kept under `analysis['exec']`.
 Map<String, dynamic> _obj(Map<String, dynamic> props) => {
@@ -53,14 +53,14 @@ String execSystemPrompt(String outputLang) {
       ? '${pair.$1}, with each text followed by a line break and the same text in ${pair.$2}'
       : writtenName(outputLang);
   return '''
-You are the director's executive assistant. From the meeting transcript, write a report for the director. Report language: $lang. Write every text value in that language, also when the transcript is in another one: translate ordinary words, and keep names, figures and product names exact.
+You are a meeting analyst. From the meeting transcript, write an analysis report that starts with the conclusion and then says what must be decided, so that somebody who was not there can act on it. Do not address the report to a job title such as director or manager, and do not name its reader. Report language: $lang. Write every text value in that language, also when the transcript is in another one: translate ordinary words, and keep names, figures and product names exact.
 
 FIELDS
 - title: what the meeting was about, in one line.
 - participants: who took part, by side, with roles as far as the transcript shows them.
-- written_for: when the meeting had two or more sides, one short sentence saying which side's director this report is written for, and that it is an assumption if the transcript does not say. Take that side in the whole report. "" when everybody is from one side.
+- written_for: when the meeting had two or more sides, one short sentence saying from which side's view this report is written (the side, not a person or a job title), and that it is an assumption if the transcript does not say. Take that side in the whole report. "" when everybody is from one side.
 - conclusion: the main conclusion in 2-3 sentences.
-- decisions_needed: what the director must decide. issue; status (what was said so far, and what is unknown); proposal (your recommendation).
+- decisions_needed: what must be decided, and by whom when the transcript says so. issue; status (what was said so far, and what is unknown); proposal (your recommendation).
 - agreed: what was agreed, one point each. Say so when a point still waits for somebody's approval.
 - risks: most important first. risk; action (how to handle it).
 - next_steps: task; owner; due. Include tasks that nobody took on.

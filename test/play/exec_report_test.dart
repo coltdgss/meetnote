@@ -33,7 +33,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 final answer = {
   'title': 'Online booking for Harlow Dental: scope, price and terms',
   'participants': 'Brightpath: Dana, Marcus. Harlow Dental: Helen, Raj.',
-  'written_for': 'Written for the director of Brightpath (assumed).',
+  'written_for': 'Written from the side of Brightpath (assumed).',
   'conclusion': 'Phase 1 is agreed at £76,500. The board still has to approve.',
   'decisions_needed': [
     {
@@ -326,7 +326,7 @@ void main() {
     expect(asked.first['schema'], isNull);
     expect(asked.first['task'], startsWith(overviewPart.task));
     expect(
-      asked.where((b) => '${b['task']}'.contains('executive assistant')),
+      asked.where((b) => '${b['task']}'.contains('starts with the conclusion')),
       hasLength(1),
     );
   });

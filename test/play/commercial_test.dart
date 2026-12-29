@@ -593,8 +593,8 @@ void main() {
     final day = planDate(DateTime.now().add(const Duration(days: 7)));
     expect(
       find.text(
-        'Launch price until ${planDate(until)}, or for the first 500 '
-        'customers if that comes sooner',
+        'Launch price until ${planDate(until)} or until the first 500 '
+        'customers, whichever comes first',
       ),
       findsOneWidget,
     );
