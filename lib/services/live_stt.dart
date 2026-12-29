@@ -7,11 +7,13 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 
 import '../models.dart';
+import '../settings.dart';
 import 'live_gain.dart';
 import 'speech_gate.dart';
 import 'wav_writer.dart';
 import '../languages.dart';
 import '../l10n.dart';
+import 'keep_meaning.dart' show lostNumbers, writtenIn;
 import 'line_breaks.dart';
 import 'local_speech.dart';
 
@@ -25,12 +27,14 @@ bool liveHasSpeakers(String provider) =>
 
 /// List price of one hour of live transcription, USD (checked 06/12/2026).
 /// Gemini is billed by tokens; this is a rough figure for one hour of audio.
-double livePerHour(String provider) => switch (provider) {
-  'assemblyai' => 0.30,
-  'soniox' => 0.12,
-  'local' => 0,
-  _ => 0.70,
-};
+/// [translated]: Soniox translates while it hears.
+double livePerHour(String provider, {bool translated = false}) =>
+    switch (provider) {
+      'assemblyai' => 0.30,
+      'soniox' => translated ? 0.18 : 0.12,
+      'local' => 0,
+      _ => 0.70,
+    };
 
 String liveLabel(String provider) => switch (provider) {
   'assemblyai' => 'AssemblyAI',
@@ -108,6 +112,29 @@ enum LiveWork {
   writing,
 }
 
+/// Whether the device takes over while [provider] cannot be reached, in a
+/// meeting that began with it. The one place that decides this: a meeting
+/// that began on the device never goes online by itself. An edition with
+/// plans asks its plan here.
+bool deviceStandsIn(Settings s, String provider) =>
+    provider != 'local' && s.offlineLocal;
+
+/// Whether the user may have a part the device heard in [m] transcribed by
+/// the service the meeting began with. Also for the plan to decide.
+bool canHearOnline(Settings s, Meeting m) {
+  final p = m.liveStt;
+  return p != null &&
+      p != 'local' &&
+      m.deviceSpans.isNotEmpty &&
+      s.hasKey(Settings.keyFor(p));
+}
+
+/// Whether the middle of [line] lies in one of [spans].
+bool inSpans(List<MicGap> spans, Segment line) {
+  final mid = (line.start + line.end) / 2;
+  return spans.any((g) => mid >= g.start && mid <= g.end);
+}
+
 /// One connection to a live transcription service. Opened, fed audio,
 /// then ended; [LiveTranscriber] handles reconnecting and the audio clock.
 abstract class LiveConnection {
@@ -115,6 +142,34 @@ abstract class LiveConnection {
   /// audio) and the text still being heard.
   void Function(List<Segment> lines)? onFinal;
   void Function(String interim)? onInterim;
+
+  /// Called with words of a translation that came after the final line they
+  /// belong to: the last one given to [onFinal].
+  void Function(String text)? onLateTranslation;
+
+  /// Whether lines come with their translation, made while they are heard.
+  bool get translates => false;
+
+  /// The translation so far of the words last given to [onInterim].
+  String get interimTranslation => '';
+
+  /// Who says the words last given to [onInterim]; empty when not known.
+  String get interimSpeaker => '';
+
+  /// Whether [translation] is in the language [text] was said in: the
+  /// service took one language for the other and translated it back.
+  bool wrongWay(String text, String translation) => false;
+
+  /// Seconds of speech without any answer after which this service counts
+  /// as stuck.
+  double get stallSec => LiveTranscriber.stuckSec;
+
+  /// Whether sound it had not answered when it was lost may be sent again
+  /// to the next connection. Needs a service that gives exact times.
+  bool get canReplay => false;
+
+  /// Whether [translation] of a line in [lang] lost something it must have.
+  bool doubtful(String text, String? lang, String translation) => false;
 
   /// Called when on-device recognition starts to hear, to write or to rest.
   /// Services on the network do not say; see [LiveTranscriber.work].
@@ -161,6 +216,7 @@ abstract class LiveConnection {
 /// What the transcriber knows about one connection. Times are seconds of
 /// the recording.
 class _ConnInfo {
+  bool device = false; // hears on the device in place of the service
   double? start; // first audio sent
   double sentTo = 0; // end of the last audio sent
   double finalTo = -1; // audio sent when the last final line arrived
@@ -169,9 +225,14 @@ class _ConnInfo {
   double lastSpeech = -1; // last loud audio sent
   double interimAt = -1; // audio sent when the current interim began
   String interim = '';
+  Segment? lastLine; // the last final line, as it is in the transcript
   LiveWork? work; // what the recogniser says it does; null: it does not say
   bool heardAny = false;
   bool ending = false; // asked to end (rotation or finish)
+  double caughtUp = -1; // clock when the sound that had waited was sent
+
+  /// Sound sent and not answered yet, to send again if this one is lost.
+  final List<(double, Uint8List, double)> sent = [];
   bool abandoned = false; // stuck: its audio is listed as a gap instead
   final Stopwatch age = Stopwatch()..start();
 }
@@ -184,9 +245,46 @@ class _ConnInfo {
 /// people speak is replaced, and audio that a dropped or stuck connection
 /// never transcribed is listed in [gaps] too, so nothing is silently lost.
 class LiveTranscriber extends ChangeNotifier {
-  LiveTranscriber(this.provider, this._connect, {this.languages});
+  LiveTranscriber(this.provider, this._connect, {this.languages, this.standIn});
 
   final String provider;
+
+  /// Makes a connection that hears on the device, for while [provider]
+  /// cannot be reached; null: that sound is transcribed after the meeting.
+  final LiveConnection Function()? standIn;
+
+  /// Seconds without the service before the device takes over. A shorter
+  /// loss only delays the words: the sound waits and is sent afterwards.
+  static const standInSec = 10.0;
+
+  /// Seconds the service must have been there again before it takes back
+  /// over, so that a network that comes and goes does not switch each time.
+  static const stableSec = 10.0;
+
+  /// Whether the device hears now, in place of the service.
+  bool get onDevice => _info[_conn]?.device ?? false;
+
+  final List<MicGap> _spans = [];
+
+  /// Parts of the recording heard on the device in place of the service.
+  List<MicGap> get deviceSpans => [
+    ..._spans,
+    if (_info[_conn] case _ConnInfo(device: true, :final start?, :final sentTo))
+      MicGap(start: start, end: sentTo, reason: 'on_device'),
+  ];
+
+  /// Whether [line] was heard on the device in place of the service.
+  bool heardOnDevice(Segment line) => inSpans(deviceSpans, line);
+
+  LiveConnection? _ready; // the service, back but not used yet
+  double _readyAt = 0;
+  double? _downSince; // clock when the service was lost
+  int _quiet = 0; // frames without speech in a row
+  int _language = 0; // changes with each [renew]
+  bool _deviceOpening = false;
+
+  /// No pack for the language, or it failed: not tried again.
+  bool _deviceBroken = false;
 
   /// The languages spoken in the meeting, which decide where long lines are
   /// broken; asked each time, as they can change while recording.
@@ -198,6 +296,34 @@ class LiveTranscriber extends ChangeNotifier {
 
   /// Words heard but not final yet.
   String interim = '';
+
+  /// Whether the service translates each line itself while it hears it.
+  bool translates = false;
+
+  /// The translation so far of [interim], when it does.
+  String get interimTranslation => switch (_conn) {
+    final c? when interim.trim().isNotEmpty => switch (c.interimTranslation
+        .trim()) {
+      final tr when c.wrongWay(interim, tr) => '',
+      final tr => tr,
+    },
+    _ => '',
+  };
+
+  /// Who says [interim]; empty when the service does not tell yet.
+  String get interimSpeaker =>
+      interim.trim().isEmpty ? '' : _conn?.interimSpeaker ?? '';
+
+  /// Lines whose translation was dropped because it was in the language
+  /// they were said in.
+  final Set<Segment> _untranslated = Set.identity();
+
+  /// Those lines, once: to be translated another way.
+  List<Segment> takeUntranslated() {
+    final out = _untranslated.toList();
+    _untranslated.clear();
+    return out;
+  }
 
   /// [interim] in lines, as it will be broken once it is final.
   List<String> get interimLines => interim.trim().isEmpty
@@ -265,6 +391,10 @@ class LiveTranscriber extends ChangeNotifier {
   static const _frameBytes = liveSampleRate * 2 ~/ 10; // 100 ms
   static const _maxPendingSec = 30.0;
 
+  /// Longer where the device takes over: it needs a moment to load.
+  double get _waitSec =>
+      standIn != null && !_deviceBroken ? _maxPendingSec * 2 : _maxPendingSec;
+
   /// Peak level (dBFS) above which a frame counts as someone speaking.
   static const speechDb = -40.0;
 
@@ -275,8 +405,8 @@ class LiveTranscriber extends ChangeNotifier {
   /// Longest wait before a connection counts as stuck.
   static const maxStuckSec = 300.0;
 
-  double get _stuckAfter =>
-      math.min(maxStuckSec, stuckSec * (1 << _stalls.clamp(0, 4)));
+  double _stuckAfter(LiveConnection c) =>
+      math.min(maxStuckSec, c.stallSec * (1 << _stalls.clamp(0, 4)));
 
   double get seconds => _clock;
 
@@ -324,10 +454,26 @@ class LiveTranscriber extends ChangeNotifier {
   }
 
   void _queue(double at, Uint8List chunk, double db) {
+    _quiet = db < speechDb ? _quiet + 1 : 0;
     final c = _conn;
     if (c != null && connected) {
-      _sendNow(c, at, chunk, db);
       final info = _of(c);
+      if (info.device) {
+        if (_ready != null && _mayReturn(at)) {
+          _return(c);
+          _sendNow(_conn!, at, chunk, db);
+          return;
+        }
+        _sendNow(c, at, chunk, db);
+        if (_ready == null &&
+            !_connecting &&
+            DateTime.now().isAfter(_retryAt)) {
+          _open();
+        }
+        return;
+      }
+      _sendNow(c, at, chunk, db);
+      if (at - math.max(info.caughtUp, 0) >= stableSec) _downSince = null;
       final max = c.maxSessionSec;
       // Open for a minute without trouble: the key and network are fine.
       if (info.age.elapsed.inSeconds >= 60) _failures = 0;
@@ -337,14 +483,18 @@ class LiveTranscriber extends ChangeNotifier {
         _rotate(c);
       } else if (c.canStall &&
           info.speechAfterHeard >= 0 &&
-          info.sentTo - info.speechAfterHeard >= _stuckAfter) {
+          // Sound that had waited goes out at once: its answer takes time.
+          info.sentTo - math.max(info.speechAfterHeard, info.caughtUp) >=
+              _stuckAfter(c)) {
         _stuck(c);
       }
       return;
     }
     _pending.add((at, chunk, db));
+    _downSince ??= at;
+    if (standIn != null && at - _downSince! >= standInSec) _openDevice();
     // Too much waiting: give up on the oldest audio and remember the gap.
-    while (_pending.isNotEmpty && at - _pending.first.$1 > _maxPendingSec) {
+    while (_pending.isNotEmpty && at - _pending.first.$1 > _waitSec) {
       final (t, b, _) = _pending.removeAt(0);
       _addGap(t, t + b.length / (liveSampleRate * 2));
     }
@@ -359,7 +509,32 @@ class LiveTranscriber extends ChangeNotifier {
       info.lastSpeech = at;
       if (info.speechAfterHeard < 0) info.speechAfterHeard = at;
     }
+    if (c.canReplay) {
+      info.sent.add((at, chunk, db));
+      if (at - info.sent.first.$1 > _maxPendingSec) info.sent.removeAt(0);
+    }
     c.send(chunk);
+  }
+
+  /// Puts the sound [info]'s connection was lost with back in the queue, so
+  /// its words still come live. What is older becomes a gap.
+  void _lost(LiveConnection c, _ConnInfo info) {
+    final start = info.start;
+    if (!c.canReplay || _finished || start == null) {
+      _gapForUnheard(info);
+      return;
+    }
+    if (info.sent.isEmpty) return; // all of it was answered
+    final from = math.max(start, info.heardTo);
+    if (info.lastSpeech < from) return; // nobody spoke since
+    final again = [
+      for (final f in info.sent)
+        if (f.$1 + .05 >= from) f,
+    ];
+    if (again.isEmpty) return;
+    if (again.first.$1 - from > 0.2) _addGap(from, again.first.$1);
+    _pending.insertAll(0, again);
+    info.sent.clear();
   }
 
   void _addGap(double start, double end) {
@@ -409,20 +584,26 @@ class LiveTranscriber extends ChangeNotifier {
   static bool _hasWords(String text) =>
       RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(text);
 
-  Future<void> _open() async {
-    _connecting = true;
-    _renewPending = false;
-    final c = _connect();
-    final info = _of(c);
+  /// The connection used gave an answer: the network and the key work,
+  /// unless it was the device that answered.
+  void _answered(_ConnInfo info) {
+    if (info.device) return;
+    _failures = 0;
+    _downSince = null;
+  }
+
+  void _wire(LiveConnection c, _ConnInfo info) {
     c.onFinal = (list) {
       if (info.abandoned) return;
       final off = info.start ?? _clock;
       for (final s in list) {
         info.heardTo = math.max(info.heardTo, s.end + off);
+        info.lastLine = null;
         if (s.text.trim().isEmpty) continue;
         if (!_keep(s.text, s.start + off, s.end + off)) continue;
-        // The device breaks its own lines, by the pauses it heard.
-        final parts = provider == 'local'
+        // The device breaks its own lines, by the pauses it heard. A line
+        // with its translation stays whole, or the two would not match.
+        final parts = provider == 'local' || info.device || c.translates
             ? [(s.start, s.end, s.text.trim(), null)]
             : brokenLines(
                 s.start,
@@ -432,17 +613,27 @@ class LiveTranscriber extends ChangeNotifier {
                 languages?.call() ?? const [],
               );
         for (final (a, b, text, _) in parts) {
-          lines.add(
-            Segment(
-              speaker: s.speaker,
-              text: text,
-              start: a + off,
-              end: b + off,
-            ),
+          final wrong =
+              s.translation != null && c.wrongWay(text, s.translation!);
+          final tr = wrong ? null : s.translation;
+          final line = Segment(
+            // Its labels are not those of the service.
+            speaker: info.device ? '?' : s.speaker,
+            text: text,
+            start: a + off,
+            end: b + off,
+            // Its language was the one mistaken: told again later.
+            lang: wrong ? null : s.lang,
+            translation: tr,
+            translationDoubt: tr != null && c.doubtful(text, s.lang, tr),
           );
+          lines.add(line);
+          if (wrong) _untranslated.add(line);
+          info.lastLine = wrong ? null : line;
         }
       }
       info
+        ..sent.removeWhere((f) => f.$1 + .05 < info.heardTo)
         ..heardAny = true
         ..finalTo = info.sentTo
         ..speechAfterHeard = -1
@@ -450,9 +641,35 @@ class LiveTranscriber extends ChangeNotifier {
         ..interimAt = -1;
       if (_conn == c) {
         interim = '';
-        _failures = 0;
+        _answered(info);
         _stalls = 0;
       }
+      notifyListeners();
+    };
+    c.onLateTranslation = (text) {
+      final last = info.lastLine;
+      if (last == null) return;
+      final i = lines.lastIndexWhere((l) => identical(l, last));
+      if (i < 0) return;
+      final tr = '${last.translation ?? ''}$text';
+      if (tr.trim().isEmpty) return;
+      if (c.wrongWay(last.text, tr)) {
+        info.lastLine = null;
+        final bare = Segment(
+          speaker: last.speaker,
+          text: last.text,
+          start: last.start,
+          end: last.end,
+        );
+        lines[i] = bare;
+        _untranslated.add(bare);
+        notifyListeners();
+        return;
+      }
+      info.lastLine = lines[i] = last.withTranslation(
+        last.translation == null ? tr.trimLeft() : tr,
+        doubt: c.doubtful(last.text, last.lang, tr),
+      );
       notifyListeners();
     };
     c.onWork = (work) {
@@ -461,7 +678,7 @@ class LiveTranscriber extends ChangeNotifier {
         ..work = work
         ..heardAny = true
         ..speechAfterHeard = -1;
-      if (_conn == c) _failures = 0;
+      if (_conn == c) _answered(info);
       notifyListeners();
     };
     c.onInterim = (text) {
@@ -477,7 +694,7 @@ class LiveTranscriber extends ChangeNotifier {
       }
       if (_conn == c) {
         interim = text;
-        _failures = 0;
+        _answered(info);
         if (text.trim().isNotEmpty) _stalls = 0;
       }
       notifyListeners();
@@ -485,23 +702,28 @@ class LiveTranscriber extends ChangeNotifier {
     c.onGoAway = () {
       if (_conn == c && !_finished) _rotate(c);
     };
+  }
+
+  Future<void> _open() async {
+    _connecting = true;
+    _renewPending = false;
+    final c = _connect();
+    final info = _of(c);
+    _wire(c, info);
     try {
       await c.open().timeout(const Duration(seconds: 15));
       if (_finished) {
         c.close();
         return;
       }
-      _conn = c;
-      connected = true;
-      error = null;
-      notifyListeners();
-      // Audio that waited while connecting goes first, in order.
-      final waiting = List.of(_pending);
-      _pending.clear();
-      for (final (at, b, db) in waiting) {
-        _sendNow(c, at, b, db);
-      }
       unawaited(c.done.whenComplete(() => _closed(c)));
+      if (onDevice) {
+        // Back, but maybe not for long: see [_mayReturn].
+        _ready = c;
+        _readyAt = _clock;
+      } else {
+        _use(c, info);
+      }
     } catch (e) {
       debugPrint('live: connect failed: $e');
       c.close();
@@ -514,13 +736,104 @@ class LiveTranscriber extends ChangeNotifier {
     if (_renewPending && _conn == c) {
       _renewPending = false;
       _rotate(c);
+    } else if (_renewPending && _ready == c) {
+      _renewPending = false;
+      _dropReady();
+    }
+  }
+
+  /// Makes [c] the connection that hears.
+  void _use(LiveConnection c, _ConnInfo info) {
+    _conn = c;
+    translates = c.translates;
+    connected = true;
+    error = null;
+    notifyListeners();
+    // Audio that waited while connecting goes first, in order.
+    final waiting = List.of(_pending);
+    _pending.clear();
+    for (final (at, b, db) in waiting) {
+      _sendNow(c, at, b, db);
+    }
+    info.caughtUp = _clock;
+  }
+
+  /// Hears on the device while the service cannot be reached.
+  Future<void> _openDevice() async {
+    if (_deviceOpening || _deviceBroken || _finished) return;
+    _deviceOpening = true;
+    final asked = _language;
+    final c = standIn!();
+    final info = _of(c)..device = true;
+    _wire(c, info);
+    try {
+      await c.open().timeout(const Duration(seconds: 20));
+      if (_finished || _conn != null || asked != _language) {
+        // The service came back first, or another language is spoken now.
+        c.close();
+        _info.remove(c);
+        return;
+      }
+      unawaited(
+        c.done
+            .then((_) {}, onError: (Object _) {})
+            .whenComplete(() => _closed(c)),
+      );
+      _use(c, info);
+    } catch (e) {
+      debugPrint('live: not heard on the device: $e');
+      c.close();
+      _info.remove(c);
+      if (asked == _language) _deviceBroken = true;
+    } finally {
+      _deviceOpening = false;
+    }
+  }
+
+  /// Whether to go back to the service now: it has been there for
+  /// [stableSec], and nobody is in the middle of a sentence.
+  bool _mayReturn(double at) {
+    final since = at - _readyAt;
+    return since >= stableSec && (_quiet >= 5 || since >= stableSec * 3);
+  }
+
+  void _return(LiveConnection device) {
+    final c = _ready!;
+    _ready = null;
+    final info = _of(device)..ending = true;
+    _endSpan(info, info.sentTo);
+    interim = '';
+    _failures = 0;
+    _downSince = null;
+    // Its last sentence still comes.
+    unawaited(device.end());
+    _use(c, _of(c));
+  }
+
+  /// Closes the service's connection that waits to take over.
+  void _dropReady() {
+    final c = _ready;
+    if (c == null) return;
+    _ready = null;
+    _info.remove(c);
+    c.close();
+  }
+
+  void _endSpan(_ConnInfo info, double end) {
+    final start = info.start;
+    if (!info.device || start == null || end - start < .1) return;
+    if (_spans.isNotEmpty && start - _spans.last.end < 1) {
+      final s = _spans.removeLast();
+      _spans.add(MicGap(start: s.start, end: end, reason: 'on_device'));
+    } else {
+      _spans.add(MicGap(start: start, end: end, reason: 'on_device'));
     }
   }
 
   void _failed(String why) {
     _failures++;
     error = why;
-    connected = false;
+    if (!onDevice) connected = false;
     // 2 s, 4 s, 8 s ... up to 30 s between attempts.
     final wait = Duration(seconds: (1 << _failures.clamp(1, 5)).clamp(2, 30));
     _retryAt = DateTime.now().add(wait);
@@ -531,6 +844,13 @@ class LiveTranscriber extends ChangeNotifier {
   void _closed(LiveConnection c) {
     final info = _info[c];
     if (info == null) return; // already handled
+    if (_ready == c) {
+      // Gone again before it was used: the device goes on.
+      _ready = null;
+      _info.remove(c);
+      _failed('closed');
+      return;
+    }
     if (info.ending) {
       if (c.cut) _gapForCut(info);
       // Words still being heard when it ended are kept as a line.
@@ -555,15 +875,24 @@ class LiveTranscriber extends ChangeNotifier {
       _info.remove(c);
       return;
     }
+    if (info.device) {
+      _endSpan(info, math.max(info.heardTo, info.start ?? 0));
+      _deviceBroken = true;
+    }
     // Dropped by the server or the network.
     _conn = null;
     connected = false;
     interim = '';
     reconnects++;
-    _gapForUnheard(info);
+    _lost(c, info);
     _info.remove(c);
     if (_finished) {
       notifyListeners();
+      return;
+    }
+    if (_ready case final r?) {
+      _ready = null;
+      _use(r, _of(r));
       return;
     }
     if (!info.heardAny && info.age.elapsed.inSeconds < 30) {
@@ -571,20 +900,23 @@ class LiveTranscriber extends ChangeNotifier {
       // so a refused key or a used-up quota shows as offline.
       _failed('closed');
     } else {
-      _retryAt = DateTime.now().add(const Duration(seconds: 2));
+      // At once, unless it was lost as soon as it was opened.
+      _retryAt = c.canReplay && info.age.elapsed.inSeconds >= 10
+          ? DateTime.now()
+          : DateTime.now().add(const Duration(seconds: 2));
       notifyListeners();
     }
   }
 
-  /// The connection is open but has not answered for [stuckSec] seconds of
+  /// The connection is open but has not answered for its stallSec seconds of
   /// speech (longer after each such replacement): its audio since the last
   /// line becomes a gap and a new connection takes over at once.
   void _stuck(LiveConnection c) {
     final info = _of(c);
     debugPrint(
-      'live: no answer for ${_stuckAfter.round()}s of sound, reconnecting',
+      'live: no answer for ${_stuckAfter(c).round()}s of sound, reconnecting',
     );
-    _gapForUnheard(info);
+    _lost(c, info);
     info
       ..abandoned = true
       ..ending = true;
@@ -607,7 +939,8 @@ class LiveTranscriber extends ChangeNotifier {
   /// one; audio in between waits in the queue.
   void _rotate(LiveConnection old) {
     if (_conn != old) return;
-    _of(old).ending = true;
+    final info = _of(old)..ending = true;
+    _endSpan(info, info.sentTo);
     _conn = null;
     connected = false;
     interim = '';
@@ -621,8 +954,18 @@ class LiveTranscriber extends ChangeNotifier {
   /// Ends the current session and opens a new one at once, made again by
   /// the connection maker: used when the spoken language was switched.
   /// Words already sent still come back from the old session.
-  void renew() {
+  ///
+  /// [keepDevice]: only the service is told something new, so the device,
+  /// if it hears now, goes on.
+  void renew({bool keepDevice = false}) {
     if (_finished) return;
+    if (_connecting && onDevice) _renewPending = true;
+    _dropReady();
+    if (keepDevice && (onDevice || _deviceOpening)) return;
+    _language++;
+    _deviceBroken = false;
+    // Still no network: the device goes on in the new language at once.
+    if (onDevice) _downSince = _clock - standInSec;
     final c = _conn;
     if (c != null) {
       _rotate(c);
@@ -646,6 +989,7 @@ class LiveTranscriber extends ChangeNotifier {
       }
     }
     _finished = true;
+    _dropReady();
     for (final (t, b, _) in _pending) {
       _addGap(t, t + b.length / (liveSampleRate * 2));
     }
@@ -654,7 +998,8 @@ class LiveTranscriber extends ChangeNotifier {
     _conn = null;
     connected = false;
     if (c != null) {
-      _of(c).ending = true;
+      final info = _of(c)..ending = true;
+      _endSpan(info, info.sentTo);
     }
     // A session ended just before (rotation, language switch) may still be
     // giving back its last words: waited for too.
@@ -683,6 +1028,7 @@ class LiveTranscriber extends ChangeNotifier {
   /// Stops without waiting for anything (the recording was discarded).
   void cancel() {
     _finished = true;
+    _dropReady();
     _conn?.close();
     _conn = null;
   }
@@ -1046,6 +1392,76 @@ class SonioxLive extends _SocketConnection {
   /// connection only hints them.
   @visibleForTesting
   static bool strictRefused = false;
+
+  /// Translate between these two languages while hearing them; null: no.
+  /// Set before the connection opens.
+  (String, String)? translate;
+
+  /// Fixed translations to use, in both directions.
+  List<(String, String)> translateTerms = const [];
+
+  /// What the meeting is about, to choose the right words.
+  String topic = '';
+
+  /// The model refused to translate: the transcript matters more, so the
+  /// next connection does without.
+  @visibleForTesting
+  static bool translateRefused = false;
+
+  @override
+  bool get translates => translate != null && !translateRefused;
+
+  final StringBuffer _said = StringBuffer(); // translation of [_line]
+  String _saidNext = ''; // the part of it that may still change
+  String? _lang; // language [_line] began in
+  String _lastSpeaker = ''; // of the line given last
+
+  @override
+  String get interimTranslation => '$_said$_saidNext';
+
+  String _speakerNext = ''; // of the words that may still change
+
+  @override
+  String get interimSpeaker => _line.isEmpty ? _speakerNext : _speaker;
+
+  /// It answers within a second while people speak.
+  @override
+  double get stallSec => 12;
+
+  @override
+  bool get canReplay => true;
+
+  @override
+  bool wrongWay(String text, String translation) {
+    final pair = translate;
+    if (pair == null) return false;
+    final langs = [pair.$1, pair.$2];
+    final said = writtenIn(text, langs);
+    return said != null && said == writtenIn(translation, langs);
+  }
+
+  @override
+  bool doubtful(String text, String? lang, String translation) {
+    final pair = translate;
+    if (pair == null || lang == null) return false;
+    final to = lang == pair.$1 ? pair.$2 : pair.$1;
+    return lostNumbers(text, lang, translation, to).isNotEmpty;
+  }
+
+  /// [translateTerms] both ways, within the room the service gives.
+  List<Map<String, String>> get _fixedTerms {
+    final out = <Map<String, String>>[];
+    var room = 3000;
+    for (final (a, b) in translateTerms) {
+      room -= 2 * (a.length + b.length);
+      if (room < 0) break;
+      out
+        ..add({'source': a, 'target': b})
+        ..add({'source': b, 'target': a});
+    }
+    return out;
+  }
+
   final StringBuffer _line = StringBuffer();
   String _speaker = '';
   double _start = 0;
@@ -1086,7 +1502,23 @@ class SonioxLive extends _SocketConnection {
     'enable_speaker_diarization': true,
     'enable_language_identification': true,
     'enable_endpoint_detection': true,
-    if (terms.isNotEmpty) 'context': {'terms': terms.take(100).toList()},
+    if (translates)
+      'translation': {
+        'type': 'two_way',
+        'language_a': translate!.$1,
+        'language_b': translate!.$2,
+      },
+    if (terms.isNotEmpty || translates)
+      'context': {
+        if (translates)
+          'general': [
+            {'key': 'setting', 'value': 'business meeting'},
+            if (topic.isNotEmpty) {'key': 'topic', 'value': topic},
+          ],
+        if (terms.isNotEmpty) 'terms': terms.take(100).toList(),
+        if (translates && translateTerms.isNotEmpty)
+          'translation_terms': _fixedTerms,
+      },
   };
 
   @override
@@ -1102,14 +1534,22 @@ class SonioxLive extends _SocketConnection {
 
   void _flush() {
     final text = _line.toString().trim();
+    final said = _said.toString().trim();
+    final lang = _lang;
     _line.clear();
+    _said.clear();
+    _saidNext = '';
+    _lang = null;
     if (text.isEmpty) return;
+    _lastSpeaker = _speaker;
     onFinal?.call([
       Segment(
         speaker: _speaker.isEmpty ? 'A' : _speaker,
         text: text,
         start: _start,
         end: _end,
+        lang: translates ? lang : null,
+        translation: said.isEmpty ? null : said,
       ),
     ]);
   }
@@ -1119,15 +1559,39 @@ class SonioxLive extends _SocketConnection {
     if (msg['error_code'] != null || msg['error_message'] != null) {
       if ('${msg['error_message']}'.contains('language_hints_strict')) {
         strictRefused = true;
+      } else if ('${msg['error_code']}' == '400' &&
+          '${msg['error_message']}'.contains('translation')) {
+        // Not for a service that is only busy: that passes.
+        translateRefused = true;
       }
       fail('${msg['error_code'] ?? ''} ${msg['error_message'] ?? ''}');
       return;
     }
-    final interim = StringBuffer();
+    final interim = StringBuffer(), next = StringBuffer();
+    _speakerNext = '';
     for (final t in (msg['tokens'] as List?) ?? const []) {
       if (t is! Map) continue;
       final text = '${t['text'] ?? ''}';
+      if (t['translation_status'] == 'translation') {
+        if (t['is_final'] != true) {
+          next.write(text);
+          continue;
+        }
+        // Translated words carry no times. They follow what was said, and
+        // may come once its line has ended.
+        final who = t['speaker'] == null ? null : _label('${t['speaker']}');
+        if (_line.isEmpty ||
+            (who != null && who != _speaker && who == _lastSpeaker)) {
+          onLateTranslation?.call(text);
+        } else {
+          _said.write(text);
+        }
+        continue;
+      }
       if (t['is_final'] != true) {
+        if (_speakerNext.isEmpty && t['speaker'] != null) {
+          _speakerNext = _label('${t['speaker']}');
+        }
         interim.write(text);
         continue;
       }
@@ -1142,10 +1606,12 @@ class SonioxLive extends _SocketConnection {
       if (_line.isEmpty) {
         _speaker = spk;
         _start = s.toDouble();
+        _lang = t['language'] as String?;
       }
       _line.write(text);
       _end = e.toDouble();
     }
+    _saidNext = '$next';
     onInterim?.call('$_line$interim');
     if (msg['finished'] == true) {
       _flush();

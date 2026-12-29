@@ -68,6 +68,12 @@ String providerLabel(String p) => switch (p) {
 /// AssemblyAI STT-3.7 ($0.21/h) plus speaker labels ($0.02/h).
 const assemblyAiPerHour = 0.23;
 
+/// Soniox transcribing a recording ($0.10/h, checked 2026-12-29).
+const sonioxPerHour = 0.10;
+
+/// Services that charge by the length of the sound, per hour.
+const _perHour = {'assemblyai': assemblyAiPerHour, 'soniox': sonioxPerHour};
+
 /// Rough token use for one hour of meeting, for estimates before there is
 /// any history: Gemini listening to the audio, and the text analysis passes.
 const _sttTokensPerHour = (input: 120000, output: 20000);
@@ -76,10 +82,17 @@ const _llmTokensPerHour = (input: 35000, output: 12000);
 /// Cost of one hour of meeting with [provider] used for [role] (stt or llm),
 /// from list prices.
 double defaultCostPerHour(String provider, String model, String role) {
-  if (provider == 'assemblyai') return assemblyAiPerHour;
+  if (_perHour[provider] case final perHour?) return perHour;
   final p = tokenPrice(provider, model);
   final tok = role == 'stt' ? _sttTokensPerHour : _llmTokensPerHour;
   return (tok.input * p.input + tok.output * p.output) / 1e6;
+}
+
+/// Rough cost of one hour of live translation with [model]: about 500 lines,
+/// each sent with the instructions and the lines before it.
+double translateCostPerHour(String provider, String model) {
+  final p = tokenPrice(provider, model);
+  return 500 * (400 * p.input + 100 * p.output) / 1e6;
 }
 
 /// Google resets free daily quotas at midnight Pacific time.
@@ -280,7 +293,7 @@ class Usage extends ChangeNotifier {
   bool Function() geminiIsFree = () => false;
 
   /// Records one finished request. [audioSec] is the audio AssemblyAI
-  /// billed, the tokens are what the provider reported.
+  /// or Soniox billed, the tokens are what the provider reported.
   Future<void> record(
     String provider, {
     String model = '',
@@ -290,8 +303,8 @@ class Usage extends ChangeNotifier {
   }) async {
     final now = DateTime.now();
     double cost;
-    if (provider == 'assemblyai') {
-      cost = audioSec / 3600 * assemblyAiPerHour;
+    if (_perHour[provider] case final perHour?) {
+      cost = audioSec / 3600 * perHour;
     } else if (provider == 'gemini' && geminiIsFree()) {
       cost = 0;
     } else {

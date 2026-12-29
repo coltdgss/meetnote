@@ -5,6 +5,7 @@
 library;
 
 import '../models.dart';
+import 'live_stt.dart' show inSpans;
 import 'verify.dart';
 
 /// Call after any change to [m.segments]: checks the report's quotes against
@@ -132,6 +133,47 @@ void splitLine(Meeting m, int i, int at) {
           text: d.text,
           hint: d.hint,
         ),
+  ];
+  transcriptChanged(m);
+}
+
+/// Puts [fresh] in place of the lines the device heard in [span]. Speakers
+/// stay who they were: each new line gets the speaker of the old line it
+/// shares the most time with.
+void replaceSpan(Meeting m, MicGap span, List<Segment> fresh) {
+  final old = [
+    for (final x in m.segments)
+      if (inSpans([span], x)) x,
+  ];
+  String who(Segment n) {
+    var best = '?', most = double.negativeInfinity;
+    for (final o in old) {
+      final shared =
+          (n.end < o.end ? n.end : o.end) -
+          (n.start > o.start ? n.start : o.start);
+      if (shared > most) (best, most) = (o.speaker, shared);
+    }
+    return best;
+  }
+
+  final doubts = {
+    for (final d in m.doubts)
+      if (d.line >= 0 && d.line < m.segments.length) d: m.segments[d.line],
+  };
+  m.segments = [
+    for (final x in m.segments)
+      if (!old.contains(x)) x,
+    for (final n in fresh) n.withSpeaker(who(n)),
+  ]..sort((a, b) => a.start.compareTo(b.start));
+  m.doubts = [
+    for (final MapEntry(key: d, value: line) in doubts.entries)
+      if (m.segments.indexWhere((x) => identical(x, line)) case final i
+          when i >= 0)
+        Doubt(line: i, kind: d.kind, text: d.text, hint: d.hint),
+  ];
+  m.deviceSpans = [
+    for (final g in m.deviceSpans)
+      if (g.start != span.start) g,
   ];
   transcriptChanged(m);
 }

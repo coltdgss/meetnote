@@ -173,6 +173,73 @@ class _MicGapsBannerState extends State<_MicGapsBanner> {
   }
 }
 
+/// Parts the device heard while the live service could not be reached. They
+/// are used as they are; [provider] (null: not possible) can do one again.
+class _DeviceSpansBanner extends StatelessWidget {
+  const _DeviceSpansBanner({
+    required this.spans,
+    required this.seek,
+    required this.provider,
+    required this.busy,
+    required this.onAgain,
+  });
+  final List<MicGap> spans;
+  final Future<void> Function(Object?) seek;
+  final String? provider;
+  final bool busy;
+  final void Function(MicGap) onAgain;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final again = provider == null
+        ? null
+        : t('rehear_online').replaceAll('{p}', providerLabel(provider!));
+    return Material(
+      key: const ValueKey('device_spans'),
+      color: scheme.surfaceContainerHigh,
+      child: ExpansionTile(
+        dense: true,
+        shape: const Border(),
+        leading: const Icon(Icons.smartphone, size: 18),
+        title: Text(
+          t('heard_offline')
+              .replaceAll('{n}', '${spans.length}')
+              .replaceAll(
+                '{time}',
+                fmtTime(spans.fold<double>(0, (a, g) => a + g.end - g.start)),
+              ),
+        ),
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 160),
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.only(bottom: 8),
+              children: [
+                for (final g in spans)
+                  ListTile(
+                    dense: true,
+                    title: Text('${fmtTime(g.start)}–${fmtTime(g.end)}'),
+                    onTap: () => seek(g.start),
+                    trailing: again == null
+                        ? null
+                        : TextButton(
+                            key: ValueKey('rehear_${g.start.round()}'),
+                            onPressed: busy ? null : () => onAgain(g),
+                            child: Text(again),
+                          ),
+                  ),
+              ],
+            ),
+          ),
+          if (busy) const LinearProgressIndicator(),
+        ],
+      ),
+    );
+  }
+}
+
 /// The meeting was edited on this phone and on another one before they
 /// synced: both copies are kept until the user picks one.
 class _ConflictBanner extends StatelessWidget {

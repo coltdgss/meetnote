@@ -181,7 +181,11 @@ class _TranscriptTabState extends State<_TranscriptTab> {
                       child: Row(
                         spacing: 12,
                         children: [
-                          const GoogleAttribution(),
+                          TranslateCredit(
+                            byPc: m.translatedOnPc,
+                            byAi: m.translatedByAi,
+                            byDeviceToo: m.translatedOffline,
+                          ),
                           Expanded(
                             child: Text(
                               t('translate_machine'),
@@ -322,6 +326,12 @@ class _TranscriptTabState extends State<_TranscriptTab> {
                                                 '   ${fmtTime(s.start)} · #${i + 1}',
                                             style: muted,
                                           ),
+                                          if (inSpans(m.deviceSpans, s))
+                                            TextSpan(
+                                              text:
+                                                  ' · ${t('heard_offline_mark')}',
+                                              style: muted,
+                                            ),
                                         ],
                                       ),
                                     ),

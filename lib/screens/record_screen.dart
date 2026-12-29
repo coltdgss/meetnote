@@ -13,6 +13,7 @@ import '../models.dart';
 import '../platform.dart';
 import '../projects.dart';
 import 'meeting_type_picker.dart';
+import '../services/ai_translator.dart';
 import '../services/auto_name.dart';
 import '../services/channel_split.dart';
 import '../services/live_stt.dart';
@@ -344,6 +345,7 @@ class _RecordScreenState extends State<RecordScreen> {
         if (live != null) {
           m.segments = List.of(live.lines);
           m.liveGaps = List.of(live.gaps);
+          m.deviceSpans = live.deviceSpans;
         }
         if (_notes case final n?) m.liveChunks = List.of(n.chunks);
         // A full storage is handled by the storage check; a failed save
@@ -403,14 +405,39 @@ class _RecordScreenState extends State<RecordScreen> {
       final memory = await memoryFor(m);
       live = LiveTranscriber(
         provider,
-        () => (RecordScreen.connectForTest ?? liveConnectionFor)(
-          provider,
-          provider == 'local' ? '' : s.key(Settings.keyFor(provider))!,
-          // Read at each new session, so a switch takes effect.
-          language: _lang,
-          terms: hearingTerms(s, m, memory),
-        ),
+        () {
+          final c = (RecordScreen.connectForTest ?? liveConnectionFor)(
+            provider,
+            provider == 'local' ? '' : s.key(Settings.keyFor(provider))!,
+            // Read at each new session, so a switch takes effect.
+            language: _lang,
+            terms: hearingTerms(s, m, memory),
+          );
+          // Only while translation is on and its notice was read.
+          if (_translator != null) {
+            streamTranslation(
+              c,
+              spoken: translateSpoken(_lang),
+              reader: translateReader(s),
+              other: translateOther(s),
+              terms: pairsFor(ProjectStore.instance.tree.projectOf(m.id)),
+              topic: [
+                for (final x in [m.prep?.name, m.prep?.purpose])
+                  if (x != null && x.trim().isNotEmpty) x.trim(),
+              ].join('. '),
+            );
+          }
+          return c;
+        },
         languages: () => spokenParts(_lang),
+        standIn: !deviceStandsIn(s, provider)
+            ? null
+            : () => (RecordScreen.connectForTest ?? liveConnectionFor)(
+                'local',
+                '',
+                language: _lang,
+                terms: hearingTerms(s, m, memory),
+              ),
       );
       live.addListener(_onLive);
       _live = live;
@@ -979,6 +1006,10 @@ class _RecordScreenState extends State<RecordScreen> {
       _translator?.close();
       _translator = null;
     }
+    // The service that hears is the one that translates: told anew.
+    if (TranslateEngine.instance.streams && live?.provider == 'soniox') {
+      if (!_stopping) live?.renew(keepDevice: true);
+    }
     if (mounted) setState(() {});
   }
 
@@ -1001,7 +1032,10 @@ class _RecordScreenState extends State<RecordScreen> {
       suggest: (w) => TranslateEngine.instance.translate(w, from, to),
       project: ProjectStore.instance.tree.projectOf(_meeting?.id ?? ''),
     );
-    if (pair != null) _translator?.again(word: pair[from]);
+    if (pair == null) return;
+    _translator?.again(word: pair[from]);
+    // What is said from now on is translated with it too.
+    if (TranslateEngine.instance.streams) _live?.renew(keepDevice: true);
   }
 
   Future<void> _translateSheet() => showModalBottomSheet<void>(
@@ -1038,7 +1072,9 @@ class _RecordScreenState extends State<RecordScreen> {
                   if (split == 'rows')
                     Text(t('rec_said'), style: text.titleSmall)
                   else ...[
-                    const GoogleAttribution(),
+                    TranslateCredit(
+                      byDeviceToo: _translator?.usedDevice ?? false,
+                    ),
                     Text(t('translate_machine'), style: text.bodySmall),
                   ],
                 ],
@@ -1088,7 +1124,7 @@ class _RecordScreenState extends State<RecordScreen> {
         spacing: 12,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          const GoogleAttribution(),
+          TranslateCredit(byDeviceToo: _translator?.usedDevice ?? false),
           Text(
             t('translate_machine'),
             style: Theme.of(context).textTheme.bodySmall,
@@ -1384,6 +1420,13 @@ class _RecordScreenState extends State<RecordScreen> {
         await live.finish().catchError((_) {});
         await _translator?.settle();
         m.segments = List.of(live.lines);
+        m.translatedOnPc = TranslateEngine.instance.onThisPc;
+        m.translatedByAi = TranslateEngine.instance.byAi;
+        m.translatedLive =
+            live.translates ||
+            (live.deviceSpans.isNotEmpty && TranslateEngine.instance.streams);
+        m.translatedOffline = _translator?.usedDevice ?? false;
+        m.deviceSpans = live.deviceSpans;
         m.liveGaps = List.of(live.gaps);
         m.livePending = true;
         _translator?.close();
@@ -1477,6 +1520,7 @@ class _RecordScreenState extends State<RecordScreen> {
       if (live != null) {
         m
           ..segments = List.of(live.lines)
+          ..deviceSpans = live.deviceSpans
           ..livePending = true
           // The last words had not come back yet.
           ..liveGaps = [
@@ -1931,7 +1975,20 @@ class _RecordScreenState extends State<RecordScreen> {
     final notices = [
       ?_notice(),
       ?_deviceNotice(),
-      if (down || live.reconnecting)
+      if (live.onDevice)
+        Row(
+          key: const ValueKey('live_on_device'),
+          children: [
+            Icon(Icons.smartphone, size: 18, color: scheme.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                t('live_on_device').replaceAll('{p}', liveLabel(live.provider)),
+              ),
+            ),
+          ],
+        )
+      else if (down || live.reconnecting)
         Row(
           children: [
             Icon(
@@ -2182,7 +2239,7 @@ class _RecordScreenState extends State<RecordScreen> {
             if (live != null && TranslateEngine.instance.available) ...[
               IconButton(
                 key: const ValueKey('rec_translate'),
-                tooltip: googleAction,
+                tooltip: translateAction,
                 isSelected: _translator != null,
                 style: _translator == null
                     ? null

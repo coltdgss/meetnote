@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import 'tell_language.dart';
 import 'term_pairs.dart';
 import 'translator.dart';
 
@@ -46,6 +47,44 @@ const _otherScript = {
   ...{'ja', 'zh', 'ko', 'th', 'hi', 'bn'},
   ...{'ar', 'fa', 'he', 'ru', 'uk'},
 };
+
+/// Which of [langs] [text] is surely written in, by its letters or, where
+/// two share them, its most common words. Null when in doubt: a name alone,
+/// a few letters, a mix.
+String? writtenIn(String text, List<String> langs) {
+  int count(RegExp r) => r.allMatches(text).length;
+  final latin = count(_latin);
+  final kana = count(_kana), han = count(_han);
+  final own = <String, int>{
+    if (kana > 0) 'ja': kana + han,
+    if (kana == 0 && han > 0)
+      for (final l in const ['ja', 'zh'])
+        if (langs.contains(l)) l: han,
+    for (final e in _scripts.entries)
+      if (count(e.key) case final n when n > 0)
+        for (final l in e.value) l: n,
+  };
+  final here = [
+    for (final l in langs)
+      if (own.containsKey(l)) l,
+  ];
+  if (own.isNotEmpty) {
+    // A name in other letters does not make a line another language.
+    if (here.length == 1 && own[here.single]! >= math.max(2, latin / 2)) {
+      return here.single;
+    }
+    if (own.values.reduce(math.max) * 4 > latin) return null;
+  }
+  if (count(_vietnamese) > 0 && langs.contains('vi')) return 'vi';
+  final sure = tellLanguage(text);
+  final best = [
+    for (final l in langs)
+      if (!_otherScript.contains(l) && (sure[l] ?? 0) >= .4) l,
+  ]..sort((a, b) => sure[b]!.compareTo(sure[a]!));
+  if (best.isEmpty) return null;
+  if (best.length > 1 && sure[best[1]]! > sure[best[0]]! / 2) return null;
+  return best.first;
+}
 
 /// Which of [langs] a line is in: told by its writing where that is enough,
 /// else asked of [engine]. Null when it cannot be told.
@@ -315,9 +354,13 @@ Future<KeptTranslation> translateKeeping(
   String to, {
   List<TermPair> terms = const [],
   List<String> names = const [],
+  List<String> before = const [],
 }) async {
   final clean = withoutFillers(text, from);
   if (clean.isEmpty) return const KeptTranslation('');
+  if (engine.understands) {
+    return _translateIn(engine, clean, from, to, terms, names, before);
+  }
   final spaced = !const {'ja', 'zh', 'ko', 'th'}.contains(from);
   // Everything goes through English: English words can go in as they are, and
   // help the rest of the sentence more than a mark.
@@ -374,6 +417,55 @@ Future<KeptTranslation> translateKeeping(
   final other = await check(clean, plain);
   // The marks can upset the rest of the sentence.
   return kept != null && kept.like >= other.like ? kept : other;
+}
+
+/// [translateKeeping] for a model that is told the terms and what was said
+/// before. It needs no marks, and translating back would take as long as the
+/// translation itself: what can be checked by reading is checked.
+Future<KeptTranslation> _translateIn(
+  TranslateEngine engine,
+  String clean,
+  String from,
+  String to,
+  List<TermPair> terms,
+  List<String> names,
+  List<String> before,
+) async {
+  final words = <(String, String)>[];
+  for (final (re, word) in _fixed(from, to, terms, names)) {
+    if (words.length > 9) break;
+    if (re.firstMatch(clean) case final m?) words.add((m[0]!, word));
+  }
+  List<String> lostIn(String out) => {
+    for (final (_, w) in words)
+      if (!termRe(w).hasMatch(out)) w,
+    ...lostNumbers(clean, from, out, to),
+  }.toList();
+
+  Future<String> ask(List<String> before) async => (await engine.translateIn(
+    clean,
+    from,
+    to,
+    words: words,
+    before: before,
+  )).trim();
+
+  var out = await ask(before);
+  var lost = lostIn(out);
+  // The lines before can draw attention away from this one.
+  if (before.isNotEmpty && (out.isEmpty || lost.isNotEmpty)) {
+    final alone = await ask(const []);
+    final less = lostIn(alone);
+    if (alone.isNotEmpty && (out.isEmpty || less.length < lost.length)) {
+      out = alone;
+      lost = less;
+    }
+  }
+  if (out.isEmpty) return const KeptTranslation('');
+  return KeptTranslation(
+    lost.isEmpty ? out : '$out [${lost.join(' · ')}]',
+    doubt: lost.isNotEmpty,
+  );
 }
 
 /// Letters and a digit, tried on ML Kit next to other marks. Between

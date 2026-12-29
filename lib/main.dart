@@ -18,6 +18,7 @@ import 'screens/meeting_screen.dart';
 import 'screens/plans_screen.dart' show startCommerce;
 import 'screens/ready_tips.dart';
 import 'screens/recording_host.dart';
+import 'services/ai_translator.dart';
 import 'services/app_log.dart';
 import 'services/meeting_alarms.dart';
 import 'services/notify.dart';
@@ -115,11 +116,14 @@ Future<void> bootstrap() async {
     Notify.init();
   }
   if (isDesktop) {
+    Notify.init();
     // Android and iOS have SQLite built in; on a computer it comes with the app.
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   }
   await Settings.instance.load();
+  applyTranslateEngine();
+  Settings.instance.addListener(applyTranslateEngine);
   if (isPlayEdition) await startCommerce();
   // Packs the user chose to download once on Wi-Fi.
   unawaited(WifiPackQueue.start());

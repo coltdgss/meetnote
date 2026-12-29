@@ -69,6 +69,57 @@ jobs:
           export ORT_LIB="$(cygpath -m "$GITHUB_WORKSPACE")/build/windows/x64/runner/Release/onnxruntime.dll"
           flutter test test/cohere_nano_model_test.dart
 
+      # Live translation on a PC is done by llama.cpp's server, a program of
+      # its own next to the app; the model is downloaded in the app.
+      - name: Add the translation server
+        env:
+          LLAMA: b12939
+          SHA256: 68a6b1fa1c3ed2ee6e0944fb2b377b6f751c6f6942d45d12ba186773332978be
+        run: |
+          TMP="$(cygpath -u "$RUNNER_TEMP")"
+          curl -sSfL --retry 3 -o "$TMP/llama.zip" \
+            "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA/llama-$LLAMA-bin-win-cpu-x64.zip"
+          echo "$SHA256  $TMP/llama.zip" | sha256sum -c -
+          mkdir -p "$TMP/llama"
+          (cd "$TMP/llama" && 7z x -y ../llama.zip >/dev/null)
+          FROM="$(dirname "$(find "$TMP/llama" -name llama-server.exe)")"
+          TO=build/windows/x64/runner/Release/translate
+          mkdir -p "$TO"
+          cp "$FROM/llama-server.exe" "$FROM"/*.dll "$TO/"
+          cp "$FROM"/LICENSE* "$TO/" 2>/dev/null || true
+          for f in msvcp140.dll vcruntime140.dll vcruntime140_1.dll; do
+            cp "/c/Windows/System32/$f" "$TO/"
+          done
+          ls -l "$TO"
+          "$TO/llama-server.exe" --version
+
+      # The real model (1.3 GB), only when something about it changed.
+      - name: Translate with the real model
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch -q --depth=1 origin "$GITHUB_BASE_REF"
+          if git diff --quiet FETCH_HEAD HEAD -- lib/services/pc_translator.dart lib/services/keep_meaning.dart test/pc_translator_model_test.dart .github/workflows/windows.yml; then
+            echo "Nothing about it changed."; exit 0
+          fi
+          URL=$(grep -o "https://huggingface.co/tencent[^']*" lib/services/pc_translator.dart)$(grep -o "[0-9a-f]\{40\}/Hy[^']*" lib/services/pc_translator.dart)
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/hymt.gguf" "$URL"
+          export HYMT_MODEL="$(cygpath -m "$RUNNER_TEMP")/hymt.gguf"
+          export LLAMA_SERVER="$(cygpath -m "$GITHUB_WORKSPACE")/build/windows/x64/runner/Release/translate/llama-server.exe"
+          flutter test test/pc_translator_model_test.dart
+
+      # In the app itself, as the reminders are kept by Windows.
+      - name: Try the reminders on Windows
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch -q --depth=1 origin "$GITHUB_BASE_REF"
+          if git diff --quiet FETCH_HEAD HEAD -- windows/runner lib/services/meeting_alarms.dart integration_test/windows_reminders_test.dart; then
+            echo "Nothing about it changed."; exit 0
+          fi
+          cp -r build/windows/x64/runner/Release "$RUNNER_TEMP/release"
+          flutter test integration_test/windows_reminders_test.dart -d windows
+          rm -rf build/windows/x64/runner/Release
+          cp -r "$RUNNER_TEMP/release" build/windows/x64/runner/Release
+
       # The Microsoft C++ runtime the app needs, so it starts on a PC that
       # has never installed it.
       - name: Add the C++ runtime and pack

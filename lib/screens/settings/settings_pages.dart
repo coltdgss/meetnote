@@ -252,6 +252,7 @@ List<Widget> _aiBasic(BuildContext context) {
       help: t('plan_${s.plan}_desc'),
     ),
     if (!s.isFree) const _Presets(),
+    if (!s.isFree && s.liveStt == 'local') const _HeardOnDevice(),
     for (final (chosen, used) in [
       (s.sttProvider, s.effectiveStt),
       (s.llmProvider, s.effectiveLlm),
@@ -271,6 +272,47 @@ List<Widget> _aiBasic(BuildContext context) {
   ];
 }
 
+/// The chosen service hears nothing while on-device transcription is on and
+/// the language's pack is there: says so, with a way to use the service.
+class _HeardOnDevice extends StatelessWidget {
+  const _HeardOnDevice();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Settings.instance,
+    builder: (_, _) => _card(),
+  );
+
+  Widget _card() {
+    final s = Settings.instance;
+    final p = s.effectiveStt;
+    if (!s.hasKey(Settings.keyFor(p))) return const SizedBox.shrink();
+    final name = providerLabel(p);
+    return Card(
+      key: const ValueKey('heard_on_device'),
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(t('heard_on_device').replaceAll('{p}', name)),
+            TextButton(
+              key: const ValueKey('hear_with_service'),
+              onPressed: () => s.set('liveStt', p),
+              child: Text(
+                t('hear_with_service')
+                    .replaceAll('{p}', name)
+                    .replaceAll('{cost}', fmtUsd(livePerHour(p))),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 List<Widget> _aiAdvanced(BuildContext context) {
   final s = Settings.instance;
   final theme = Theme.of(context);
@@ -280,14 +322,14 @@ List<Widget> _aiAdvanced(BuildContext context) {
       _Choice(
         label: t('stt_provider'),
         value: s.sttProvider,
-        options: const {'assemblyai': 'AssemblyAI', 'gemini': 'Google Gemini'},
+        options: const {
+          'assemblyai': 'AssemblyAI',
+          'soniox': 'Soniox',
+          'gemini': 'Google Gemini',
+        },
         onChanged: (v) => s.set('sttProvider', v),
         help: [
-          t(
-            s.sttProvider == 'gemini'
-                ? 'stt_gemini_note'
-                : 'stt_assemblyai_note',
-          ),
+          t('stt_${s.sttProvider}_note'),
           if (s.liveStt == 'local') t('stt_local_first'),
         ].join('\n'),
       ),
@@ -566,6 +608,15 @@ List<Widget> _recordingAdvanced(BuildContext context) {
       ),
     if (isAndroid) const _BatteryTile(),
     if (s.liveStt != 'local') _langPacksTile(context),
+    if (s.liveStt != 'local' && s.liveStt != 'off')
+      SwitchListTile(
+        key: const ValueKey('offline_local'),
+        contentPadding: EdgeInsets.zero,
+        title: Text(t('offline_local')),
+        subtitle: Text(t('offline_local_desc')),
+        value: s.offlineLocal,
+        onChanged: (v) => s.setBool('offlineLocal', v),
+      ),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(t('calendar_link')),
