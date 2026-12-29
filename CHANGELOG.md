@@ -5,8 +5,8 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 ## Chưa phát hành
 
 ### Đọc mẫu để chép đúng hơn
-- Cài đặt → Người & từ ngữ → **Đọc mẫu để chép đúng hơn**: đọc to câu có tên công ty, khách hàng, sản phẩm của bạn. App nghe lại bằng gói ngôn ngữ trên máy, chỉ ra từ bị nghe sai; bạn tích từ nào thì từ đó vào từ điển riêng và được tự sửa ở mọi cuộc họp sau, dù chép lời bằng dịch vụ nào.
-- Giọng đọc chỉ nằm trên máy: không gửi đi, không đồng bộ Drive, không vào bản sao lưu. Xóa từng câu hoặc xóa hết lúc nào cũng được. Cài gói ngôn ngữ tốt hơn thì bấm "Kiểm tra lại".
+- Cài đặt → Người & từ ngữ → **Đọc mẫu để chép đúng hơn**: đọc câu chứa từ riêng, chọn từ bị nghe sai để lưu vào từ điển riêng. Từ đã lưu được tự động sửa trong mọi cuộc họp sau, với mọi dịch vụ chép lời.
+- Giọng đọc chỉ lưu trên máy: không gửi đi, không đồng bộ Drive, không có trong bản sao lưu. Xóa được bất kỳ lúc nào.
 
 ### Sửa ô xám che trang Gói ngôn ngữ, và dịch không ra chữ khi app theo ngôn ngữ của máy
 - Khi Ngôn ngữ giao diện là "Theo ngôn ngữ của máy", phần dịch trực tiếp bị lỗi: ô xám che kín trang Gói ngôn ngữ, và lúc ghi âm không câu nào được dịch. Nay app dịch sang đúng ngôn ngữ đang hiển thị.

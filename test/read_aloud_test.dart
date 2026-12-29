@@ -186,7 +186,7 @@ void main() {
         ]),
       ),
     );
-    expect(find.text('Nghe đúng 1/4 từ'), findsOneWidget);
+    expect(find.text('Nhận đúng 1/4 từ'), findsOneWidget);
     expect(find.text(t('read_unclear')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('read_save')));
     await tester.pumpAndSettle();

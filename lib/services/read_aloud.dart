@@ -264,8 +264,7 @@ class ReadAloud extends ChangeNotifier {
   };
 
   /// Whether a language pack that can check [lang] is installed.
-  Future<bool> ready(String lang) async =>
-      await LocalPacks.instance.modelFor(lang) != null;
+  Future<bool> ready(String lang) async => await recognizer(lang) != null;
 
   /// Has the language pack write down [r], helped by the user's words as in
   /// a meeting, with the corrections made so far. Always on this device.
