@@ -60,8 +60,8 @@ All are settings, changed without a new app version (`src/config.ts` has the sta
 | Setting | Start | Stops |
 |---|---|---|
 | `trial_minutes` / `trial_cost_usd` | 120 in all / $2 | one subscriber in the 7-day free trial |
-| `plus_minutes` / `plus_cost_usd` | 450 a month / $1 | one Plus subscriber |
-| `pro_minutes` / `pro_cost_usd` | 450 a month / $3 | one Premium subscriber |
+| `plus_minutes` / `plus_cost_usd` | 600 a month / $1 | one Plus subscriber |
+| `pro_minutes` / `pro_cost_usd` | 600 a month / $3 | one Premium subscriber |
 | `pack_cost_per_hour_usd` | $0.60 | one pack of extra minutes, as bought: $0.60, $1.20 or $3 for 60, 120 or 300 minutes |
 | `daily_trial_cost_usd` | $5 | everyone in the free trial together, per day |
 | `daily_cost_usd` | $20 | everyone together, per day |
@@ -95,7 +95,7 @@ It runs this server on the computer with a pretend subscription and has the app'
 
 `daily_cost_usd` also stops paying customers. Raise it as subscribers grow: at $3 each a month, $20 a day covers about 200 heavy subscribers.
 
-**Before sales open:** 450 minutes must fit in $3, so a meeting hour may cost at most $0.40. The estimate is $0.57 with one model (about 315 minutes) and $0.27 with `report_mix`. Measure both with `compare/`, then switch `report_mix` on if the Owner finds the reports no worse. If not, the Owner decides again on the minutes or the limit: the app and the store may not promise 450 minutes that the limit cuts short. Packs have their own limit, kept apart from this one: switch `pack_sales_enabled` on (Owner key only) once a measured hour costs at most $0.60, or bought minutes would stop early.
+**Before sales open:** 600 minutes must fit in $3 for Premium, so a meeting hour may cost at most $0.30. The estimate is $0.57 with one model (about 315 minutes) and $0.27 with `report_mix`, which leaves little room for questions and reports written again. Measure both with `compare/`, then switch `report_mix` on if the Owner finds the reports no worse. If not, the Owner decides again on the minutes or the limit: the app and the store may not promise 600 minutes that the limit cuts short. Packs have their own limit, kept apart from this one: switch `pack_sales_enabled` on (Owner key only) once a measured hour costs at most $0.60, or bought minutes would stop early.
 
 ## T-HUB contract
 

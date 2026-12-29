@@ -60,7 +60,7 @@ Google asks to declare data that carries no name but still belongs to one instal
 - Say "live translation on your phone", free for everyone. Do not say that no data at all goes to Google.
 - Say that the plans renew until cancelled.
 - Do not write the launch price or its end into the listing: it cannot end by itself there.
-- "450 AI minutes a month" is true only while a meeting hour costs at most $0.40 of AI (limit $3 per Premium customer, $1 per Plus customer). Do not open sales before this is measured: see "Before sales open" in `server/README.md`.
+- "600 AI minutes a month" is true only while a meeting hour costs at most $0.30 of AI on Premium (limit $3 per customer) and $0.10 on Plus (limit $1). Do not open sales before this is measured: see "Before sales open" in `server/README.md`.
 
 ## 4. Store images
 
