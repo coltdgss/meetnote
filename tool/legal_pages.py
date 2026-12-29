@@ -11,8 +11,8 @@ https://coltdgss.github.io/meetnote/):
   privacy.html, terms.html   English (the text that prevails)
   privacy-vi.html, ...       Vietnamese and Japanese translations
 
-With --play: the commercial edition's texts (assets/legal/play, English
-only) and its support page, written to server/public for its own server.
+With --play: the commercial edition's texts (assets/legal/play, English and
+Vietnamese) and its support page, written to server/public for its own server.
 """
 
 import html
@@ -154,7 +154,7 @@ if __name__ == '__main__':
         args.remove('--play')
         NAME = 'Meet Note'
         SOURCE = SOURCE / 'play'
-        LANGS = LANGS[:1]
+        LANGS = LANGS[:2]
         DOCS = [*DOCS, 'support']
     if len(args) != 1:
         sys.exit('usage: legal_pages.py [--play] <out_dir>')

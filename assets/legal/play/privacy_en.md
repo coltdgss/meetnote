@@ -15,7 +15,7 @@ Meet Note ("the app") records meetings, turns speech into text and writes report
 
 ## 2. Who is responsible for what
 
-- **You** decide who and what is recorded. For the people you record, you are the one collecting their personal data (the "controller" under laws such as the GDPR). You need a lawful basis, usually their consent, before you record.
+- **You** decide who and what is recorded. For the people you record, you are the one collecting their personal data (the "controller" under laws such as the GDPR and Vietnam's Law on Personal Data Protection). You need a lawful basis, usually their consent, before you record.
 - **We** act on your instructions ("processor") when the app sends meeting sound to Soniox and our server passes meeting text to the AI provider. We are the controller for the small set of server data in section 5 and for messages you send us.
 - **Google** handles your payment and your Google Play account under its own policy.
 
@@ -109,6 +109,8 @@ For the people recorded in your meetings, you choose the legal basis.
 
 We are in Vietnam, and Soniox, Anthropic, Cloudflare and Google are based in the United States, so data in sections 4 to 6 may be processed outside your country. Where the law requires, transfers rely on safeguards such as the European Commission's standard contractual clauses.
 
+If you use the app in Vietnam, online transcription and the AI features therefore send personal data abroad. The Law on Personal Data Protection No. 91/2025/QH15 and Decree 356/2025/ND-CP apply to this. If you do not want it, use only the features that run on your device (section 4).
+
 ## 10. How long data is kept
 
 - On your device: until you delete it, your automatic deletion removes it, or you uninstall the app.
@@ -126,6 +128,8 @@ In the app, open Settings, then "Plan & AI minutes", then "Delete my data on the
 ## 12. Your rights
 
 Depending on where you live (for example the EU/EEA and UK under the GDPR, Japan under the APPI, California under the CCPA/CPRA), you may have the right to access, correct, delete or export your data, to object to or restrict processing, to withdraw consent, and to complain to a data protection authority. We do not sell or share personal information for advertising. Most data is on your device, where you can do this yourself. For the rest, contact us.
+
+In Vietnam, you have the rights set out in the Law on Personal Data Protection No. 91/2025/QH15: to know, to agree or withdraw consent, to see and correct, to ask for a copy, deletion or restriction, to object, to complain, sue and claim damages, and to ask for protection. Write to info@wtemple.app. We answer within 2 working days and carry out the request within the time Decree 356/2025/ND-CP sets. You may also complain to the personal data protection authority of the Ministry of Public Security.
 
 People who were recorded should contact the person who recorded them.
 

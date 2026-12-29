@@ -67,9 +67,15 @@ Google asks to declare data that carries no name but still belongs to one instal
 - **AI-generated content:** the app writes reports and answers questions with AI. Customers report offensive or wrong content without leaving the app: "Report AI content" under every report tab written as text (report, summary, logic), under every answer of Ask, and in the meeting's menu. Google's policy asks for this and expects the reports to be used for filtering and moderation, so somebody reads `GET /v1/hub/reports` regularly. Checked on 24 December 2026: https://support.google.com/googleplay/android-developer/answer/13985936 and https://support.google.com/googleplay/android-developer/answer/14094294. The second page leaves out apps that only summarise documents, but Ask is close to a chatbot, so the button is there.
 - **Foreground service** types `microphone`, `mediaProjection`, `dataSync`: attach a short video for each.
 - **Exact alarms:** the app asks for `SCHEDULE_EXACT_ALARM`, which the user grants, for reminders of meetings they scheduled. It does not use `USE_EXACT_ALARM`, the one Google reviews with a declaration. Checked on 26 December 2026: https://support.google.com/googleplay/android-developer/answer/16558241
-- **Countries:** exclude Vietnam.
+- **Countries:** Vietnam included (the Owner's decision of 29 December 2026). Turn Vietnam on only when "Before sales open in Vietnam" below is done. For customers there, section 17 of the terms applies and the Vietnamese texts bind us.
 - **One-time products** `meetnote_minutes_60` ("60 AI minutes", USD 1.49), `meetnote_minutes_120` ("120 AI minutes", USD 2.79) and `meetnote_minutes_300` ("300 AI minutes", USD 5.99), multi-quantity off (the server adds one pack per purchase, whatever the quantity). The app offers them only to paying subscribers, and hides those that do not exist and all of them while `pack_sales_enabled` is off, as it is at first. The listing must say that the app has in-app purchases.
 - **Subscriptions** `meetnote_plus` (name it Plus) and `meetnote_pro` (name it Premium): base plan ids must be exactly `monthly` and `yearly`. The app shows a free trial, an introductory price for the first year (12 months on `monthly`, one year on `yearly`) and the price after it; offers of another shape are ignored, and introductory prices are used only while the server has a launch price on ("Launch price" in `server/README.md`). AI works only with a subscription, so the listing must say that AI reports need a paid plan (7-day free trial, up to 120 AI minutes, then the price), and set the trial offer's eligibility to new customers, once per subscription.
+
+## Before sales open in Vietnam
+
+- Fill in `[CẦN ĐIỀN]` and `[TO FILL IN]` in section 17 of `assets/legal/play/terms_{vi,en}.md`, then run `python3 tool/legal_pages.py --play server/public`. `npm run deploy` in `server/` stops while one is left.
+- The company completes its filings and the lawyer's check. The Owner keeps that list outside this repository.
+- Keep `assets/legal/play/*_vi.md` and `*_en.md` the same, paragraph by paragraph: a test compares them.
 
 ## 3. Store text that must be true
 
