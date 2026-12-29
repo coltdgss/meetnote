@@ -238,7 +238,7 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
           Expanded(child: line),
           const SizedBox(width: 24),
           Expanded(
-            child: Padding(padding: gap, child: _translation(l)),
+            child: Padding(padding: gap, child: _translation(l, named: true)),
           ),
         ],
       );
@@ -267,7 +267,8 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
   /// The translation of [l] in a half of its own: dots while it is on its
   /// way, nothing when there is none. [start]: name who speaks, as beside
   /// what was said.
-  Widget _translation(Segment l, {bool start = false}) {
+  /// [named]: who speaks, without the indent.
+  Widget _translation(Segment l, {bool start = false, bool named = false}) {
     final translator = widget.translator;
     if (translator == null) return const SizedBox.shrink();
     if (l.translation == null) {
@@ -286,7 +287,7 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
         framed: false,
         spans: [
           if (start) const WidgetSpan(child: SizedBox(width: 24)),
-          if (widget.show == LiveShow.translated &&
+          if ((named || widget.show == LiveShow.translated) &&
               liveHasSpeakers(widget.live.provider))
             TextSpan(
               text: '${l.speaker}  ',
@@ -349,8 +350,13 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
         for (final (i, line) in lines.indexed)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              line,
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  if (i == 0) ..._speakingNow(context),
+                  TextSpan(text: line),
+                ],
+              ),
               style: i < lines.length - 1
                   ? style
                   : style?.copyWith(
@@ -363,6 +369,19 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
     );
   }
 
+  /// Who says the sentence going on now, when the service tells.
+  List<InlineSpan> _speakingNow(BuildContext context) => [
+    if (widget.live.interimSpeaker case final who when who.isNotEmpty)
+      TextSpan(
+        text: '$who  ',
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          fontStyle: FontStyle.normal,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+      ),
+  ];
+
   /// The translation of the sentence going on now, for a service that
   /// translates while it hears.
   Widget _speakingTranslation({bool framed = true}) => TranslationLine(
@@ -370,6 +389,7 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
     Segment(speaker: '', text: '', start: 0, end: 0),
     framed: framed,
     spans: [
+      if (!framed) ..._speakingNow(context),
       TextSpan(
         text: widget.live.interimTranslation,
         style: TextStyle(

@@ -2929,7 +2929,7 @@ const Map<String, List<String>> _strings = {
     '録音中、発言に合わせて訳文が流れます。Soniox が文字起こしと同時に翻訳し、時間単位で料金がかかります。設定は次回も保持されます。',
   ],
   'translate_privacy_live': [
-    'Soniox dịch từ chính âm thanh đang gửi để chép lời, kèm Bảng thuật ngữ. Nếu cuộc họp có ba thứ tiếng trở lên hoặc bạn sửa một thuật ngữ, các câu đó được gửi cho AI phân tích bạn đã chọn.',
-    '文字起こしのために送信中の音声と用語集から、Soniox が翻訳します。3言語以上の会議や用語を修正した場合は、該当する発言が選択済みの分析用 AI に送信されます。',
+    'Soniox dịch từ chính âm thanh đang gửi để chép lời, kèm Bảng thuật ngữ và chủ đề cuộc họp. Nếu cuộc họp có ba thứ tiếng trở lên, bạn sửa một thuật ngữ hoặc Soniox dịch thiếu, dịch nhầm thứ tiếng, các câu đó được gửi cho AI phân tích bạn đã chọn.',
+    '文字起こしのために送信中の音声、用語集、会議のテーマをもとに Soniox が翻訳します。3言語以上の会議、用語を修正した場合、Soniox の訳が欠けた場合や言語を取り違えた場合は、該当する発言が選択済みの分析用 AI に送信されます。',
   ],
 };

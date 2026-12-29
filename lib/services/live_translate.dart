@@ -165,14 +165,36 @@ class LiveTranslator extends ChangeNotifier {
       final l = live.lines[i];
       // Lines are only added at the end: the rest is known.
       if (!_seen.add(l)) break;
-      // A service that translates as it hears brings it along, or a moment
-      // later.
-      if (l.translation == null && !live.translates) {
+      if (l.translation != null) continue;
+      if (live.translates) {
+        // A service that translates as it hears brings it along, or a
+        // moment later. When it never does, the line is not left alone.
+        _late[l] = Timer(lateAfter, () => _missed(l));
+      } else {
         _queue.add(l);
         added = true;
       }
     }
+    for (final l in live.takeUntranslated()) {
+      _late.remove(l)?.cancel();
+      _seen.add(l);
+      _queue.add(l);
+      added = true;
+    }
     if (added && !_busy) _work = _run();
+  }
+
+  /// How long the service that hears may take to bring a translation.
+  static const lateAfter = Duration(seconds: 4);
+
+  /// Lines waiting for the translation of the service that hears.
+  final _late = HashMap<Segment, Timer>.identity();
+
+  void _missed(Segment line) {
+    _late.remove(line)?.cancel();
+    if (_closed || !live.lines.any((l) => identical(l, line))) return;
+    _queue.add(line);
+    if (!_busy) _work = _run();
   }
 
   Future<void> _run() async {
@@ -255,6 +277,7 @@ class LiveTranslator extends ChangeNotifier {
   /// Waits for the lines still being translated, at most [limit].
   Future<void> settle([Duration limit = const Duration(seconds: 5)]) {
     _onLines();
+    _late.keys.toList().forEach(_missed);
     return _work.timeout(limit, onTimeout: () {}).catchError((Object _) {});
   }
 
@@ -262,6 +285,10 @@ class LiveTranslator extends ChangeNotifier {
     if (_closed) return;
     _closed = true;
     _open--;
+    for (final t in _late.values) {
+      t.cancel();
+    }
+    _late.clear();
     live.removeListener(_onLines);
     _packs.removeListener(_onPacks);
     TranslateEngine.instance.close();

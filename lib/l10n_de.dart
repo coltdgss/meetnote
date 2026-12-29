@@ -1536,5 +1536,5 @@ const Map<String, String> deStrings = {
   'translate_by_live_pick': 'Während des Sprechens übersetzen (Soniox)',
   'translate_by_live_desc': 'Am schnellsten: Die Übersetzung läuft mit der Stimme mit, ohne auf das Satzende zu warten. Etwa \$0.06 mehr pro Stunde. Dafür muss Soniox der Dienst für die Live-Transkription sein, mit Schlüssel. Funktioniert zwischen zwei Sprachen; ab drei übersetzt die Analyse-KI Zeile für Zeile.',
   'translate_live_desc_live': 'Beim Aufnehmen läuft die Übersetzung mit der Stimme mit. Soniox übersetzt beim Transkribieren und rechnet nach Stunden ab. Ihre Wahl bleibt für das nächste Mal gespeichert.',
-  'translate_privacy_live': 'Soniox übersetzt aus demselben Ton, den es zum Transkribieren erhält, mit Ihrem Glossar. Bei drei oder mehr Sprachen oder wenn Sie einen Begriff korrigieren, werden diese Zeilen an die gewählte Analyse-KI gesendet.',
+  'translate_privacy_live': 'Soniox übersetzt aus demselben Ton, den es zum Transkribieren erhält, mit Ihrem Glossar und dem Thema der Besprechung. Bei drei oder mehr Sprachen, wenn Sie einen Begriff korrigieren oder wenn Soniox eine Zeile auslässt oder ihre Sprache verwechselt, werden diese Zeilen an die gewählte Analyse-KI gesendet.',
 };

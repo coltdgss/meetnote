@@ -1494,6 +1494,5 @@ const Map<String, String> zhStrings = {
   'translate_by_live_pick': '邊說邊翻譯（Soniox）',
   'translate_by_live_desc': '最快：譯文隨著說話出現，不必等整句說完。每小時約加 \$0.06。需選擇 Soniox 作為即時轉錄服務並設定金鑰。適用於兩種語言之間；三種以上語言時，由分析用 AI 逐句翻譯。',
   'translate_live_desc_live': '錄音時，譯文會隨著說話出現。Soniox 邊轉錄邊翻譯，依時數計費。選擇會保留到下次。',
-  'translate_privacy_live':
-      'Soniox 使用為轉錄而傳送的同一段聲音與你的詞彙表進行翻譯。會議使用三種以上語言，或你修正詞彙時，這些句子會傳送給你選擇的分析用 AI。',
+  'translate_privacy_live': 'Soniox 使用為轉錄而傳送的同一段聲音、你的詞彙表與會議主題進行翻譯。會議使用三種以上語言、你修正詞彙，或 Soniox 漏譯、認錯語言時，這些句子會傳送給你選擇的分析用 AI。',
 };

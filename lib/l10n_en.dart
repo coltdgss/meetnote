@@ -1543,5 +1543,5 @@ const Map<String, String> enStrings = {
   'translate_by_live_pick': 'Translate while people speak (Soniox)',
   'translate_by_live_desc': 'Fastest: the translation runs along with the voice, without waiting for the end of the sentence. About \$0.06 more per hour. Needs Soniox as the live transcription service, with a key. Works between two languages; with three or more, the analysis AI translates line by line.',
   'translate_live_desc_live': 'While recording, the translation runs along with the voice. Soniox translates as it transcribes and charges by the hour. Your choice is kept for next time.',
-  'translate_privacy_live': 'Soniox translates from the same sound it receives for transcription, with your glossary. When a meeting has three or more languages, or you correct a term, those lines are sent to the analysis AI you chose.',
+  'translate_privacy_live': 'Soniox translates from the same sound it receives for transcription, with your glossary and the topic of the meeting. When a meeting has three or more languages, you correct a term, or Soniox leaves a line out or mistakes its language, those lines are sent to the analysis AI you chose.',
 };

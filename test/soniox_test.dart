@@ -14,6 +14,7 @@ import 'package:meetnote/screens/settings_screen.dart';
 import 'package:meetnote/screens/translate_ui.dart';
 import 'package:meetnote/services/ai_translator.dart';
 import 'package:meetnote/services/http_util.dart';
+import 'package:meetnote/services/keep_meaning.dart';
 import 'package:meetnote/services/live_stt.dart';
 import 'package:meetnote/services/live_translate.dart';
 import 'package:meetnote/services/project_memory.dart';
@@ -28,10 +29,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Live extends SonioxLive {
   _Live() : super('k', language: 'vi+ja');
   final _over = Completer<void>();
+  int frames = 0;
   @override
   Future<void> open() async {}
   @override
-  void send(Uint8List pcm) {}
+  void send(Uint8List pcm) => frames++;
   @override
   Future<void> end() async => close();
   @override
@@ -261,19 +263,24 @@ void main() {
   group('translated while heard', () {
     late _Live c;
     late LiveTranscriber live;
+    late List<_Live> made;
+    // Three seconds of voice, for the lines to be about something.
+    final voice = Uint8List.view(
+      Int16List.fromList([
+        for (var i = 0; i < 1600; i++) i % 80 < 40 ? 6000 : -6000,
+      ]).buffer,
+    );
     setUp(() async {
-      c = _Live()..translate = ('vi', 'ja');
-      live = LiveTranscriber('soniox', () => c);
-      // Three seconds of voice, for the lines to be about something.
-      final voice = Uint8List.view(
-        Int16List.fromList([
-          for (var i = 0; i < 1600; i++) i % 80 < 40 ? 6000 : -6000,
-        ]).buffer,
-      );
+      made = [];
+      live = LiveTranscriber('soniox', () {
+        made.add(_Live()..translate = ('vi', 'ja'));
+        return made.last;
+      });
       for (var i = 0; i < 30; i++) {
         live.add(voice);
       }
       await Future<void>.delayed(Duration.zero);
+      c = made.single;
     });
     tearDown(() => live.dispose());
 
@@ -342,6 +349,146 @@ void main() {
       expect(live.lines.single.translationDoubt, isTrue);
     });
 
+    test('a service only busy is asked to translate again', () {
+      runZonedGuarded(() {
+        SonioxLive('k').handle({
+          'error_code': 503,
+          'error_message': 'translation service unavailable',
+        });
+      }, (_, _) {});
+      expect(SonioxLive.translateRefused, isFalse);
+    });
+
+    test('what the meeting is about goes along', () {
+      c.topic = 'Bàn giao dự án';
+      expect((c.config['context'] as Map)['general'], [
+        {'key': 'setting', 'value': 'business meeting'},
+        {'key': 'topic', 'value': 'Bàn giao dự án'},
+      ]);
+    });
+
+    test('lost, the sound without an answer is sent again', () async {
+      c.handle({
+        'tokens': [_said('はい', 0, 1000), _tr('Vâng'), _end],
+      });
+      c.close();
+      await Future<void>.delayed(Duration.zero);
+      expect(live.connected, isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 2100));
+      live.add(voice);
+      await Future<void>.delayed(Duration.zero);
+      expect(made, hasLength(2));
+      // From second 1 to 3, and the new tenth.
+      expect(made.last.frames, 21);
+      expect(live.gaps, isEmpty);
+      made.last.handle({
+        'tokens': [_said('会議です', 0, 900), _tr('Họp'), _end],
+      });
+      expect(live.lines.last.start, closeTo(1, .01));
+      expect(live.lines, hasLength(2));
+    });
+
+    test('no answer while people speak: replaced within seconds', () async {
+      for (var i = 0; i < 100; i++) {
+        live.add(voice);
+      }
+      await Future<void>.delayed(Duration.zero);
+      expect(made, hasLength(1));
+      for (var i = 0; i < 30; i++) {
+        live.add(voice);
+      }
+      await Future<void>.delayed(Duration.zero);
+      expect(made, hasLength(2));
+      expect(live.gaps, isEmpty);
+      expect(made.last.frames, greaterThan(100));
+      // The sound sent again all at once is not taken for silence.
+      live.add(voice);
+      await Future<void>.delayed(Duration.zero);
+      expect(made, hasLength(2));
+    });
+
+    test('turned back into the language it was said in: dropped', () {
+      c.handle({
+        'tokens': [
+          _said('Chúng tôi sẽ gửi báo giá', 0, 800, sure: false),
+          _tr('Chúng tôi gửi báo giá', sure: false),
+        ],
+      });
+      expect(live.interim, isNotEmpty);
+      expect(live.interimTranslation, isEmpty);
+      c.handle({
+        'tokens': [
+          _said('Chúng tôi sẽ gửi báo giá', 0, 900),
+          _tr('Chúng tôi gửi báo giá'),
+          _end,
+          _tr(' hôm nay'),
+        ],
+      });
+      expect(live.lines.single.translation, isNull);
+      expect(live.lines.single.lang, isNull);
+      expect(live.takeUntranslated(), [same(live.lines.single)]);
+      expect(live.takeUntranslated(), isEmpty);
+    });
+
+    test('dropped too when the wrong words come late', () {
+      c.handle({
+        'tokens': [_said('Chúng tôi đồng ý', 0, 900), _end, _tr('Tôi đồng ý')],
+      });
+      expect(live.lines.single.translation, isNull);
+      expect(live.takeUntranslated(), hasLength(1));
+    });
+
+    test('dropped or missing, the analysis AI translates it', () async {
+      await s.setKey(ApiKey.soniox, 'k');
+      await s.setKey(ApiKey.anthropic, 'k');
+      await s.set('llmProvider', 'claude');
+      await s.set('liveStt', 'soniox');
+      await s.set('translateBy', 'live');
+      applyTranslateEngine();
+      httpClient = MockClient(
+        (_) async => _json({
+          'stop_reason': 'end_turn',
+          'content': [
+            {
+              'type': 'text',
+              'text': jsonEncode({'translation': '見積書を送ります'}),
+            },
+          ],
+        }),
+      );
+      final tr = LiveTranslator(
+        live,
+        spoken: () => ['vi', 'ja'],
+        reader: () => 'vi',
+        other: () => null,
+        terms: () => const [],
+      );
+      addTearDown(tr.close);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      c.handle({
+        'tokens': [
+          _said('Chúng tôi sẽ gửi báo giá', 0, 900),
+          _tr('Chúng tôi gửi báo giá'),
+          _end,
+        ],
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(live.lines.single.translation, '見積書を送ります');
+      expect(live.lines.single.lang, 'vi');
+      c.handle({
+        'tokens': [_said('Chúng tôi đồng ý', 1000, 1900, lang: 'vi'), _end],
+      });
+      await tr.settle();
+      expect(live.lines.last.translation, '見積書を送ります');
+    });
+
+    test('says who is speaking before the line ends', () {
+      c.handle({
+        'tokens': [_said('はい', 0, 300, speaker: '7', sure: false)],
+      });
+      expect(live.interimSpeaker, 'A');
+    });
+
     test('refused, the transcript goes on without it', () {
       runZonedGuarded(() {
         SonioxLive('k').handle({
@@ -374,6 +521,17 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(live.lines.single.translation, isNull);
     });
+  });
+
+  test('the language is told from the writing, or not at all', () {
+    const two = ['vi', 'ja'];
+    expect(writtenIn('Chúng tôi sẽ gửi báo giá', two), 'vi');
+    expect(writtenIn('明日の会議です', two), 'ja');
+    expect(writtenIn('Anh 田中 đã gửi báo giá hôm qua rồi', two), 'vi');
+    expect(writtenIn('Zoom', two), isNull);
+    expect(writtenIn('2026', two), isNull);
+    expect(writtenIn('資料', ['ja', 'zh']), isNull);
+    expect(writtenIn('we will send it to you', ['en', 'de']), 'en');
   });
 
   test('two languages are translated between, never three', () {

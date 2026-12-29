@@ -416,6 +416,10 @@ class _RecordScreenState extends State<RecordScreen> {
             reader: translateReader(s),
             other: translateOther(s),
             terms: pairsFor(ProjectStore.instance.tree.projectOf(m.id)),
+            topic: [
+              for (final x in [m.prep?.name, m.prep?.purpose])
+                if (x != null && x.trim().isNotEmpty) x.trim(),
+            ].join('. '),
           );
         }
         return c;

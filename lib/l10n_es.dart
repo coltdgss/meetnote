@@ -1520,5 +1520,5 @@ const Map<String, String> esStrings = {
   'translate_by_live_pick': 'Traducir mientras se habla (Soniox)',
   'translate_by_live_desc': 'Lo más rápido: la traducción avanza con la voz, sin esperar al final de la frase. Unos \$0.06 más por hora. Requiere Soniox como servicio de transcripción en vivo, con clave. Funciona entre dos idiomas; con tres o más, la IA de análisis traduce frase por frase.',
   'translate_live_desc_live': 'Al grabar, la traducción avanza con la voz. Soniox traduce mientras transcribe y cobra por hora. Tu elección se guarda para la próxima vez.',
-  'translate_privacy_live': 'Soniox traduce a partir del mismo sonido que recibe para transcribir, con tu glosario. Si la reunión tiene tres idiomas o más, o corriges un término, esas frases se envían a la IA de análisis que elegiste.',
+  'translate_privacy_live': 'Soniox traduce a partir del mismo sonido que recibe para transcribir, con tu glosario y el tema de la reunión. Si la reunión tiene tres idiomas o más, corriges un término, o Soniox omite una frase o confunde su idioma, esas frases se envían a la IA de análisis que elegiste.',
 };

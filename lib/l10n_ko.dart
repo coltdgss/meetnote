@@ -1519,5 +1519,5 @@ const Map<String, String> koStrings = {
   'translate_by_live_pick': '말하는 동안 번역 (Soniox)',
   'translate_by_live_desc': '가장 빠릅니다. 문장이 끝나기를 기다리지 않고 말과 함께 번역이 나옵니다. 시간당 약 \$0.06 추가. 실시간 받아쓰기 서비스로 Soniox를 선택하고 키를 등록해야 합니다. 두 언어 사이에서 작동하며, 세 언어 이상이면 분석 AI가 한 문장씩 번역합니다.',
   'translate_live_desc_live': '녹음하는 동안 말과 함께 번역이 나옵니다. Soniox가 받아쓰면서 번역하고 시간 단위로 요금이 듭니다. 선택은 다음에도 유지됩니다.',
-  'translate_privacy_live': 'Soniox는 받아쓰기를 위해 받은 같은 음성과 용어집으로 번역합니다. 회의에 세 언어 이상이 쓰이거나 용어를 고치면 해당 문장이 선택한 분석 AI로 전송됩니다.',
+  'translate_privacy_live': 'Soniox는 받아쓰기를 위해 받은 같은 음성, 용어집, 회의 주제로 번역합니다. 회의에 세 언어 이상이 쓰이거나, 용어를 고치거나, Soniox가 번역을 빠뜨리거나 언어를 잘못 알아들으면 해당 문장이 선택한 분석 AI로 전송됩니다.',
 };

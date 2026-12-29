@@ -12,7 +12,7 @@ import 'speech_gate.dart';
 import 'wav_writer.dart';
 import '../languages.dart';
 import '../l10n.dart';
-import 'keep_meaning.dart' show lostNumbers;
+import 'keep_meaning.dart' show lostNumbers, writtenIn;
 import 'line_breaks.dart';
 import 'local_speech.dart';
 
@@ -129,6 +129,21 @@ abstract class LiveConnection {
   /// The translation so far of the words last given to [onInterim].
   String get interimTranslation => '';
 
+  /// Who says the words last given to [onInterim]; empty when not known.
+  String get interimSpeaker => '';
+
+  /// Whether [translation] is in the language [text] was said in: the
+  /// service took one language for the other and translated it back.
+  bool wrongWay(String text, String translation) => false;
+
+  /// Seconds of speech without any answer after which this service counts
+  /// as stuck.
+  double get stallSec => LiveTranscriber.stuckSec;
+
+  /// Whether sound it had not answered when it was lost may be sent again
+  /// to the next connection. Needs a service that gives exact times.
+  bool get canReplay => false;
+
   /// Whether [translation] of a line in [lang] lost something it must have.
   bool doubtful(String text, String? lang, String translation) => false;
 
@@ -189,6 +204,10 @@ class _ConnInfo {
   LiveWork? work; // what the recogniser says it does; null: it does not say
   bool heardAny = false;
   bool ending = false; // asked to end (rotation or finish)
+  double caughtUp = -1; // clock when the sound that had waited was sent
+
+  /// Sound sent and not answered yet, to send again if this one is lost.
+  final List<(double, Uint8List, double)> sent = [];
   bool abandoned = false; // stuck: its audio is listed as a gap instead
   final Stopwatch age = Stopwatch()..start();
 }
@@ -220,8 +239,29 @@ class LiveTranscriber extends ChangeNotifier {
   bool translates = false;
 
   /// The translation so far of [interim], when it does.
-  String get interimTranslation =>
-      interim.trim().isEmpty ? '' : (_conn?.interimTranslation ?? '').trim();
+  String get interimTranslation => switch (_conn) {
+    final c? when interim.trim().isNotEmpty => switch (c.interimTranslation
+        .trim()) {
+      final tr when c.wrongWay(interim, tr) => '',
+      final tr => tr,
+    },
+    _ => '',
+  };
+
+  /// Who says [interim]; empty when the service does not tell yet.
+  String get interimSpeaker =>
+      interim.trim().isEmpty ? '' : _conn?.interimSpeaker ?? '';
+
+  /// Lines whose translation was dropped because it was in the language
+  /// they were said in.
+  final Set<Segment> _untranslated = Set.identity();
+
+  /// Those lines, once: to be translated another way.
+  List<Segment> takeUntranslated() {
+    final out = _untranslated.toList();
+    _untranslated.clear();
+    return out;
+  }
 
   /// [interim] in lines, as it will be broken once it is final.
   List<String> get interimLines => interim.trim().isEmpty
@@ -299,8 +339,8 @@ class LiveTranscriber extends ChangeNotifier {
   /// Longest wait before a connection counts as stuck.
   static const maxStuckSec = 300.0;
 
-  double get _stuckAfter =>
-      math.min(maxStuckSec, stuckSec * (1 << _stalls.clamp(0, 4)));
+  double _stuckAfter(LiveConnection c) =>
+      math.min(maxStuckSec, c.stallSec * (1 << _stalls.clamp(0, 4)));
 
   double get seconds => _clock;
 
@@ -361,7 +401,9 @@ class LiveTranscriber extends ChangeNotifier {
         _rotate(c);
       } else if (c.canStall &&
           info.speechAfterHeard >= 0 &&
-          info.sentTo - info.speechAfterHeard >= _stuckAfter) {
+          // Sound that had waited goes out at once: its answer takes time.
+          info.sentTo - math.max(info.speechAfterHeard, info.caughtUp) >=
+              _stuckAfter(c)) {
         _stuck(c);
       }
       return;
@@ -383,7 +425,31 @@ class LiveTranscriber extends ChangeNotifier {
       info.lastSpeech = at;
       if (info.speechAfterHeard < 0) info.speechAfterHeard = at;
     }
+    if (c.canReplay) {
+      info.sent.add((at, chunk, db));
+      if (at - info.sent.first.$1 > _maxPendingSec) info.sent.removeAt(0);
+    }
     c.send(chunk);
+  }
+
+  /// Puts the sound [info]'s connection was lost with back in the queue, so
+  /// its words still come live. What is older becomes a gap.
+  void _lost(LiveConnection c, _ConnInfo info) {
+    final start = info.start;
+    if (!c.canReplay || _finished || start == null || info.sent.isEmpty) {
+      _gapForUnheard(info);
+      return;
+    }
+    final from = math.max(start, info.heardTo);
+    if (info.lastSpeech < from) return; // nobody spoke since
+    final again = [
+      for (final f in info.sent)
+        if (f.$1 + .05 >= from) f,
+    ];
+    if (again.isEmpty) return;
+    if (again.first.$1 - from > 0.2) _addGap(from, again.first.$1);
+    _pending.insertAll(0, again);
+    info.sent.clear();
   }
 
   void _addGap(double start, double end) {
@@ -458,21 +524,26 @@ class LiveTranscriber extends ChangeNotifier {
                 languages?.call() ?? const [],
               );
         for (final (a, b, text, _) in parts) {
-          final tr = s.translation;
+          final wrong =
+              s.translation != null && c.wrongWay(text, s.translation!);
+          final tr = wrong ? null : s.translation;
           final line = Segment(
             speaker: s.speaker,
             text: text,
             start: a + off,
             end: b + off,
-            lang: s.lang,
+            // Its language was the one mistaken: told again later.
+            lang: wrong ? null : s.lang,
             translation: tr,
             translationDoubt: tr != null && c.doubtful(text, s.lang, tr),
           );
           lines.add(line);
-          info.lastLine = line;
+          if (wrong) _untranslated.add(line);
+          info.lastLine = wrong ? null : line;
         }
       }
       info
+        ..sent.removeWhere((f) => f.$1 + .05 < info.heardTo)
         ..heardAny = true
         ..finalTo = info.sentTo
         ..speechAfterHeard = -1
@@ -492,6 +563,19 @@ class LiveTranscriber extends ChangeNotifier {
       if (i < 0) return;
       final tr = '${last.translation ?? ''}$text';
       if (tr.trim().isEmpty) return;
+      if (c.wrongWay(last.text, tr)) {
+        info.lastLine = null;
+        final bare = Segment(
+          speaker: last.speaker,
+          text: last.text,
+          start: last.start,
+          end: last.end,
+        );
+        lines[i] = bare;
+        _untranslated.add(bare);
+        notifyListeners();
+        return;
+      }
       info.lastLine = lines[i] = last.withTranslation(
         last.translation == null ? tr.trimLeft() : tr,
         doubt: c.doubtful(last.text, last.lang, tr),
@@ -545,6 +629,7 @@ class LiveTranscriber extends ChangeNotifier {
       for (final (at, b, db) in waiting) {
         _sendNow(c, at, b, db);
       }
+      info.caughtUp = _clock;
       unawaited(c.done.whenComplete(() => _closed(c)));
     } catch (e) {
       debugPrint('live: connect failed: $e');
@@ -604,7 +689,7 @@ class LiveTranscriber extends ChangeNotifier {
     connected = false;
     interim = '';
     reconnects++;
-    _gapForUnheard(info);
+    _lost(c, info);
     _info.remove(c);
     if (_finished) {
       notifyListeners();
@@ -615,20 +700,23 @@ class LiveTranscriber extends ChangeNotifier {
       // so a refused key or a used-up quota shows as offline.
       _failed('closed');
     } else {
-      _retryAt = DateTime.now().add(const Duration(seconds: 2));
+      // At once, unless it was lost as soon as it was opened.
+      _retryAt = c.canReplay && info.age.elapsed.inSeconds >= 10
+          ? DateTime.now()
+          : DateTime.now().add(const Duration(seconds: 2));
       notifyListeners();
     }
   }
 
-  /// The connection is open but has not answered for [stuckSec] seconds of
+  /// The connection is open but has not answered for its stallSec seconds of
   /// speech (longer after each such replacement): its audio since the last
   /// line becomes a gap and a new connection takes over at once.
   void _stuck(LiveConnection c) {
     final info = _of(c);
     debugPrint(
-      'live: no answer for ${_stuckAfter.round()}s of sound, reconnecting',
+      'live: no answer for ${_stuckAfter(c).round()}s of sound, reconnecting',
     );
-    _gapForUnheard(info);
+    _lost(c, info);
     info
       ..abandoned = true
       ..ending = true;
@@ -1098,6 +1186,9 @@ class SonioxLive extends _SocketConnection {
   /// Fixed translations to use, in both directions.
   List<(String, String)> translateTerms = const [];
 
+  /// What the meeting is about, to choose the right words.
+  String topic = '';
+
   /// The model refused to translate: the transcript matters more, so the
   /// next connection does without.
   @visibleForTesting
@@ -1113,6 +1204,27 @@ class SonioxLive extends _SocketConnection {
 
   @override
   String get interimTranslation => '$_said$_saidNext';
+
+  String _speakerNext = ''; // of the words that may still change
+
+  @override
+  String get interimSpeaker => _line.isEmpty ? _speakerNext : _speaker;
+
+  /// It answers within a second while people speak.
+  @override
+  double get stallSec => 12;
+
+  @override
+  bool get canReplay => true;
+
+  @override
+  bool wrongWay(String text, String translation) {
+    final pair = translate;
+    if (pair == null) return false;
+    final langs = [pair.$1, pair.$2];
+    final said = writtenIn(text, langs);
+    return said != null && said == writtenIn(translation, langs);
+  }
 
   @override
   bool doubtful(String text, String? lang, String translation) {
@@ -1182,8 +1294,13 @@ class SonioxLive extends _SocketConnection {
         'language_a': translate!.$1,
         'language_b': translate!.$2,
       },
-    if (terms.isNotEmpty || (translates && translateTerms.isNotEmpty))
+    if (terms.isNotEmpty || translates)
       'context': {
+        if (translates)
+          'general': [
+            {'key': 'setting', 'value': 'business meeting'},
+            if (topic.isNotEmpty) {'key': 'topic', 'value': topic},
+          ],
         if (terms.isNotEmpty) 'terms': terms.take(100).toList(),
         if (translates && translateTerms.isNotEmpty)
           'translation_terms': _fixedTerms,
@@ -1228,13 +1345,16 @@ class SonioxLive extends _SocketConnection {
     if (msg['error_code'] != null || msg['error_message'] != null) {
       if ('${msg['error_message']}'.contains('language_hints_strict')) {
         strictRefused = true;
-      } else if ('${msg['error_message']}'.contains('translation')) {
+      } else if ('${msg['error_code']}' == '400' &&
+          '${msg['error_message']}'.contains('translation')) {
+        // Not for a service that is only busy: that passes.
         translateRefused = true;
       }
       fail('${msg['error_code'] ?? ''} ${msg['error_message'] ?? ''}');
       return;
     }
     final interim = StringBuffer(), next = StringBuffer();
+    _speakerNext = '';
     for (final t in (msg['tokens'] as List?) ?? const []) {
       if (t is! Map) continue;
       final text = '${t['text'] ?? ''}';
@@ -1255,6 +1375,9 @@ class SonioxLive extends _SocketConnection {
         continue;
       }
       if (t['is_final'] != true) {
+        if (_speakerNext.isEmpty && t['speaker'] != null) {
+          _speakerNext = _label('${t['speaker']}');
+        }
         interim.write(text);
         continue;
       }

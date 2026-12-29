@@ -35,7 +35,7 @@ Gỡ ứng dụng Android sẽ xóa dữ liệu của ứng dụng trên thiết
 
 ## 4. Dữ liệu gửi tới dịch vụ AI trực tuyến
 
-Khi bạn chép lời, phân tích, dịch hoặc hỏi đáp về cuộc họp bằng dịch vụ trực tuyến, ứng dụng gửi âm thanh và/hoặc văn bản thẳng từ thiết bị tới nhà cung cấp bạn chọn, bằng API key của bạn. Trong lúc ghi âm, nếu bạn chọn chép lời trực tiếp qua mạng, âm thanh được gửi đi ngay khi ghi. Nếu bạn chọn để Soniox dịch ngay khi đang nói, Soniox dịch từ âm thanh đó và nhận bảng thuật ngữ của bạn. Nếu bạn chọn dịch trực tiếp bằng AI, từng câu nói, vài câu trước đó và thuật ngữ liên quan được gửi tới nhà cung cấp AI ngay khi ghi.
+Khi bạn chép lời, phân tích, dịch hoặc hỏi đáp về cuộc họp bằng dịch vụ trực tuyến, ứng dụng gửi âm thanh và/hoặc văn bản thẳng từ thiết bị tới nhà cung cấp bạn chọn, bằng API key của bạn. Trong lúc ghi âm, nếu bạn chọn chép lời trực tiếp qua mạng, âm thanh được gửi đi ngay khi ghi. Nếu bạn chọn để Soniox dịch ngay khi đang nói, Soniox dịch từ âm thanh đó và nhận bảng thuật ngữ cùng chủ đề cuộc họp; những câu Soniox dịch thiếu, dịch nhầm thứ tiếng hoặc ngoài hai thứ tiếng đó được gửi tới nhà cung cấp AI bạn chọn, nếu có. Nếu bạn chọn dịch trực tiếp bằng AI, từng câu nói, vài câu trước đó và thuật ngữ liên quan được gửi tới nhà cung cấp AI ngay khi ghi.
 
 Cùng với bản chép lời, ứng dụng gửi những gì giúp AI hiểu cuộc họp: tên và phần chuẩn bị cuộc họp, tên, chức vụ, đơn vị của người tham dự, tên sự kiện và khách mời trong lịch, thuật ngữ, và các mục trong "Bối cảnh của tôi", kể cả khi khách hàng hay người trong đó không dự cuộc họp này. Muốn một mục không bị gửi, hãy xóa mục đó.
 

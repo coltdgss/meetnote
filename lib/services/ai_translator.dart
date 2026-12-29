@@ -115,7 +115,8 @@ class AiTranslator extends TranslateEngine {
 /// Soniox translates while it transcribes: the translation runs along with
 /// the voice instead of waiting for the end of the sentence. It does so
 /// between two languages. What is left (a third language, a corrected term)
-/// is for the analysis AI.
+/// and what Soniox left out or turned back into
+/// the language it was said in is for the analysis AI.
 class SonioxTranslator extends AiTranslator {
   @override
   bool get available => Settings.instance.translatesWhileHearing;
@@ -153,11 +154,13 @@ void streamTranslation(
   required String reader,
   required String? other,
   required List<TermPair> terms,
+  String topic = '',
 }) {
   if (c is! SonioxLive || !TranslateEngine.instance.streams) return;
   final pair = streamPair(spoken, reader, other);
   if (pair == null) return;
   c
+    ..topic = topic.length > 120 ? topic.substring(0, 120) : topic
     ..translate = pair
     ..translateTerms = [
       for (final p in terms)
