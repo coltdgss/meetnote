@@ -372,7 +372,8 @@ const Map<String, String> zhStrings = {
   'ctx_title': '我的背景',
   'ctx_desc': '你的職務、公司、客戶、專案… 讓 AI 更懂你的會議',
   'ctx_privacy': '每個項目都能查看與刪除。建議在本機計算，不使用 AI。你保留的項目會隨逐字稿傳給撰寫報告的 AI。',
-  'ctx_privacy_play': '每個項目都能查看與刪除。建議在本機計算，不使用 AI。產生報告時，你保留的項目會隨逐字稿經由我們的伺服器傳給 AI 供應商。',
+  'ctx_privacy_play':
+      '每個項目都能查看與刪除。建議在本機計算，不使用 AI。產生報告時，你保留的項目會隨逐字稿經由我們的伺服器傳給 AI 供應商。',
   'ctx_suggest_title': '來自你會議的建議',
   'ctx_suggest_hint': '不正確的項目請取消勾選。',
   'ctx_seen': '{kind} · 出現在 {n} 場會議',
@@ -752,12 +753,9 @@ const Map<String, String> zhStrings = {
   'sum_output': '紀錄：{l}',
   'about_section': '關於',
   'version': '版本',
-  'play_update_available':
-      'Google Play 上有新版 Meet Note。',
-  'play_update_open':
-      '開啟 Google Play',
-  'play_update_elsewhere':
-      '此應用程式並非從 Google Play 安裝，因此無法檢查是否有新版本。',
+  'play_update_available': 'Google Play 上有新版 Meet Note。',
+  'play_update_open': '開啟 Google Play',
+  'play_update_elsewhere': '此應用程式並非從 Google Play 安裝，因此無法檢查是否有新版本。',
   'play_update_failed':
       '無法向 Google Play 查詢。請檢查網路連線和 Google Play 中的 Google 帳戶，然後再試一次。',
   'update_check': '檢查更新',
@@ -1251,7 +1249,8 @@ const Map<String, String> zhStrings = {
   'roster_reuse': '沿用先前的與會者名單',
   'roster_reuse_hint': '來自先前會議與已存準備。輸入即可搜尋。',
   'doc_upload': '上傳文件（裝置或 Google 雲端硬碟）',
-  'doc_upload_hint': 'PDF、Word、PowerPoint、Excel、文字檔。AI 會閱讀這些文件以了解會議背景；較長的文件只讀開頭部分。',
+  'doc_upload_hint':
+      'PDF、Word、PowerPoint、Excel、文字檔。AI 會閱讀這些文件以了解會議背景；較長的文件只讀開頭部分。',
   'doc_added': '已加入 {n} 份文件。',
   'doc_failed_unsupported': '無法讀取此檔案類型：{x}。',
   'doc_failed_empty': '{x} 中找不到文字（可能是掃描圖片）。',
@@ -1359,7 +1358,8 @@ const Map<String, String> zhStrings = {
   'plan_then_month': '前 {n} 個月，之後每月 {q}',
   'plan_then_year': '第一年，之後每年 {q}',
   'plan_launch': '上市價至 {d} 或首 {n} 位顧客額滿為止，以先到者為準',
-  'plan_launch_trial_month': '免費 {n} 天。自 {d} 起 {m} 個月每月支付 {p}，之後每月 {q}。在 {d} 前取消則不收費。',
+  'plan_launch_trial_month':
+      '免費 {n} 天。自 {d} 起 {m} 個月每月支付 {p}，之後每月 {q}。在 {d} 前取消則不收費。',
   'plan_launch_trial_year': '免費 {n} 天。{d} 支付第一年 {p}，之後每年 {q}。在 {d} 前取消則不收費。',
   'plan_launch_pay_month': '今天支付 {p}，前 {m} 個月每月 {p}，之後每月 {q}。',
   'plan_launch_pay_year': '今天支付第一年 {p}，之後每年 {q}。',
@@ -1368,7 +1368,7 @@ const Map<String, String> zhStrings = {
   'limit_premium': '此部分包含在 Premium 中。',
   'plan_left': 'AI 剩餘 {n} / {m} 分鐘',
   'plan_resets': '{d} 更新',
-  'plan_minute_help': '會議 1 分鐘＝AI 1 分鐘。重做報告時，每場會議仍只計一次。',
+  'plan_minute_help': '會議 1 分鐘＝AI 1 分鐘。線上轉錄與報告合計，每場會議只計一次，重做報告也一樣。',
   'plan_offline': '目前無法連線到 Meet Note。錄音與裝置端轉錄仍可使用。',
   'plan_row_ai': 'AI 報告、翻譯與提問',
   'plan_row_live': '會議中的 AI 筆記',
@@ -1388,7 +1388,8 @@ const Map<String, String> zhStrings = {
   'plan_trial_year': '免費 {n} 天。{d} 支付 {p}，之後每年 {p}。在 {d} 前取消則不收費。',
   'plan_pay_month': '今天支付 {p}，之後每月 {p}。',
   'plan_pay_year': '今天支付 {p}，之後每年 {p}。',
-  'plan_renew_note': '取消前會自動續訂。取消方法：Google Play、個人資料相片、付款與訂閱、訂閱。取消後，{plan} 可用到試用或已付費期間結束。',
+  'plan_renew_note':
+      '取消前會自動續訂。取消方法：Google Play、個人資料相片、付款與訂閱、訂閱。取消後，{plan} 可用到試用或已付費期間結束。',
   'plan_start_trial': '開始 {n} 天免費試用',
   'plan_subscribe': '訂閱',
   'plan_stay_free': '繼續使用免費版',
@@ -1440,7 +1441,8 @@ const Map<String, String> zhStrings = {
   'improve_words': '分享更正的字詞與評分',
   'improve_words_desc': '當你更正逐字稿中的字詞或為逐字稿評分時，App 會傳送該字詞或評分，讓所有人的逐字稿更準確。預設為關閉。',
   'improve_what': '會傳送哪些資料？',
-  'improve_sent': '會傳送：錯誤的字詞與你的更正、語言，以及你對逐字稿的好壞評分。僅限在此裝置上產生的逐字稿。更正的字詞會先在裝置上保留一天，讓你查看並移除。',
+  'improve_sent':
+      '會傳送：錯誤的字詞與你的更正、語言，以及你對逐字稿的好壞評分。僅限在此裝置上產生的逐字稿。更正的字詞會先在裝置上保留一天，讓你查看並移除。',
   'improve_never': '不會傳送：音訊、完整句子、會議名稱、標示為機密的會議。App 會盡量排除人名和數字，但可能有遺漏。',
   'improve_use': '用途：至少 3 人做出相同更正的字詞，我們才會檢視；採用後會為所有使用者更正。不會出售，也不會用於廣告。',
   'improve_stop': '隨時可以關閉：已傳送的字詞會從我們的伺服器刪除。若未關閉，也會在 365 天後刪除。',
@@ -1479,11 +1481,12 @@ const Map<String, String> zhStrings = {
   'server_deleted': '已刪除伺服器資料。',
   'contact_us': '聯絡我們',
   'legal_welcome_play': '歡迎使用 Meet Note',
-  'legal_intro_first_play': '開始前請閱讀使用條款與隱私權政策，並確認以下各項。錄音與轉錄都在您的裝置上。產生 AI 報告時，逐字稿文字（絕不含音訊）會經由我們的伺服器傳給 AI 供應商。',
-  'legal_ok_4_play': '我了解產生 AI 報告時，逐字稿文字與會議資訊會經由 Meet Note 伺服器傳給國外的 AI 供應商，且訂閱會持續續訂，直到我在 Google Play 取消。',
-  'legal_decline_body_play': '使用 Meet Note 需同意使用條款與隱私權政策。您可以返回重新閱讀，或結束 App。尚未傳送任何會議資料。',
-  'legal_4_t_play': '文字會傳送到 AI 服務',
-  'legal_4_b_play': '轉錄在此裝置上進行。產生報告時，App 會將文字（非音訊）經由我們的伺服器傳給國外的 AI 供應商。徵求同意時請一併說明使用 AI。',
+  'legal_intro_first_play': '開始前請閱讀使用條款與隱私權政策，並確認以下各項。錄音儲存在您的裝置上。免費方案在裝置上轉錄。付費方案會將會議聲音傳送到 Soniox 進行轉錄與翻譯，並將文字經由我們的伺服器傳給 AI 供應商以產生報告。',
+  'legal_ok_4_play': '我了解使用付費方案時，會議聲音會傳送到 Soniox 進行轉錄與翻譯；產生 AI 報告時，逐字稿文字與會議資訊會經由 Meet Note 伺服器傳給 AI 供應商；兩者都在國外；且訂閱會持續續訂，直到我在 Google Play 取消。',
+  'legal_decline_body_play':
+      '使用 Meet Note 需同意使用條款與隱私權政策。您可以返回重新閱讀，或結束 App。尚未傳送任何會議資料。',
+  'legal_4_t_play': '資料會傳送到線上服務',
+  'legal_4_b_play': '使用付費方案時，聲音會傳送到 Soniox，在會議中轉錄並翻譯。產生報告時，App 會將文字經由我們的伺服器傳給 AI 供應商。兩者都在國外。免費方案在裝置上轉錄。徵求同意時請一併說明。',
   'live_off_pack_play': '會議中不會顯示文字：尚無 {x} 的裝置端語言包。停止後再轉錄。',
   'stt_pack_wifi_play': '在此裝置轉錄需要 {x} 語言包。連上 Wi-Fi 後會下載並繼續。',
   'missing_stt_key_play': '裝置上沒有可轉錄此會議的語言包。請改選會議語言，或在「設定 > 錄音」下載語言包。',
@@ -1708,5 +1711,18 @@ const Map<String, String> zhStrings = {
   'heard_offline': '離線時由裝置轉錄：{n} 段（{time}）',
   'heard_offline_mark': '由裝置轉錄',
   'rehear_online': '用 {p} 重新轉錄',
+  'live_online': '線上（方案內含）',
+  'live_online_desc':
+      '會議中由 Soniox 轉錄、區分說話者並翻譯。錄音時聲音會傳送到 Soniox。沒有網路或分鐘數用完時由裝置接續，請先下載語言包。',
+  'live_plan_ended': '方案的線上分鐘數已用完，其餘由裝置轉錄。',
+  'consent_online': '此會議的聲音會傳送到 Soniox 進行轉錄與翻譯。若要保留在裝置上：設定 > 錄音 > 裝置端。',
+  'translate_ask_title_live': '錄音時要顯示翻譯嗎？',
+  'translate_live_desc_live_play':
+      '錄音時，譯文會隨著說話出現，選擇會保留到下次。沒有網路時，手機會用 Google 的翻譯包翻譯（每種語言約 {mb} MB）。',
+  'translate_privacy_live_play': 'Soniox 使用為轉錄而傳送的同一段聲音、你的詞彙與會議主題進行翻譯。漏譯的句子會在手機上用 Google 的工具翻譯：說話內容不會傳給 Google，只傳送技術數據。',
+  'rehear_wait': '重新轉錄中，所需時間與該段長度相同。可以離開此頁，但請保持 App 開啟。',
+  'rehear_done': '這段已重新轉錄過。每段只能線上重新轉錄一次。',
+  'plan_f_online': '會議中線上轉錄與雙語翻譯',
+  'heard_offline_play': '由裝置轉錄：{n} 段（{time}）',
   'rehear_failed': '無法擷取這段錄音。裝置的轉錄內容保持不變。',
 };

@@ -372,10 +372,13 @@ export async function settleListens(env: Env, http: Fetch, s: Settings, now: num
 /** What the app needs to know before a meeting. */
 export async function listenState(env: Env, s: Settings, now: number, a: Account) {
   const { left } = a.plan === 'free' ? { left: 0 } : await leftOf(env.DB, await spansOf(env.DB, s, now, a));
+  const offered = s.listen_enabled && Boolean(env.SONIOX_API_KEY);
   return {
     /** Minutes left for it: not cut short by what reports cost. */
     left,
-    on: a.plan !== 'free' && s.listen_enabled && Boolean(env.SONIOX_API_KEY),
+    /** The paid plans have it now: what the plans page may promise. */
+    offered,
+    on: a.plan !== 'free' && offered,
     over_minutes: s.listen_over_minutes,
     again_times: s.listen_again_times,
   };

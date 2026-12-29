@@ -675,7 +675,8 @@ const Map<String, String> esStrings = {
   'read_desc': 'Lee una frase con tus propios términos. Las palabras mal reconocidas se guardan en tu diccionario y se corrigen en todas las reuniones siguientes.',
   'read_private': 'Las grabaciones se quedan en este dispositivo. Sin envío ni copia en línea; se pueden borrar en cualquier momento.',
   'read_add': 'Añadir un término',
-  'read_add_help': 'Empresa, cliente o producto. También se guarda en tu lista de términos.',
+  'read_add_help':
+      'Empresa, cliente o producto. También se guarda en tu lista de términos.',
   'read_now': 'Frase para leer',
   'read_start': 'Empezar a leer',
   'read_checking': 'Comprobando en este dispositivo…',
@@ -759,14 +760,10 @@ const Map<String, String> esStrings = {
   'sum_output': 'Actas: {l}',
   'about_section': 'Acerca de',
   'version': 'Versión',
-  'play_update_available':
-      'Hay una nueva versión de Meet Note en Google Play.',
-  'play_update_open':
-      'Abrir Google Play',
-  'play_update_elsewhere':
-      'Esta copia no se instaló desde Google Play, así que la app no puede comprobar si hay una versión más reciente.',
-  'play_update_failed':
-      'No se pudo consultar Google Play. Revisa la conexión y la cuenta de Google en Google Play, y vuelve a intentarlo.',
+  'play_update_available': 'Hay una nueva versión de Meet Note en Google Play.',
+  'play_update_open': 'Abrir Google Play',
+  'play_update_elsewhere': 'Esta copia no se instaló desde Google Play, así que la app no puede comprobar si hay una versión más reciente.',
+  'play_update_failed': 'No se pudo consultar Google Play. Revisa la conexión y la cuenta de Google en Google Play, y vuelve a intentarlo.',
   'update_check': 'Buscar actualizaciones',
   'update_latest': 'Tienes la última versión.',
   'update_available': 'Hay una nueva versión de MeetNote (compilación {n}).',
@@ -1295,7 +1292,8 @@ const Map<String, String> esStrings = {
   'prep_home_hint': 'Rellena los datos y sube documentos antes de la reunión',
   'doc_paste': 'Pegar texto',
   'doc_paste_from': 'Pegar texto (correo, chat, notas)',
-  'doc_paste_hint': 'Pega aquí un correo, mensajes o notas. La IA lo lee como un documento.',
+  'doc_paste_hint':
+      'Pega aquí un correo, mensajes o notas. La IA lo lee como un documento.',
   'doc_paste_name': 'Nombre (opcional)',
   'doc_upload_short': 'Subir documentos',
   'doc_section': 'Documentos para la reunión',
@@ -1303,7 +1301,8 @@ const Map<String, String> esStrings = {
   'prep_doc_count': '{n} documento(s)',
   'sched_recording': 'Opciones de grabación',
   'sched_content': 'Más detalles',
-  'sched_content_hint': 'Opcional: propósito, orden del día, papel de cada persona, términos.',
+  'sched_content_hint':
+      'Opcional: propósito, orden del día, papel de cada persona, términos.',
   'sched_saved': 'Guardado. A la hora, abre la app y pulsa Empezar a grabar.',
   'sched_delete_confirm': '¿Eliminar esta reunión preparada?',
   'sched_again': 'Programar de nuevo con esta',
@@ -1371,10 +1370,12 @@ const Map<String, String> esStrings = {
   'plan_name_plus': 'Plus',
   'plan_for_plus': 'Resumen de reuniones',
   'plan_for_pro': 'Análisis en profundidad',
-  'plan_f_send': 'Exportación de la transcripción con prompt para otras apps de IA',
+  'plan_f_send':
+      'Exportación de la transcripción con prompt para otras apps de IA',
   'plan_f_short': 'Resumen, decisiones y tareas',
   'plan_f_all': 'Todas las funciones de {plan}',
-  'plan_f_full': 'Informe de análisis: conclusión, decisiones, riesgos, próximos pasos',
+  'plan_f_full':
+      'Informe de análisis: conclusión, decisiones, riesgos, próximos pasos',
   'plan_f_logic': 'Evaluación lógica y cronología',
   'plan_f_devices': 'Hasta {n} dispositivos',
   'plan_then_month': 'los primeros {n} meses, luego {q} al mes',
@@ -1383,13 +1384,15 @@ const Map<String, String> esStrings = {
   'plan_launch_trial_month': 'Gratis {n} días. Desde el {d} pagas {p} al mes durante {m} meses, luego {q} cada mes. Cancela antes del {d} y no pagas nada.',
   'plan_launch_trial_year': 'Gratis {n} días. El {d} pagas {p} por el primer año, luego {q} cada año. Cancela antes del {d} y no pagas nada.',
   'plan_launch_pay_month': 'Pagas {p} hoy y cada mes durante los primeros {m} meses, luego {q} cada mes.',
-  'plan_launch_pay_year': 'Pagas {p} hoy por el primer año, luego {q} cada año.',
+  'plan_launch_pay_year':
+      'Pagas {p} hoy por el primer año, luego {q} cada año.',
   'plan_upgrade': 'Pasar a {plan}',
-  'plan_upgrade_note': 'Google Play convierte el tiempo restante de tu plan y lo suma al nuevo.',
+  'plan_upgrade_note':
+      'Google Play convierte el tiempo restante de tu plan y lo suma al nuevo.',
   'limit_premium': 'Esta parte viene con Premium.',
   'plan_left': 'Quedan {n} de {m} minutos de IA',
   'plan_resets': 'Nuevos minutos el {d}',
-  'plan_minute_help': '1 minuto de reunión = 1 minuto de IA. Cada reunión cuenta una vez, aunque se rehaga el informe.',
+  'plan_minute_help': '1 minuto de reunión = 1 minuto de IA. Cada reunión cuenta una vez, transcripción en línea e informes juntos, aunque se rehaga el informe.',
   'plan_offline': 'No se puede conectar con Meet Note ahora. La grabación y la transcripción en el dispositivo siguen funcionando.',
   'plan_row_ai': 'Informes, traducciones y preguntas con IA',
   'plan_row_live': 'Notas de IA durante la reunión',
@@ -1417,9 +1420,11 @@ const Map<String, String> esStrings = {
   'plan_manage': 'Gestionar o cancelar en Google Play',
   'plan_fix_payment': 'Actualizar pago',
   'plan_sub_renews': 'Se renueva el {d}',
-  'plan_sub_trial': 'Prueba gratis hasta el {d}; luego se renueva al precio indicado',
+  'plan_sub_trial':
+      'Prueba gratis hasta el {d}; luego se renueva al precio indicado',
   'plan_sub_ends': 'Cancelado. {plan} funciona hasta el {d}',
-  'plan_sub_grace': 'Google Play no pudo cobrar. {plan} sigue funcionando hasta el {d}.',
+  'plan_sub_grace':
+      'Google Play no pudo cobrar. {plan} sigue funcionando hasta el {d}.',
   'plan_sub_hold': '{plan} está en pausa porque el pago no se completó. Actualízalo en Google Play para recuperarlo.',
   'plan_extra': '{n} minutos extra, válidos hasta el {d}',
   'plan_extra_short': '+ {n} extra',
@@ -1439,9 +1444,11 @@ const Map<String, String> esStrings = {
   'tip_pay_hold_desc': 'La grabación y la transcripción siguen funcionando. Actualiza el pago en Google Play para recuperar los informes de IA.',
   'plan_ok': '{plan} está activo. ¡Gracias!',
   'plan_pending': 'Esperando el pago. {plan} se activará solo cuando Google Play lo confirme.',
-  'plan_nothing': 'No hay ninguna suscripción a Meet Note en esta cuenta de Google.',
+  'plan_nothing':
+      'No hay ninguna suscripción a Meet Note en esta cuenta de Google.',
   'plan_unchecked': 'Aún no pudimos comprobar la compra. Se intentará de nuevo al abrir la app.',
-  'plan_failed': 'La compra no se completó. En Google Play puedes ver si se cobró algo.',
+  'plan_failed':
+      'La compra no se completó. En Google Play puedes ver si se cobró algo.',
   'plan_no_prices': 'Google Play no muestra precios ahora.',
   'plan_sales_off': 'Las suscripciones nuevas están en pausa. Las actuales siguen funcionando.',
   'plan_see': 'Ver planes',
@@ -1500,16 +1507,17 @@ const Map<String, String> esStrings = {
   'server_deleted': 'Datos del servidor borrados.',
   'contact_us': 'Contacto',
   'legal_welcome_play': 'Te damos la bienvenida a Meet Note',
-  'legal_intro_first_play': 'Antes de empezar, lee los Términos de uso y la Política de privacidad y confirma cada punto. Las grabaciones y la transcripción se quedan en tu dispositivo. Para los informes de IA, el texto (nunca el audio) pasa por nuestro servidor hasta nuestro proveedor de IA.',
-  'legal_ok_4_play': 'Entiendo que al crear un informe de IA el texto y los datos de la reunión pasan por el servidor de Meet Note a su proveedor de IA en el extranjero, y que la suscripción se renueva hasta que la cancele en Google Play.',
+  'legal_intro_first_play': 'Antes de empezar, lee los Términos de uso y la Política de privacidad y confirma cada punto. Las grabaciones se guardan en tu dispositivo. El plan gratuito transcribe en el dispositivo. Un plan de pago envía el sonido de la reunión a Soniox para transcribirlo y traducirlo, y el texto, por nuestro servidor, a nuestro proveedor de IA para los informes.',
+  'legal_ok_4_play': 'Entiendo que con un plan de pago el sonido de la reunión se envía a Soniox para transcribirlo y traducirlo, que al crear un informe de IA el texto y los datos de la reunión pasan por el servidor de Meet Note a su proveedor de IA, que ambos están en el extranjero y que la suscripción se renueva hasta que la cancele en Google Play.',
   'legal_decline_body_play': 'Meet Note necesita que aceptes los Términos de uso y la Política de privacidad. Puedes volver a leerlos o salir. No se ha enviado ningún dato de reuniones.',
-  'legal_4_t_play': 'El texto se envía a un servicio de IA',
-  'legal_4_b_play': 'La transcripción se hace en este dispositivo. Para escribir un informe, la app envía el texto, no el audio, por nuestro servidor a un proveedor de IA en el extranjero. Menciona la IA al pedir permiso.',
+  'legal_4_t_play': 'Se envían datos a servicios en línea',
+  'legal_4_b_play': 'Con un plan de pago, el sonido se envía a Soniox, que transcribe y traduce durante la reunión. Para escribir un informe, la app envía el texto por nuestro servidor a un proveedor de IA. Ambos están en el extranjero. El plan gratuito transcribe en el dispositivo. Dilo al pedir permiso.',
   'live_off_pack_play': 'No aparece texto durante la reunión: aún no hay paquete de {x} en el dispositivo. La transcripción se hace al detener.',
   'stt_pack_wifi_play': 'Hace falta el paquete de idioma {x} para transcribir en este dispositivo. Se descarga con Wi-Fi y luego continúa.',
   'missing_stt_key_play': 'Ningún paquete de este dispositivo puede transcribir esta reunión. Elige otro idioma o descarga un paquete en Ajustes > Grabación.',
   'live_notes_desc_play': 'La IA lee cada 10 minutos y prepara notas, así el informe está antes. Incluido en Premium.',
-  'mode_quick_desc_play': 'Resumen corto y algunos argumentos principales. Lo más rápido.',
+  'mode_quick_desc_play':
+      'Resumen corto y algunos argumentos principales. Lo más rápido.',
   'mode_expert_desc_play': 'Nivel experto: comprueba pruebas, razonamiento y réplicas, supuestos ocultos, riesgos y recomendaciones. Más lento.',
   'ready_tips_desc_play': 'Avisa si falta un paquete de idioma, espacio, red o minutos de IA, con un botón para arreglarlo. "Más tarde" oculta el aviso un día.',
   'auto_time': 'Grabación del {day} por la {part}',
@@ -1579,11 +1587,13 @@ const Map<String, String> esStrings = {
   'term_for': 'Se guarda en: {x}',
   'step_translate': 'Añadiendo el segundo idioma…',
   'report_board_hint_play': 'Marca un idioma. Para un informe bilingüe, marca Tiếng Việt y 日本語 a la vez.',
-  'translate_ask_title': '¿Mostrar una traducción al grabar? (Translate with Google)',
+  'translate_ask_title':
+      '¿Mostrar una traducción al grabar? (Translate with Google)',
   'translate_ask_on': 'Activar',
   'translate_ask_off': 'No activar',
   'translate_ask_later': 'Puedes cambiarlo cuando quieras en la pantalla de grabación o en Ajustes.',
-  'translate_pack_need': 'Para ver la traducción al grabar, descarga: {x}. Gratis y una sola vez.',
+  'translate_pack_need':
+      'Para ver la traducción al grabar, descarga: {x}. Gratis y una sola vez.',
   'translate_pack_get': 'Descargar (unos {mb} MB)',
   'translate_off': 'Desactivar la traducción',
   'translate_need_live':
@@ -1733,5 +1743,18 @@ const Map<String, String> esStrings = {
       'Transcrito en el dispositivo sin conexión: {n} partes ({time})',
   'heard_offline_mark': 'en el dispositivo',
   'rehear_online': 'Repetir con {p}',
+  'live_online': 'En línea (incluida en tu plan)',
+  'live_online_desc': 'Soniox transcribe, distingue a los hablantes y traduce durante la reunión. El sonido se envía a Soniox mientras grabas. Sin red o sin minutos sigue el dispositivo, así que descarga antes el paquete de idioma.',
+  'live_plan_ended': 'No quedan minutos en línea en tu plan. El dispositivo transcribe el resto.',
+  'consent_online': 'El sonido de esta reunión se envía a Soniox para transcribirlo y traducirlo. Para que se quede en el dispositivo: Ajustes > Grabación > En el dispositivo.',
+  'translate_ask_title_live': '¿Mostrar una traducción al grabar?',
+  'translate_live_desc_live_play': 'Al grabar, la traducción avanza con la voz. Tu elección se guarda para la próxima vez. Sin red, el teléfono traduce con los paquetes de Google (unos {mb} MB por idioma).',
+  'translate_privacy_live_play': 'Soniox traduce a partir del mismo sonido que recibe para transcribir, con tus términos y el tema de la reunión. Las frases que omite se traducen en el teléfono con la herramienta de Google: lo dicho no se envía a Google, solo datos técnicos.',
+  'rehear_wait': 'Transcribiendo de nuevo. Tarda lo mismo que dura la parte. Puedes salir de esta página, pero deja la app abierta.',
+  'rehear_done':
+      'Esta parte ya se repitió. Cada parte puede repetirse en línea una vez.',
+  'plan_f_online':
+      'Transcripción en línea y traducción bilingüe durante la reunión',
+  'heard_offline_play': 'Transcrito en el dispositivo: {n} partes ({time})',
   'rehear_failed': 'No se pudo recortar esta parte de la grabación. El texto del dispositivo no cambia.',
 };

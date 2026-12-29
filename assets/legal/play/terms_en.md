@@ -6,7 +6,7 @@ These terms are an agreement between you and GLOBAL SOLUTION SERVICE COMPANY LIM
 
 ## 1. The app
 
-Meet Note records meetings, turns speech into text on your device, and uses an online AI service to write summaries, logic evaluations, timelines, minutes and translations. Recording, on-device transcription and live translation on the device are free. AI features need a paid plan (Plus or Premium) and use "AI minutes": the free trial includes a smaller amount in all, and a paid plan includes an amount every month. The app shows the current amounts before you subscribe.
+Meet Note records meetings, turns speech into text, and uses an online AI service to write summaries, logic evaluations, timelines, minutes and translations. Recording, on-device transcription and live translation on the device are free. Online transcription and translation during the meeting and the AI features need a paid plan (Plus or Premium) and use "AI minutes": the free trial includes a smaller amount in all, and a paid plan includes an amount every month. The app shows the current amounts before you subscribe.
 
 ## 2. Who may use it
 
@@ -49,13 +49,13 @@ Speech recognition, speaker labels, translations, summaries, logic evaluations, 
 
 ## 7. AI minutes and fair use
 
-One minute of meeting uses one AI minute, and a meeting is counted once. The minutes included in your plan do not carry over to the next month. Extra minutes that you bought are used after them, work only while you have a paid plan (not during the free trial), belong to your subscription, and end 180 days after the purchase. Minutes have no cash value and cannot be transferred. A subscription may be used on up to five of your own devices. To keep the service available we also limit unusually heavy use, such as repeating the same request very many times or automated access. If a limit is reached, recording and transcription keep working and nothing extra is charged.
+One minute of meeting uses one AI minute, and a meeting is counted once, for online transcription and reports together. If the minutes run out during a meeting that is transcribed online, online transcription goes on for a limited time and your device then transcribes the rest. The device also takes over when the network fails. You can have each part it transcribed redone online once. The minutes included in your plan do not carry over to the next month. Extra minutes that you bought are used after them, work only while you have a paid plan (not during the free trial), belong to your subscription, and end 180 days after the purchase. Minutes have no cash value and cannot be transferred. A subscription may be used on up to five of your own devices. To keep the service available we also limit unusually heavy use, such as repeating the same request very many times or automated access. If a limit is reached, recording and transcription keep working and nothing extra is charged.
 
 You must not extract our service's keys, resell it, or use it from anything other than the app.
 
 ## 8. Third-party services
 
-Live translation on the device is provided by Google Translate through Google ML Kit. AI answers come from Anthropic, hosting from Cloudflare, payments from Google Play and optional backup from Google Drive. You must not use the app in ways that break the usage policy of the AI provider (https://www.anthropic.com/legal/aup). These services can change or be interrupted, and AI features may then be slow or unavailable. If AI features you paid for are unavailable for a long time, contact us and we will help you with a fair remedy, including a refund where the law provides for one.
+Live translation on the device is provided by Google Translate through Google ML Kit. Online transcription and translation come from Soniox, AI answers from Anthropic, hosting from Cloudflare, payments from Google Play and optional backup from Google Drive. You must not use the app in ways that break the usage policy of the AI provider (https://www.anthropic.com/legal/aup). These services can change or be interrupted, and AI features may then be slow or unavailable. If AI features you paid for are unavailable for a long time, contact us and we will help you with a fair remedy, including a refund where the law provides for one.
 
 ## 9. Your content and backups
 

@@ -13,12 +13,14 @@ Draft of 26 December 2026 for `com.gsslabs.meetnote`, matching this code. It rep
 |---|---|---|---|---|---|
 | App activity > Other user-generated content (transcripts, notes, reports) | Yes | No (service provider) | Yes | App functionality | No: the AI provider may keep it up to 30 days, or longer when flagged |
 | App activity > Other user-generated content (a report of AI content: reason, note, AI text the user includes) | Yes | No | Yes | App functionality, fraud prevention, security and compliance | No: 180 days |
+| Audio > Voice or sound recordings (sound of the meeting, sent to Soniox while recording with a paid plan or its trial) | Yes | No (service provider) | Yes: a paid plan, and a switch in Settings | App functionality | Yes, as Soniox states for real-time use: confirm in the contract |
 | Personal info > Name (participants entered or taken from the calendar; the user's name, colleagues and customers in "My context") | Yes | No | Yes | App functionality | No |
 | Personal info > Other info (role, field of work and company in "My context"; participants' roles) | Yes | No | Yes | App functionality | No |
 | Calendar > Calendar events (title, invitees) | Yes | No | Yes | App functionality | No |
 | Financial info > Purchase history (subscription status, trial and payment start, cancellation date and survey choice, billing country) | Yes | No | Yes | App functionality, analytics | No |
 | Device or other IDs (random installation number) | Yes | No | No | App functionality, fraud prevention | No |
 | App activity > App interactions (per meeting processed with AI: scrambled number, length, day) | Yes | No | Yes | App functionality, analytics | No: 90 days |
+| App activity > App interactions (per connection to online transcription: random number, scrambled meeting number, times and lengths) | Yes | No | Yes: only with online transcription | App functionality, fraud prevention | No: 90 days |
 | App activity > App interactions (anonymous totals) | Yes | No | Yes, off by default | Analytics | No |
 | Device or other IDs (installation identifier of Google ML Kit) | Yes | Lawyer to confirm | Yes: only with live translation | Analytics (diagnostics and usage, by Google) | No |
 | App info and performance > Diagnostics (ML Kit: device model, Android version, speed, input and output size, error codes) | Yes | Lawyer to confirm | Yes: only with live translation | Analytics | No |
@@ -28,13 +30,19 @@ Draft of 26 December 2026 for `com.gsslabs.meetnote`, matching this code. It rep
 | App activity > Other user-generated content (a suggestion the user writes) | Yes | No | Yes | App functionality | No: 365 days |
 | Location, contacts, messages, photos, health, browsing | No | No | – | – | – |
 
-Audio is transcribed on the device and is never sent to our server. The app makes no voice prints and has no guide to recording calls.
+Audio never reaches our server. On the free plan it is transcribed on the device. With a paid plan or its trial it goes from the device straight to Soniox (`lib/services/managed_listen.dart`) with a key that works once and for a limited time; the real key stays on our server. The app says so on the first screen, in the question before such a recording (skipped when the user already confirmed consent in the meeting's preparation) and in Settings, where it can be switched off. The app makes no voice prints: Soniox only tells the speakers of one meeting apart. There is no guide to recording calls.
+
+Before submitting, for Soniox:
+
+- Accept its data processing terms, and confirm in writing what its pages say: real-time sound and text are not stored, and customer data trains no model. "Ephemeral" and "service provider" in the table rest on this. Pages: https://soniox.com/policies/privacy-policy and https://soniox.com/policies/terms-of-service
+- The lawyer confirms whether sound with speakers told apart counts as voice or biometric data in the countries of sale, and whether the consent text (`playOnlineAnnouncements`) is enough.
+- Choose the region of the Soniox project (`SONIOX_REGION` in `server/wrangler.toml`). If it is not the United States, change section 4 and 9 of the privacy policy.
 
 **Sharing to improve the app** (`lib/services/improve.dart`, `server/src/improve.ts`): off until the user turns it on, on the first screen (apart from the terms they must accept) or in Settings. Before sales open, the lawyer confirms:
 
 - Whether the user's consent is enough. A corrected word was spoken by somebody in the meeting who did not agree to this. The app sends single words without names it knows, sentences, audio or the meeting, so that it should not be about a person, but it can miss a name.
 - The filings Vietnam's Personal Data Protection Law and Decree 356/2025/ND-CP ask of a company in Vietnam (impact assessment, transfer abroad), and the records of consent: the app keeps the time and version, the server the day and version with each word.
-- Audio is not collected. Taking it later needs the consent of everybody who can be heard, and in several countries written consent for voice data: new wording, a new policy version and a new `improveTerms`.
+- Audio is not collected for this. Taking it later needs the consent of everybody who can be heard, and in several countries written consent for voice data: new wording, a new policy version and a new `improveTerms`.
 
 Do not collect what an online service produced, not even with consent. Read on 29 December 2026: Soniox (https://soniox.com/policies/terms-of-service, sections 3, 6, 7) and AssemblyAI (https://www.assemblyai.com/legal/terms, section 2.4) forbid training or improving speech or language models with their output, and Anthropic (https://www.anthropic.com/legal/commercial-terms, section D.4) forbids training competing AI models. DeepSeek (https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html, section 4.2) allows it. The app therefore shares only from transcripts made on the device (`sttProvider == 'local'`).
 
@@ -50,7 +58,7 @@ Live translation (Google ML Kit, `Translate.kt`): the text stays on the device, 
 
 Google asks to declare data that carries no name but still belongs to one install or purchase, so the meeting counter and the purchase history are declared for analytics too: the server turns them into counts of how often subscribers use the app. The counts themselves cover at least 10 people. The billing country comes from Google Play, not from the device's position or IP address, so it is listed under purchase history and not as approximate location. The form does not mention this case: have the lawyer confirm it.
 
-"Shared: No" rests on Google's exception for service providers that process data on the developer's behalf (Anthropic, Cloudflare). Accept their data processing terms before submitting.
+"Shared: No" rests on Google's exception for service providers that process data on the developer's behalf (Soniox, Anthropic, Cloudflare). Accept their data processing terms before submitting.
 
 ## 2. Other declarations
 
@@ -65,7 +73,7 @@ Google asks to declare data that carries no name but still belongs to one instal
 
 ## 3. Store text that must be true
 
-- Say "on-device transcription". Do not say "nothing leaves your device" or "works fully offline": reports need our server.
+- Say "on-device transcription" for the free plan and "online transcription" for the paid plans. Do not say "nothing leaves your device", "audio never leaves your device" or "works fully offline": paid plans send sound to Soniox, and reports need our server.
 - Google requires the description to say that translation is powered by Google Translate, with a link (https://docs.cloud.google.com/translate/attribution). Use: "Live translation in this application is powered by Google Translate (https://cloud.google.com/translate)."
 - Say "live translation on your phone", free for everyone. Do not say that no data at all goes to Google.
 - Say that the plans renew until cancelled.
@@ -82,4 +90,4 @@ Redone on 24 December 2026 for this edition, English and Japanese: files `2026-1
 - The store icon is square; Google Play rounds it.
 - Image 3 is `2026-12-26_A001_DES_screenshot-{en,ja}-3_v4.png`: older ones show the row of quick languages, now one button.
 - The images of the report and the transcript were made before the "Choose type" and "Send to AI" buttons at the bottom of a meeting (26 December 2026): redo them before publishing.
-- Image 4 is `2026-12-26_A001_DES_screenshot-{en,ja}-4_v4.png` (older ones promise that the recording is only shared with the attendees). It shows the sample announcement of this edition (`playAnnouncements`): text made on the device, then sent to an online AI service. The wording is an AI draft for the lawyer to check; redo image 4 if it changes.
+- Image 4 is `2026-12-26_A001_DES_screenshot-{en,ja}-4_v4.png` (older ones promise that the recording is only shared with the attendees). It shows the sample announcement of the free plan (`playAnnouncements`): text made on the device, then sent to an online AI service. With online transcription the app shows `playOnlineAnnouncements`. The wording is an AI draft for the lawyer to check; redo image 4 if it changes.

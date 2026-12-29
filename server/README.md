@@ -1,6 +1,6 @@
 # Meet Note server (commercial edition)
 
-Holds the AI key, checks Google Play subscriptions, counts AI minutes and gives T-HUB its numbers. Cloudflare Worker + D1. It stores no name, email or IP address, and no meeting text except what a customer puts in a report of bad AI content or a suggestion, and single words they corrected if they agreed to share them.
+Holds the AI key and the speech key, checks Google Play subscriptions, counts AI minutes and gives T-HUB its numbers. Cloudflare Worker + D1. It stores no name, email or IP address, and no meeting text except what a customer puts in a report of bad AI content or a suggestion, and single words they corrected if they agreed to share them.
 
 **Status: built and tested on a local simulator. Not deployed. No real Claude or Google Play request has been made yet.** Cloudflare is a proposal; the Owner has set the prices but not chosen the vendor.
 
@@ -22,6 +22,7 @@ Each step creates an account, spends money or publishes, so none is done by AI.
    | `npx wrangler secret put …` | What it is |
    |---|---|
    | `ANTHROPIC_API_KEY` | key of step 1 |
+   | `SONIOX_API_KEY` | key for online transcription, see below |
    | `HUB_OWNER_TOKEN` | long random text; the Owner's key for T-HUB |
    | `HUB_AUTO_TOKEN` | another one; may only read, lower limits and switch off |
    | `GOOGLE_SERVICE_ACCOUNT` | JSON key of step 5 |
@@ -34,11 +35,24 @@ Each step creates an account, spends money or publishes, so none is done by AI.
 
 Until step 1 is done, AI requests answer `ai_not_configured`; recording and transcription in the app are not affected.
 
+### Online transcription (Soniox)
+
+1. In the Soniox Console (https://console.soniox.com) make a project, choose its region, set a monthly limit, and create an API key. It must be allowed to create temporary keys, use real-time transcription and read the usage logs.
+2. In `server/`, run `npx wrangler secret put SONIOX_API_KEY` and paste the key at the prompt. It goes nowhere else: not into the app, a file or a commit.
+3. For a region other than the United States set `SONIOX_REGION` in `wrangler.toml` to `eu`, `jp` or `in`, correct the privacy policy (sections 4 and 9), and deploy again.
+4. Apply the migrations again if the database is older than `0003_listen.sql`.
+5. Check: `health.speech_key` in `GET /v1/hub/metrics` is true. Record a minute with a tester's subscription and look for the live text, then for the row in the usage log of Soniox.
+
+Without the key `POST /v1/listen` answers `listen_not_configured`, `/v1/me` says that online transcription is off, and every plan transcribes on the device.
+
+`src/listen.ts`: the app asks for a key per connection (`POST /v1/listen`), sends the sound straight to Soniox with it, and reports the length every five minutes and at the end (`POST /v1/listen/tick`). Soniox closes a connection by itself after the time granted. A nightly run compares the lengths with the usage log and corrects the minutes. A meeting keeps the plan it began with, and its minutes are counted once, with those of its report.
+
 ## The plans
 
 | | Free | Plus (`meetnote_plus`, plan `plus`) | Premium (`meetnote_pro`, plan `pro`) |
 |---|---|---|---|
 | On the device: recording, transcript, live translation | yes | yes | yes |
+| Online transcription and two-language translation while recording | no | yes | yes, the same |
 | Report | no | summary, decisions, to-dos, customer details | also the analysis report, logic check and timeline |
 | Written by | - | `model_mix` always | `model_report`, with `model_mix` when `report_mix` is on |
 | Notes while recording | no | no | yes |
@@ -65,6 +79,11 @@ All are settings, changed without a new app version (`src/config.ts` has the sta
 | `pack_cost_per_hour_usd` | $0.60 | one pack of extra minutes, as bought: $0.60, $1.20 or $3 for 60, 120 or 300 minutes |
 | `daily_trial_cost_usd` | $5 | everyone in the free trial together, per day |
 | `daily_cost_usd` | $20 | everyone together, per day |
+| `listen_over_minutes` | 60 | online transcription of a meeting whose minutes ran out, before the device takes over |
+| `listen_again_times` | 1 | how often a part the device transcribed can be redone online |
+| `listen_session_minutes` | 240 | the longest single connection |
+| `daily_listen_cost_usd` | see `src/config.ts` | online transcription for everyone together, per day |
+| `listen_enabled` | on | off: every plan transcribes on the device |
 | `register_per_ip` | 10 a day | mass registration |
 
 Without a subscription there is no AI (`subscription_required`), so reinstalling gives nothing. Google Play grants the trial once per Google account. A trial whose first payment fails keeps the trial limits in the grace period.
@@ -110,8 +129,8 @@ All calls send `Authorization: Bearer <HUB_OWNER_TOKEN or HUB_AUTO_TOKEN>`. T-HU
   "subscriptions": [{"state": "active", "trial": 0, "auto_renew": 1, "n": 40}],
   "renewing": [{"period": "monthly", "currency": "USD", "n": 30, "price_micros": 299700000}],
   "habits": [{"day": "2027-03-14", "start_week": "2027-01-04", "plan": "monthly", "country": "*", "habit": "steady", "n": 14}],
-  "today": {"ai_cost_usd": 3.2, "ai_cost_cap_usd": 20},
-  "health": {"ai_key": true, "play_access": true, "play_notifications": true},
+  "today": {"ai_cost_usd": 3.2, "ai_cost_cap_usd": 20, "listen_cost_usd": 0, "listen_cost_cap_usd": 0},
+  "health": {"ai_key": true, "speech_key": true, "play_access": true, "play_notifications": true},
   "settings": {"ai_enabled": true}
 }
 ```

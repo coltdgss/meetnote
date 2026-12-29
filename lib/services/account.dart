@@ -1,6 +1,6 @@
 /// The commercial edition's link to Meet Note's own server: an anonymous
 /// key for this install, the plan and the AI minutes left, purchases to
-/// verify, and the AI requests themselves. The server never gets audio,
+/// verify, keys for online transcription, and the AI requests themselves. The server never gets audio,
 /// and keeps no meeting text but what a user reports (see
 /// server/README.md). The full edition never uses any of this.
 library;
@@ -59,6 +59,36 @@ class Subscription {
   final bool trial;
 }
 
+/// A key for one connection to the speech service.
+class ListenGrant {
+  const ListenGrant({
+    required this.id,
+    required this.key,
+    required this.host,
+    required this.seconds,
+  });
+  final String id;
+  final String key;
+  final String host;
+
+  /// How long the connection may stay open.
+  final int seconds;
+
+  static ListenGrant fromJson(Map<String, dynamic> j) {
+    final host = '${j['host']}';
+    // Sound only ever goes to the speech service.
+    if (!RegExp(r'^stt-rt\.([a-z]{2}\.)?soniox\.com$').hasMatch(host)) {
+      throw const FormatException('unknown speech service');
+    }
+    return ListenGrant(
+      id: '${j['id']}',
+      key: '${j['key']}',
+      host: host,
+      seconds: (j['max_seconds'] as num).toInt(),
+    );
+  }
+}
+
 /// The plan and what is left of it, as the server last said.
 class PlanState {
   const PlanState({
@@ -82,6 +112,10 @@ class PlanState {
     this.packs = false,
     this.launchUntil,
     this.launchCustomers = 0,
+    this.listenOffered = false,
+    this.listenOn = false,
+    this.listenLeft = 0,
+    this.listenOver = 0,
   });
 
   /// 'free', 'plus' (the short report) or 'pro' (Premium, the whole one).
@@ -129,6 +163,15 @@ class PlanState {
   final DateTime? launchUntil;
   final int launchCustomers;
   bool get launch => launchUntil?.isAfter(DateTime.now()) ?? false;
+
+  /// The paid plans have online transcription now.
+  final bool listenOffered;
+
+  /// Online transcription is part of the plan and running, the minutes left
+  /// for it, and how many a meeting may go past them.
+  final bool listenOn;
+  final int listenLeft;
+  final int listenOver;
 
   int get monthLeft => (limit - used).clamp(0, limit);
   bool get extraUsable => subscribed && subscription?.trial != true;
@@ -180,6 +223,11 @@ class PlanState {
       launchUntil: at((j['launch'] as Map?)?['until']),
       launchCustomers:
           ((j['launch'] as Map?)?['customers'] as num?)?.toInt() ?? 0,
+      listenOffered: (j['listen'] as Map?)?['offered'] == true,
+      listenOn: (j['listen'] as Map?)?['on'] == true,
+      listenLeft: ((j['listen'] as Map?)?['left'] as num?)?.toInt() ?? 0,
+      listenOver:
+          ((j['listen'] as Map?)?['over_minutes'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -213,6 +261,18 @@ class Account extends ChangeNotifier {
     return end == null ||
         DateTime.now().isBefore(end.add(const Duration(days: 3)));
   }
+
+  /// Whether the plan includes online transcription, as last known.
+  bool get hasOnline {
+    final s = state;
+    if (s == null || !s.listenOn) return false;
+    final end = s.subscription?.expiresAt;
+    return end == null ||
+        DateTime.now().isBefore(end.add(const Duration(days: 3)));
+  }
+
+  /// Whether a meeting that starts now can be transcribed online.
+  bool get canListen => hasOnline && state!.listenLeft > 0;
 
   bool get outOfMinutes {
     final s = state;
@@ -364,6 +424,54 @@ class Account extends ChangeNotifier {
       }
       rethrow;
     }
+  }
+
+  /// Asks for a key to transcribe [meeting] online, [seconds] long so far;
+  /// [part]: only that part of it, after the meeting.
+  Future<ListenGrant> openListen({
+    required String meeting,
+    required double seconds,
+    required bool translate,
+    (double, double)? part,
+  }) async {
+    final ListenGrant g;
+    try {
+      g = ListenGrant.fromJson(
+        await postJson('listen', {
+          'meeting': meeting,
+          'seconds': seconds,
+          'translate': translate,
+          if (part != null) 'again': {'from': part.$1, 'to': part.$2},
+        }),
+      );
+    } on ApiException catch (e) {
+      // What the app knows of the plan is out of date.
+      if (e.status == 402) {
+        _asked = null;
+        unawaited(refreshIfOld());
+      }
+      rethrow;
+    }
+    _asked = null;
+    return g;
+  }
+
+  /// Tells how long connection [id] has [heard], and how long the meeting is.
+  Future<void> tickListen(
+    String id, {
+    required double heard,
+    required double seconds,
+    bool done = false,
+    bool ok = false,
+  }) async {
+    await postJson('listen/tick', {
+      'id': id,
+      'heard': heard,
+      'seconds': seconds,
+      'done': done,
+      'ok': ok,
+    });
+    if (done) _asked = null; // Minutes were used.
   }
 
   /// Reports offensive or wrong AI content; the report's number. The server

@@ -683,7 +683,8 @@ const Map<String, String> koStrings = {
   'read_too_short': '문장을 끝까지 읽어 주세요.',
   'read_score': '{all}개 중 {n}개를 바르게 인식',
   'read_unclear': '인식하지 못했습니다. 다시 읽어 주세요.',
-  'read_tick': '자동으로 수정할 단어를 선택하세요. 왼쪽 단어는 이후 모든 회의에서 바뀝니다. 다른 뜻이 있는 단어는 제외하세요.',
+  'read_tick':
+      '자동으로 수정할 단어를 선택하세요. 왼쪽 단어는 이후 모든 회의에서 바뀝니다. 다른 뜻이 있는 단어는 제외하세요.',
   'read_turns_on': '저장하면 사전 적용을 위해 "{x}"이(가) 다시 켜집니다.',
   'read_save': '사전에 저장',
   'read_saved': '{n}개를 내 사전에 저장했습니다.',
@@ -759,10 +760,8 @@ const Map<String, String> koStrings = {
   'sum_output': '회의록: {l}',
   'about_section': '정보',
   'version': '버전',
-  'play_update_available':
-      'Google Play에 새 버전의 Meet Note가 있습니다.',
-  'play_update_open':
-      'Google Play 열기',
+  'play_update_available': 'Google Play에 새 버전의 Meet Note가 있습니다.',
+  'play_update_open': 'Google Play 열기',
   'play_update_elsewhere':
       '이 앱은 Google Play에서 설치한 것이 아니어서 새 버전이 있는지 확인할 수 없습니다.',
   'play_update_failed':
@@ -822,7 +821,8 @@ const Map<String, String> koStrings = {
   'term_meanings': '용어 뜻(AI)',
   'term_meanings_desc':
       '한 줄에 하나씩: 용어 = 【읽기】 뜻. AI가 회의마다 작성하며 직접 수정할 수 있습니다. 사전과 이후 분석에서 사용됩니다.',
-  'term_meanings_desc_play': '한 줄에 하나씩: 용어 = 【읽기】 뜻. AI가 회의마다 작성하며 직접 수정할 수 있습니다. 이후 분석에서 사용됩니다.',
+  'term_meanings_desc_play':
+      '한 줄에 하나씩: 용어 = 【읽기】 뜻. AI가 회의마다 작성하며 직접 수정할 수 있습니다. 이후 분석에서 사용됩니다.',
   'doubt_sound': '이렇게 들림',
   'doubt_unknown': '모르는 단어',
   'doubt_unsure': '불분명한 소리',
@@ -1383,8 +1383,10 @@ const Map<String, String> koStrings = {
   'plan_then_month': '첫 {n}개월, 이후 월 {q}',
   'plan_then_year': '첫해, 이후 연 {q}',
   'plan_launch': '출시 기념 가격: {d} 또는 선착순 {n}명 마감 중 먼저 도래하는 시점까지',
-  'plan_launch_trial_month': '{n}일 무료. {d}부터 {m}개월 동안 매월 {p}, 이후 매월 {q}이 결제됩니다. {d} 전에 해지하면 요금이 없습니다.',
-  'plan_launch_trial_year': '{n}일 무료. {d}에 첫해 요금 {p}, 이후 매년 {q}이 결제됩니다. {d} 전에 해지하면 요금이 없습니다.',
+  'plan_launch_trial_month':
+      '{n}일 무료. {d}부터 {m}개월 동안 매월 {p}, 이후 매월 {q}이 결제됩니다. {d} 전에 해지하면 요금이 없습니다.',
+  'plan_launch_trial_year':
+      '{n}일 무료. {d}에 첫해 요금 {p}, 이후 매년 {q}이 결제됩니다. {d} 전에 해지하면 요금이 없습니다.',
   'plan_launch_pay_month': '오늘 {p}, 첫 {m}개월 동안 매월 {p}, 이후 매월 {q}이 결제됩니다.',
   'plan_launch_pay_year': '오늘 첫해 요금 {p}, 이후 매년 {q}이 결제됩니다.',
   'plan_upgrade': '{plan} 요금제로 업그레이드',
@@ -1392,7 +1394,8 @@ const Map<String, String> koStrings = {
   'limit_premium': '이 부분은 프리미엄에 포함됩니다.',
   'plan_left': 'AI {m}분 중 {n}분 남음',
   'plan_resets': '{d}에 새로 충전',
-  'plan_minute_help': '회의 1분 = AI 1분. 보고서를 다시 만들어도 회의당 한 번만 계산합니다.',
+  'plan_minute_help':
+      '회의 1분 = AI 1분. 온라인 받아쓰기와 보고서를 합쳐 회의당 한 번만 계산하며, 보고서를 다시 만들어도 같습니다.',
   'plan_offline': '지금 Meet Note에 연결할 수 없습니다. 녹음과 기기 내 받아쓰기는 계속 됩니다.',
   'plan_row_ai': 'AI 보고서, 번역, 질문',
   'plan_row_live': '회의 중 AI 메모',
@@ -1408,8 +1411,10 @@ const Map<String, String> koStrings = {
   'plan_a_month': '월 {p}',
   'plan_a_year': '연 {p}',
   'plan_save': '{n}% 절약',
-  'plan_trial_month': '{n}일 무료. {d}에 {p}, 이후 매월 {p}가 결제됩니다. {d} 전에 해지하면 요금이 없습니다.',
-  'plan_trial_year': '{n}일 무료. {d}에 {p}, 이후 매년 {p}가 결제됩니다. {d} 전에 해지하면 요금이 없습니다.',
+  'plan_trial_month':
+      '{n}일 무료. {d}에 {p}, 이후 매월 {p}가 결제됩니다. {d} 전에 해지하면 요금이 없습니다.',
+  'plan_trial_year':
+      '{n}일 무료. {d}에 {p}, 이후 매년 {p}가 결제됩니다. {d} 전에 해지하면 요금이 없습니다.',
   'plan_pay_month': '오늘 {p}, 이후 매월 {p}가 결제됩니다.',
   'plan_pay_year': '오늘 {p}, 이후 매년 {p}가 결제됩니다.',
   'plan_renew_note': '해지할 때까지 자동 갱신됩니다. 해지 방법: Google Play, 프로필 사진, 결제 및 정기 결제, 정기 결제. 해지 후에도 체험 또는 결제한 기간이 끝날 때까지 {plan} 요금제를 쓸 수 있습니다.',
@@ -1423,7 +1428,8 @@ const Map<String, String> koStrings = {
   'plan_sub_trial': '{d}까지 무료 체험, 이후 안내된 요금으로 갱신',
   'plan_sub_ends': '해지됨. {d}까지 {plan} 사용 가능',
   'plan_sub_grace': 'Google Play에서 결제하지 못했습니다. {d}까지는 {plan} 요금제를 쓸 수 있습니다.',
-  'plan_sub_hold': '결제가 되지 않아 {plan} 요금제가 중지되었습니다. Google Play에서 업데이트하면 다시 쓸 수 있습니다.',
+  'plan_sub_hold':
+      '결제가 되지 않아 {plan} 요금제가 중지되었습니다. Google Play에서 업데이트하면 다시 쓸 수 있습니다.',
   'plan_extra': '추가 {n}분, {d}까지 사용 가능',
   'plan_extra_short': '+ 추가 {n}분',
   'plan_extra_wait': '추가 {n}분이 남아 있습니다. 유료 요금제에서 {d}까지 쓸 수 있습니다.',
@@ -1435,11 +1441,14 @@ const Map<String, String> koStrings = {
   'more_pending': '결제를 기다리는 중입니다. Google Play에서 확인되면 분이 추가됩니다.',
   'tip_plan_low': 'AI {n}분 남음',
   'tip_plan_low_desc': '{d}에 새로운 분이 제공됩니다. 그 전에 더 필요하면 추가로 구매할 수 있습니다.',
-  'tip_plan_out_pack': '녹음과 받아쓰기는 계속 쓸 수 있습니다. 새 AI 분은 {d}에 제공되며, 지금 추가로 구매할 수도 있습니다.',
+  'tip_plan_out_pack':
+      '녹음과 받아쓰기는 계속 쓸 수 있습니다. 새 AI 분은 {d}에 제공되며, 지금 추가로 구매할 수도 있습니다.',
   'tip_pay_grace': 'Google Play에서 결제하지 못했습니다',
-  'tip_pay_grace_desc': '{d}까지는 {plan} 요금제를 쓸 수 있습니다. 계속 쓰려면 Google Play에서 카드나 결제 수단을 확인하세요.',
+  'tip_pay_grace_desc':
+      '{d}까지는 {plan} 요금제를 쓸 수 있습니다. 계속 쓰려면 Google Play에서 카드나 결제 수단을 확인하세요.',
   'tip_pay_hold': '결제가 되지 않아 {plan} 요금제가 중지되었습니다',
-  'tip_pay_hold_desc': '녹음과 받아쓰기는 계속 쓸 수 있습니다. AI 보고서를 다시 쓰려면 Google Play에서 결제 수단을 업데이트하세요.',
+  'tip_pay_hold_desc':
+      '녹음과 받아쓰기는 계속 쓸 수 있습니다. AI 보고서를 다시 쓰려면 Google Play에서 결제 수단을 업데이트하세요.',
   'plan_ok': '{plan} 요금제가 켜졌습니다. 감사합니다!',
   'plan_pending': '결제를 기다리는 중입니다. Google Play가 확인하면 {plan} 요금제가 자동으로 켜집니다.',
   'plan_nothing': '이 Google 계정에 Meet Note 구독이 없습니다.',
@@ -1457,15 +1466,18 @@ const Map<String, String> koStrings = {
   'tip_plan_out': '남은 AI 시간 없음',
   'tip_plan_out_desc': '녹음과 받아쓰기는 계속 됩니다. 보고서는 AI 시간이 생길 때까지 기다립니다.',
   'share_counts': '익명 사용 횟수 공유',
-  'share_counts_desc': '어떤 기능이 쓰이는지 파악하는 데 도움이 됩니다. 합계만 보내며 회의 내용은 포함하지 않습니다. 기본값은 꺼짐입니다.',
+  'share_counts_desc':
+      '어떤 기능이 쓰이는지 파악하는 데 도움이 됩니다. 합계만 보내며 회의 내용은 포함하지 않습니다. 기본값은 꺼짐입니다.',
   'improve_title': 'Meet Note 개선에 참여',
   'improve_offer': 'Meet Note 개선에 참여 (선택)',
   'improve_offer_desc': '켜든 끄든 앱은 똑같이 사용할 수 있습니다. 설정에서 언제든지 바꿀 수 있습니다.',
   'improve_words': '고친 단어와 평가 공유',
-  'improve_words_desc': '받아쓴 내용의 단어를 고치거나 평가하면 그 단어나 평가를 보내 모두의 받아쓰기를 개선하는 데 씁니다. 기본값은 꺼짐입니다.',
+  'improve_words_desc':
+      '받아쓴 내용의 단어를 고치거나 평가하면 그 단어나 평가를 보내 모두의 받아쓰기를 개선하는 데 씁니다. 기본값은 꺼짐입니다.',
   'improve_what': '무엇을 보내나요?',
   'improve_sent': '보내는 것: 잘못 쓰인 단어와 고친 단어, 언어, 좋음/나쁨 평가. 이 기기에서 만든 받아쓰기만 해당합니다. 고친 단어는 기기에서 하루 동안 기다리므로 확인하고 뺄 수 있습니다.',
-  'improve_never': '보내지 않는 것: 음성, 문장 전체, 회의 이름, 기밀로 표시한 회의. 이름과 숫자는 빼려고 하지만 놓칠 수 있습니다.',
+  'improve_never':
+      '보내지 않는 것: 음성, 문장 전체, 회의 이름, 기밀로 표시한 회의. 이름과 숫자는 빼려고 하지만 놓칠 수 있습니다.',
   'improve_use': '사용 방법: 3명 이상이 똑같이 고친 단어를 검토하고, 승인한 단어는 모든 사용자에게 적용합니다. 판매하거나 광고에 쓰지 않습니다.',
   'improve_stop': '언제든지 끌 수 있으며, 끄면 보낸 단어가 서버에서 삭제됩니다. 끄지 않아도 365일 후 삭제됩니다.',
   'improve_is_on': '고친 단어와 평가를 공유하는 중',
@@ -1481,7 +1493,8 @@ const Map<String, String> koStrings = {
   'idea_report': '보고서',
   'idea_other': '기타',
   'idea_text': 'Meet Note의 어떤 점이 더 좋아지면 좋을까요?',
-  'idea_desc': '여기에 쓴 내용만 보내며, 이 설치의 번호 없이 저장하고 365일 후 삭제합니다. 이름이나 기밀 내용은 쓰지 마세요.',
+  'idea_desc':
+      '여기에 쓴 내용만 보내며, 이 설치의 번호 없이 저장하고 365일 후 삭제합니다. 이름이나 기밀 내용은 쓰지 마세요.',
   'idea_thanks': '보냈습니다. 감사합니다. 제안 번호: {id}. 더 빨리 삭제하길 원하면 이 번호를 알려 주세요.',
   'idea_send': '제안 보내기',
   'air_button': 'AI 콘텐츠 신고',
@@ -1495,7 +1508,8 @@ const Map<String, String> koStrings = {
   'air_text': '보내고 싶지 않은 부분은 지우세요.',
   'air_desc': '신고 내용은 AI를 개선하기 위해 확인합니다. 여기에서 선택하고 입력한 내용만 보내며, 이 설치의 번호 없이 저장하고 180일 후 삭제합니다.',
   'air_send': '신고 보내기',
-  'air_thanks': '보냈습니다. 감사합니다. 신고 번호: {id}. 더 빨리 삭제하길 원하는 등 문의할 때 이 번호를 알려 주세요.',
+  'air_thanks':
+      '보냈습니다. 감사합니다. 신고 번호: {id}. 더 빨리 삭제하길 원하는 등 문의할 때 이 번호를 알려 주세요.',
   'air_failed': '보내지 못했습니다. 연결을 확인하고 다시 시도하세요.',
   'server_delete': '서버의 내 데이터 삭제',
   'server_delete_desc': '이 설치의 익명 키와 사용 시간 기록입니다. 회의는 기기에 있으며 그대로 남습니다.',
@@ -1503,18 +1517,21 @@ const Map<String, String> koStrings = {
   'server_deleted': '서버 데이터를 삭제했습니다.',
   'contact_us': '문의',
   'legal_welcome_play': 'Meet Note에 오신 것을 환영합니다',
-  'legal_intro_first_play': '시작하기 전에 이용약관과 개인정보처리방침을 읽고 아래 항목을 확인해 주세요. 녹음과 받아쓰기는 기기에 남습니다. AI 보고서를 만들 때는 텍스트(오디오 제외)가 당사 서버를 거쳐 AI 제공업체로 전송됩니다.',
-  'legal_ok_4_play': 'AI 보고서를 만들 때 받아쓴 텍스트와 회의 정보가 Meet Note 서버를 거쳐 해외 AI 제공업체로 전송되며, 구독은 Google Play에서 해지할 때까지 갱신된다는 것을 이해합니다.',
+  'legal_intro_first_play': '시작하기 전에 이용약관과 개인정보처리방침을 읽고 아래 항목을 확인해 주세요. 녹음은 기기에 저장됩니다. 무료 요금제는 기기에서 받아씁니다. 유료 요금제는 받아쓰기와 번역을 위해 회의 소리를 Soniox로 보내고, 보고서를 위해 텍스트를 당사 서버를 거쳐 AI 제공업체로 보냅니다.',
+  'legal_ok_4_play': '유료 요금제에서는 받아쓰기와 번역을 위해 회의 소리가 Soniox로 전송되고, AI 보고서를 만들 때 받아쓴 텍스트와 회의 정보가 Meet Note 서버를 거쳐 AI 제공업체로 전송되며, 두 곳 모두 해외에 있고, 구독은 Google Play에서 해지할 때까지 갱신된다는 것을 이해합니다.',
   'legal_decline_body_play': 'Meet Note를 쓰려면 이용약관과 개인정보처리방침에 동의해야 합니다. 돌아가서 다시 읽거나 앱을 종료할 수 있습니다. 회의 데이터는 전송되지 않았습니다.',
-  'legal_4_t_play': '텍스트가 AI 서비스로 전송됩니다',
-  'legal_4_b_play': '받아쓰기는 이 기기에서 이뤄집니다. 보고서를 쓸 때 오디오가 아닌 텍스트를 당사 서버를 거쳐 해외 AI 제공업체로 보냅니다. 동의를 구할 때 AI 사용도 알려 주세요.',
+  'legal_4_t_play': '데이터가 온라인 서비스로 전송됩니다',
+  'legal_4_b_play': '유료 요금제에서는 회의 중 받아쓰기와 번역을 위해 소리를 Soniox로 보냅니다. 보고서를 쓸 때는 텍스트를 당사 서버를 거쳐 AI 제공업체로 보냅니다. 두 곳 모두 해외에 있습니다. 무료 요금제는 기기에서 받아씁니다. 동의를 구할 때 이 점도 알려 주세요.',
   'live_off_pack_play': '회의 중 글자가 표시되지 않습니다: {x}용 기기 팩이 아직 없습니다. 중지 후 받아씁니다.',
   'stt_pack_wifi_play': '이 기기에서 받아쓰려면 {x} 언어 팩이 필요합니다. Wi-Fi에서 내려받은 뒤 계속합니다.',
-  'missing_stt_key_play': '이 회의를 받아쓸 언어 팩이 기기에 없습니다. 회의 언어를 바꾸거나 설정 > 녹음에서 팩을 받으세요.',
-  'live_notes_desc_play': '약 10분마다 AI가 읽고 메모를 써 두어 회의 후 보고서가 더 빨리 나옵니다. 프리미엄에 포함됩니다.',
+  'missing_stt_key_play':
+      '이 회의를 받아쓸 언어 팩이 기기에 없습니다. 회의 언어를 바꾸거나 설정 > 녹음에서 팩을 받으세요.',
+  'live_notes_desc_play':
+      '약 10분마다 AI가 읽고 메모를 써 두어 회의 후 보고서가 더 빨리 나옵니다. 프리미엄에 포함됩니다.',
   'mode_quick_desc_play': '짧은 요약과 주요 논점. 가장 빠릅니다.',
   'mode_expert_desc_play': '전문가 수준: 근거, 논리와 반박, 숨은 가정, 위험, 제안을 점검합니다. 더 느립니다.',
-  'ready_tips_desc_play': '언어 팩, 저장 공간, 네트워크, AI 시간이 부족하면 해결 버튼과 함께 알려 줍니다. "나중에"는 하루 동안 숨깁니다.',
+  'ready_tips_desc_play':
+      '언어 팩, 저장 공간, 네트워크, AI 시간이 부족하면 해결 버튼과 함께 알려 줍니다. "나중에"는 하루 동안 숨깁니다.',
   'auto_time': '{day} {part} 녹음',
   'auto_parts': '아침|점심|오후|저녁',
   'auto_days': '월요일|화요일|수요일|목요일|금요일|토요일|일요일',
@@ -1580,12 +1597,14 @@ const Map<String, String> koStrings = {
   'term_fix_save': '앞으로 이렇게 번역',
   'term_for': '저장 위치: {x}',
   'step_translate': '두 번째 언어를 추가하는 중…',
-  'report_board_hint_play': '언어를 1개 선택하세요. 이중 언어 보고서는 Tiếng Việt와 日本語를 함께 선택하세요.',
+  'report_board_hint_play':
+      '언어를 1개 선택하세요. 이중 언어 보고서는 Tiếng Việt와 日本語를 함께 선택하세요.',
   'translate_ask_title': '녹음 중에 번역을 표시할까요? (Translate with Google)',
   'translate_ask_on': '켜기',
   'translate_ask_off': '켜지 않기',
   'translate_ask_later': '녹음 화면이나 설정에서 언제든지 바꿀 수 있습니다.',
-  'translate_pack_need': '녹음 중 대역 번역을 보려면 번역 데이터({x})를 내려받으세요. 무료이며 한 번만 받으면 됩니다.',
+  'translate_pack_need':
+      '녹음 중 대역 번역을 보려면 번역 데이터({x})를 내려받으세요. 무료이며 한 번만 받으면 됩니다.',
   'translate_pack_get': '내려받기(약 {mb} MB)',
   'translate_off': '번역 끄기',
   'translate_need_live': '대역 번역도 실시간 자막이 있어야 표시됩니다.',
@@ -1660,9 +1679,11 @@ const Map<String, String> koStrings = {
   'spot_close': '아무 곳이나 누르면 닫힙니다',
   'spot_again': '단계별 안내 다시 보기',
   'spot_again_done': '다시 켰습니다. 각 화면을 열면 안내가 표시됩니다.',
-  'mark_locked_play': '무료 요금제와 무료 체험에는 항상 워터마크가 들어갑니다. 유료 요금제를 결제하면 여기에서 끌 수 있습니다.',
+  'mark_locked_play':
+      '무료 요금제와 무료 체험에는 항상 워터마크가 들어갑니다. 유료 요금제를 결제하면 여기에서 끌 수 있습니다.',
   'plan_row_mark': '워터마크 없는 파일 (체험 종료 후)',
-  'ai_send_note': '녹취록, 회의 정보, "나의 맥락"이 선택한 앱으로 전송되며 해당 앱의 약관이 적용됩니다. 저희는 이 내용을 받지 않습니다.',
+  'ai_send_note':
+      '녹취록, 회의 정보, "나의 맥락"이 선택한 앱으로 전송되며 해당 앱의 약관이 적용됩니다. 저희는 이 내용을 받지 않습니다.',
   'ai_always': '항상 이 유형 사용, 다시 묻지 않기',
   'ai_always_app': '항상 이 앱 열기, 다시 묻지 않기',
   'ai_ready': '"{x}" 유형으로 보냅니다. 바꾸려면 유형 이름을 누르세요.',
@@ -1730,5 +1751,17 @@ const Map<String, String> koStrings = {
   'heard_offline': '오프라인 중 기기에서 받아쓴 부분: {n}개({time})',
   'heard_offline_mark': '기기에서 받아씀',
   'rehear_online': '{p}로 다시 받아쓰기',
+  'live_online': '온라인(요금제에 포함)',
+  'live_online_desc': '회의 중에 Soniox가 받아쓰기, 화자 구분, 번역을 합니다. 녹음하는 동안 소리가 Soniox로 전송됩니다. 네트워크나 남은 시간이 없으면 기기가 이어서 받아쓰므로 언어 팩을 미리 내려받으세요.',
+  'live_plan_ended': '요금제의 온라인 시간이 없습니다. 나머지는 기기에서 받아씁니다.',
+  'consent_online':
+      '이 회의의 소리는 받아쓰기와 번역을 위해 Soniox로 전송됩니다. 기기에만 두려면 설정 > 녹음에서 "기기에서"를 선택하세요.',
+  'translate_ask_title_live': '녹음 중에 번역을 표시할까요?',
+  'translate_live_desc_live_play': '녹음하는 동안 말과 함께 번역이 나옵니다. 선택은 다음에도 유지됩니다. 네트워크가 없으면 Google 번역 팩(언어당 약 {mb} MB)으로 휴대폰에서 번역합니다.',
+  'translate_privacy_live_play': 'Soniox는 받아쓰기를 위해 받은 같은 소리, 용어, 회의 주제로 번역합니다. 빠뜨린 문장은 Google 도구로 휴대폰에서 번역합니다. 말한 내용은 Google로 보내지 않고 기술 데이터만 보냅니다.',
+  'rehear_wait': '다시 받아쓰는 중입니다. 해당 부분의 길이만큼 걸립니다. 이 화면을 나가도 되지만 앱은 열어 두세요.',
+  'rehear_done': '이 부분은 이미 다시 받아썼습니다. 온라인으로는 부분마다 한 번만 다시 받아쓸 수 있습니다.',
+  'plan_f_online': '회의 중 온라인 받아쓰기와 두 언어 번역',
+  'heard_offline_play': '기기에서 받아쓴 부분: {n}개({time})',
   'rehear_failed': '이 부분의 음성을 잘라낼 수 없습니다. 기기에서 받아쓴 내용은 그대로입니다.',
 };

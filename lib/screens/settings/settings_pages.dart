@@ -527,6 +527,31 @@ String micModeLabel(String m) => m == recommendedMicMode
     ? '${t('mic_$m')} · ${t('recommended')}'
     : t('mic_$m');
 
+/// Where speech becomes text in the commercial edition: online with a plan
+/// that has it, or on the device.
+Widget _playLive(Settings s) {
+  final online = Account.instance.hasOnline;
+  final now = s.liveStt == 'off'
+      ? 'off'
+      : online && s.onlineListen
+      ? 'online'
+      : 'local';
+  return _Choice(
+    label: t('live_stt'),
+    value: now,
+    options: {
+      'off': t('live_off'),
+      'local': t('live_local'),
+      if (online) 'online': t('live_online'),
+    },
+    onChanged: (v) async {
+      await s.set('liveStt', v == 'off' ? 'off' : 'local');
+      if (online && v != 'off') await s.setBool('onlineListen', v == 'online');
+    },
+    help: t('live_${now}_desc'),
+  );
+}
+
 List<Widget> _recordingBasic(BuildContext context) {
   final s = Settings.instance;
   return [
@@ -540,34 +565,34 @@ List<Widget> _recordingBasic(BuildContext context) {
       help: t('mic_${s.micMode}_desc'),
     ),
     const MicTile(always: true),
-    _Choice(
-      label: t('live_stt'),
-      value: s.isFree && s.liveStt != 'off' && s.liveStt != 'local'
-          ? 'gemini'
-          : s.liveStt,
-      options: {
-        'off': t('live_off'),
-        'local': t('live_local'),
-        if (!isPlayEdition) 'gemini': 'Google Gemini',
-        if (!isPlayEdition && !s.isFree) ...{
-          'assemblyai': 'AssemblyAI',
-          'soniox': 'Soniox',
+    if (isPlayEdition)
+      _playLive(s)
+    else
+      _Choice(
+        label: t('live_stt'),
+        value: s.isFree && s.liveStt != 'off' && s.liveStt != 'local'
+            ? 'gemini'
+            : s.liveStt,
+        options: {
+          'off': t('live_off'),
+          'local': t('live_local'),
+          'gemini': 'Google Gemini',
+          if (!s.isFree) ...{'assemblyai': 'AssemblyAI', 'soniox': 'Soniox'},
         },
-      },
-      onChanged: (v) => s.set('liveStt', v),
-      help: s.liveStt == 'off'
-          ? t('live_off_desc')
-          : [
-              t(
-                'live_${s.isFree && s.liveStt != 'local' ? 'gemini' : s.liveStt}_desc',
-              ),
-              if (s.effectiveLive == null)
-                t('live_no_key').replaceAll(
-                  '{p}',
-                  providerLabel(s.isFree ? 'gemini' : s.liveStt),
+        onChanged: (v) => s.set('liveStt', v),
+        help: s.liveStt == 'off'
+            ? t('live_off_desc')
+            : [
+                t(
+                  'live_${s.isFree && s.liveStt != 'local' ? 'gemini' : s.liveStt}_desc',
                 ),
-            ].join('\n'),
-    ),
+                if (s.effectiveLive == null)
+                  t('live_no_key').replaceAll(
+                    '{p}',
+                    providerLabel(s.isFree ? 'gemini' : s.liveStt),
+                  ),
+              ].join('\n'),
+      ),
     if (s.liveStt == 'local') _langPacksTile(context),
     if (isAndroid && !isPlayEdition) _callGuideTile(context),
     SwitchListTile(

@@ -4,6 +4,14 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Bản thương mại: chép lời và dịch song ngữ trực tuyến
+- **Gói Nâng cao và Premium** chép lời, tách người nói và dịch song ngữ bằng Soniox ngay trong cuộc họp, giống nhau ở hai gói. Khách không cần nhập key. Gói Miễn phí chép lời và dịch trên máy.
+- **Mất mạng hoặc hết phút** thì máy tự chép tiếp, các đoạn này được đánh dấu; có mạng lại thì tự quay về chép trực tuyến. Mỗi đoạn chép trên máy chép lại trực tuyến được một lần.
+- Gói được giữ nguyên từ lúc bắt đầu tới hết cuộc họp. Mỗi cuộc họp tính phút một lần cho cả chép lời và báo cáo.
+- Cài đặt → Ghi âm có lựa chọn giữ chép lời trên máy. App báo trước mỗi lần ghi có gửi âm thanh đi.
+- Chính sách quyền riêng tư, điều khoản, màn hình đồng ý và khai báo Google Play ghi rõ âm thanh được gửi tới Soniox.
+- File nhập vào vẫn được chép trên máy.
+
 ### Đọc mẫu để chép đúng hơn
 - Cài đặt → Người & từ ngữ → **Đọc mẫu để chép đúng hơn**: đọc câu chứa từ riêng, chọn từ bị nghe sai để lưu vào từ điển riêng. Từ đã lưu được tự động sửa trong mọi cuộc họp sau, với mọi dịch vụ chép lời.
 - Giọng đọc chỉ lưu trên máy: không gửi đi, không đồng bộ Drive, không có trong bản sao lưu. Xóa được bất kỳ lúc nào.

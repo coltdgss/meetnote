@@ -297,7 +297,7 @@ void main() {
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     expect(improve.on, isFalse, reason: 'only with the terms accepted');
-    await tester.drag(find.byType(ListView), const Offset(0, 2000));
+    await tester.drag(find.byType(ListView), const Offset(0, 5000));
     await tester.pumpAndSettle();
     await acceptTerms(tester);
     await tester.runAsync(() => tap(tester, 'legal_accept'));

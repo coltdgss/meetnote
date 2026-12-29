@@ -19,6 +19,7 @@ import '../languages.dart';
 import '../legal.dart';
 import '../platform.dart';
 import '../services/account.dart';
+import '../services/ai_translator.dart' show applyTranslateEngine;
 import '../services/billing.dart';
 import '../services/improve.dart';
 import '../services/reminders.dart';
@@ -711,6 +712,7 @@ class _TierCard extends StatelessWidget {
         t('plan_f_all').replaceAll('{plan}', t('plan_name_plus')),
         if (minutes != s?.plusMinutes) ai,
       ] else ...[
+        if (s?.listenOffered ?? false) t('plan_f_online'),
         t('plan_f_short'),
         ai,
         t('plan_f_devices').replaceAll('{n}', '5'),
@@ -999,6 +1001,9 @@ Future<void> _deleteServerData(BuildContext context) async {
 /// changes nothing for recording and transcription.
 Future<void> startCommerce() async {
   await Account.instance.load();
+  // The plan decides who transcribes and translates.
+  applyTranslateEngine();
+  Account.instance.addListener(applyTranslateEngine);
   await Improve.instance.load();
   unawaited(() async {
     await Account.instance.refreshIfOld();

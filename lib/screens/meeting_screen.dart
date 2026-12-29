@@ -395,8 +395,16 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     if (_hearingAgain) return;
     setState(() => _hearingAgain = true);
     try {
-      final lines = await hearSpanOnline(_m!, span);
-      if (!mounted) return;
+      final heard = _m!;
+      final lines = await hearSpanOnline(heard, span);
+      if (!mounted) {
+        // The user went on to another page: kept all the same.
+        final m = await MeetingStore.instance.load(heard.id);
+        if (m == null || Pipeline.instance.isRunning(m.id)) return;
+        replaceSpan(m, span, lines);
+        await MeetingStore.instance.save(m);
+        return;
+      }
       await _changeLines(
         t('rehear_online').replaceAll('{p}', providerLabel(_m!.liveStt!)),
         (m) => replaceSpan(m, span, lines),
@@ -406,6 +414,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       if (!mounted) return;
       final why = '$e'.contains('rehear_failed')
           ? t('rehear_failed')
+          : '$e'.contains('heard_again_before')
+          ? t('rehear_done')
           : friendlyError('$e');
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()

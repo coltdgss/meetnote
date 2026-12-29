@@ -2,20 +2,21 @@
 
 Version 1 · Last updated 29 December 2026
 
-Meet Note ("the app") records meetings, turns speech into text on your device and writes reports with AI. It is published by GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), "we" below. This policy covers the edition of the app sold on Google Play and the server behind it.
+Meet Note ("the app") records meetings, turns speech into text and writes reports with AI. It is published by GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), "we" below. This policy covers the edition of the app sold on Google Play and the server behind it.
 
 ## 1. Summary
 
-- Recordings, transcripts and reports are stored on your device. Speech becomes text on your device: we never receive audio. Android's own phone backup may also copy app data to your Google account (section 6).
+- Recordings, transcripts and reports are stored on your device. Our server never receives audio. Android's own phone backup may also copy app data to your Google account (section 6).
+- On the free plan, speech becomes text on your device and the sound is sent to nobody. **With a paid plan or its free trial, the sound of a meeting goes from your device straight to our speech provider, Soniox, while you record**, to be transcribed and translated. You can switch this off (section 4).
 - When you ask AI for a report, a translation or an answer, the text needed for it goes through our server to our AI provider. Our server passes it on and does not store it. The only text we keep is what you choose to send us: a report of bad AI content, a suggestion, or, if you turn it on, words you corrected in a transcript (section 5).
 - You need no account. The app uses a random key made for each installation, and we do not ask for your name or email.
-- Live translation while you record runs on your device with Google ML Kit. What is said is not sent to Google, but Google receives technical data about how the translation is used (section 6).
+- Live translation on your device, which the free plan always uses, runs with Google ML Kit. What is said is not sent to Google, but Google receives technical data about how the translation is used (section 6).
 - There are no ads and no advertising tracking, and we do not sell personal data. We receive anonymous usage counts, corrected words and ratings only if you turn sharing on. It is off at first, and the app works the same without it.
 
 ## 2. Who is responsible for what
 
 - **You** decide who and what is recorded. For the people you record, you are the one collecting their personal data (the "controller" under laws such as the GDPR). You need a lawful basis, usually their consent, before you record.
-- **We** act on your instructions ("processor") when our server passes meeting text to the AI provider. We are the controller for the small set of server data in section 5 and for messages you send us.
+- **We** act on your instructions ("processor") when the app sends meeting sound to Soniox and our server passes meeting text to the AI provider. We are the controller for the small set of server data in section 5 and for messages you send us.
 - **Google** handles your payment and your Google Play account under its own policy.
 
 ## 3. Data stored on your device
@@ -32,25 +33,36 @@ Meet Note ("the app") records meetings, turns speech into text on your device an
 
 You can delete any of this in the app. A deleted meeting stays in the app's trash for 30 days and is then removed. What the app learned from a meeting (terms, names, corrections and entries of "My context") is kept apart and stays until you remove it. Uninstalling removes the app's data from the device, except files you saved elsewhere. A copy made by Android's own backup is kept in your Google account (section 6).
 
-## 4. Text sent to our server and our AI provider
+## 4. Sound and text sent to our providers
 
-When you make a report, an AI translation or AI notes during recording, or ask a question, the app sends over an encrypted connection:
+**Online transcription and translation (paid plans and their free trial).** While you record, the app sends over an encrypted connection straight to **Soniox, Inc.** (United States):
+
+- the sound of the meeting. After a break in the network, up to 30 seconds from just before it are sent again;
+- the languages of the meeting, its topic, and words to listen for, so that they are written correctly: terms from your meeting preparation, glossary and dictionary, and names of participants and of people the app knows from the project or that you saved;
+- a random number for the connection. We do not send it who you are or anything about your purchase.
+
+Soniox turns the sound into text, tells the speakers of that meeting apart as "Speaker 1", "Speaker 2", translates, and returns the result to your device. Our server gives the app a short-lived key for each connection and receives neither the sound nor the text. Soniox states that it does not store the sound or the text of live transcription and does not use them to train its models. See https://soniox.com/policies/privacy-policy and https://soniox.com/policies/terms-of-service
+
+The sound is not sent when you use the free plan, when the minutes of your plan are used up, when there is no network, when you record with another setting than "Online", or when you import a file: your device then transcribes. If you tap "Redo with Soniox" on a part that the device transcribed, the sound of that part is sent as well. To keep all sound on your device with a paid plan, choose "On device" for live transcription in Settings, Recording. The question the app asks before a recording says so too, unless you already confirmed consent in the meeting's preparation.
+
+**AI reports, translations and answers.** When you make a report, an AI translation or AI notes during recording, or ask a question, the app sends over an encrypted connection:
 
 - the transcript text, or the part needed;
 - meeting details you entered or allowed: title, participants' names, roles and organisations, agenda and notes, the calendar event title and invitees, and glossary terms;
 - the entries of "My context", also when the customers or people in them did not take part in that meeting. They help the AI understand names and references. To keep an entry from being sent, remove it from the page;
 - your instruction and the language of the answer.
 
-It does not send audio.
+No audio is part of this.
 
 Our server passes this to **Anthropic, PBC** (United States), which runs the Claude AI models, and returns the answer. We do not write the text or the answer to our database or logs. Anthropic normally deletes inputs and outputs within 30 days. It may keep them longer to enforce its usage policy (up to 2 years for content its safety systems flag) or where the law requires. See https://www.anthropic.com/legal/privacy and https://privacy.claude.com
 
-If you do not want any text to leave the device, use only recording, on-device transcription and live translation. They work without the AI features.
+If you do not want anything to leave the device, use only recording, on-device transcription and on-device live translation. They work without the AI features.
 
 ## 5. Data our server keeps
 
 - A random installation number, a one-way hash of its key, the day it was made and the day it was last used.
 - AI minutes, number of requests and AI cost used per period. For each meeting: a scrambled number, its length and the day, so the same meeting is not counted twice.
+- For each connection to online transcription: a random number, the scrambled number of the meeting, the plan, when it was opened, how long it lasted, whether it translated, and, for a part transcribed again, where it begins and ends. Every night we compare the lengths with the usage list Soniox keeps for our account, to count minutes correctly and stop abuse. It holds no sound and no words.
 - If you subscribe: the Google Play purchase token, product, status, start of the next period, price and currency; when the trial and the first paid period began; the billing country Google Play gives us; and, if it ends, the date, whether you, the payment system or we ended it, and the reason you pick in Google Play's list (not what you type there). If you buy extra AI minutes: the purchase token, when you bought them, how many, the country, and whether the purchase was refunded. We do not receive your name, email or card details from this.
 - Statistics about subscribers: every night our server uses the subscription records and the days on which meetings were processed to count how many subscribers use the app often, less often or no longer, by starting week, plan and country. We store only the counts, for groups of at least 10 people, not which group you are in. We use them to improve the app and plan our business, not to make decisions about you.
 - Daily totals for the whole service, such as the number of reports. If you turn on "Share anonymous usage counts", your app adds to those totals. They cannot be traced to a person or an installation.
@@ -74,7 +86,7 @@ To stop abuse we use your IP address for a moment to limit how many installation
 
 ## 7. Permissions
 
-- **Microphone:** to record meetings.
+- **Microphone:** to record meetings and, with a paid plan, to have them transcribed online while you record.
 - **Screen / system audio capture:** only when you choose to record the sound playing on the device.
 - **Calendar:** read-only, as above.
 - **Notifications and foreground service:** to keep recording, to tell you when results are ready and, unless you turn it off, to remind you when a regular meeting time passes or after a long break. The app works out these reminders on your device from the dates of your recordings and sends nothing about them to us.
@@ -83,7 +95,7 @@ To stop abuse we use your IP address for a moment to limit how many installation
 
 ## 8. Legal bases (where the GDPR or similar laws apply)
 
-- Providing the AI features and your subscription: performing our contract with you.
+- Providing online transcription, the AI features and your subscription: performing our contract with you.
 - Statistics about subscribers: our legitimate interest in understanding how the app is used and improving it. You may object by writing to us.
 - Technical data that Google ML Kit sends when you use live translation: your choice to turn live translation on, and our legitimate interest in offering translation that keeps what is said on your device.
 - Preventing abuse, controlling cost and acting on reports of AI content: our legitimate interest in keeping the service running and safe.
@@ -95,12 +107,12 @@ For the people recorded in your meetings, you choose the legal basis.
 
 ## 9. Transfers to other countries
 
-We are in Vietnam, and Anthropic, Cloudflare and Google are based in the United States, so data in sections 4 to 6 may be processed outside your country. Where the law requires, transfers rely on safeguards such as the European Commission's standard contractual clauses.
+We are in Vietnam, and Soniox, Anthropic, Cloudflare and Google are based in the United States, so data in sections 4 to 6 may be processed outside your country. Where the law requires, transfers rely on safeguards such as the European Commission's standard contractual clauses.
 
 ## 10. How long data is kept
 
 - On your device: until you delete it, your automatic deletion removes it, or you uninstall the app.
-- Meeting counters on our server: 90 days. Installation records: 13 months after the last use.
+- Meeting counters and connections to online transcription on our server: 90 days. Sound and text of live transcription: not kept by us, and not stored by Soniox. Installation records: 13 months after the last use.
 - Reports of AI content: 180 days.
 - Corrected words you shared: until you turn sharing off, at most 365 days. Suggestions: 365 days.
 - Subscription and extra-minutes records: while the subscription runs and as long as tax and accounting law requires.
@@ -109,7 +121,7 @@ We are in Vietnam, and Anthropic, Cloudflare and Google are based in the United 
 
 ## 11. Deleting your data
 
-In the app, open Settings, then "Plan & AI minutes", then "Delete my data on the server". This removes the installation record, the list of counted meetings and the corrected words you shared at once, and turns that sharing off. To remove only the corrected words, turn sharing off under "Help improve Meet Note". Subscription records and their usage totals, which we must keep, are not removed, and the subscription itself is cancelled in Google Play. Reports of AI content and suggestions are not linked to your installation, so this does not remove them; to have one deleted sooner, write to us with its number. If you no longer have the app, write to info@wtemple.app; without the app we may be unable to find your record, because it carries no name.
+In the app, open Settings, then "Plan & AI minutes", then "Delete my data on the server". This removes the installation record, the list of counted meetings and online connections, and the corrected words you shared at once, and turns that sharing off. To remove only the corrected words, turn sharing off under "Help improve Meet Note". Subscription records and their usage totals, which we must keep, are not removed, and the subscription itself is cancelled in Google Play. Reports of AI content and suggestions are not linked to your installation, so this does not remove them; to have one deleted sooner, write to us with its number. If you no longer have the app, write to info@wtemple.app; without the app we may be unable to find your record, because it carries no name.
 
 ## 12. Your rights
 

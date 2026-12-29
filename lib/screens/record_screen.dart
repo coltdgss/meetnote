@@ -16,7 +16,9 @@ import 'meeting_type_picker.dart';
 import '../services/ai_translator.dart';
 import '../services/auto_name.dart';
 import '../services/channel_split.dart';
+import '../services/account.dart' show meetingKey;
 import '../services/live_stt.dart';
+import '../services/managed_listen.dart';
 import '../services/live_translate.dart';
 import '../services/local_speech.dart';
 import '../services/my_context.dart';
@@ -79,6 +81,9 @@ class _RecordScreenState extends State<RecordScreen> {
   final _rec = MeetingRecorder();
   Meeting? _meeting;
   bool _paused = false;
+
+  /// Ends the online connection when a pause gets long.
+  Timer? _rest;
   bool _stopping = false;
   String? _error;
 
@@ -213,9 +218,9 @@ class _RecordScreenState extends State<RecordScreen> {
     // online service with a key stands in, else the meeting is
     // transcribed after recording and the screen says why.
     final live = chooseLive(
-      chosen: s.liveStt,
+      chosen: s.liveChoice,
       packReady:
-          (s.liveStt == 'local' || s.liveOverLimit) &&
+          (s.liveChoice == 'local' || s.liveOverLimit) &&
           await LocalPacks.instance.readyFor(_lang),
       cloud: s.cloudLive,
       overLimit: s.liveOverLimit,
@@ -223,7 +228,9 @@ class _RecordScreenState extends State<RecordScreen> {
     final liveProvider = live.provider;
     _liveOff = live.off;
     _liveStandIn =
-        s.liveStt == 'local' && liveProvider != null && liveProvider != 'local';
+        s.liveChoice == 'local' &&
+        liveProvider != null &&
+        liveProvider != 'local';
     _systemOk = await SystemAudio.instance.supported();
     var source = SoundSource.parse(setup?.source ?? startSource(_systemOk));
     if (source.usesSystem && !_systemOk) {
@@ -406,13 +413,24 @@ class _RecordScreenState extends State<RecordScreen> {
       live = LiveTranscriber(
         provider,
         () {
-          final c = (RecordScreen.connectForTest ?? liveConnectionFor)(
-            provider,
-            provider == 'local' ? '' : s.key(Settings.keyFor(provider))!,
-            // Read at each new session, so a switch takes effect.
-            language: _lang,
-            terms: hearingTerms(s, m, memory),
-          );
+          final terms = hearingTerms(s, m, memory);
+          final c =
+              isPlayEdition &&
+                  provider == 'soniox' &&
+                  RecordScreen.connectForTest == null
+              ? ManagedSonioxLive(
+                  meeting: meetingKey(m.id),
+                  position: () => _live?.seconds ?? 0,
+                  language: _lang,
+                  terms: terms,
+                )
+              : (RecordScreen.connectForTest ?? liveConnectionFor)(
+                  provider,
+                  s.key(Settings.keyFor(provider)) ?? '',
+                  // Read at each new session, so a switch takes effect.
+                  language: _lang,
+                  terms: terms,
+                );
           // Only while translation is on and its notice was read.
           if (_translator != null) {
             streamTranslation(
@@ -1299,8 +1317,13 @@ class _RecordScreenState extends State<RecordScreen> {
     } else {
       if (_source.usesMic) await _rec.pause();
       _watch.stop();
+      // The service charges for as long as it is connected.
+      if (isPlayEdition) {
+        _rest = Timer(const Duration(seconds: 30), () => _live?.rest());
+      }
     }
     setState(() => _paused = !_paused);
+    if (!_paused) _rest?.cancel();
     RecordingHost.instance.paused.value = _paused;
   }
 
@@ -1983,7 +2006,10 @@ class _RecordScreenState extends State<RecordScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                t('live_on_device').replaceAll('{p}', liveLabel(live.provider)),
+                live.refused != null
+                    ? t('live_plan_ended')
+                    : t('live_on_device')
+                          .replaceAll('{p}', liveLabel(live.provider)),
               ),
             ),
           ],

@@ -234,6 +234,14 @@ class _DeviceSpansBanner extends StatelessWidget {
             ),
           ),
           if (busy) const LinearProgressIndicator(),
+          if (busy && isPlayEdition)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                t('rehear_wait'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
         ],
       ),
     );

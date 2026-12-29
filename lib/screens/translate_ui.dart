@@ -239,15 +239,22 @@ class _TranslateQuestion extends StatelessWidget {
     );
     return AlertDialog(
       scrollable: true,
-      title: Text(t('translate_ask_title'), style: text.titleLarge),
+      title: Text(
+        t(
+          TranslateEngine.instance.streams
+              ? 'translate_ask_title_live'
+              : 'translate_ask_title',
+        ),
+        style: text.titleLarge,
+      ),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            t('translate_live_desc').replaceAll('{mb}', '$translateModelMb'),
+            _t('translate_live_desc').replaceAll('{mb}', '$translateModelMb'),
           ),
           const SizedBox(height: 12),
-          Text(t('translate_privacy')),
+          Text(_t('translate_privacy')),
           const SizedBox(height: 12),
           Text(t('translate_notice'), style: text.bodySmall),
           const _GoogleDisclaimer(),
@@ -743,7 +750,8 @@ class _TranslateBy extends StatelessWidget {
 
   Widget _choices() {
     final s = Settings.instance;
-    if (s.isFree) return const SizedBox.shrink();
+    // The plan decides who translates.
+    if (s.isFree || isPlayEdition) return const SizedBox.shrink();
     final canStream = s.liveStt == 'soniox' && s.hasKey(ApiKey.soniox);
     final canAsk = s.llmChain.isNotEmpty;
     if (!canStream && !canAsk) return const SizedBox.shrink();

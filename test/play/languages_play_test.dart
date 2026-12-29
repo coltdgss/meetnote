@@ -18,6 +18,10 @@ class _Engine implements TranslateEngine {
   @override
   bool get available => true;
   @override
+  bool get streams => false;
+  @override
+  bool get byGoogle => true;
+  @override
   dynamic noSuchMethod(Invocation i) =>
       throw StateError('nothing may reach Google: ${i.memberName}');
 }

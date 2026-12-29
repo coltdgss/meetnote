@@ -95,10 +95,61 @@ const playAnnouncements = {
       'pessoas envolvidas. Se alguém não concordar, diga e eu não gravo.',
 };
 
+/// The same when the sound goes to an online service while people speak.
+const playOnlineAnnouncements = {
+  'vi':
+      'Xin phép mọi người: cuộc họp này sẽ được ghi âm. Âm thanh được gửi tới '
+      'dịch vụ trực tuyến để chép lời và dịch, sau đó phần chữ được gửi tới '
+      'dịch vụ AI để viết báo cáo. Bản ghi âm chỉ chia sẻ với người có liên '
+      'quan. Nếu ai không đồng ý, xin cho biết để tôi không ghi âm.',
+  'ja':
+      '皆さま、本日の会議は録音します。文字起こしと翻訳のため音声をオンラインサービスに送信し、'
+      '議事録と報告書を作成するため、その文字データをAIサービスに送信します。'
+      '録音は関係者以外には共有しません。'
+      'ご都合の悪い方がいらっしゃれば、録音はいたしませんのでお知らせください。',
+  'en':
+      'Before we start: this meeting will be recorded. The sound is sent to '
+      'an online service that turns it into text and translates it, and the '
+      'text is sent to an AI service that writes the report. The recording is '
+      'only shared with the people concerned. If anyone does not agree, '
+      'please say so and I will not record.',
+  'ko':
+      '시작하기 전에 알려 드립니다. 이 회의를 녹음합니다. 글로 옮기고 번역하기 위해 음성을 '
+      '온라인 서비스로 보내고, 보고서를 작성하기 위해 그 글을 AI 서비스로 보냅니다. '
+      '녹음은 관련된 사람에게만 공유합니다. '
+      '동의하지 않으시는 분은 말씀해 주시면 녹음하지 않겠습니다.',
+  'zh':
+      '開始前說明一下：本次會議將錄音。聲音會傳送到線上服務，用來轉寫成文字並翻譯；'
+      '文字再傳送到AI服務，用來撰寫報告。錄音只分享給相關人員。'
+      '如有人不同意，請告訴我，我就不錄音。',
+  'de':
+      'Bevor wir beginnen: Dieses Meeting wird aufgenommen. Der Ton wird an '
+      'einen Online-Dienst gesendet, der ihn in Text umwandelt und übersetzt, '
+      'und der Text an einen KI-Dienst, der den Bericht schreibt. Die '
+      'Aufnahme wird nur mit den Beteiligten geteilt. Wenn jemand nicht '
+      'einverstanden ist, sagen Sie es bitte, dann nehme ich nicht auf.',
+  'es':
+      'Antes de empezar: esta reunión se grabará. El sonido se envía a un '
+      'servicio en línea que lo convierte en texto y lo traduce, y el texto a '
+      'un servicio de IA que redacta el informe. La grabación solo se '
+      'comparte con las personas implicadas. Si alguien no está de acuerdo, '
+      'dígalo y no grabaré.',
+  'pt':
+      'Antes de começarmos: esta reunião será gravada. O som é enviado a um '
+      'serviço online que o converte em texto e o traduz, e o texto a um '
+      'serviço de IA que escreve o relatório. A gravação só será partilhada '
+      'com as pessoas envolvidas. Se alguém não concordar, diga e eu não '
+      'gravo.',
+};
+
 /// The announcement for [meetingLang], or for the interface language when
 /// the meeting language is automatic or has no text of its own.
 String announcementFor(String meetingLang) {
-  const texts = isPlayEdition ? playAnnouncements : announcements;
+  final texts = !isPlayEdition
+      ? announcements
+      : Settings.instance.listensOnline
+      ? playOnlineAnnouncements
+      : playAnnouncements;
   return texts[meetingLang] ??
       texts[Settings.instance.effectiveUiLang] ??
       texts['en']!;
@@ -109,7 +160,7 @@ String announcementFor(String meetingLang) {
 /// always written by an online AI.
 List<String> cloudServices(Settings s) {
   final ids = <String>{
-    if (s.liveStt != 'local') ...[?s.effectiveLive, s.effectiveStt],
+    if (s.liveChoice != 'local') ...[?s.effectiveLive, s.effectiveStt],
     s.effectiveLlm,
   }..remove('local');
   return [for (final p in ids) providerLabel(p)];
@@ -180,101 +231,118 @@ class _ConsentDialogState extends State<ConsentDialog> {
     final text = announcementFor(widget.meetingLang);
     final services = widget.confidentialServices;
     return AlertDialog(
+      scrollable: true,
       icon: Icon(Icons.record_voice_over_outlined, color: scheme.primary),
       title: Text(
         t(widget.askConsent ? 'consent_title' : 'consent_conf_title'),
       ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (widget.askConsent) ...[
-              Text(t('consent_body')),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            t('consent_script'),
-                            style: theme.textTheme.labelLarge,
-                          ),
-                        ),
-                        IconButton(
-                          key: const ValueKey('consent_copy'),
-                          tooltip: t('consent_copy'),
-                          icon: const Icon(Icons.copy, size: 20),
-                          onPressed: () async {
-                            await Clipboard.setData(ClipboardData(text: text));
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                              SnackBar(content: Text(t('consent_copied'))),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                    SelectableText(text, style: theme.textTheme.bodyMedium),
-                  ],
-                ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.askConsent) ...[
+            Text(t('consent_body')),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12),
               ),
-            ],
-            if (services != null) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: scheme.errorContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.lock_outline, color: scheme.onErrorContainer),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        t('consent_confidential')
-                            .replaceAll('{p}', services.join(', ')),
-                        style: TextStyle(color: scheme.onErrorContainer),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          t('consent_script'),
+                          style: theme.textTheme.labelLarge,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            // The commercial edition asks every time.
-            if (widget.askConsent && !isPlayEdition)
-              CheckboxListTile(
-                key: const ValueKey('consent_dont_ask'),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: _dontAsk,
-                onChanged: (v) => setState(() => _dontAsk = v ?? false),
-                title: Text(
-                  t('consent_dont_ask'),
-                  style: theme.textTheme.bodySmall,
-                ),
-              ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                icon: const Icon(Icons.gavel_outlined, size: 18),
-                label: Text(t('legal_guide')),
-                onPressed: () => openLegalGuide(context),
+                      IconButton(
+                        key: const ValueKey('consent_copy'),
+                        tooltip: t('consent_copy'),
+                        icon: const Icon(Icons.copy, size: 20),
+                        onPressed: () async {
+                          await Clipboard.setData(ClipboardData(text: text));
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                            SnackBar(content: Text(t('consent_copied'))),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                  SelectableText(text, style: theme.textTheme.bodyMedium),
+                ],
               ),
             ),
           ],
-        ),
+          // Where the sound goes.
+          if (services == null && Settings.instance.listensOnline) ...[
+            const SizedBox(height: 12),
+            Row(
+              key: const ValueKey('consent_online'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                Icon(Icons.cloud_outlined, size: 20, color: scheme.primary),
+                Expanded(
+                  child: Text(
+                    t('consent_online'),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (services != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: scheme.errorContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.lock_outline, color: scheme.onErrorContainer),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      t('consent_confidential')
+                          .replaceAll('{p}', services.join(', ')),
+                      style: TextStyle(color: scheme.onErrorContainer),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          // The commercial edition asks every time.
+          if (widget.askConsent && !isPlayEdition)
+            CheckboxListTile(
+              key: const ValueKey('consent_dont_ask'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _dontAsk,
+              onChanged: (v) => setState(() => _dontAsk = v ?? false),
+              title: Text(
+                t('consent_dont_ask'),
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              icon: const Icon(Icons.gavel_outlined, size: 18),
+              label: Text(t('legal_guide')),
+              onPressed: () => openLegalGuide(context),
+            ),
+          ),
+        ],
       ),
       actions: [
         TextButton(

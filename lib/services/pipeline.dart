@@ -22,6 +22,8 @@ import '../edition.dart';
 import '../projects.dart';
 import '../settings.dart';
 import 'account.dart';
+import 'ai_translator.dart';
+import 'managed_listen.dart';
 import '../storage.dart';
 import 'compress.dart';
 import 'condense.dart';
@@ -1297,7 +1299,9 @@ class Pipeline extends ChangeNotifier {
         // Much less is translated than before: the reader would lose more.
         if (translatedShare(lines) < had * .8) return null;
         m.translatedOnPc = TranslateEngine.instance.onThisPc;
-        m.translatedByAi = TranslateEngine.instance.byAi;
+        m.translatedByAi =
+            TranslateEngine.instance.byAi &&
+            !TranslateEngine.instance.onlyStreams;
         if (s.autoGlossary) _fixed.add(m.id);
       }
       _step(m.id, 'voices');
@@ -1531,6 +1535,7 @@ class Pipeline extends ChangeNotifier {
 /// Lines come translated when those of the device were.
 Future<List<Segment>> hearSpanOnline(Meeting m, MicGap span) async {
   final s = Settings.instance;
+  if (isPlayEdition) return _hearSpanManaged(m, span, s);
   final provider = m.liveStt!;
   Usage.instance.check(
     free: s.isFree,
@@ -1597,6 +1602,50 @@ Future<List<Segment>> hearSpanOnline(Meeting m, MicGap span) async {
     debugPrint('not translated again: $e');
     return lines;
   }
+}
+
+/// Tests give their own connection.
+@visibleForTesting
+ManagedSonioxLive Function(ManagedSonioxLive)? spanConnectionForTest;
+
+/// [hearSpanOnline] in the commercial edition: with a key from the server,
+/// which allows it once for each part. The translation comes with the words.
+Future<List<Segment>> _hearSpanManaged(
+  Meeting m,
+  MicGap span,
+  Settings s,
+) async {
+  final memory = await memoryFor(m);
+  final lang = m.langAt(span.start) ?? s.meetingLang;
+  var c = ManagedSonioxLive(
+    meeting: meetingKey(m.id),
+    position: () => m.durationSec.toDouble(),
+    part: (span.start, span.end),
+    language: lang,
+    terms: hearingTerms(s, m, memory),
+  );
+  c = spanConnectionForTest?.call(c) ?? c;
+  if (m.segments.any((x) => x.translation != null && inSpans([span], x))) {
+    streamTranslation(
+      c,
+      spoken: translateSpoken(lang),
+      reader: translateReader(s),
+      other: translateOther(s),
+      terms: pairsFor(ProjectStore.instance.tree.projectOf(m.id)),
+    );
+  }
+  var lines = (await hearPart(
+    c,
+    await MeetingStore.instance.audioPath(m),
+    math.max(0, span.start - .5),
+    span.end + .5,
+  )).where((x) => inSpans([span], x)).toList();
+  lines = keepSpokenLines(lines, lang);
+  if (s.autoGlossary) {
+    lines = applyLearnedFixes(lines, s.learnedFixes).segments;
+  }
+  if (lines.isEmpty) throw Exception('no_speech');
+  return lines;
 }
 
 /// Seconds of [m], [secs] long, that the live service was paid to hear: not

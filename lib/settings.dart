@@ -175,6 +175,10 @@ class Settings extends ChangeNotifier {
   /// reached, when it has the language's pack.
   bool offlineLocal = true;
 
+  /// Commercial edition: whether meetings are transcribed and translated
+  /// online where the plan includes it. Off: everything stays on the device.
+  bool onlineListen = true;
+
   /// When the choices that habits can also suggest (see
   /// services/record_habits.dart) were last picked by the user: only
   /// meetings recorded after that count as a habit.
@@ -298,15 +302,28 @@ class Settings extends ChangeNotifier {
   /// plan (a request for each line would use up a free key at once) and with
   /// a key.
   bool get translatesByAi =>
-      translateBy == 'ai' && !isFree && llmChain.isNotEmpty;
+      !isPlayEdition && translateBy == 'ai' && !isFree && llmChain.isNotEmpty;
 
   /// Whether Soniox translates while it transcribes: chosen, and Soniox is
   /// the live service, with a key.
-  bool get translatesWhileHearing =>
-      translateBy == 'live' &&
-      !isFree &&
-      liveStt == 'soniox' &&
-      hasKey(ApiKey.soniox);
+  /// In the commercial edition it always does where the plan has it.
+  bool get translatesWhileHearing => isPlayEdition
+      ? listensOnline
+      : translateBy == 'live' &&
+            !isFree &&
+            liveStt == 'soniox' &&
+            hasKey(ApiKey.soniox);
+
+  /// Commercial edition: whether a meeting that starts now is heard online.
+  bool get listensOnline =>
+      isPlayEdition &&
+      onlineListen &&
+      liveStt != 'off' &&
+      Account.instance.canListen;
+
+  /// The live service asked for: the choice in Settings, or in the
+  /// commercial edition what the plan gives.
+  String get liveChoice => listensOnline ? 'soniox' : liveStt;
 
   /// The notice about it has been read. Nothing is translated, and no pack
   /// is looked for or downloaded, before.
@@ -431,6 +448,7 @@ class Settings extends ChangeNotifier {
     llmAutoSwitch = _prefs.getBool('llmAutoSwitch') ?? llmAutoSwitch;
     readyTips = _prefs.getBool('readyTips') ?? readyTips;
     offlineLocal = _prefs.getBool('offlineLocal') ?? offlineLocal;
+    onlineListen = _prefs.getBool('onlineListen') ?? onlineListen;
     glossary = _prefs.getString('glossary') ?? glossary;
     translateAsked = _prefs.containsKey('liveTranslate');
     liveTranslate = _prefs.getBool('liveTranslate') ?? liveTranslate;
@@ -823,6 +841,8 @@ class Settings extends ChangeNotifier {
         readyTips = v;
       case 'offlineLocal':
         offlineLocal = v;
+      case 'onlineListen':
+        onlineListen = v;
       case 'exportMark':
         exportMark = v;
       case 'liveTranslate':
@@ -864,7 +884,8 @@ class Settings extends ChangeNotifier {
   /// is installed is checked when recording starts.
   String? get effectiveLive {
     if (liveStt == 'off') return null;
-    if (liveStt == 'local' || isPlayEdition) return 'local';
+    if (isPlayEdition) return listensOnline ? 'soniox' : 'local';
+    if (liveStt == 'local') return 'local';
     return cloudLive;
   }
 
@@ -872,6 +893,7 @@ class Settings extends ChangeNotifier {
   /// Also the stand-in when on-device is chosen but the meeting language
   /// has no pack on the phone, so the transcript still shows live.
   String? get cloudLive {
+    if (isPlayEdition) return listensOnline ? 'soniox' : null;
     if (isFree) return hasKey(ApiKey.gemini) ? 'gemini' : null;
     const cloud = {'soniox', 'assemblyai', 'gemini'};
     if (cloud.contains(liveStt) && hasKey(keyFor(liveStt))) return liveStt;
