@@ -2874,7 +2874,7 @@ const Map<String, List<String>> _strings = {
     '新しい分数は {d} に追加されます。それまでに必要な場合は分数を追加購入できます。',
   ],
   'tip_plan_out_pack': [
-    'Ghi âm và chép lời vẫn dùng được. Phút AI mới có vào {d}, hoặc mua thêm phút ngay.',
+    'Ghi âm vẫn dùng được, app chép lời trên máy. Phút AI mới có vào {d}, hoặc mua thêm phút ngay.',
     '録音と文字起こしは引き続き使えます。新しい AI 分数は {d} に追加されます。今すぐ分数を追加購入することもできます。',
   ],
   'tip_pay_grace': [
@@ -2936,7 +2936,7 @@ const Map<String, List<String>> _strings = {
   ],
   'tip_plan_out': ['Hết phút AI', 'AI 分数が残っていません'],
   'tip_plan_out_desc': [
-    'Ghi âm và chép lời vẫn dùng được. Báo cáo chờ tới khi có phút AI.',
+    'Ghi âm vẫn dùng được, app chép lời trên máy. Báo cáo chờ tới khi có phút AI.',
     '録音と文字起こしは使えます。レポートは AI 分数が戻るまで待ちます。',
   ],
   'share_counts': ['Gửi số đếm sử dụng ẩn danh', '匿名の利用回数を共有'],
@@ -3503,6 +3503,28 @@ const Map<String, List<String>> _strings = {
   'heard_offline_play': [
     'Chép trên máy: {n} đoạn ({time})',
     '端末で文字起こし：{n} 区間（{time}）',
+  ],
+  'live_back_online': [
+    'Mạng đã ổn định, {p} chép tiếp. Các đoạn chép trên máy được đánh dấu trong bản chép.',
+    '接続が安定したため、{p} が文字起こしを再開しました。端末で処理した区間には印が付きます。',
+  ],
+  'live_minutes_over': [
+    'Gói đã hết phút. Cuộc họp này còn được chép trực tuyến tối đa {n} phút, sau đó máy chép tiếp.',
+    'プランの分数を使い切りました。この会議はあと最大 {n} 分オンラインで文字起こしし、その後は端末が続けます。',
+  ],
+  'live_start_device': [
+    'Gói đã hết phút chép trực tuyến. Cuộc họp này được chép trên máy.',
+    'プランのオンライン文字起こしの分数がないため、この会議は端末で文字起こしします。',
+  ],
+  'plan_now': ['Bạn đang ở gói {plan}', '現在のプラン：{plan}'],
+  'plan_now_paid': ['Áp dụng từ cuộc họp tiếp theo:', '次の会議から適用されます：'],
+  'plan_now_free': [
+    'Từ cuộc họp tiếp theo, app chép lời và dịch trên máy. Không có báo cáo AI mới. Bản ghi âm, bản chép và báo cáo đã có vẫn giữ nguyên.',
+    '次の会議から、文字起こしと翻訳は端末内で行います。新しい AI レポートは作成されません。これまでの録音、文字起こし、レポートはそのまま残ります。',
+  ],
+  'plan_now_running': [
+    'Cuộc họp đang ghi giữ cách chép lời như lúc bắt đầu.',
+    '録音中の会議は、開始時の文字起こし方法のまま続きます。',
   ],
   'rehear_failed': [
     'Không cắt được đoạn âm thanh này để chép lại. Bản chép trên máy vẫn giữ nguyên.',

@@ -15,6 +15,7 @@ import 'screens/desktop_frame.dart';
 import 'screens/due_dialog.dart';
 import 'screens/home_screen.dart';
 import 'screens/meeting_screen.dart';
+import 'screens/plan_notice.dart';
 import 'screens/plans_screen.dart' show startCommerce;
 import 'screens/ready_tips.dart';
 import 'screens/recording_host.dart';
@@ -124,7 +125,10 @@ Future<void> bootstrap() async {
   await Settings.instance.load();
   applyTranslateEngine();
   Settings.instance.addListener(applyTranslateEngine);
-  if (isPlayEdition) await startCommerce();
+  if (isPlayEdition) {
+    await startCommerce();
+    PlanNotice.instance.attach(navigatorKey);
+  }
   // Packs the user chose to download once on Wi-Fi.
   unawaited(WifiPackQueue.start());
   // Before the app's pages, so back on the recording screen hides it.

@@ -16,7 +16,7 @@ import 'meeting_type_picker.dart';
 import '../services/ai_translator.dart';
 import '../services/auto_name.dart';
 import '../services/channel_split.dart';
-import '../services/account.dart' show meetingKey;
+import '../services/account.dart' show Account, meetingKey;
 import '../services/live_stt.dart';
 import '../services/managed_listen.dart';
 import '../services/live_translate.dart';
@@ -150,7 +150,14 @@ class _RecordScreenState extends State<RecordScreen> {
   ChannelLevels? _levelsOut;
   StreamSubscription<Uint8List>? _sysSub;
   Timer? _clock;
-  bool _liveWasConnected = true;
+  String _liveMode = 'online';
+
+  /// The minutes of the plan ran out in this meeting, and that was said.
+  bool _overSaid = false;
+
+  /// The plan includes online transcription but has no minutes left, so this
+  /// meeting is heard on the device.
+  bool _startedOut = false;
 
   /// Whether the recording details above the live text are open. They fold
   /// back into their button by themselves, or on a touch anywhere else.
@@ -418,12 +425,12 @@ class _RecordScreenState extends State<RecordScreen> {
               isPlayEdition &&
                   provider == 'soniox' &&
                   RecordScreen.connectForTest == null
-              ? ManagedSonioxLive(
+              ? (ManagedSonioxLive(
                   meeting: meetingKey(m.id),
                   position: () => _live?.seconds ?? 0,
                   language: _lang,
                   terms: terms,
-                )
+                )..onOver = _onOver)
               : (RecordScreen.connectForTest ?? liveConnectionFor)(
                   provider,
                   s.key(Settings.keyFor(provider)) ?? '',
@@ -458,6 +465,12 @@ class _RecordScreenState extends State<RecordScreen> {
               ),
       );
       live.addListener(_onLive);
+      _startedOut =
+          isPlayEdition &&
+          s.onlineListen &&
+          s.liveStt != 'off' &&
+          Account.instance.hasOnline &&
+          !Account.instance.canListen;
       _live = live;
       _names = {
         for (final a in m.attendees) a.name,
@@ -807,11 +820,16 @@ class _RecordScreenState extends State<RecordScreen> {
     _say(t('mic_dev_failed').replaceAll('{x}', micName(mic)));
   }
 
-  void _say(String text) {
+  void _say(String text, {int seconds = 4}) {
     if (!mounted || _stopping) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          duration: Duration(seconds: seconds),
+        ),
+      );
   }
 
   /// The microphone in use; a tap picks another, also while recording. A
@@ -1223,15 +1241,39 @@ class _RecordScreenState extends State<RecordScreen> {
     if (live == null || !mounted) return;
     // Warn in the notification when live transcription drops: the screen
     // is often off during a meeting. Recording itself goes on.
-    final ok = live.connected || !live.failing;
-    if (ok != _liveWasConnected && !_alerting) {
-      _liveWasConnected = ok;
-      _rec.notify(
-        title: t('recording'),
-        text: ok ? t('live_notif_text') : t('live_offline'),
-      );
+    final mode = live.onDevice
+        ? (live.refused != null ? 'ended' : 'device')
+        : live.connected || !live.failing
+        ? 'online'
+        : 'offline';
+    if (mode != _liveMode && !_alerting) {
+      final before = _liveMode;
+      _liveMode = mode;
+      final p = liveLabel(live.provider);
+      final text = switch (mode) {
+        'ended' => t('live_plan_ended'),
+        'device' => t('live_on_device').replaceAll('{p}', p),
+        'offline' => t('live_offline'),
+        _ => t('live_notif_text'),
+      };
+      _rec.notify(title: t('recording'), text: text);
+      // Who transcribes changed: said wherever the user is in the app, also
+      // when the recording screen is hidden. No sound: people are talking.
+      if (live.onDevice) {
+        _say(text, seconds: 8);
+      } else if (mode == 'online' && before == 'device') {
+        _say(t('live_back_online').replaceAll('{p}', p), seconds: 8);
+      }
     }
     setState(() {});
+  }
+
+  void _onOver(int minutes) {
+    if (_overSaid || !mounted) return;
+    _overSaid = true;
+    final text = t('live_minutes_over').replaceAll('{n}', '$minutes');
+    if (!_alerting) _rec.notify(title: t('recording'), text: text);
+    _say(text, seconds: 8);
   }
 
   /// Shows the sound level [db]. The "microphone lost" warning watches
@@ -1998,6 +2040,15 @@ class _RecordScreenState extends State<RecordScreen> {
     final notices = [
       ?_notice(),
       ?_deviceNotice(),
+      if (_startedOut && !live.onDevice)
+        Row(
+          key: const ValueKey('live_start_device'),
+          children: [
+            Icon(Icons.smartphone, size: 18, color: scheme.primary),
+            const SizedBox(width: 8),
+            Expanded(child: Text(t('live_start_device'))),
+          ],
+        ),
       if (live.onDevice)
         Row(
           key: const ValueKey('live_on_device'),

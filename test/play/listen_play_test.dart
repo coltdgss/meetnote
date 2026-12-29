@@ -20,6 +20,7 @@ import 'package:meetnote/languages.dart';
 import 'package:meetnote/legal.dart';
 import 'package:meetnote/services/record_habits.dart' show RecordSetup;
 import 'package:meetnote/screens/consent_check.dart';
+import 'package:meetnote/screens/plan_notice.dart';
 import 'package:meetnote/screens/plans_screen.dart';
 import 'package:meetnote/services/account.dart';
 import 'package:meetnote/services/ai_translator.dart';
@@ -64,6 +65,7 @@ class _Server {
   Map<String, dynamic> plan = me('free');
   int status = 200;
   String error = '';
+  Map<String, dynamic> tick = {'left': 500, 'over': 0};
   String host = 'stt-rt.soniox.com';
   final asked = <(String, Map<String, dynamic>)>[];
 
@@ -92,7 +94,7 @@ class _Server {
                 'host': host,
                 'max_seconds': 3600,
               })
-            : json({'left': 500, 'over': false});
+            : json(tick);
     }
     return json({});
   }
@@ -521,5 +523,83 @@ void main() {
         offered ? findsWidgets : findsNothing,
       );
     }
+  });
+
+  test('used up in the meeting: how long it still goes on', () async {
+    await start(me('plus', left: 1));
+    _server.tick = {'left': 0, 'over': 4};
+    final told = <int>[];
+    final c = _Line()..onOver = told.add;
+    await c.open();
+    c.tellForTest();
+    await pumpEventQueue();
+    expect(told, [56]);
+    _server.tick = {'left': 12, 'over': 0};
+    c.tellForTest();
+    await pumpEventQueue();
+    expect(told, hasLength(1));
+    c.close();
+  });
+
+  testWidgets('a plan that changed is said once, with what it brings', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320 * 3, 640 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final nav = GlobalKey<NavigatorState>();
+    await tester.runAsync(
+      () => start(me('free'), {'legalAccepted': legalVersion}),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: nav,
+        builder: (c, child) => MediaQuery(
+          data: MediaQuery.of(c)
+              .copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+        home: const Scaffold(),
+      ),
+    );
+    final notice = find.byKey(const ValueKey('plan_notice'));
+    Future<void> turns(Map<String, dynamic> plan) async {
+      _server.plan = plan;
+      await tester.runAsync(Account.instance.refresh);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> ok() async {
+      await tester.tap(find.byKey(const ValueKey('plan_notice_ok')));
+      await tester.pumpAndSettle();
+      // What was said is written down, outside the test's own clock.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    PlanNotice.instance.attach(nav);
+    await tester.pumpAndSettle();
+    expect(notice, findsNothing, reason: 'nothing changed yet');
+
+    await turns(me('plus'));
+    expect(notice, findsOneWidget);
+    expect(find.text('You are now on Plus'), findsOneWidget);
+    expect(find.text(t('plan_f_online')), findsOneWidget);
+    await ok();
+    await turns(me('plus'));
+    expect(notice, findsNothing, reason: 'said once');
+
+    await turns(me('pro'));
+    expect(find.text('You are now on Premium'), findsOneWidget);
+    // Ends while it is still open: that is said next.
+    await turns(me('free'));
+    await ok();
+    expect(find.text('You are now on Free'), findsOneWidget);
+    expect(find.text(t('plan_now_free')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await ok();
+    expect(notice, findsNothing);
   });
 }

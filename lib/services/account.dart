@@ -457,14 +457,15 @@ class Account extends ChangeNotifier {
   }
 
   /// Tells how long connection [id] has [heard], and how long the meeting is.
-  Future<void> tickListen(
+  /// Gives the minutes the plan has left and how many the meeting is past them.
+  Future<({num left, num over})?> tickListen(
     String id, {
     required double heard,
     required double seconds,
     bool done = false,
     bool ok = false,
   }) async {
-    await postJson('listen/tick', {
+    final r = await postJson('listen/tick', {
       'id': id,
       'heard': heard,
       'seconds': seconds,
@@ -472,6 +473,10 @@ class Account extends ChangeNotifier {
       'ok': ok,
     });
     if (done) _asked = null; // Minutes were used.
+    return switch ((r['left'], r['over'])) {
+      (final num left, final num over) => (left: left, over: over),
+      _ => null,
+    };
   }
 
   /// Reports offensive or wrong AI content; the report's number. The server

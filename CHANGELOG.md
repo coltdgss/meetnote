@@ -11,6 +11,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Cài đặt → Ghi âm có lựa chọn giữ chép lời trên máy. App báo trước mỗi lần ghi có gửi âm thanh đi.
 - Chính sách quyền riêng tư, điều khoản, màn hình đồng ý và khai báo Google Play ghi rõ âm thanh được gửi tới Soniox.
 - File nhập vào vẫn được chép trên máy.
+- **Báo cho khách khi có chuyển đổi:** đang họp mà chuyển sang chép trên máy, quay lại chép trực tuyến hoặc sắp hết phút thì hiện thông báo trong app và trên thanh thông báo, không kêu. Khi gói thay đổi, app báo gói mới gồm những gì từ cuộc họp tiếp theo.
 
 ### Đọc mẫu để chép đúng hơn
 - Cài đặt → Người & từ ngữ → **Đọc mẫu để chép đúng hơn**: đọc câu chứa từ riêng, chọn từ bị nghe sai để lưu vào từ điển riêng. Từ đã lưu được tự động sửa trong mọi cuộc họp sau, với mọi dịch vụ chép lời.

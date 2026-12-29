@@ -1442,7 +1442,7 @@ const Map<String, String> koStrings = {
   'tip_plan_low': 'AI {n}분 남음',
   'tip_plan_low_desc': '{d}에 새로운 분이 제공됩니다. 그 전에 더 필요하면 추가로 구매할 수 있습니다.',
   'tip_plan_out_pack':
-      '녹음과 받아쓰기는 계속 쓸 수 있습니다. 새 AI 분은 {d}에 제공되며, 지금 추가로 구매할 수도 있습니다.',
+      '녹음은 계속되며 기기에서 받아씁니다. 새 AI 분은 {d}에 제공되며, 지금 추가로 구매할 수도 있습니다.',
   'tip_pay_grace': 'Google Play에서 결제하지 못했습니다',
   'tip_pay_grace_desc':
       '{d}까지는 {plan} 요금제를 쓸 수 있습니다. 계속 쓰려면 Google Play에서 카드나 결제 수단을 확인하세요.',
@@ -1464,7 +1464,7 @@ const Map<String, String> koStrings = {
   'limit_plan': '남은 AI 시간이 없습니다. 녹음과 받아쓰기는 안전하며, 시간이 생기면 보고서를 만들 수 있습니다.',
   'limit_service': 'Meet Note AI가 잠시 중지되었습니다. 녹음과 받아쓰기는 안전합니다. 나중에 다시 시도해 주세요.',
   'tip_plan_out': '남은 AI 시간 없음',
-  'tip_plan_out_desc': '녹음과 받아쓰기는 계속 됩니다. 보고서는 AI 시간이 생길 때까지 기다립니다.',
+  'tip_plan_out_desc': '녹음은 계속되며 기기에서 받아씁니다. 보고서는 AI 시간이 생길 때까지 기다립니다.',
   'share_counts': '익명 사용 횟수 공유',
   'share_counts_desc':
       '어떤 기능이 쓰이는지 파악하는 데 도움이 됩니다. 합계만 보내며 회의 내용은 포함하지 않습니다. 기본값은 꺼짐입니다.',
@@ -1763,5 +1763,14 @@ const Map<String, String> koStrings = {
   'rehear_done': '이 부분은 이미 다시 받아썼습니다. 온라인으로는 부분마다 한 번만 다시 받아쓸 수 있습니다.',
   'plan_f_online': '회의 중 온라인 받아쓰기와 두 언어 번역',
   'heard_offline_play': '기기에서 받아쓴 부분: {n}개({time})',
+  'live_back_online': '네트워크가 안정되어 {p}가 이어서 받아씁니다. 기기에서 받아쓴 부분은 대화록에 표시됩니다.',
+  'live_minutes_over':
+      '요금제의 시간을 모두 썼습니다. 이 회의는 온라인으로 최대 {n}분 더 받아쓰고, 그 뒤에는 기기가 이어서 받아씁니다.',
+  'live_start_device': '요금제에 남은 온라인 시간이 없습니다. 이 회의는 기기에서 받아씁니다.',
+  'plan_now': '현재 요금제: {plan}',
+  'plan_now_paid': '다음 회의부터 적용됩니다:',
+  'plan_now_free':
+      '다음 회의부터 기기에서 받아쓰고 번역합니다. 새 AI 보고서는 만들지 않습니다. 기존 녹음, 대화록, 보고서는 그대로 남습니다.',
+  'plan_now_running': '녹음 중인 회의는 시작할 때의 받아쓰기 방식을 유지합니다.',
   'rehear_failed': '이 부분의 음성을 잘라낼 수 없습니다. 기기에서 받아쓴 내용은 그대로입니다.',
 };

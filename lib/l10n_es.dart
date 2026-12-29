@@ -1437,7 +1437,7 @@ const Map<String, String> esStrings = {
   'more_pending': 'Esperando tu pago. Los minutos se añaden cuando Google Play lo confirme.',
   'tip_plan_low': 'Quedan {n} minutos de IA',
   'tip_plan_low_desc': 'Tendrás minutos nuevos el {d}. Si necesitas más antes, puedes comprar minutos extra.',
-  'tip_plan_out_pack': 'La grabación y la transcripción siguen funcionando. Tendrás minutos de IA nuevos el {d}, o compra minutos extra ahora.',
+  'tip_plan_out_pack': 'La grabación sigue funcionando y se transcribe en el dispositivo. Tendrás minutos de IA nuevos el {d}, o compra minutos extra ahora.',
   'tip_pay_grace': 'Google Play no pudo cobrar',
   'tip_pay_grace_desc': '{plan} sigue funcionando hasta el {d}. Revisa la tarjeta o el método de pago en Google Play para conservarlo.',
   'tip_pay_hold': '{plan} está en pausa: el pago no se completó',
@@ -1459,7 +1459,7 @@ const Map<String, String> esStrings = {
   'limit_plan': 'No quedan minutos de IA. La grabación y la transcripción están a salvo; el informe se podrá escribir cuando haya minutos.',
   'limit_service': 'Meet Note AI está en pausa por ahora. La grabación y la transcripción están a salvo. Inténtalo más tarde.',
   'tip_plan_out': 'No quedan minutos de IA',
-  'tip_plan_out_desc': 'La grabación y la transcripción siguen funcionando. Los informes esperan a que haya minutos de IA.',
+  'tip_plan_out_desc': 'La grabación sigue funcionando y se transcribe en el dispositivo. Los informes esperan a que haya minutos de IA.',
   'share_counts': 'Compartir recuentos de uso anónimos',
   'share_counts_desc': 'Nos ayuda a saber qué funciones se usan. Solo totales, nunca nada de tus reuniones. Desactivado salvo que lo actives.',
   'improve_title': 'Ayudar a mejorar Meet Note',
@@ -1756,5 +1756,13 @@ const Map<String, String> esStrings = {
   'plan_f_online':
       'Transcripción en línea y traducción bilingüe durante la reunión',
   'heard_offline_play': 'Transcrito en el dispositivo: {n} partes ({time})',
+  'live_back_online': 'La red vuelve a ser estable y {p} continúa. Las partes transcritas en el dispositivo quedan marcadas.',
+  'live_minutes_over': 'Se agotaron los minutos de tu plan. Esta reunión se transcribe en línea hasta {n} minutos más; después sigue el dispositivo.',
+  'live_start_device': 'Tu plan no tiene más minutos en línea. Esta reunión se transcribe en el dispositivo.',
+  'plan_now': 'Ahora tienes el plan {plan}',
+  'plan_now_paid': 'A partir de tu próxima reunión:',
+  'plan_now_free': 'A partir de tu próxima reunión, la app transcribe y traduce en el dispositivo. No se crean informes de IA nuevos. Tus grabaciones, transcripciones e informes se conservan.',
+  'plan_now_running':
+      'La reunión en curso conserva la transcripción con la que empezó.',
   'rehear_failed': 'No se pudo recortar esta parte de la grabación. El texto del dispositivo no cambia.',
 };

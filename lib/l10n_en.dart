@@ -1456,7 +1456,7 @@ const Map<String, String> enStrings = {
   'more_pending': 'Waiting for your payment. The minutes are added once Google Play confirms it.',
   'tip_plan_low': '{n} AI minutes left',
   'tip_plan_low_desc': 'New minutes come on {d}. If you need more before that, you can buy extra minutes.',
-  'tip_plan_out_pack': 'Recording and transcription still work. New AI minutes come on {d}, or buy extra minutes now.',
+  'tip_plan_out_pack': 'Recording still works, transcribed on the device. New AI minutes come on {d}, or buy extra minutes now.',
   'tip_pay_grace': 'Google Play could not take the payment',
   'tip_pay_grace_desc': '{plan} still works until {d}. Check the card or payment method in Google Play to keep it.',
   'tip_pay_hold': '{plan} is paused: the payment did not go through',
@@ -1478,7 +1478,7 @@ const Map<String, String> enStrings = {
   'limit_plan': 'No AI minutes left. Your recording and transcript are safe; the report can be written once there are minutes again.',
   'limit_service': 'Meet Note AI is paused for the moment. Your recording and transcript are safe. Please try again later.',
   'tip_plan_out': 'No AI minutes left',
-  'tip_plan_out_desc': 'Recording and transcription still work. Reports wait until there are AI minutes again.',
+  'tip_plan_out_desc': 'Recording still works, transcribed on the device. Reports wait until there are AI minutes again.',
   'share_counts': 'Share anonymous usage counts',
   'share_counts_desc': 'Helps us see which features are used. Only totals, never anything from your meetings. Off unless you turn it on.',
   'improve_title': 'Help improve Meet Note',
@@ -1780,5 +1780,13 @@ const Map<String, String> enStrings = {
   'plan_f_online':
       'Online transcription and two-language translation in the meeting',
   'heard_offline_play': 'Transcribed on the device: {n} parts ({time})',
+  'live_back_online': 'The network is steady again and {p} goes on. Parts transcribed on the device are marked in the transcript.',
+  'live_minutes_over': 'Your plan\'s minutes are used up. This meeting is transcribed online for up to {n} more minutes, then the device takes over.',
+  'live_start_device': 'Your plan has no online minutes left. This meeting is transcribed on the device.',
+  'plan_now': 'You are now on {plan}',
+  'plan_now_paid': 'From your next meeting:',
+  'plan_now_free': 'From your next meeting, the app transcribes and translates on the device. No new AI reports are written. Recordings, transcripts and reports you have stay as they are.',
+  'plan_now_running':
+      'The meeting being recorded keeps the transcription it began with.',
   'rehear_failed': 'This part of the recording could not be cut out. The text from the device stays as it was.',
 };

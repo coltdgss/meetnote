@@ -1445,7 +1445,7 @@ const Map<String, String> deStrings = {
   'more_pending': 'Deine Zahlung steht noch aus. Die Minuten kommen dazu, sobald Google Play sie bestätigt.',
   'tip_plan_low': 'Noch {n} KI-Minuten',
   'tip_plan_low_desc': 'Neue Minuten gibt es am {d}. Brauchst du vorher mehr, kannst du Minuten dazukaufen.',
-  'tip_plan_out_pack': 'Aufnahme und Transkript gehen weiter. Neue KI-Minuten gibt es am {d}, oder kaufe jetzt Minuten dazu.',
+  'tip_plan_out_pack': 'Die Aufnahme geht weiter, transkribiert wird auf dem Gerät. Neue KI-Minuten gibt es am {d}, oder kaufe jetzt Minuten dazu.',
   'tip_pay_grace': 'Google Play konnte die Zahlung nicht einziehen',
   'tip_pay_grace_desc': '{plan} läuft noch bis {d}. Prüfe die Karte oder Zahlungsart bei Google Play, um es zu behalten.',
   'tip_pay_hold': '{plan} ist pausiert: Zahlung nicht erfolgt',
@@ -1467,7 +1467,7 @@ const Map<String, String> deStrings = {
   'limit_plan': 'Keine KI-Minuten mehr. Aufnahme und Transkript sind sicher; der Bericht kann geschrieben werden, sobald wieder Minuten da sind.',
   'limit_service': 'Meet Note AI ist gerade pausiert. Aufnahme und Transkript sind sicher. Bitte später erneut versuchen.',
   'tip_plan_out': 'Keine KI-Minuten mehr',
-  'tip_plan_out_desc': 'Aufnahme und Transkription funktionieren weiter. Berichte warten auf neue KI-Minuten.',
+  'tip_plan_out_desc': 'Die Aufnahme geht weiter, transkribiert wird auf dem Gerät. Berichte warten auf neue KI-Minuten.',
   'share_counts': 'Anonyme Nutzungszahlen teilen',
   'share_counts_desc': 'Zeigt uns, welche Funktionen genutzt werden. Nur Summen, nie etwas aus deinen Besprechungen. Standardmäßig aus.',
   'improve_title': 'Meet Note verbessern',
@@ -1769,5 +1769,13 @@ const Map<String, String> deStrings = {
   'plan_f_online':
       'Online-Transkription und zweisprachige Übersetzung in der Besprechung',
   'heard_offline_play': 'Auf dem Gerät transkribiert: {n} Abschnitte ({time})',
+  'live_back_online': 'Das Netz ist wieder stabil, {p} macht weiter. Auf dem Gerät transkribierte Abschnitte sind im Transkript markiert.',
+  'live_minutes_over': 'Die Minuten deines Tarifs sind aufgebraucht. Diese Besprechung wird noch höchstens {n} Minuten online transkribiert, danach übernimmt das Gerät.',
+  'live_start_device': 'Dein Tarif hat keine Online-Minuten mehr. Diese Besprechung wird auf dem Gerät transkribiert.',
+  'plan_now': 'Dein Tarif ist jetzt {plan}',
+  'plan_now_paid': 'Ab deiner nächsten Besprechung:',
+  'plan_now_free': 'Ab deiner nächsten Besprechung transkribiert und übersetzt die App auf dem Gerät. Neue KI-Berichte gibt es nicht. Vorhandene Aufnahmen, Transkripte und Berichte bleiben erhalten.',
+  'plan_now_running':
+      'Die laufende Besprechung behält die Transkription, mit der sie begann.',
   'rehear_failed': 'Dieser Abschnitt der Aufnahme konnte nicht ausgeschnitten werden. Der Text des Geräts bleibt unverändert.',
 };

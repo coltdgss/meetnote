@@ -30,6 +30,10 @@ class ManagedSonioxLive extends SonioxLive {
   /// The meeting's name towards the server ([meetingKey]).
   final String meeting;
 
+  /// Called with the minutes the meeting may still be heard online, once
+  /// those of the plan are used up.
+  void Function(int minutes)? onOver;
+
   /// Seconds recorded so far.
   final double Function() position;
 
@@ -84,6 +88,9 @@ class ManagedSonioxLive extends SonioxLive {
     await super.open();
   }
 
+  @visibleForTesting
+  void tellForTest() => _tell();
+
   void _tell({bool done = false}) {
     final g = _grant;
     if (g == null || _told) return;
@@ -97,6 +104,11 @@ class ManagedSonioxLive extends SonioxLive {
             done: done,
             ok: heardPart,
           )
+          .then((m) {
+            if (m == null || m.left > 0 || _shut) return;
+            final more = (Account.instance.state?.listenOver ?? 0) - m.over;
+            if (more > 0) onOver?.call(more.ceil());
+          })
           // The server also checks the lengths by itself.
           .catchError((Object e) => debugPrint('listening not reported: $e')),
     );

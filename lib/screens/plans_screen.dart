@@ -678,6 +678,31 @@ class _LaunchNote extends StatelessWidget {
 
 /// One plan to pick: who it is for, what is charged, what follows after a
 /// launch price, and what is in it.
+/// What plan [tier] includes, in short lines. [hasPlus]: Plus stands next to
+/// it, so Premium lists only what it adds.
+List<String> planFeatures(PlanTier tier, PlanState? s, {bool hasPlus = false}) {
+  final premium = tier == PlanTier.premium;
+  final minutes = premium ? s?.proMinutes : s?.plusMinutes;
+  final ai = [
+    t('plan_row_ai'),
+    if (minutes != null && minutes > 0)
+      t('plan_month_min').replaceAll('{n}', '$minutes'),
+  ].join(' · ');
+  return [
+    if (premium && hasPlus) ...[
+      t('plan_f_all').replaceAll('{plan}', t('plan_name_plus')),
+      if (minutes != s?.plusMinutes) ai,
+    ] else ...[
+      if (s?.listenOffered ?? false) t('plan_f_online'),
+      t('plan_f_short'),
+      ai,
+      t('plan_f_devices').replaceAll('{n}', '5'),
+      t('plan_row_mark'),
+    ],
+    if (premium) ...[t('plan_f_full'), t('plan_f_logic'), t('plan_row_live')],
+  ];
+}
+
 class _TierCard extends StatelessWidget {
   const _TierCard({
     required this.offer,
@@ -697,30 +722,6 @@ class _TierCard extends StatelessWidget {
 
   /// Null when there is nothing else to pick.
   final VoidCallback? onTap;
-
-  List<String> _features() {
-    final s = state;
-    final premium = offer.tier == PlanTier.premium;
-    final minutes = premium ? s?.proMinutes : s?.plusMinutes;
-    final ai = [
-      t('plan_row_ai'),
-      if (minutes != null && minutes > 0)
-        t('plan_month_min').replaceAll('{n}', '$minutes'),
-    ].join(' · ');
-    return [
-      if (premium && hasPlus) ...[
-        t('plan_f_all').replaceAll('{plan}', t('plan_name_plus')),
-        if (minutes != s?.plusMinutes) ai,
-      ] else ...[
-        if (s?.listenOffered ?? false) t('plan_f_online'),
-        t('plan_f_short'),
-        ai,
-        t('plan_f_devices').replaceAll('{n}', '5'),
-        t('plan_row_mark'),
-      ],
-      if (premium) ...[t('plan_f_full'), t('plan_f_logic'), t('plan_row_live')],
-    ];
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -816,7 +817,12 @@ class _TierCard extends StatelessWidget {
                     style: quiet,
                   ),
                 const SizedBox(height: 6),
-                for (final f in _features()) _feature(context, f),
+                for (final f in planFeatures(
+                  offer.tier,
+                  state,
+                  hasPlus: hasPlus,
+                ))
+                  _feature(context, f),
               ],
             ),
           ),
