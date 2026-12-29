@@ -384,6 +384,10 @@ void main() {
       find.descendant(of: card, matching: findText('Mới')),
       timeout: const Duration(seconds: 90),
     );
+    // On this small screen the download tip leaves the meeting under the
+    // floating buttons: put it off first.
+    await tester.tap(findText('Để sau').first);
+    await pumpFor(tester, const Duration(milliseconds: 500));
     await tester.tap(card.first);
     await waitFor(tester, find.byType(TabBar));
 

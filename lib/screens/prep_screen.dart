@@ -5,19 +5,17 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../languages.dart';
 import '../l10n.dart';
 import '../models.dart';
-import '../platform.dart';
-import '../services/doc_text.dart';
 import '../services/people.dart';
 import '../services/prep_store.dart';
 import '../services/upcoming.dart';
 import '../storage.dart';
+import 'prep_docs.dart';
 import 'widgets.dart' show fmtDate;
 
 /// Opens the preparation popup on a copy of [initial]. Returns the edited
@@ -63,7 +61,9 @@ String prepSummary(MeetingPrep? p, {String? empty, bool withName = true}) {
   return [
     if (withName && p.name.isNotEmpty) p.name,
     if (p.purpose.isNotEmpty) t('purpose_${p.purpose}'),
-    if (p.partyCount > 0 || p.peopleCount > 0)
+    if (p.partyCount == 0 && p.peopleCount > 0)
+      t('roster_people').replaceAll('{n}', '${p.peopleCount}')
+    else if (p.partyCount > 0)
       t('prep_count')
           .replaceAll('{p}', '${p.partyCount}')
           .replaceAll('{n}', '${p.peopleCount}'),
@@ -71,6 +71,8 @@ String prepSummary(MeetingPrep? p, {String? empty, bool withName = true}) {
       t('prep_agenda_count')
           .replaceAll('{n}', '${items.length}')
           .replaceAll('{m}', '${p.plannedMinutes}'),
+    if (p.docs.isNotEmpty)
+      t('prep_doc_count').replaceAll('{n}', '${p.docs.length}'),
   ].join(' · ');
 }
 
@@ -1562,59 +1564,6 @@ class _PrepScreenState extends State<PrepScreen> with WidgetsBindingObserver {
 
   // ── Materials ─────────────────────────────────────────────────────────
 
-  /// Reading picked documents: shows a progress bar.
-  bool _reading = false;
-
-  /// Adds the text of documents picked on the device or from Google Drive
-  /// (the system picker lists Drive on Android; on Windows its folder) to
-  /// the materials, each under its file name.
-  Future<void> _uploadDocs() async {
-    final files = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: docExtensions,
-    );
-    if (files.isEmpty || !mounted) return;
-    setState(() => _reading = true);
-    final added = <String>[], failed = <String>[];
-    var reason = 'unreadable';
-    try {
-      for (final f in files) {
-        final path = f.path;
-        if (path == null) {
-          failed.add(f.name);
-          continue;
-        }
-        try {
-          final text = await extractDocText(path, name: f.name);
-          final have = _materials.text.trimRight();
-          _materials.text = [
-            if (have.isNotEmpty) '$have\n',
-            '── ${f.name} ──',
-            text,
-          ].join('\n');
-          added.add(f.name);
-        } on DocTextException catch (e) {
-          failed.add(f.name);
-          reason = e.reason;
-        }
-      }
-    } finally {
-      if (isAndroid) {
-        try {
-          await FilePicker.clearTemporaryFiles();
-        } catch (_) {}
-      }
-      if (mounted) setState(() => _reading = false);
-    }
-    if (!mounted) return;
-    final msg = [
-      if (added.isNotEmpty) t('doc_added').replaceAll('{n}', '${added.length}'),
-      if (failed.isNotEmpty)
-        t('doc_failed_$reason').replaceAll('{x}', failed.join(', ')),
-    ].join(' ');
-    _messenger.showSnackBar(SnackBar(content: Text(msg)));
-  }
-
   Widget _materialsTab() {
     return _Page(
       children: [
@@ -1624,23 +1573,8 @@ class _PrepScreenState extends State<PrepScreen> with WidgetsBindingObserver {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              OutlinedButton.icon(
-                icon: const Icon(Icons.upload_file),
-                label: Text(t('doc_upload')),
-                onPressed: _reading ? null : _uploadDocs,
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
-                child: Text(
-                  t('doc_upload_hint'),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-              if (_reading)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 10),
-                  child: LinearProgressIndicator(),
-                ),
+              PrepDocsBox(docs: _p.docs, onChanged: () => setState(() {})),
+              const SizedBox(height: 14),
               TextField(
                 controller: _materials,
                 minLines: 5,

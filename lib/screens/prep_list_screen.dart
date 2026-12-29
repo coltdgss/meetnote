@@ -45,7 +45,7 @@ class _PrepListScreenState extends State<PrepListScreen> {
   }
 
   Future<void> _edit(MeetingPrep? p) async {
-    await showScheduleMeeting(context, initial: p);
+    await showScheduleMeeting(context, initial: p, prepare: true);
     if (mounted) setState(() {});
   }
 
