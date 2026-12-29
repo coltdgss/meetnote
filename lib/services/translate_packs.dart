@@ -36,7 +36,7 @@ class TranslatePacks extends ChangeNotifier {
   /// Whether it is known what the phone has.
   bool get known {
     _follow();
-    return _have != null;
+    return _have != null || !_engine!.needsPacks;
   }
 
   /// The language being downloaded now.
@@ -47,7 +47,9 @@ class TranslatePacks extends ChangeNotifier {
 
   bool has(String lang) {
     _follow();
-    return lang == 'en' || (_have?.contains(lang) ?? false);
+    return lang == 'en' ||
+        !_engine!.needsPacks ||
+        (_have?.contains(lang) ?? false);
   }
 
   List<String> missing(Iterable<String> langs) => [
@@ -59,7 +61,7 @@ class TranslatePacks extends ChangeNotifier {
   Future<void> refresh() async {
     _follow();
     final engine = _engine!;
-    if (!engine.available) return;
+    if (!engine.available || !engine.needsPacks) return;
     try {
       final have = {...await engine.models()};
       if (!identical(engine, _engine)) return;

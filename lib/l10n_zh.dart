@@ -596,7 +596,8 @@ const Map<String, String> zhStrings = {
       '同時錄下其他 App 的聲音（講座、影片）與麥克風。Zoom、Teams、Meet 的通話聲音只有在擴音時才會被麥克風收到。',
   'source_unsupported': '此裝置無法錄製自身的聲音（需要 Android 10 以上）。',
   'system_audio_denied': '未允許錄製裝置聲音。點重試並選擇開始（整個螢幕），或返回改用「兩者」或「僅麥克風」錄音。',
-  'source_always_both': '每次錄音一開始都會同時錄下麥克風與裝置聲音。若只要錄其中一種：請保持開啟「{ask}」，並在開始前打開「{adv}」。此選擇只適用於那次錄音。',
+  'source_always_both':
+      '每次錄音一開始都會同時錄下麥克風與裝置聲音。若只要錄其中一種：請保持開啟「{ask}」，並在開始前打開「{adv}」。此選擇只適用於那次錄音。',
   'device_sound_off': '目前只錄麥克風，未錄裝置聲音。',
   'device_sound_lost': '已停止錄製裝置聲音。',
   'device_sound_add': '錄製裝置聲音',
@@ -614,7 +615,8 @@ const Map<String, String> zhStrings = {
   'mic_dev_failed': '無法開啟 {x}，改用裝置麥克風繼續錄音。',
   'mic_dev_tips': '• 領夾式或無線麥克風：將麥克風或接收器插入 USB 埠。\n• 3.5 mm 麥克風：手機需要四極（TRRS）插頭，或支援麥克風的轉接頭。\n• 會議室只能聽到喇叭聲音時：將麥克風放在距喇叭約半公尺處，並關閉麥克風的降噪功能。\n• 試說幾句話，錄音時音量條應會跳動。',
   'bt_mic': '使用藍牙耳機麥克風',
-  'bt_mic_desc': '藍牙耳機透過通話通道收音，只有 8–16 kHz，辨識效果不如手機麥克風。只有在手機無法放在說話者附近時才開啟。關閉後一律使用手機麥克風。',
+  'bt_mic_desc':
+      '藍牙耳機透過通話通道收音，只有 8–16 kHz，辨識效果不如手機麥克風。只有在手機無法放在說話者附近時才開啟。關閉後一律使用手機麥克風。',
   'auto_glossary': '從經驗中學習',
   'auto_glossary_desc': 'App 會記住術語、人名、你對逐字稿的修正與回饋，並套用到之後的會議。',
   'learned_terms': '已學到的術語',
@@ -810,7 +812,8 @@ const Map<String, String> zhStrings = {
   'llm_order_note': '嘗試順序：{list}',
   'llm_switched': '{x} 失敗，App 已自動切換到 {p}。',
   'fast_report': '快速報告',
-  'fast_report_desc': '分成多個部分撰寫報告，每部分完成後立即顯示。術語檢查等輕量工作使用快速模型。免費方案會逐一撰寫，每場會議約用 7 次請求；關閉後約 2 次。',
+  'fast_report_desc':
+      '分成多個部分撰寫報告，每部分完成後立即顯示。術語檢查等輕量工作使用快速模型。免費方案會逐一撰寫，每場會議約用 7 次請求；關閉後約 2 次。',
   'fast_models': '快速模型（留空 = 主要模型）',
   'part_pending': '正在撰寫此部分…',
   'timings': '處理時間',
@@ -972,8 +975,7 @@ const Map<String, String> zhStrings = {
   'legal_decline': '不同意',
   'legal_accept': '同意並繼續',
   'legal_decline_title': '無法使用本應用程式',
-  'legal_decline_body':
-      '使用 MeetNote 需要您同意使用條款與隱私權政策。您可以返回再次閱讀，或退出應用程式。',
+  'legal_decline_body': '使用 MeetNote 需要您同意使用條款與隱私權政策。您可以返回再次閱讀，或退出應用程式。',
   'legal_back': '返回',
   'legal_quit': '退出應用程式',
   'legal_en_only': '此文件尚未翻譯成您的語言，以下顯示英文版。',
@@ -1189,7 +1191,8 @@ const Map<String, String> zhStrings = {
   'tip_later': '稍後',
   'ready_tips': '缺少項目時提示',
   'rem_setting': '依使用習慣提醒',
-  'rem_setting_desc': '平常的會議時間過了卻沒有錄音，或很久沒有使用時提醒您。每週最多一次，最多三次後就停止。只在這支手機上計算，不會傳送到任何地方。',
+  'rem_setting_desc':
+      '平常的會議時間過了卻沒有錄音，或很久沒有使用時提醒您。每週最多一次，最多三次後就停止。只在這支手機上計算，不會傳送到任何地方。',
   'rem_due_title': '現在有會議嗎？',
   'rem_due': '您通常在這個時間錄音。點一下即可開啟並開始。',
   'rem_quiet_title': '下一場會議紀錄交給 App',
@@ -1330,7 +1333,8 @@ const Map<String, String> zhStrings = {
   'translate_to': '翻譯成',
   'translate_to_desc': '以此語言說的話會翻譯成會議的另一種語言。',
   'translate_notice_title': '關於自動翻譯',
-  'translate_notice': '譯文由 Google 翻譯自動產生，可能有誤或遺漏。用於重要決定前，請與原文核對。MeetNote 發行者對翻譯內容不承擔責任。',
+  'translate_notice':
+      '譯文由 Google 翻譯自動產生，可能有誤或遺漏。用於重要決定前，請與原文核對。MeetNote 發行者對翻譯內容不承擔責任。',
   'translate_privacy': '談話內容在手機上翻譯，不會傳送給 Google。Google 會收到翻譯功能的效能與使用量等技術資料。',
   'translate_google_text': 'Google 聲明',
   'dont_show_again': '下次不再顯示',
@@ -1463,7 +1467,8 @@ const Map<String, String> zhStrings = {
   'notif_sound_text': '正在錄製裝置的聲音。',
   'translate_by_pc': '於此電腦上翻譯 · Hy-MT3',
   'translate_live_desc_pc': '錄音時，譯文會顯示在每句原文旁。由 Hy-MT3 模型在這台電腦上翻譯，免費，談話內容不會離開電腦。所有語言共用，只需下載一次約 {mb} MB，建議記憶體 8 GB 以上。選擇會保留到下次。',
-  'translate_notice_pc': '譯文由電腦自動產生，可能有錯誤或遺漏。用於重要決定前，請先與原文核對。MeetNote 發行者對翻譯內容不負責任。',
+  'translate_notice_pc':
+      '譯文由電腦自動產生，可能有錯誤或遺漏。用於重要決定前，請先與原文核對。MeetNote 發行者對翻譯內容不負責任。',
   'translate_privacy_pc': '談話內容在這台電腦上翻譯，不會傳送到任何地方。',
   'translate_pack_need_pc': '若要在錄音時看到譯文，請下載電腦版翻譯套件。免費，只需下載一次，適用所有語言。',
   'translate_getting_pc': '正在下載翻譯套件，約 {mb} MB',
@@ -1472,4 +1477,23 @@ const Map<String, String> zhStrings = {
   'tip_better': '這台電腦可以更準確地轉錄',
   'tip_better_desc': '{x} 在 {l} 上的錯誤比目前使用的套件少。在這台電腦上執行，免費，只需下載一次 {mb} MB。',
   'alarm_blocked_pc': '已儲存，但 Windows 已關閉 MeetNote 的通知，只有開啟應用程式時才會提醒。請在 Windows 設定 › 系統 › 通知中開啟。',
+  'preset_soniox': '最仔細的轉錄：Soniox + Claude',
+  'preset_soniox_desc': '會議中與會議後都由 Soniox 轉錄，適合混用多種語言的會議。報告由 Claude 撰寫。譯文會隨著說話出現。聲音會傳送給 Soniox；即時轉錄與翻譯每小時約 \$0.18。',
+  'stt_soniox_note':
+      'Soniox：可區分說話者，適合混用多種語言的句子，並會參考你的詞彙表。轉錄完成後，App 會刪除 Soniox 上的聲音。',
+  'heard_on_device':
+      'App 目前使用裝置上的語言包轉錄。只有裝置沒有語言包時才會使用 {p}。線上服務通常較準確，但需要付費，且聲音會傳送出去。',
+  'hear_with_service': '使用 {p} 轉錄（≈ {cost}/小時）',
+  'translate_by_device': '在裝置上翻譯',
+  'translate_by_device_desc': '免費，談話內容不會離開裝置。',
+  'translate_by_ai_pick': '使用 AI 翻譯（{p}）',
+  'translate_by_ai_desc': '更能理解上下文與你的詞彙表。需要網路，每小時會議約 {cost}。每句話都會傳送給 {p}。若 {p} 失敗，App 會改用你已有金鑰的其他 AI。錄音中變更會從下次錄音開始生效。',
+  'translate_by_ai': '由 AI 翻譯',
+  'translate_live_desc_ai': '錄音時，譯文會顯示在每句原文旁。由你選擇的 AI 在線上翻譯，依用量計費。選擇會保留到下次。',
+  'translate_privacy_ai': '每句話、前面幾句話與相關詞彙會使用你的金鑰傳送給你選擇的 AI 服務。翻譯時不會傳送聲音。',
+  'translate_by_live_pick': '邊說邊翻譯（Soniox）',
+  'translate_by_live_desc': '最快：譯文隨著說話出現，不必等整句說完。每小時約加 \$0.06。需選擇 Soniox 作為即時轉錄服務並設定金鑰。適用於兩種語言之間；三種以上語言時，由分析用 AI 逐句翻譯。',
+  'translate_live_desc_live': '錄音時，譯文會隨著說話出現。Soniox 邊轉錄邊翻譯，依時數計費。選擇會保留到下次。',
+  'translate_privacy_live':
+      'Soniox 使用為轉錄而傳送的同一段聲音與你的詞彙表進行翻譯。會議使用三種以上語言，或你修正詞彙時，這些句子會傳送給你選擇的分析用 AI。',
 };

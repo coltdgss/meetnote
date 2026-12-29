@@ -1,0 +1,506 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meetnote/models.dart';
+import 'package:meetnote/projects.dart';
+import 'package:meetnote/screens/settings_screen.dart';
+import 'package:meetnote/screens/translate_ui.dart';
+import 'package:meetnote/services/ai_translator.dart';
+import 'package:meetnote/services/http_util.dart';
+import 'package:meetnote/services/live_stt.dart';
+import 'package:meetnote/services/live_translate.dart';
+import 'package:meetnote/services/project_memory.dart';
+import 'package:meetnote/services/stt.dart';
+import 'package:meetnote/services/term_pairs.dart';
+import 'package:meetnote/services/translator.dart';
+import 'package:meetnote/services/usage.dart';
+import 'package:meetnote/settings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Soniox without a network: [handle] is given its answers.
+class _Live extends SonioxLive {
+  _Live() : super('k', language: 'vi+ja');
+  final _over = Completer<void>();
+  @override
+  Future<void> open() async {}
+  @override
+  void send(Uint8List pcm) {}
+  @override
+  Future<void> end() async => close();
+  @override
+  void close() {
+    if (!_over.isCompleted) _over.complete();
+  }
+
+  @override
+  Future<void> get done => _over.future;
+}
+
+Map<String, dynamic> _said(
+  String text,
+  int from,
+  int to, {
+  String speaker = '1',
+  String lang = 'ja',
+  bool sure = true,
+}) => {
+  'text': text,
+  'start_ms': from,
+  'end_ms': to,
+  'is_final': sure,
+  'speaker': speaker,
+  'language': lang,
+  'translation_status': 'original',
+};
+
+Map<String, dynamic> _tr(
+  String text, {
+  String speaker = '1',
+  String lang = 'vi',
+  bool sure = true,
+}) => {
+  'text': text,
+  'is_final': sure,
+  'speaker': speaker,
+  'language': lang,
+  'translation_status': 'translation',
+};
+
+const _end = {'text': '<end>', 'is_final': true};
+
+http.Response _json(Object body, [int status = 200]) => http.Response(
+  jsonEncode(body),
+  status,
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  final s = Settings.instance;
+  late Directory dir;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({'uiLang': 'vi', 'plan': 'paid'});
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
+      (call) async => null,
+    );
+    dir = Directory.systemTemp.createTempSync('mn_sx');
+    ProjectStore.instance.dirOverride = dir;
+    await ProjectStore.instance.load(force: true);
+    await s.load();
+    s
+      ..termPairs = []
+      ..translateNoticeSeen = true;
+    await s.set('translateBy', 'device');
+  });
+  tearDown(() async {
+    for (final k in [ApiKey.soniox, ApiKey.anthropic]) {
+      await s.setKey(k, '');
+    }
+    await s.set('translateBy', 'device');
+    SonioxLive.translateRefused = false;
+    TranslateEngine.instance = TranslateEngine.device;
+    httpClient = http.Client();
+    dir.deleteSync(recursive: true);
+  });
+
+  group('whole recording', () {
+    late List<http.Request> asked;
+    late File audio;
+    setUp(() {
+      asked = [];
+      audio = File('${dir.path}/secret project.wav')..writeAsBytesSync([1, 2]);
+    });
+
+    void answer({
+      bool refuseStrict = false,
+      String status = 'completed',
+      bool unknownJob = false,
+    }) {
+      httpClient = MockClient((r) async {
+        asked.add(r);
+        final path = r.url.path;
+        if (r.method == 'DELETE') return http.Response('', 204);
+        if (path == '/v1/files') return _json({'id': 'f1'}, 201);
+        if (path == '/v1/transcriptions') {
+          final body = jsonDecode(r.body) as Map;
+          if (refuseStrict && body['language_hints_strict'] == true) {
+            return _json({'message': 'not for these languages'}, 400);
+          }
+          return _json({'id': 't1', 'status': 'queued'}, 201);
+        }
+        if (path.endsWith('/transcript')) {
+          return _json({
+            'tokens': [
+              for (final t in [
+                _said('Xin', 0, 200, lang: 'vi'),
+                _said(' chào', 200, 500, lang: 'vi'),
+                _said('はい', 600, 900, speaker: '2'),
+              ])
+                {...t, 'confidence': 0.9},
+            ],
+          });
+        }
+        if (unknownJob && path.endsWith('/old')) {
+          return _json({'message': 'not found'}, 404);
+        }
+        return _json({
+          'status': status,
+          'file_id': 'f1',
+          'audio_duration_ms': 3600000,
+          'error_message': status == 'error' ? 'bad sound' : null,
+        });
+      });
+    }
+
+    SonioxStt stt() => SonioxStt('k', pollEvery: Duration.zero);
+    List<String> deleted() => [
+      for (final r in asked)
+        if (r.method == 'DELETE') r.url.path,
+    ];
+
+    test('is sent, read by speaker, paid for and deleted', () async {
+      answer();
+      final before = Usage.instance.spentToday;
+      final jobs = <String?>[];
+      final got = await stt().transcribe(
+        audio,
+        language: 'vi+ja',
+        keyterms: ['ブリッジSE'],
+        onJob: jobs.add,
+      );
+      expect([for (final l in got) l.text], ['Xin chào', 'はい']);
+      expect(got[0].speaker, isNot(got[1].speaker));
+      expect(got[1].start, 0.6);
+      final upload = asked.first;
+      expect(upload.headers['authorization'], 'Bearer k');
+      // The name of the file may say what the meeting is about.
+      expect(
+        utf8.decode(upload.bodyBytes, allowMalformed: true),
+        isNot(contains('secret')),
+      );
+      final body = jsonDecode(
+        asked.firstWhere((r) => r.url.path == '/v1/transcriptions').body,
+      ) as Map;
+      expect(body['language_hints'], ['vi', 'ja']);
+      expect(body['language_hints_strict'], true);
+      expect(body['context'], {
+        'terms': ['ブリッジSE'],
+      });
+      expect(jobs, ['t1', null]);
+      expect(deleted(), ['/v1/transcriptions/t1', '/v1/files/f1']);
+      expect(Usage.instance.spentToday - before, closeTo(0.10, 0.0001));
+    });
+
+    test('languages it cannot be held to are only hinted', () async {
+      answer(refuseStrict: true);
+      expect(await stt().transcribe(audio, language: 'vi'), hasLength(2));
+    });
+
+    test('a job begun before is only waited for', () async {
+      answer();
+      await stt().transcribe(audio, language: 'vi', resumeJob: 't1');
+      expect(asked.any((r) => r.method == 'POST'), isFalse);
+    });
+
+    test('a job that is gone is sent again', () async {
+      answer(unknownJob: true);
+      final got = await stt().transcribe(
+        audio,
+        language: 'vi',
+        resumeJob: 'old',
+      );
+      expect(got, hasLength(2));
+      expect(asked.any((r) => r.url.path == '/v1/files'), isTrue);
+    });
+
+    test('a failed job is told, and leaves nothing there', () async {
+      answer(status: 'error');
+      final jobs = <String?>[];
+      await expectLater(
+        stt().transcribe(audio, language: 'vi', onJob: jobs.add),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => '$e',
+            'text',
+            contains('bad sound'),
+          ),
+        ),
+      );
+      expect(jobs.last, isNull);
+      expect(deleted(), contains('/v1/files/f1'));
+    });
+  });
+
+  test('the glossary is listened for in the languages spoken', () async {
+    await savePairs([
+      const TermPair(
+        words: {'vi': 'kỹ sư cầu nối', 'ja': 'ブリッジSE', 'en': 'bridge SE'},
+      ),
+    ]);
+    final m = Meeting(
+      id: 'm',
+      createdAt: DateTime(2026),
+      title: '',
+      audioFile: 'a.wav',
+      meetingLang: 'vi+ja',
+    );
+    expect(glossaryWords(s, m), ['kỹ sư cầu nối', 'ブリッジSE']);
+  });
+
+  group('translated while heard', () {
+    late _Live c;
+    late LiveTranscriber live;
+    setUp(() async {
+      c = _Live()..translate = ('vi', 'ja');
+      live = LiveTranscriber('soniox', () => c);
+      // Three seconds of voice, for the lines to be about something.
+      final voice = Uint8List.view(
+        Int16List.fromList([
+          for (var i = 0; i < 1600; i++) i % 80 < 40 ? 6000 : -6000,
+        ]).buffer,
+      );
+      for (var i = 0; i < 30; i++) {
+        live.add(voice);
+      }
+      await Future<void>.delayed(Duration.zero);
+    });
+    tearDown(() => live.dispose());
+
+    test('is asked for with the glossary, both ways', () {
+      c.translateTerms = [('kỹ sư cầu nối', 'ブリッジSE')];
+      expect(c.config['translation'], {
+        'type': 'two_way',
+        'language_a': 'vi',
+        'language_b': 'ja',
+      });
+      expect((c.config['context'] as Map)['translation_terms'], [
+        {'source': 'kỹ sư cầu nối', 'target': 'ブリッジSE'},
+        {'source': 'ブリッジSE', 'target': 'kỹ sư cầu nối'},
+      ]);
+      expect(SonioxLive('k').config.containsKey('translation'), isFalse);
+    });
+
+    test('runs along before the sentence ends, then stays with its line', () {
+      expect(live.translates, isTrue);
+      c.handle({
+        'tokens': [
+          _said('明日の', 0, 400),
+          _said('会議', 400, 800, sure: false),
+          _tr('Cuộc họp'),
+          _tr(' ngày', sure: false),
+        ],
+      });
+      expect(live.lines, isEmpty);
+      expect(live.interim, '明日の会議');
+      expect(live.interimTranslation, 'Cuộc họp ngày');
+      c.handle({
+        'tokens': [_said('会議です', 400, 900), _tr(' ngày mai'), _end],
+      });
+      expect(live.lines.single.text, '明日の会議です');
+      expect(live.lines.single.lang, 'ja');
+      expect(live.lines.single.translation, 'Cuộc họp ngày mai');
+      expect(live.interimTranslation, isEmpty);
+    });
+
+    test('words of it that come late join the line they belong to', () {
+      c.handle({
+        'tokens': [_said('はい', 0, 400), _end, _tr('Vâng')],
+      });
+      expect(live.lines.single.translation, 'Vâng');
+      c.handle({
+        'tokens': [_tr(', đúng vậy')],
+      });
+      expect(live.lines.single.translation, 'Vâng, đúng vậy');
+      // Another speaker has begun meanwhile.
+      c.handle({
+        'tokens': [
+          _said('Tốt', 1000, 1300, speaker: '2', lang: 'vi'),
+          _tr(' ạ'),
+          _tr('いいです', speaker: '2', lang: 'ja'),
+          _end,
+        ],
+      });
+      expect(live.lines.first.translation, 'Vâng, đúng vậy ạ');
+      expect(live.lines.last.translation, 'いいです');
+    });
+
+    test('a number lost in it is marked', () {
+      c.handle({
+        'tokens': [_said('予算は350万円です', 0, 900), _tr('Ngân sách là yên'), _end],
+      });
+      expect(live.lines.single.translationDoubt, isTrue);
+    });
+
+    test('refused, the transcript goes on without it', () {
+      runZonedGuarded(() {
+        SonioxLive('k').handle({
+          'error_code': 400,
+          'error_message': 'Invalid translation config',
+        });
+      }, (_, _) {});
+      final next = SonioxLive('k')..translate = ('vi', 'ja');
+      expect(next.translates, isFalse);
+      expect(next.config.containsKey('translation'), isFalse);
+    });
+
+    test('the live translator leaves its lines alone', () async {
+      await s.setKey(ApiKey.soniox, 'k');
+      await s.set('liveStt', 'soniox');
+      await s.set('translateBy', 'live');
+      applyTranslateEngine();
+      httpClient = MockClient((_) async => fail('nothing is to be sent'));
+      final tr = LiveTranslator(
+        live,
+        spoken: () => ['vi', 'ja'],
+        reader: () => 'vi',
+        other: () => null,
+        terms: () => const [],
+      );
+      addTearDown(tr.close);
+      c.handle({
+        'tokens': [_said('はい', 0, 400), _end],
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(live.lines.single.translation, isNull);
+    });
+  });
+
+  test('two languages are translated between, never three', () {
+    expect(streamPair(['vi', 'ja'], 'vi', null), ('vi', 'ja'));
+    expect(streamPair(['ja'], 'vi', null), ('ja', 'vi'));
+    expect(streamPair(['vi'], 'vi', 'ja'), ('vi', 'ja'));
+    expect(streamPair(['vi', 'ja'], 'en', null), isNull);
+    expect(streamPair(['vi'], 'vi', null), isNull);
+  });
+
+  test('translating costs more, by the hour', () {
+    expect(livePerHour('soniox'), 0.12);
+    expect(livePerHour('soniox', translated: true), 0.18);
+  });
+
+  group('who translates', () {
+    test('the device, unless the user chose otherwise and it can', () async {
+      applyTranslateEngine();
+      expect(TranslateEngine.instance, same(TranslateEngine.device));
+      await s.set('translateBy', 'live');
+      await s.set('liveStt', 'soniox');
+      applyTranslateEngine();
+      expect(TranslateEngine.instance.byAi, isFalse); // no key
+      await s.setKey(ApiKey.soniox, 'k');
+      applyTranslateEngine();
+      expect(TranslateEngine.instance.streams, isTrue);
+      expect(TranslateEngine.instance.needsPacks, isFalse);
+      await s.set('liveStt', 'local');
+      applyTranslateEngine();
+      expect(TranslateEngine.instance.streams, isFalse);
+    });
+
+    test('the AI is told the terms and what was said before', () async {
+      await s.setKey(ApiKey.anthropic, 'k');
+      await s.set('llmProvider', 'claude');
+      await s.set('translateBy', 'ai');
+      applyTranslateEngine();
+      expect(TranslateEngine.instance.byAi, isTrue);
+      late String sent;
+      httpClient = MockClient((r) async {
+        sent = r.body;
+        return _json({
+          'stop_reason': 'end_turn',
+          'content': [
+            {
+              'type': 'text',
+              'text': jsonEncode({'translation': ' Vâng. '}),
+            },
+          ],
+        });
+      });
+      final got = await TranslateEngine.instance.translateIn(
+        'はい',
+        'ja',
+        'vi',
+        words: [('ブリッジSE', 'kỹ sư cầu nối')],
+        before: ['よろしいですか'],
+      );
+      expect(got, 'Vâng.');
+      expect(sent, contains('ブリッジSE = kỹ sư cầu nối'));
+      expect(sent, contains('よろしいですか'));
+    });
+  });
+
+  testWidgets('the running translation is picked only where Soniox hears', (
+    tester,
+  ) async {
+    await s.setKey(ApiKey.anthropic, 'k');
+    await s.set('liveStt', 'local');
+    await s.set('translateBy', 'device');
+    Future<void> show() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ListenableBuilder(
+                listenable: s,
+                builder: (_, _) => const TranslateSettings(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await show();
+    final pick = find.byKey(const ValueKey('translate_by_live'));
+    await tester.ensureVisible(pick);
+    await tester.tap(pick);
+    await tester.pump();
+    expect(s.translateBy, 'device');
+    await s.setKey(ApiKey.soniox, 'k');
+    await s.set('liveStt', 'soniox');
+    await tester.pump();
+    await tester.tap(pick);
+    await tester.pump();
+    expect(s.translateBy, 'live');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('on-device hearing is said, with a way to the service', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await s.setKey(ApiKey.soniox, 'k');
+    await s.set('sttProvider', 'soniox');
+    await s.set('liveStt', 'local');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (c) => TextButton(
+            onPressed: () => openSettingsPage(c, 'ai'),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('heard_on_device')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('hear_with_service')));
+    await tester.pumpAndSettle();
+    expect(s.liveStt, 'soniox');
+    expect(find.byKey(const ValueKey('heard_on_device')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}

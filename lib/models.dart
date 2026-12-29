@@ -392,6 +392,8 @@ class Meeting {
     this.livePending = false,
     this.heardAgain = false,
     this.translatedOnPc = false,
+    this.translatedByAi = false,
+    this.translatedLive = false,
     this.analysis,
     this.sttProvider,
     this.llmProvider,
@@ -495,6 +497,12 @@ class Meeting {
 
   /// Whether the translations were made by the model on a PC, not Google.
   bool translatedOnPc;
+
+  /// Whether they were made by an online AI.
+  bool translatedByAi;
+
+  /// Whether live transcription translated as it heard, which costs more.
+  bool translatedLive;
 
   /// Parts of the recording live transcription did not cover.
   List<MicGap> liveGaps;
@@ -619,6 +627,8 @@ class Meeting {
     livePending = o.livePending;
     heardAgain = o.heardAgain;
     translatedOnPc = o.translatedOnPc;
+    translatedByAi = o.translatedByAi;
+    translatedLive = o.translatedLive;
     liveGaps = o.liveGaps;
     liveChunks = o.liveChunks;
     voiced = o.voiced;
@@ -669,6 +679,8 @@ class Meeting {
     if (livePending) 'livePending': true,
     if (heardAgain) 'heardAgain': true,
     if (translatedOnPc) 'translatedOnPc': true,
+    if (translatedByAi) 'translatedByAi': true,
+    if (translatedLive) 'translatedLive': true,
     if (liveGaps.isNotEmpty)
       'liveGaps': liveGaps.map((g) => g.toJson()).toList(),
     if (liveChunks.isNotEmpty)
@@ -748,6 +760,8 @@ class Meeting {
     livePending: j['livePending'] == true,
     heardAgain: j['heardAgain'] == true,
     translatedOnPc: j['translatedOnPc'] == true,
+    translatedByAi: j['translatedByAi'] == true,
+    translatedLive: j['translatedLive'] == true,
     liveGaps: [
       for (final g in (j['liveGaps'] as List?) ?? const [])
         if (g is Map) MicGap.fromJson(Map<String, dynamic>.from(g)),

@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
+import 'package:http/http.dart' as http;
 
 import '../models.dart';
 import '../settings.dart';
@@ -29,9 +32,11 @@ abstract class SpeechToText {
   static SpeechToText fromSettings(Settings s) {
     final key = s.key(s.sttKey);
     if (key == null) throw ApiException('Settings', 'missing_stt_key');
-    return s.effectiveStt == 'gemini'
-        ? GeminiStt(key, s.geminiModel)
-        : AssemblyAiStt(key);
+    return switch (s.effectiveStt) {
+      'gemini' => GeminiStt(key, s.geminiModel),
+      'soniox' => SonioxStt(key),
+      _ => AssemblyAiStt(key),
+    };
   }
 }
 
@@ -211,7 +216,242 @@ class AssemblyAiStt implements SpeechToText {
   }
 }
 
-/// A saved AssemblyAI job that cannot be waited for any more.
+/// Soniox (stt-async-v6): upload, submit, poll, read the words, then delete
+/// what was uploaded. Knows speakers and several languages in one sentence,
+/// and is told the names and terms to listen for.
+class SonioxStt implements SpeechToText {
+  SonioxStt(this.apiKey, {this.pollEvery = const Duration(seconds: 4)});
+  final String apiKey;
+
+  /// Wait between two status checks (shorter in tests).
+  final Duration pollEvery;
+  static const _base = 'https://api.soniox.com/v1';
+  static const provider = 'Soniox';
+  static const model = 'stt-async-v6';
+
+  Map<String, String> get _auth => {'authorization': 'Bearer $apiKey'};
+
+  @override
+  Future<List<Segment>> transcribe(
+    File audio, {
+    required String language,
+    List<String> keyterms = const [],
+    void Function(String)? onProgress,
+    String? resumeJob,
+    void Function(String? job)? onJob,
+    double durationSec = 0,
+  }) async {
+    if (resumeJob != null && resumeJob.isNotEmpty) {
+      onProgress?.call('transcribe');
+      try {
+        return await _poll(resumeJob, onJob);
+      } on _JobGone {
+        onJob?.call(null);
+      }
+    }
+    onProgress?.call('upload');
+    final fileId = await retryTransient(() => _upload(audio), attempts: 3);
+
+    onProgress?.call('transcribe');
+    final langs = spokenParts(language);
+    Map<String, dynamic> request({required bool strict}) => {
+      'model': model,
+      'file_id': fileId,
+      if (langs.isNotEmpty) ...{
+        'language_hints': langs,
+        // Unclear speech is not written in any other language.
+        if (strict) 'language_hints_strict': true,
+      },
+      'enable_speaker_diarization': true,
+      'enable_language_identification': true,
+      if (keyterms.isNotEmpty)
+        'context': {'terms': keyterms.take(100).toList()},
+    };
+    Future<Map<String, dynamic>> submit({required bool strict}) => postJson(
+      provider,
+      Uri.parse('$_base/transcriptions'),
+      _auth,
+      request(strict: strict),
+    );
+    final String id;
+    try {
+      Map<String, dynamic> job;
+      try {
+        job = await submit(strict: langs.isNotEmpty);
+      } on ApiException catch (e) {
+        // Languages it cannot be held to are only hinted.
+        if (langs.isEmpty || e.status != 400) rethrow;
+        job = await submit(strict: false);
+      }
+      id = '${job['id']}';
+    } catch (_) {
+      await _delete('files/$fileId');
+      rethrow;
+    }
+    onJob?.call(id);
+    try {
+      return await _poll(id, onJob);
+    } on _JobGone catch (e) {
+      onJob?.call(null);
+      throw ApiException(provider, e.message);
+    }
+  }
+
+  Future<String> _upload(File audio) async {
+    final req = http.MultipartRequest('POST', Uri.parse('$_base/files'))
+      ..headers.addAll(_auth)
+      // A plain name: the recording's own may say what the meeting is about.
+      ..files.add(
+        http.MultipartFile(
+          'file',
+          audio.openRead(),
+          await audio.length(),
+          filename: 'audio.${audio.path.split('.').last.toLowerCase()}',
+        ),
+      );
+    final wait = uploadTimeout(req.contentLength);
+    final sent = await httpClient.send(req).timeout(wait);
+    final res = await http.Response.fromStream(sent).timeout(wait);
+    return '${decodeJson(provider, res)['id']}';
+  }
+
+  /// Waits for job [id] and reads its result. Throws [_JobGone] when the job
+  /// is unknown or failed, so it is never waited for again.
+  Future<List<Segment>> _poll(String id, void Function(String?)? onJob) async {
+    final waited = Stopwatch()..start();
+    for (var first = true; ; first = false) {
+      if (waited.elapsed > const Duration(hours: 3)) {
+        throw ApiException(provider, 'Transcription is taking too long');
+      }
+      if (!first) await Future.delayed(pollEvery);
+      final job = await _get('transcriptions/$id');
+      final status = job['status'];
+      if (status == 'error') {
+        await _clean(id, job['file_id']);
+        throw _JobGone('${job['error_message'] ?? 'Transcription failed'}');
+      }
+      if (status != 'completed') continue;
+      final res = await _get('transcriptions/$id/transcript');
+      onJob?.call(null);
+      await Usage.instance.record(
+        'soniox',
+        audioSec: ((job['audio_duration_ms'] as num?) ?? 0) / 1000,
+      );
+      await _clean(id, job['file_id']);
+      return sonioxSegments((res['tokens'] as List?) ?? const []);
+    }
+  }
+
+  Future<Map<String, dynamic>> _get(String path) async {
+    try {
+      return await retryTransient(
+        () => getJson(provider, Uri.parse('$_base/$path'), _auth),
+      );
+    } on ApiException catch (e) {
+      // Unknown: deleted, or made with another key.
+      if (e.status == 400 || e.status == 404) throw _JobGone(e.message);
+      rethrow;
+    }
+  }
+
+  /// Soniox keeps the sound and the text for 30 days unless they are deleted.
+  Future<void> _clean(String id, Object? fileId) async {
+    await _delete('transcriptions/$id');
+    if (fileId != null) await _delete('files/$fileId');
+  }
+
+  Future<void> _delete(String path) async {
+    try {
+      await httpClient
+          .delete(Uri.parse('$_base/$path'), headers: _auth)
+          .timeout(const Duration(seconds: 20));
+    } catch (_) {
+      // Left to go by itself after 30 days.
+    }
+  }
+}
+
+final _sentenceEnd = RegExp(r'[.?!。？！…]\s*$');
+
+/// Puts the pieces of words Soniox answers with together into lines: a new
+/// one for another speaker, after a pause, and at the end of a sentence once
+/// the line is [long] seconds.
+List<Segment> sonioxSegments(List tokens, {double long = 15}) {
+  final out = <Segment>[];
+  final labels = <String, String>{};
+  final line = StringBuffer();
+  final words = <Map<String, dynamic>>[];
+  var speaker = 'A';
+  var start = 0.0, end = 0.0, sure = 0.0;
+  var count = 0;
+  void flush() {
+    final text = line.toString().trim();
+    if (text.isNotEmpty) {
+      out.add(
+        Segment(
+          speaker: speaker,
+          text: text,
+          start: start,
+          end: end,
+          confidence: count == 0 ? null : sure / count,
+          unsure: unsureWords(words),
+        ),
+      );
+    }
+    line.clear();
+    words.clear();
+    sure = 0;
+    count = 0;
+  }
+
+  for (final t in tokens) {
+    if (t is! Map) continue;
+    final text = '${t['text'] ?? ''}';
+    if (text.isEmpty || text == '<end>' || text == '<fin>') continue;
+    final who = labels.putIfAbsent(
+      '${t['speaker'] ?? ''}',
+      () => String.fromCharCode(65 + labels.length % 26),
+    );
+    final from = ((t['start_ms'] as num?) ?? end * 1000) / 1000;
+    final to = ((t['end_ms'] as num?) ?? from * 1000) / 1000;
+    if (line.isNotEmpty &&
+        (who != speaker ||
+            from - end > 1.5 ||
+            (end - start >= long && _sentenceEnd.hasMatch('$line')))) {
+      flush();
+    }
+    if (line.isEmpty) {
+      speaker = who;
+      start = from;
+    }
+    line.write(text);
+    end = to;
+    final c = (t['confidence'] as num?)?.toDouble();
+    if (c == null) continue;
+    sure += c;
+    count++;
+    // A piece goes on with the word before it unless it begins with a space;
+    // writing without spaces has a word in each piece.
+    final joins =
+        words.isNotEmpty && !text.startsWith(' ') && !_noSpaces.hasMatch(text);
+    if (joins) {
+      final w = words.last;
+      w['text'] = '${w['text']}$text';
+      if (c < (w['confidence'] as double)) w['confidence'] = c;
+    } else {
+      words.add({'text': text, 'confidence': c});
+    }
+  }
+  flush();
+  return out;
+}
+
+final _noSpaces = RegExp(
+  r'[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]',
+  unicode: true,
+);
+
+/// A saved job that cannot be waited for any more.
 class _JobGone implements Exception {
   _JobGone(this.message);
   final String message;

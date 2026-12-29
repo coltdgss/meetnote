@@ -96,6 +96,8 @@ void applyUndo(
     ..livePending = now.livePending
     ..heardAgain = now.heardAgain
     ..translatedOnPc = now.translatedOnPc
+    ..translatedByAi = now.translatedByAi
+    ..translatedLive = now.translatedLive
     ..liveGaps = now.liveGaps
     ..liveChunks = now.liveChunks;
   if (transcriptChanged) {

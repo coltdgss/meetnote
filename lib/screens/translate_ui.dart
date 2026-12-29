@@ -15,6 +15,7 @@ import '../projects.dart';
 import '../services/live_translate.dart';
 import '../services/translate_packs.dart';
 import '../services/translator.dart';
+import '../services/usage.dart';
 import '../settings.dart';
 import 'term_pairs_screen.dart';
 import 'spotlight.dart';
@@ -73,9 +74,19 @@ List<String> translateNeeds(String lang) {
 String _mb(List<String> langs) =>
     '${TranslateEngine.instance.packMb(langs.length)}';
 
-/// The text [key], or the one for a PC, where another engine translates.
-String _t(String key) =>
-    t(TranslateEngine.instance.byGoogle ? key : '${key}_pc');
+/// The text [key], or the one for a PC or an online AI when that translates.
+String _t(String key) {
+  final e = TranslateEngine.instance;
+  return t(
+    e.byGoogle
+        ? key
+        : e.byAi && _aiTexts.contains(key)
+        ? '$key${e.streams ? '_live' : '_ai'}'
+        : '${key}_pc',
+  );
+}
+
+const _aiTexts = {'translate_live_desc', 'translate_privacy'};
 
 /// What the button that starts a translation is called.
 String get translateAction =>
@@ -144,12 +155,17 @@ class GoogleAttribution extends StatelessWidget {
 /// Whose translation it is, shown next to it: Google's badge, or the model
 /// on the PC. [byPc] is about a finished meeting; null: what translates here.
 class TranslateCredit extends StatelessWidget {
-  const TranslateCredit({super.key, this.byPc});
+  const TranslateCredit({super.key, this.byPc, this.byAi});
   final bool? byPc;
+  final bool? byAi;
 
   @override
-  Widget build(BuildContext context) =>
-      byPc ?? !TranslateEngine.instance.byGoogle
+  Widget build(BuildContext context) => byAi ?? TranslateEngine.instance.byAi
+      ? Text(
+          t('translate_by_ai'),
+          style: Theme.of(context).textTheme.labelMedium,
+        )
+      : byPc ?? TranslateEngine.instance.onThisPc
       ? Text(
           t('translate_by_pc'),
           style: Theme.of(context).textTheme.labelMedium,
@@ -577,6 +593,7 @@ class TranslateSettings extends StatelessWidget {
             onChanged: (v) => setLiveTranslate(context, v, lang: lang),
           ),
           if (s.liveTranslate) ...[
+            const _TranslateBy(),
             TranslatePackCard(lang: lang ?? usualTranslateLang()),
             const _InstalledPack(),
             ListTile(
@@ -617,6 +634,71 @@ class TranslateSettings extends StatelessWidget {
               child: TranslateCredit(),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Who translates: the device or, on the paid plan with a key, the analysis
+/// AI. What it costs and where the words go is said before it is chosen.
+class _TranslateBy extends StatelessWidget {
+  const _TranslateBy();
+
+  // Listens itself: a const widget is not built again with its parent.
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Settings.instance,
+    builder: (_, _) => _choices(),
+  );
+
+  Widget _choices() {
+    final s = Settings.instance;
+    if (s.isFree) return const SizedBox.shrink();
+    final canStream = s.liveStt == 'soniox' && s.hasKey(ApiKey.soniox);
+    final canAsk = s.llmChain.isNotEmpty;
+    if (!canStream && !canAsk) return const SizedBox.shrink();
+    final p = s.effectiveLlm;
+    final cost = translateCostPerHour(p, s.fastModelFor(p));
+    return RadioGroup<String>(
+      // What really translates, also when a key is gone since.
+      groupValue: s.translatesWhileHearing
+          ? 'live'
+          : s.translatesByAi
+          ? 'ai'
+          : 'device',
+      onChanged: (v) => s.set('translateBy', v ?? 'device'),
+      child: Column(
+        children: [
+          RadioListTile(
+            key: const ValueKey('translate_by_device'),
+            contentPadding: EdgeInsets.zero,
+            value: 'device',
+            title: Text(t('translate_by_device')),
+            subtitle: Text(t('translate_by_device_desc')),
+          ),
+          RadioListTile(
+            key: const ValueKey('translate_by_live'),
+            contentPadding: EdgeInsets.zero,
+            value: 'live',
+            enabled: canStream,
+            title: Text(t('translate_by_live_pick')),
+            subtitle: Text(t('translate_by_live_desc')),
+          ),
+          if (canAsk)
+            RadioListTile(
+              key: const ValueKey('translate_by_ai'),
+              contentPadding: EdgeInsets.zero,
+              value: 'ai',
+              title: Text(
+                t('translate_by_ai_pick').replaceAll('{p}', providerLabel(p)),
+              ),
+              subtitle: Text(
+                t('translate_by_ai_desc')
+                    .replaceAll('{p}', providerLabel(p))
+                    .replaceAll('{cost}', '\$${cost.toStringAsFixed(2)}'),
+              ),
+            ),
         ],
       ),
     );

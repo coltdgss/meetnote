@@ -16,6 +16,7 @@ import 'screens/home_screen.dart';
 import 'screens/meeting_screen.dart';
 import 'screens/ready_tips.dart';
 import 'screens/recording_host.dart';
+import 'services/ai_translator.dart';
 import 'services/app_log.dart';
 import 'services/meeting_alarms.dart';
 import 'services/notify.dart';
@@ -119,6 +120,8 @@ Future<void> bootstrap() async {
     databaseFactory = databaseFactoryFfi;
   }
   await Settings.instance.load();
+  applyTranslateEngine();
+  Settings.instance.addListener(applyTranslateEngine);
   // Packs the user chose to download once on Wi-Fi.
   unawaited(WifiPackQueue.start());
   // Before the app's pages, so back on the recording screen hides it.

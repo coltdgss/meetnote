@@ -13,6 +13,7 @@ import '../models.dart';
 import '../platform.dart';
 import '../projects.dart';
 import 'meeting_type_picker.dart';
+import '../services/ai_translator.dart';
 import '../services/auto_name.dart';
 import '../services/channel_split.dart';
 import '../services/live_stt.dart';
@@ -399,17 +400,26 @@ class _RecordScreenState extends State<RecordScreen> {
     LiveTranscriber? live;
     if (provider != null) {
       final memory = await memoryFor(m);
-      live = LiveTranscriber(
-        provider,
-        () => (RecordScreen.connectForTest ?? liveConnectionFor)(
+      live = LiveTranscriber(provider, () {
+        final c = (RecordScreen.connectForTest ?? liveConnectionFor)(
           provider,
           provider == 'local' ? '' : s.key(Settings.keyFor(provider))!,
           // Read at each new session, so a switch takes effect.
           language: _lang,
           terms: hearingTerms(s, m, memory),
-        ),
-        languages: () => spokenParts(_lang),
-      );
+        );
+        // Only while translation is on and its notice was read.
+        if (_translator != null) {
+          streamTranslation(
+            c,
+            spoken: translateSpoken(_lang),
+            reader: translateReader(s),
+            other: translateOther(s),
+            terms: pairsFor(ProjectStore.instance.tree.projectOf(m.id)),
+          );
+        }
+        return c;
+      }, languages: () => spokenParts(_lang));
       live.addListener(_onLive);
       _live = live;
       _names = {
@@ -975,6 +985,10 @@ class _RecordScreenState extends State<RecordScreen> {
       _translator?.close();
       _translator = null;
     }
+    // The service that hears is the one that translates: told anew.
+    if (TranslateEngine.instance.streams && live?.provider == 'soniox') {
+      if (!_stopping) live?.renew();
+    }
     if (mounted) setState(() {});
   }
 
@@ -997,7 +1011,10 @@ class _RecordScreenState extends State<RecordScreen> {
       suggest: (w) => TranslateEngine.instance.translate(w, from, to),
       project: ProjectStore.instance.tree.projectOf(_meeting?.id ?? ''),
     );
-    if (pair != null) _translator?.again(word: pair[from]);
+    if (pair == null) return;
+    _translator?.again(word: pair[from]);
+    // What is said from now on is translated with it too.
+    if (_live?.translates ?? false) _live?.renew();
   }
 
   Future<void> _translateSheet() => showModalBottomSheet<void>(
@@ -1380,7 +1397,9 @@ class _RecordScreenState extends State<RecordScreen> {
         await live.finish().catchError((_) {});
         await _translator?.settle();
         m.segments = List.of(live.lines);
-        m.translatedOnPc = !TranslateEngine.instance.byGoogle;
+        m.translatedOnPc = TranslateEngine.instance.onThisPc;
+        m.translatedByAi = TranslateEngine.instance.byAi;
+        m.translatedLive = live.translates;
         m.liveGaps = List.of(live.gaps);
         m.livePending = true;
         _translator?.close();

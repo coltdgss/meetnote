@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 
 import '../languages.dart';
 import '../models.dart';
+import 'ai_translator.dart';
 import 'keep_meaning.dart';
 import 'live_stt.dart';
 import 'term_pairs.dart';
@@ -86,6 +87,9 @@ class LiveTranslator extends ChangeNotifier {
   /// Recordings being translated now: they need the engine.
   static int _open = 0;
 
+  /// Whether a recording is being translated.
+  static bool get running => _open > 0;
+
   final _queue = ListQueue<Segment>();
   final _seen = HashSet<Segment>.identity();
   bool _busy = false;
@@ -161,7 +165,9 @@ class LiveTranslator extends ChangeNotifier {
       final l = live.lines[i];
       // Lines are only added at the end: the rest is known.
       if (!_seen.add(l)) break;
-      if (l.translation == null) {
+      // A service that translates as it hears brings it along, or a moment
+      // later.
+      if (l.translation == null && !live.translates) {
         _queue.add(l);
         added = true;
       }
@@ -260,6 +266,8 @@ class LiveTranslator extends ChangeNotifier {
     _packs.removeListener(_onPacks);
     TranslateEngine.instance.close();
     dispose();
+    // A choice made meanwhile.
+    applyWaitingEngine();
   }
 }
 

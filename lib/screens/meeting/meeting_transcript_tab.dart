@@ -180,7 +180,10 @@ class _TranscriptTabState extends State<_TranscriptTab> {
                       child: Row(
                         spacing: 12,
                         children: [
-                          TranslateCredit(byPc: m.translatedOnPc),
+                          TranslateCredit(
+                            byPc: m.translatedOnPc,
+                            byAi: m.translatedByAi,
+                          ),
                           Expanded(
                             child: Text(
                               t('translate_machine'),

@@ -363,6 +363,60 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
     );
   }
 
+  /// The translation of the sentence going on now, for a service that
+  /// translates while it hears.
+  Widget _speakingTranslation({bool framed = true}) => TranslationLine(
+    key: const ValueKey('live_translation_now'),
+    Segment(speaker: '', text: '', start: 0, end: 0),
+    framed: framed,
+    spans: [
+      TextSpan(
+        text: widget.live.interimTranslation,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.outline,
+          fontStyle: FontStyle.italic,
+        ),
+      ),
+    ],
+  );
+
+  /// The words going on now, with their translation where this view has one.
+  Widget _now(BuildContext context) {
+    final live = widget.live;
+    final translated =
+        widget.translator != null && live.interimTranslation.isNotEmpty;
+    switch (widget.show) {
+      case LiveShow.translated:
+        return translated
+            ? Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: _speakingTranslation(framed: false),
+              )
+            : const SizedBox.shrink();
+      case LiveShow.columns when translated:
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: _spoken(context)),
+            const SizedBox(width: 24),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: _speakingTranslation(framed: false),
+              ),
+            ),
+          ],
+        );
+      case LiveShow.both when translated:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [_spoken(context), _speakingTranslation()],
+        );
+      default:
+        return _half(_spoken(context));
+    }
+  }
+
   /// Where the next words will appear, while they are on their way.
   Widget _waiting(LiveWork work) => work == LiveWork.idle
       ? const SizedBox.shrink()
@@ -446,13 +500,13 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
                         itemCount: later + 2,
                         itemBuilder: (c, k) => k < later
                             ? _line(c, _pivot + k)
-                            : onlyTranslated
-                            ? const SizedBox.shrink()
                             : k > later
-                            ? _half(_waiting(live.work))
+                            ? onlyTranslated
+                                  ? const SizedBox.shrink()
+                                  : _half(_waiting(live.work))
                             : live.interim.isEmpty
                             ? const SizedBox.shrink()
-                            : _half(_spoken(context)),
+                            : _now(c),
                       ),
                     ),
                     SliverPadding(

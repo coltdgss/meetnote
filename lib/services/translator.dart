@@ -1,4 +1,5 @@
-/// Live translation of what is said, on the device itself. Nothing said
+/// Live translation of what is said, on the device itself unless the user
+/// chose an online AI (ai_translator.dart). On the device, nothing said
 /// leaves it and it costs nothing; the models are downloaded once. A phone
 /// uses Google ML Kit (android/.../Translate.kt), a Windows PC the larger
 /// and better Hy-MT3 (pc_translator.dart).
@@ -14,7 +15,10 @@ import 'pc_translator.dart';
 
 /// What the translation needs from the device; replaced in tests.
 abstract class TranslateEngine {
-  static TranslateEngine instance = Platform.isWindows
+  static TranslateEngine instance = device;
+
+  /// The one that translates on this device.
+  static final TranslateEngine device = Platform.isWindows
       ? PcTranslator()
       : MlKitEngine();
 
@@ -35,6 +39,19 @@ abstract class TranslateEngine {
 
   /// Whether Google translates: its badge and notice are then shown.
   bool get byGoogle => true;
+
+  /// Whether an online AI translates: what is said is sent to it.
+  bool get byAi => false;
+
+  /// Whether live transcription translates by itself while it hears; this
+  /// engine then only does what is left.
+  bool get streams => false;
+
+  /// Whether the model on a PC translates.
+  bool get onThisPc => !byGoogle && !byAi;
+
+  /// Whether it needs models on the device.
+  bool get needsPacks => true;
 
   /// Whether one download serves every language.
   bool get onePack => false;

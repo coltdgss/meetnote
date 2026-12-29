@@ -9,7 +9,7 @@ MeetNote ("ứng dụng") ghi âm cuộc họp, chuyển lời nói thành văn 
 - MeetNote không có tài khoản và không có máy chủ riêng. Chúng tôi không nhận bản ghi âm, bản chép lời, báo cáo, mẫu giọng hay API key của bạn.
 - Mọi thứ bạn tạo ra được lưu trên thiết bị của bạn. Dữ liệu chỉ rời thiết bị khi bạn dùng tính năng cần đến: dịch vụ AI trực tuyến bạn chọn, sao lưu Google Drive bạn bật, hoặc tệp bạn chia sẻ. Tính năng sao lưu điện thoại của chính Android cũng có thể chép dữ liệu này (mục 5).
 - Ứng dụng kết nối thẳng từ thiết bị tới dịch vụ AI bằng API key của chính bạn. Mỗi dịch vụ xử lý dữ liệu theo điều khoản riêng của họ.
-- Dịch trực tiếp khi ghi âm chạy ngay trên thiết bị. Trên Windows, việc dịch không gửi gì cho ai. Trên Android, app dùng Google ML Kit: lời nói không gửi cho Google, nhưng Google nhận số liệu kỹ thuật về việc dùng tính năng dịch (mục 5).
+- Dịch trực tiếp khi ghi âm chạy ngay trên thiết bị, trừ khi bạn chọn dịch bằng AI trực tuyến (mục 4). Khi dịch trên thiết bị: Trên Windows, việc dịch không gửi gì cho ai. Trên Android, app dùng Google ML Kit: lời nói không gửi cho Google, nhưng Google nhận số liệu kỹ thuật về việc dùng tính năng dịch (mục 5).
 - Ứng dụng không có quảng cáo, không theo dõi, chúng tôi không thu thập số liệu sử dụng, không bán và không chia sẻ dữ liệu cá nhân.
 
 ## 2. Ai chịu trách nhiệm việc gì
@@ -35,7 +35,7 @@ Gỡ ứng dụng Android sẽ xóa dữ liệu của ứng dụng trên thiết
 
 ## 4. Dữ liệu gửi tới dịch vụ AI trực tuyến
 
-Khi bạn chép lời, phân tích, dịch hoặc hỏi đáp về cuộc họp bằng dịch vụ trực tuyến, ứng dụng gửi âm thanh và/hoặc văn bản thẳng từ thiết bị tới nhà cung cấp bạn chọn, bằng API key của bạn. Trong lúc ghi âm, nếu bạn chọn chép lời trực tiếp qua mạng, âm thanh được gửi đi ngay khi ghi.
+Khi bạn chép lời, phân tích, dịch hoặc hỏi đáp về cuộc họp bằng dịch vụ trực tuyến, ứng dụng gửi âm thanh và/hoặc văn bản thẳng từ thiết bị tới nhà cung cấp bạn chọn, bằng API key của bạn. Trong lúc ghi âm, nếu bạn chọn chép lời trực tiếp qua mạng, âm thanh được gửi đi ngay khi ghi. Nếu bạn chọn để Soniox dịch ngay khi đang nói, Soniox dịch từ âm thanh đó và nhận bảng thuật ngữ của bạn. Nếu bạn chọn dịch trực tiếp bằng AI, từng câu nói, vài câu trước đó và thuật ngữ liên quan được gửi tới nhà cung cấp AI ngay khi ghi.
 
 Cùng với bản chép lời, ứng dụng gửi những gì giúp AI hiểu cuộc họp: tên và phần chuẩn bị cuộc họp, tên, chức vụ, đơn vị của người tham dự, tên sự kiện và khách mời trong lịch, thuật ngữ, và các mục trong "Bối cảnh của tôi", kể cả khi khách hàng hay người trong đó không dự cuộc họp này. Muốn một mục không bị gửi, hãy xóa mục đó.
 

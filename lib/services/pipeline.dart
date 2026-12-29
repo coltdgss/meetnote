@@ -385,7 +385,7 @@ class Pipeline extends ChangeNotifier {
           await Usage.instance.recordLive(
             m.liveStt!,
             m.durationSec.toDouble(),
-            livePerHour(m.liveStt!),
+            livePerHour(m.liveStt!, translated: m.translatedLive),
           );
         }
         throw aiLimit;
@@ -518,7 +518,7 @@ class Pipeline extends ChangeNotifier {
         await Usage.instance.recordLive(
           m.liveStt!,
           secs,
-          livePerHour(m.liveStt!),
+          livePerHour(m.liveStt!, translated: m.translatedLive),
         );
       }
       _autoRetries.remove(id);
@@ -1061,7 +1061,8 @@ class Pipeline extends ChangeNotifier {
         );
         // Much less is translated than before: the reader would lose more.
         if (translatedShare(lines) < had * .8) return null;
-        m.translatedOnPc = !TranslateEngine.instance.byGoogle;
+        m.translatedOnPc = TranslateEngine.instance.onThisPc;
+        m.translatedByAi = TranslateEngine.instance.byAi;
         if (s.autoGlossary) _fixed.add(m.id);
       }
       _step(m.id, 'voices');
