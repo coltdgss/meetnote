@@ -23,6 +23,14 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - **Gợi ý gói chép lời chính xác nhất:** máy tính có RAM từ 8 GB được gợi ý gói Cohere Transcribe 2 Nano. App không tự tải. App nay biết dung lượng RAM của máy Windows nên không gợi ý gói quá nặng.
 - Mở MeetNote lần thứ hai thì cửa sổ đang chạy hiện lên, thay vì chạy hai bản cùng lúc và ghi đè dữ liệu của nhau.
 
+### Chuẩn bị cuộc họp: dễ thấy hơn, một trang, tải tài liệu ngay
+- Màn hình chính có ô "Chuẩn bị cuộc họp" (điện thoại và Windows). Nút bên phải ô mở danh sách các bản đã chuẩn bị.
+- Form gọn trong một trang: tên cuộc họp, tài liệu, thời gian, mục tiêu, người tham dự (mỗi dòng một người). Chương trình họp, vai trò và thuật ngữ nằm trong "Thêm chi tiết"; ngôn ngữ, nguồn âm thanh, mẫu tóm tắt nằm trong "Cài đặt ghi âm".
+- Tài liệu đã tải lên hiện thành danh sách: chạm để xem phần chữ app đọc được, bấm X để bỏ. Nhiều tài liệu thì AI đọc đều các tài liệu, một tài liệu dài không còn chiếm hết chỗ của các tài liệu khác.
+- Không có file thì bấm "Dán nội dung": dán email, tin nhắn, ghi chú; app lấy sẵn phần vừa sao chép. Chạm vào để sửa.
+- Bấm Ghi âm là thấy lại thẻ "Chuẩn bị cuộc họp" cùng nút tải tài liệu, không còn nằm trong "Cài đặt chuyên sâu".
+- Thoát form khi chưa lưu thì app hỏi lại.
+
 ### Sửa ô xám che trang Gói ngôn ngữ, và dịch không ra chữ khi app theo ngôn ngữ của máy
 - Khi Ngôn ngữ giao diện là "Theo ngôn ngữ của máy", phần dịch trực tiếp bị lỗi: ô xám che kín trang Gói ngôn ngữ, và lúc ghi âm không câu nào được dịch. Nay app dịch sang đúng ngôn ngữ đang hiển thị.
 - Nếu một phần của trang bị lỗi, chỉ phần đó hiện một dòng báo, các phần còn lại vẫn dùng được.

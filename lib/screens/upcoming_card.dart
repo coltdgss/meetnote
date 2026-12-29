@@ -13,7 +13,9 @@ import '../services/local_speech.dart';
 import '../services/prep_store.dart';
 import '../services/upcoming.dart';
 import 'meeting_lang_picker.dart';
+import 'prep_list_screen.dart';
 import 'ready_tips.dart';
+import 'schedule_screen.dart';
 import 'widgets.dart' show fmtClock;
 
 /// "Hôm nay 14:00", "Ngày mai 09:30" or "23/12 14:00".
@@ -200,4 +202,44 @@ class _UpcomingCardState extends State<UpcomingCard> {
       t('roster_people').replaceAll('{n}', '${p.peopleCount}'),
     if (packLine(p) case final l when l.isNotEmpty) l,
   ].join(' · ');
+}
+
+/// "Prepare a meeting" on the home screen: opens the form, or the list of
+/// what was prepared before.
+class PrepareTile extends StatelessWidget {
+  const PrepareTile({super.key});
+
+  @override
+  Widget build(BuildContext context) => Card.outlined(
+    margin: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
+    child: ListTile(
+      key: const ValueKey('home_prepare'),
+      dense: true,
+      contentPadding: const EdgeInsets.only(left: 16, right: 4),
+      leading: Icon(
+        Icons.fact_check_outlined,
+        color: Theme.of(context).colorScheme.primary,
+      ),
+      title: Text(t('prep_title')),
+      subtitle: Text(t('prep_home_hint')),
+      trailing: ListenableBuilder(
+        listenable: PrepStore.instance,
+        builder: (context, _) => PrepStore.instance.preps.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.only(right: 12),
+                child: Icon(Icons.chevron_right),
+              )
+            : IconButton(
+                key: const ValueKey('home_prepared'),
+                tooltip: t('prep_open_saved'),
+                icon: const Icon(Icons.list_alt),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const PrepListScreen()),
+                ),
+              ),
+      ),
+      onTap: () => showScheduleMeeting(context, prepare: true),
+    ),
+  );
 }

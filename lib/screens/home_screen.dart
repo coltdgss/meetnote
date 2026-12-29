@@ -952,6 +952,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       onOpen: (p) => showScheduleMeeting(context, initial: p),
                     ),
                   ),
+                // Out of the way while looking for a meeting.
+                if (!_picking && !_searching)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
+                    child: PrepareTile(),
+                  ),
                 if (!_picking)
                   const Padding(
                     padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
