@@ -1521,4 +1521,12 @@ const Map<String, String> esStrings = {
   'translate_by_live_desc': 'Lo más rápido: la traducción avanza con la voz, sin esperar al final de la frase. Unos \$0.06 más por hora. Requiere Soniox como servicio de transcripción en vivo, con clave. Funciona entre dos idiomas; con tres o más, la IA de análisis traduce frase por frase.',
   'translate_live_desc_live': 'Al grabar, la traducción avanza con la voz. Soniox traduce mientras transcribe y cobra por hora. Tu elección se guarda para la próxima vez.',
   'translate_privacy_live': 'Soniox traduce a partir del mismo sonido que recibe para transcribir, con tu glosario y el tema de la reunión. Si la reunión tiene tres idiomas o más, corriges un término, o Soniox omite una frase o confunde su idioma, esas frases se envían a la IA de análisis que elegiste.',
+  'offline_local': 'Transcribir en el dispositivo sin conexión',
+  'offline_local_desc': 'Tras 10 segundos sin conexión, el dispositivo sigue transcribiendo y el servicio en línea vuelve cuando la red es estable. Requiere el paquete del idioma de la reunión. El texto del dispositivo se conserva y no se reenvía solo.',
+  'live_on_device': 'No se puede conectar con {p}; se transcribe en el dispositivo. Volverá solo cuando la red sea estable.',
+  'heard_offline':
+      'Transcrito en el dispositivo sin conexión: {n} partes ({time})',
+  'heard_offline_mark': 'en el dispositivo',
+  'rehear_online': 'Repetir con {p}',
+  'rehear_failed': 'No se pudo recortar esta parte de la grabación. El texto del dispositivo no cambia.',
 };

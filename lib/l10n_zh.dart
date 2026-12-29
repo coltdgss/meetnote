@@ -1495,4 +1495,12 @@ const Map<String, String> zhStrings = {
   'translate_by_live_desc': '最快：譯文隨著說話出現，不必等整句說完。每小時約加 \$0.06。需選擇 Soniox 作為即時轉錄服務並設定金鑰。適用於兩種語言之間；三種以上語言時，由分析用 AI 逐句翻譯。',
   'translate_live_desc_live': '錄音時，譯文會隨著說話出現。Soniox 邊轉錄邊翻譯，依時數計費。選擇會保留到下次。',
   'translate_privacy_live': 'Soniox 使用為轉錄而傳送的同一段聲音、你的詞彙表與會議主題進行翻譯。會議使用三種以上語言、你修正詞彙，或 Soniox 漏譯、認錯語言時，這些句子會傳送給你選擇的分析用 AI。',
+  'offline_local': '離線時由裝置轉錄',
+  'offline_local_desc':
+      '連線中斷超過 10 秒時由裝置接手轉錄，網路穩定後自動回到線上服務。需要先安裝會議語言的語言包。裝置的結果會直接使用，不會自動重新傳送。',
+  'live_on_device': '無法連線到 {p}，正由裝置轉錄。網路穩定後會自動切回。',
+  'heard_offline': '離線時由裝置轉錄：{n} 段（{time}）',
+  'heard_offline_mark': '由裝置轉錄',
+  'rehear_online': '用 {p} 重新轉錄',
+  'rehear_failed': '無法擷取這段錄音。裝置的轉錄內容保持不變。',
 };

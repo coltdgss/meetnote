@@ -41,6 +41,7 @@ import '../services/my_prompts.dart';
 import '../services/share_ai.dart';
 import '../services/transcript_edit.dart';
 import '../services/translate.dart';
+import '../services/live_stt.dart' show canHearOnline, inSpans;
 import '../services/llm.dart';
 import '../services/usage.dart';
 import '../services/verify.dart';
@@ -376,6 +377,33 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     await MeetingStore.instance.save(m);
     if (mounted) setState(() {});
     if (tell) _showUndo(t('edit_saved'));
+  }
+
+  bool _hearingAgain = false;
+
+  /// Has the online service transcribe a part the device heard.
+  Future<void> _hearOnline(MicGap span) async {
+    if (_hearingAgain) return;
+    setState(() => _hearingAgain = true);
+    try {
+      final lines = await hearSpanOnline(_m!, span);
+      if (!mounted) return;
+      await _changeLines(
+        t('rehear_online').replaceAll('{p}', providerLabel(_m!.liveStt!)),
+        (m) => replaceSpan(m, span, lines),
+      );
+    } catch (e) {
+      debugPrint('part not transcribed again: $e');
+      if (!mounted) return;
+      final why = '$e'.contains('rehear_failed')
+          ? t('rehear_failed')
+          : friendlyError('$e');
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(why)));
+    } finally {
+      if (mounted) setState(() => _hearingAgain = false);
+    }
   }
 
   /// Deletes at once: Undo brings the line back.
@@ -1400,6 +1428,19 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                               if (silentGaps(m) case final gaps
                                   when gaps.isNotEmpty)
                                 _MicGapsBanner(gaps: gaps, seek: _seek),
+                              if (m.deviceSpans.isNotEmpty &&
+                                  m.segments.isNotEmpty)
+                                _DeviceSpansBanner(
+                                  spans: m.deviceSpans,
+                                  seek: _seek,
+                                  provider: canHearOnline(Settings.instance, m)
+                                      ? m.liveStt
+                                      : null,
+                                  busy:
+                                      _hearingAgain ||
+                                      Pipeline.instance.isRunning(m.id),
+                                  onAgain: _hearOnline,
+                                ),
                             ],
                           ),
                         ),

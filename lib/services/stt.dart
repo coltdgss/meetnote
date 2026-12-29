@@ -30,9 +30,14 @@ abstract class SpeechToText {
   });
 
   static SpeechToText fromSettings(Settings s) {
-    final key = s.key(s.sttKey);
+    return named(s, s.effectiveStt);
+  }
+
+  /// The service [provider], with the user's key.
+  static SpeechToText named(Settings s, String provider) {
+    final key = s.key(Settings.keyFor(provider));
     if (key == null) throw ApiException('Settings', 'missing_stt_key');
-    return switch (s.effectiveStt) {
+    return switch (provider) {
       'gemini' => GeminiStt(key, s.geminiModel),
       'soniox' => SonioxStt(key),
       _ => AssemblyAiStt(key),

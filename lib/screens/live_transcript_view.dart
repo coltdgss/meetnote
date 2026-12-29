@@ -213,7 +213,21 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
               const WidgetSpan(
                 child: SizedBox(key: ValueKey('indent'), width: 24),
               ),
-            if (liveHasSpeakers(widget.live.provider))
+            if (widget.live.heardOnDevice(l)) ...[
+              if (start)
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Icon(
+                      Icons.smartphone,
+                      size: 14,
+                      color: scheme.outline,
+                      semanticLabel: t('heard_offline_mark'),
+                    ),
+                  ),
+                ),
+            ] else if (liveHasSpeakers(widget.live.provider))
               TextSpan(
                 text: '${l.speaker}  ',
                 style: TextStyle(
@@ -288,7 +302,8 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
         spans: [
           if (start) const WidgetSpan(child: SizedBox(width: 24)),
           if ((named || widget.show == LiveShow.translated) &&
-              liveHasSpeakers(widget.live.provider))
+              liveHasSpeakers(widget.live.provider) &&
+              !widget.live.heardOnDevice(l))
             TextSpan(
               text: '${l.speaker}  ',
               style: TextStyle(

@@ -136,6 +136,10 @@ class Settings extends ChangeNotifier {
   /// limits) with a button to the fix.
   bool readyTips = true;
 
+  /// Whether the device transcribes while the live service cannot be
+  /// reached, when it has the language's pack.
+  bool offlineLocal = true;
+
   /// When the choices that habits can also suggest (see
   /// services/record_habits.dart) were last picked by the user: only
   /// meetings recorded after that count as a habit.
@@ -382,6 +386,7 @@ class Settings extends ChangeNotifier {
     liveNotes = _prefs.getBool('liveNotes') ?? liveNotes;
     llmAutoSwitch = _prefs.getBool('llmAutoSwitch') ?? llmAutoSwitch;
     readyTips = _prefs.getBool('readyTips') ?? readyTips;
+    offlineLocal = _prefs.getBool('offlineLocal') ?? offlineLocal;
     glossary = _prefs.getString('glossary') ?? glossary;
     liveTranslate = _prefs.getBool('liveTranslate') ?? liveTranslate;
     translateTo = _prefs.getString('translateTo') ?? translateTo;
@@ -768,6 +773,8 @@ class Settings extends ChangeNotifier {
         llmAutoSwitch = v;
       case 'readyTips':
         readyTips = v;
+      case 'offlineLocal':
+        offlineLocal = v;
       case 'exportMark':
         exportMark = v;
       case 'liveTranslate':

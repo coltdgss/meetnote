@@ -599,6 +599,15 @@ List<Widget> _recordingAdvanced(BuildContext context) {
       ),
     if (isAndroid) const _BatteryTile(),
     if (s.liveStt != 'local') _langPacksTile(context),
+    if (s.liveStt != 'local' && s.liveStt != 'off')
+      SwitchListTile(
+        key: const ValueKey('offline_local'),
+        contentPadding: EdgeInsets.zero,
+        title: Text(t('offline_local')),
+        subtitle: Text(t('offline_local_desc')),
+        value: s.offlineLocal,
+        onChanged: (v) => s.setBool('offlineLocal', v),
+      ),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(t('calendar_link')),

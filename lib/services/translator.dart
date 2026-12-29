@@ -18,7 +18,7 @@ abstract class TranslateEngine {
   static TranslateEngine instance = device;
 
   /// The one that translates on this device.
-  static final TranslateEngine device = Platform.isWindows
+  static TranslateEngine device = Platform.isWindows
       ? PcTranslator()
       : MlKitEngine();
 

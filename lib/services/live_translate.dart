@@ -175,6 +175,12 @@ class LiveTranslator extends ChangeNotifier {
         added = true;
       }
     }
+    if (_held.isNotEmpty && !live.onDevice) {
+      // The network is back: the AI can translate them.
+      _queue.addAll(_held);
+      _held.clear();
+      added = true;
+    }
     for (final l in live.takeUntranslated()) {
       _late.remove(l)?.cancel();
       _seen.add(l);
@@ -189,6 +195,25 @@ class LiveTranslator extends ChangeNotifier {
 
   /// Lines waiting for the translation of the service that hears.
   final _late = HashMap<Segment, Timer>.identity();
+
+  /// Lines heard on the device without a pack there to translate them.
+  final _held = <Segment>[];
+
+  /// Whether the device's own engine translated in place of an online one.
+  bool usedDevice = false;
+
+  /// Whether the device can translate between [from] and [to] by itself.
+  Future<bool> _deviceCan(String from, String to) async {
+    final e = TranslateEngine.device;
+    if (!e.available) return false;
+    try {
+      final have = await e.models();
+      return [from, to].every((l) => l == 'en' || have.contains(l));
+    } catch (e) {
+      debugPrint('translation packs unknown: $e');
+      return false;
+    }
+  }
 
   void _missed(Segment line) {
     _late.remove(line)?.cancel();
@@ -223,13 +248,22 @@ class LiveTranslator extends ChangeNotifier {
 
   Future<void> _translate(Segment line) async {
     final langs = spoken();
-    final engine = TranslateEngine.instance;
+    var engine = TranslateEngine.instance;
     final from = await lineLang(line.text, langs, engine);
     if (from == null) return;
     final to = targetLang(from, langs, reader(), other: other());
     if (to == null || to == from) return;
     // Without a pack the line waits for [_onPacks].
     if (!_packs.has(from) || !_packs.has(to)) return;
+    // Heard on the device as there is no network: translated there too.
+    if (engine.byAi && live.heardOnDevice(line)) {
+      if (await _deviceCan(from, to)) {
+        engine = TranslateEngine.device;
+      } else if (live.onDevice) {
+        _held.add(line);
+        return;
+      }
+    }
     final r = await translateKeeping(
       engine,
       line.text,
@@ -244,6 +278,7 @@ class LiveTranslator extends ChangeNotifier {
     );
     _fails = 0;
     if (_closed || r.text.isEmpty) return;
+    if (engine.byAi != TranslateEngine.instance.byAi) usedDevice = true;
     _replace(line, line.withTranslation(r.text, lang: from, doubt: r.doubt));
   }
 
@@ -292,6 +327,7 @@ class LiveTranslator extends ChangeNotifier {
     live.removeListener(_onLines);
     _packs.removeListener(_onPacks);
     TranslateEngine.instance.close();
+    if (usedDevice) TranslateEngine.device.close();
     dispose();
     // A choice made meanwhile.
     applyWaitingEngine();

@@ -1544,4 +1544,12 @@ const Map<String, String> enStrings = {
   'translate_by_live_desc': 'Fastest: the translation runs along with the voice, without waiting for the end of the sentence. About \$0.06 more per hour. Needs Soniox as the live transcription service, with a key. Works between two languages; with three or more, the analysis AI translates line by line.',
   'translate_live_desc_live': 'While recording, the translation runs along with the voice. Soniox translates as it transcribes and charges by the hour. Your choice is kept for next time.',
   'translate_privacy_live': 'Soniox translates from the same sound it receives for transcription, with your glossary and the topic of the meeting. When a meeting has three or more languages, you correct a term, or Soniox leaves a line out or mistakes its language, those lines are sent to the analysis AI you chose.',
+  'offline_local': 'Transcribe on the device when offline',
+  'offline_local_desc': 'After 10 seconds without a connection the device takes over, and the online service returns once the network is steady. Needs the pack of the meeting language. What the device wrote is kept and not sent again by itself.',
+  'live_on_device': '{p} cannot be reached, transcribing on the device. It returns by itself once the network is steady.',
+  'heard_offline':
+      'Transcribed on the device while offline: {n} parts ({time})',
+  'heard_offline_mark': 'on the device',
+  'rehear_online': 'Redo with {p}',
+  'rehear_failed': 'This part of the recording could not be cut out. The text from the device stays as it was.',
 };

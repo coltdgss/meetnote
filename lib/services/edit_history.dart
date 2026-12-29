@@ -98,6 +98,7 @@ void applyUndo(
     ..translatedOnPc = now.translatedOnPc
     ..translatedByAi = now.translatedByAi
     ..translatedLive = now.translatedLive
+    ..translatedOffline = now.translatedOffline
     ..liveGaps = now.liveGaps
     ..liveChunks = now.liveChunks;
   if (transcriptChanged) {
@@ -110,6 +111,7 @@ void applyUndo(
       ..speakerPrints = now.speakerPrints
       ..terms = now.terms
       ..doubts = now.doubts
+      ..deviceSpans = now.deviceSpans
       ..analysisStale = stale;
   }
   if (reportChanged) {

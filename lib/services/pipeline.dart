@@ -14,6 +14,7 @@ import 'app_log.dart';
 import '../screens/error_note.dart' show errorKind, friendlyError;
 import '../screens/translate_ui.dart'
     show translateOther, translateReader, translateSpoken;
+import 'audio_clip.dart';
 import 'auto_name.dart';
 import 'calendar.dart';
 import 'channel_split.dart';
@@ -284,6 +285,7 @@ class Pipeline extends ChangeNotifier {
           m.segments = await _finishLive(m, audio, s, keyterms);
         } else {
           final stt = await _sttFor(m, s);
+          m.deviceSpans = [];
           m.segments = await stt.transcribe(
             audio,
             language: sttLang,
@@ -384,7 +386,7 @@ class Pipeline extends ChangeNotifier {
         if (useLive) {
           await Usage.instance.recordLive(
             m.liveStt!,
-            m.durationSec.toDouble(),
+            onlineSec(m, m.durationSec.toDouble()),
             livePerHour(m.liveStt!, translated: m.translatedLive),
           );
         }
@@ -517,7 +519,7 @@ class Pipeline extends ChangeNotifier {
       if (useLive && m.liveStt != null) {
         await Usage.instance.recordLive(
           m.liveStt!,
-          secs,
+          onlineSec(m, secs),
           livePerHour(m.liveStt!, translated: m.translatedLive),
         );
       }
@@ -929,6 +931,7 @@ class Pipeline extends ChangeNotifier {
         durationSec: total,
       );
       m.sttProvider = stt is LocalStt ? 'local' : s.effectiveStt;
+      m.deviceSpans = [];
       m.liveGaps = [];
       m.livePending = false;
       return out;
@@ -987,7 +990,10 @@ class Pipeline extends ChangeNotifier {
       }
     }
     segs.sort((x, y) => x.start.compareTo(y.start));
-    if (!liveHasSpeakers(m.liveStt!) || m.liveGaps.length > left.length) {
+    // What the device heard has no speakers of its own.
+    if (!liveHasSpeakers(m.liveStt!) ||
+        m.liveGaps.length > left.length ||
+        m.deviceSpans.isNotEmpty) {
       _step(id, 'voices');
       segs = await groupByVoice(segs, audio.path);
     }
@@ -1290,6 +1296,86 @@ class Pipeline extends ChangeNotifier {
     );
   }
 }
+
+/// Has the service [m] began with transcribe [span], which the device heard
+/// while there was no network. Only when the user asks: it is paid for.
+/// Lines come translated when those of the device were.
+Future<List<Segment>> hearSpanOnline(Meeting m, MicGap span) async {
+  final s = Settings.instance;
+  final provider = m.liveStt!;
+  Usage.instance.check(
+    free: s.isFree,
+    newMeeting: false,
+    requests: 1,
+    providers: {provider},
+  );
+  final path = await MeetingStore.instance.audioPath(m);
+  final from = math.max(0.0, span.start - .5);
+  final piece = await clipAudio(
+    path,
+    from,
+    span.end + .5,
+    '${File(path).parent.path}/again_${span.start.round()}',
+  );
+  // Never the whole recording instead of a part.
+  if (piece == null) throw Exception('rehear_failed');
+  final memory = await memoryFor(m);
+  final lang = m.langAt(span.start) ?? s.meetingLang;
+  final List<Segment> got;
+  try {
+    got = await SpeechToText.named(s, provider).transcribe(
+      piece,
+      language: lang,
+      keyterms: hearingTerms(s, m, memory),
+      durationSec: span.end + .5 - from,
+    );
+  } finally {
+    try {
+      await piece.delete();
+    } catch (_) {}
+  }
+  var lines = [
+    for (final x in got)
+      Segment(
+        speaker: x.speaker,
+        text: x.text,
+        start: x.start + from,
+        end: x.end + from,
+        confidence: x.confidence,
+        unsure: x.unsure,
+        lang: x.lang,
+      ),
+  ].where((x) => inSpans([span], x)).toList();
+  lines = keepSpokenLines(lines, lang);
+  if (s.autoGlossary) {
+    lines = applyLearnedFixes(lines, s.learnedFixes).segments;
+  }
+  if (lines.isEmpty) throw Exception('no_speech');
+  final had = m.segments.any(
+    (x) => x.translation != null && inSpans([span], x),
+  );
+  if (!had) return lines;
+  try {
+    return await translateLines(
+      lines,
+      spoken: translateSpoken(lang),
+      reader: translateReader(s),
+      other: translateOther(s),
+      terms: pairsFor(ProjectStore.instance.tree.projectOf(m.id)),
+      limit: Duration(seconds: math.max(60, (span.end - span.start) ~/ 1)),
+    );
+  } catch (e) {
+    debugPrint('not translated again: $e');
+    return lines;
+  }
+}
+
+/// Seconds of [m], [secs] long, that the live service was paid to hear: not
+/// those the device heard in its place.
+double onlineSec(Meeting m, double secs) => math.max(
+  0,
+  m.deviceSpans.fold(secs, (left, g) => left - (g.end - g.start)),
+);
 
 /// Labels lines by voice (A, B, C...) on the phone, for transcripts with no
 /// speaker labels. Unchanged when the voice model is not downloaded.

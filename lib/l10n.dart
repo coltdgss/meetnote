@@ -2932,4 +2932,23 @@ const Map<String, List<String>> _strings = {
     'Soniox dịch từ chính âm thanh đang gửi để chép lời, kèm Bảng thuật ngữ và chủ đề cuộc họp. Nếu cuộc họp có ba thứ tiếng trở lên, bạn sửa một thuật ngữ hoặc Soniox dịch thiếu, dịch nhầm thứ tiếng, các câu đó được gửi cho AI phân tích bạn đã chọn.',
     '文字起こしのために送信中の音声、用語集、会議のテーマをもとに Soniox が翻訳します。3言語以上の会議、用語を修正した場合、Soniox の訳が欠けた場合や言語を取り違えた場合は、該当する発言が選択済みの分析用 AI に送信されます。',
   ],
+  'offline_local': ['Mất mạng thì chép trên máy', 'オフライン時は端末で文字起こし'],
+  'offline_local_desc': [
+    'Khi mất kết nối quá 10 giây, máy tự chép tiếp và quay lại dịch vụ trực tuyến khi mạng ổn định. Cần cài sẵn gói ngôn ngữ của cuộc họp. Bản chép trên máy được dùng luôn, không tự gửi lại.',
+    '接続が10秒以上切れると端末が文字起こしを続け、回線が安定するとオンラインサービスに戻ります。会議の言語パックが必要です。端末の結果はそのまま使い、自動で再送信しません。',
+  ],
+  'live_on_device': [
+    'Chưa kết nối được {p}, đang chép trên máy. Có mạng ổn định sẽ tự quay lại.',
+    '{p} に接続できないため、端末で文字起こし中です。回線が安定すると自動で戻ります。',
+  ],
+  'heard_offline': [
+    'Chép trên máy khi mất mạng: {n} đoạn ({time})',
+    'オフライン中に端末で文字起こし：{n} 区間（{time}）',
+  ],
+  'heard_offline_mark': ['chép trên máy', '端末で文字起こし'],
+  'rehear_online': ['Chép lại bằng {p}', '{p} でやり直す'],
+  'rehear_failed': [
+    'Không cắt được đoạn âm thanh này để chép lại. Bản chép trên máy vẫn giữ nguyên.',
+    'この区間の音声を切り出せませんでした。端末の文字起こしはそのまま残ります。',
+  ],
 };

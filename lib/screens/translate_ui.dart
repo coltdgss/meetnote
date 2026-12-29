@@ -155,12 +155,30 @@ class GoogleAttribution extends StatelessWidget {
 /// Whose translation it is, shown next to it: Google's badge, or the model
 /// on the PC. [byPc] is about a finished meeting; null: what translates here.
 class TranslateCredit extends StatelessWidget {
-  const TranslateCredit({super.key, this.byPc, this.byAi});
+  const TranslateCredit({
+    super.key,
+    this.byPc,
+    this.byAi,
+    this.byDeviceToo = false,
+  });
+
+  /// The device translated some of it, while there was no network.
+  final bool byDeviceToo;
   final bool? byPc;
   final bool? byAi;
 
   @override
-  Widget build(BuildContext context) => byAi ?? TranslateEngine.instance.byAi
+  Widget build(BuildContext context) =>
+      byDeviceToo && (byAi ?? TranslateEngine.instance.byAi)
+      ? Wrap(
+          spacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const TranslateCredit(byAi: true),
+            TranslateCredit(byAi: false, byPc: TranslateEngine.device.onThisPc),
+          ],
+        )
+      : byAi ?? TranslateEngine.instance.byAi
       ? Text(
           t('translate_by_ai'),
           style: Theme.of(context).textTheme.labelMedium,
