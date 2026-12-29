@@ -24,9 +24,19 @@ Draft of 26 December 2026 for `com.gsslabs.meetnote`, matching this code. It rep
 | App info and performance > Diagnostics (ML Kit: device model, Android version, speed, input and output size, error codes) | Yes | Lawyer to confirm | Yes: only with live translation | Analytics | No |
 | App activity > App interactions (ML Kit: use of the feature, source, target and recognised languages) | Yes | Lawyer to confirm | Yes: only with live translation | Analytics | No |
 | Files and docs, voice recordings (Google Drive backup the user turns on) | Yes | No | Yes | App functionality | No |
+| App activity > Other user-generated content (words the user corrected, if they turned on sharing) | Yes | No | Yes, off by default | Analytics, app functionality | No: until turned off, at most 365 days |
+| App activity > Other user-generated content (a suggestion the user writes) | Yes | No | Yes | App functionality | No: 365 days |
 | Location, contacts, messages, photos, health, browsing | No | No | – | – | – |
 
 Audio is transcribed on the device and is never sent to our server. The app makes no voice prints and has no guide to recording calls.
+
+**Sharing to improve the app** (`lib/services/improve.dart`, `server/src/improve.ts`): off until the user turns it on, on the first screen (apart from the terms they must accept) or in Settings. Before sales open, the lawyer confirms:
+
+- Whether the user's consent is enough. A corrected word was spoken by somebody in the meeting who did not agree to this. The app sends single words without names it knows, sentences, audio or the meeting, so that it should not be about a person, but it can miss a name.
+- The filings Vietnam's Personal Data Protection Law and Decree 356/2025/ND-CP ask of a company in Vietnam (impact assessment, transfer abroad), and the records of consent: the app keeps the time and version, the server the day and version with each word.
+- Audio is not collected. Taking it later needs the consent of everybody who can be heard, and in several countries written consent for voice data: new wording, a new policy version and a new `improveTerms`.
+
+Do not collect what an online service produced, not even with consent. Read on 29 December 2026: Soniox (https://soniox.com/policies/terms-of-service, sections 3, 6, 7) and AssemblyAI (https://www.assemblyai.com/legal/terms, section 2.4) forbid training or improving speech or language models with their output, and Anthropic (https://www.anthropic.com/legal/commercial-terms, section D.4) forbids training competing AI models. DeepSeek (https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html, section 4.2) allows it. The app therefore shares only from transcripts made on the device (`sttProvider == 'local'`).
 
 "Send to AI" (`lib/screens/ai_send.dart`): the user picks a report type, taps send and chooses the AI app; the app then opens it with the transcript, meeting details, "My context" and the instructions. Google does not count a transfer that the user starts and reasonably expects as "sharing"; the choice of app says where the text goes before it is sent, and the user may keep that choice ("don't ask again"), after which the bar names the app next to the button. The lawyer confirms this. The manifest names eight AI apps under `<queries>` (no QUERY_ALL_PACKAGES), and which are installed is not sent anywhere, so "Installed apps" stays No. The report types for job interviews and health consultations are left out of this edition.
 

@@ -108,7 +108,9 @@ beforeAll(async () => {
   const proxy = await getPlatformProxy<Env>({ persist: false });
   platform = proxy;
   const { DB } = proxy.env;
-  const sql = readFileSync('migrations/0001_init.sql', 'utf8').replace(/--.*$/gm, '');
+  const sql = ['0001_init', '0002_improve']
+    .map((f) => readFileSync(`migrations/${f}.sql`, 'utf8').replace(/--.*$/gm, ''))
+    .join('\n');
   for (const q of sql.split(';')) if (q.trim()) await DB.prepare(q).run();
   env = {
     DB,
@@ -128,7 +130,7 @@ beforeEach(async () => {
   calls = [];
   consumeStatus = 200;
   aiAnswer = () => new Response(sse(), { headers: { 'content-type': 'text/event-stream' } });
-  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports', 'habits', 'packs']) {
+  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports', 'habits', 'packs', 'shared_words', 'word_fixes', 'ideas']) {
     await env.DB.prepare(`DELETE FROM ${t}`).run();
   }
 });
@@ -872,5 +874,90 @@ describe('extra minutes', () => {
     await nightly(env, http, now);
     await nightly(env, http, now);
     expect(consumed()).toBe(2);
+  });
+});
+
+describe('sharing to improve the app', () => {
+  const id = (c: string) => c.repeat(32);
+  const share = (t: string, over: Record<string, unknown> = {}) =>
+    call('POST', '/v1/improve', t, {
+      sharer: id('a'),
+      agreed_on: '2027-01-09',
+      terms: 1,
+      words: [{ lang: 'vi', wrong: 'hộp đồng', right: 'hợp đồng' }],
+      ratings: [],
+      ...over,
+    });
+  const owner = () => call('GET', '/v1/hub/improve', 'owner-key');
+
+  it('shows a correction once three people made it, and sends it to all when accepted', async () => {
+    const t = await join();
+    for (const c of ['a', 'a', 'b']) expect((await share(t, { sharer: id(c) })).status).toBe(200);
+    expect((await owner()).data.proposed).toEqual([]);
+    await share(t, { sharer: id('c') });
+    expect((await owner()).data.proposed).toEqual([{ lang: 'vi', wrong: 'hộp đồng', right: 'hợp đồng', people: 3 }]);
+    expect((await call('GET', '/v1/words', t)).data).toEqual({ fixes: {} });
+
+    const word = { lang: 'vi', wrong: 'hộp đồng', right: 'hợp đồng' };
+    expect((await call('PATCH', '/v1/hub/words', 'auto-key', { ...word, active: true })).status).toBe(403);
+    await call('PATCH', '/v1/hub/words', 'owner-key', { ...word, active: true });
+    expect((await call('GET', '/v1/words', t)).data).toEqual({ fixes: { vi: { 'hộp đồng': 'hợp đồng' } } });
+    expect((await owner()).data.proposed).toEqual([]);
+    await call('PATCH', '/v1/hub/words', 'owner-key', { ...word, active: false });
+    expect((await call('GET', '/v1/words', t)).data).toEqual({ fixes: {} });
+    expect((await call('GET', '/v1/hub/audit', 'owner-key')).data.entries).toHaveLength(2);
+  });
+  it('keeps when and to what they agreed, not the install or the number the app sent', async () => {
+    const t = await join();
+    await share(t);
+    const row = await env.DB.prepare('SELECT * FROM shared_words').first<Record<string, unknown>>();
+    expect(row).toMatchObject({ agreed_on: '2027-01-09', terms: 1, day: '2027-01-10' });
+    for (const s of [t.split('.')[0]!, id('a')]) expect(JSON.stringify(row)).not.toContain(s);
+  });
+  it('refuses a request without the consent, and drops what may identify somebody', async () => {
+    const t = await join();
+    for (const over of [{ agreed_on: undefined }, { terms: undefined }, { sharer: 'me' }, { words: 'x' }, { words: Array(51).fill({}) }]) {
+      expect((await share(t, over)).status).toBe(400);
+    }
+    const right = 'hợp đồng';
+    const bad = [
+      { lang: 'vi', wrong: 'số 0901', right },
+      { lang: 'vi', wrong: 'a@b', right },
+      { lang: 'vi', wrong: 'x'.repeat(60), right },
+      { lang: 'vi', wrong: 'một câu dài hơn sáu từ rồi', right },
+      { lang: '../', wrong: 'hộp', right },
+      null,
+    ];
+    expect((await share(t, { words: bad })).data.words).toBe(0);
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM shared_words').first<any>()).n).toBe(0);
+  });
+  it('counts ratings as totals only', async () => {
+    const t = await join();
+    await share(t, { words: [], ratings: [{ lang: 'ja', result: 'missed' }, { lang: 'ja', result: 'evil' }] });
+    const { data } = await call('GET', '/v1/hub/metrics', 'auto-key');
+    expect(data.days['2027-01-10']['transcript_rating.ja.missed']).toBe(1);
+    expect(JSON.stringify(data)).not.toContain('evil');
+  });
+  it('takes everything back on request, and deletes it after a year', async () => {
+    const t = await join();
+    await share(t);
+    await share(t, { sharer: id('b') });
+    await call('POST', '/v1/improve/forget', t, { sharer: id('a') });
+    const left = async () => (await env.DB.prepare('SELECT COUNT(*) AS n FROM shared_words').first<any>()).n;
+    expect(await left()).toBe(1);
+    await call('POST', '/v1/ideas', t, { topic: 'other', text: 'x' });
+    now += 366 * 864e5;
+    await nightly(env, http, now);
+    expect(await left()).toBe(0);
+    expect((await owner()).data.ideas).toEqual([]);
+  });
+  it('takes suggestions, for the Owner only', async () => {
+    const t = await join();
+    const r = await call('POST', '/v1/ideas', t, { topic: 'report', text: ' Thêm mẫu biên bản ' });
+    expect((await owner()).data.ideas).toEqual([{ id: r.data.id, day: '2027-01-10', topic: 'report', text: 'Thêm mẫu biên bản' }]);
+    expect((await call('GET', '/v1/hub/improve', 'auto-key')).status).toBe(403);
+    for (const b of [{ topic: 'x', text: 'y' }, { topic: 'other', text: ' ' }]) {
+      expect((await call('POST', '/v1/ideas', t, b)).status).toBe(400);
+    }
   });
 });

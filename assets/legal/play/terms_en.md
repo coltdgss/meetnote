@@ -1,6 +1,6 @@
 # Meet Note Terms of Use
 
-Version 1 · Last updated 24 December 2026
+Version 1 · Last updated 29 December 2026
 
 These terms are an agreement between you and GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), the publisher of Meet Note ("we"). By pressing "Agree" when the app first opens, or by using the app, you accept these terms and the Privacy Policy. If you do not agree, do not use the app. If you use the app for an organisation, you confirm you may accept these terms for it.
 
@@ -58,7 +58,7 @@ Live translation on the device is provided by Google Translate through Google ML
 
 ## 9. Your content and backups
 
-Recordings, transcripts and reports you create belong to you or to the people entitled to them. We claim no rights to them. Text you send for AI features is used only to produce your result, as the Privacy Policy describes, and we do not use it to train AI models. Your data is stored on your device; you are responsible for making backups. Data can be lost through device failure, uninstalling, operating system limits, a failed recording or a bug.
+Recordings, transcripts and reports you create belong to you or to the people entitled to them. We claim no rights to them. Text you send for AI features is used only to produce your result, as the Privacy Policy describes, and we do not use it to train AI models. Only if you turn on "Share corrected words and ratings" may we use the words you corrected to improve the app for all users, as the Privacy Policy describes. This is optional, and you can turn it off at any time. Suggestions you send us may be used freely to improve the app. Your data is stored on your device; you are responsible for making backups. Data can be lost through device failure, uninstalling, operating system limits, a failed recording or a bug.
 
 ## 10. Platform limits
 
