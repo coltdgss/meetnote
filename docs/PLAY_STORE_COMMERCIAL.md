@@ -50,23 +50,24 @@ Google asks to declare data that carries no name but still belongs to one instal
 - **Foreground service** types `microphone`, `mediaProjection`, `dataSync`: attach a short video for each.
 - **Exact alarms:** the app asks for `SCHEDULE_EXACT_ALARM`, which the user grants, for reminders of meetings they scheduled. It does not use `USE_EXACT_ALARM`, the one Google reviews with a declaration. Checked on 26 December 2026: https://support.google.com/googleplay/android-developer/answer/16558241
 - **Countries:** exclude Vietnam.
-- **One-time products** `meetnote_minutes_60` ("60 AI minutes", USD 1.49), `meetnote_minutes_120` ("120 AI minutes", USD 2.79) and `meetnote_minutes_300` ("300 AI minutes", USD 5.99), multi-quantity off (the server adds one pack per purchase, whatever the quantity). The app offers them only to paying Pro subscribers, and hides those that do not exist and all of them while `pack_sales_enabled` is off, as it is at first. The listing must say that the app has in-app purchases.
-- **Subscription** `meetnote_pro`: base plan ids must be exactly `monthly` and `yearly`. The app shows only a free trial followed by one price; an introductory price is ignored. AI works only with a subscription, so the listing must say that AI reports need Pro (7-day free trial, up to 120 AI minutes, then the price), and set the trial offer's eligibility to new customers, once per subscription.
+- **One-time products** `meetnote_minutes_60` ("60 AI minutes", USD 1.49), `meetnote_minutes_120` ("120 AI minutes", USD 2.79) and `meetnote_minutes_300` ("300 AI minutes", USD 5.99), multi-quantity off (the server adds one pack per purchase, whatever the quantity). The app offers them only to paying subscribers, and hides those that do not exist and all of them while `pack_sales_enabled` is off, as it is at first. The listing must say that the app has in-app purchases.
+- **Subscriptions** `meetnote_plus` (name it Plus) and `meetnote_pro` (name it Premium): base plan ids must be exactly `monthly` and `yearly`. The app shows a free trial, an introductory price for the first year (12 months on `monthly`, one year on `yearly`) and the price after it; offers of another shape are ignored, and introductory prices are used only while the server has a launch price on ("Launch price" in `server/README.md`). AI works only with a subscription, so the listing must say that AI reports need a paid plan (7-day free trial, up to 120 AI minutes, then the price), and set the trial offer's eligibility to new customers, once per subscription.
 
 ## 3. Store text that must be true
 
 - Say "on-device transcription". Do not say "nothing leaves your device" or "works fully offline": reports need our server.
 - Google requires the description to say that translation is powered by Google Translate, with a link (https://docs.cloud.google.com/translate/attribution). Use: "Live translation in this application is powered by Google Translate (https://cloud.google.com/translate)."
 - Say "live translation on your phone", free for everyone. Do not say that no data at all goes to Google.
-- Say that Pro renews until cancelled.
-- "450 AI minutes a month" is true only while a meeting hour costs at most $0.40 of AI (limit $3 per customer). Do not open sales before this is measured: see "Before sales open" in `server/README.md`.
+- Say that the plans renew until cancelled.
+- Do not write the launch price or its end into the listing: it cannot end by itself there.
+- "450 AI minutes a month" is true only while a meeting hour costs at most $0.40 of AI (limit $3 per Premium customer, $1 per Plus customer). Do not open sales before this is measured: see "Before sales open" in `server/README.md`.
 
 ## 4. Store images
 
 Redone on 24 December 2026 for this edition, English and Japanese: files `2026-12-24_A001_DES_*_v2.png` in the Drive folder `04_store` (five phone screenshots at 1080 x 1920 and a feature graphic at 1024 x 500 per language, the 512 x 512 store icon, the brand pack). Nothing has been uploaded to Google Play. The `v1` files of 10 December 2026 and their Canva copies describe the edition with the user's own AI key: do not upload them for this edition.
 
 - The screens were rendered from this app's own code with an invented meeting. No phone frame, price, ranking or "free", as Google asks: https://support.google.com/googleplay/android-developer/answer/9866151
-- The images of the report and of Ask say that AI needs a Pro subscription.
+- The images of the report and of Ask say that AI needs a Pro subscription: redo them, the plans are now called Plus and Premium.
 - Redo an image when its screen changes: 1 report tab, 2 transcript, 3 recording with live text, 4 consent question, 5 Ask.
 - The store icon is square; Google Play rounds it.
 - Image 3 is `2026-12-26_A001_DES_screenshot-{en,ja}-3_v4.png`: older ones show the row of quick languages, now one button.

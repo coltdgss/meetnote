@@ -3,7 +3,7 @@ import { type Env, PACK_DAYS, PACKS, type Settings } from './config';
 import { consumePack, type Fetch, fetchPack } from './google';
 import { count, HttpError, sha256 } from './util';
 
-/// Extra AI minutes, bought once at a time on top of Pro. A pack belongs to
+/// Extra AI minutes, bought once at a time on top of a subscription. A pack belongs to
 /// the subscription, so all its devices use it. It is used after the month's
 /// own minutes, the one that ends first before the others.
 
@@ -43,7 +43,7 @@ async function valid(db: D1Database, now: number, a: Account): Promise<Row[]> {
 
 /** The packs a request may use. The free trial keeps to its own limit. */
 export async function packSpans(db: D1Database, now: number, a: Account): Promise<Span[]> {
-  if (a.plan !== 'pro' || a.trial) return [];
+  if (a.plan === 'free' || a.trial) return [];
   return (await valid(db, now, a)).map((k) => ({
     owner: ownerOf(k.id),
     period: 'pack',
@@ -53,7 +53,7 @@ export async function packSpans(db: D1Database, now: number, a: Account): Promis
   }));
 }
 
-/** Minutes left in packs, also while there is no Pro to use them with. */
+/** Minutes left in packs, also while there is no plan to use them with. */
 export async function packsLeft(db: D1Database, now: number, a: Account) {
   const all = await valid(db, now, a);
   return {
@@ -80,7 +80,7 @@ export async function claimPack(
     .first<{ product: string; consumed: number }>();
   let product = known?.product ?? '';
   if (!known) {
-    if (a.plan !== 'pro' || !a.purchase) throw new HttpError(402, 'subscription_required');
+    if (a.plan === 'free' || !a.purchase) throw new HttpError(402, 'subscription_required');
     const p = await fetchPack(env, http, now, token);
     if (p.state === 'pending') throw new HttpError(402, 'purchase_not_active', { state: p.state });
     if (p.state !== 'purchased' || p.consumed) throw new HttpError(402, 'purchase_used');

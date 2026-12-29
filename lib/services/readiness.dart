@@ -102,6 +102,7 @@ class ReadyState {
     this.packsOn = false,
     this.payUntil,
     this.payHold = false,
+    this.payPlan = '',
   });
 
   /// Live transcription choice: local, gemini, assemblyai, soniox or off.
@@ -162,8 +163,11 @@ class ReadyState {
   /// as shown to the user (commercial edition).
   final String? payUntil;
 
-  /// Pro stopped because the payment kept failing (commercial edition).
+  /// The plan stopped because the payment kept failing (commercial edition).
   final bool payHold;
+
+  /// The plan the payment is for, as the customer knows it.
+  final String payPlan;
 }
 
 /// Space a pack needs while it downloads and unpacks: the archive, the
@@ -177,13 +181,15 @@ String _mb(int bytes) => '${(bytes / 1e6).round()}';
 List<ReadyTip> readyTips(ReadyState s) {
   final out = <ReadyTip>[];
   if (s.payHold || s.payUntil != null) {
-    // Two ids: put off while Pro still works, it is said again once it stops.
+    // Two ids: put off while the plan still works, it is said again once it stops.
     final hold = s.payHold;
     out.add(
       ReadyTip(
         id: hold ? 'pay_hold' : 'pay_grace',
-        title: t(hold ? 'tip_pay_hold' : 'tip_pay_grace'),
+        title: t(hold ? 'tip_pay_hold' : 'tip_pay_grace')
+            .replaceAll('{plan}', s.payPlan),
         body: t(hold ? 'tip_pay_hold_desc' : 'tip_pay_grace_desc')
+            .replaceAll('{plan}', s.payPlan)
             .replaceAll('{d}', s.payUntil ?? ''),
         action: TipAction.fixPayment,
         actionLabel: t('plan_fix_payment'),

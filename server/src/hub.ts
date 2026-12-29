@@ -87,9 +87,14 @@ export async function metrics(env: Env, now: number, url: URL) {
 const MAX: Partial<Record<keyof Settings, number>> = {
   trial_minutes: 600,
   pro_minutes: 6000,
+  plus_minutes: 6000,
+  // 1 January 2100.
+  launch_until: 4_102_444_800_000,
+  launch_customers: 1_000_000,
   pack_cost_per_hour_usd: 6,
   trial_cost_usd: 10,
   pro_cost_usd: 50,
+  plus_cost_usd: 50,
   daily_cost_usd: 500,
   daily_trial_cost_usd: 100,
   register_per_ip: 1000,

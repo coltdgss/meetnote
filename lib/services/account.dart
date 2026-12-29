@@ -28,10 +28,11 @@ const accountServer = String.fromEnvironment(
 /// Provider id of the server's AI, next to 'claude', 'gemini'...
 const managedProvider = 'meetnote';
 
-/// [UsageLimitException] codes: no AI minutes left; no subscription; AI
-/// paused for all.
+/// [UsageLimitException] codes: no AI minutes left; no subscription; a part
+/// only Premium includes; AI paused for all.
 const planLimitCode = 'limit_plan';
 const proNeededCode = 'limit_pro';
+const premiumNeededCode = 'limit_premium';
 const serviceLimitCode = 'limit_service';
 
 /// The meeting's name towards the server: says nothing about it.
@@ -45,7 +46,11 @@ class Subscription {
     required this.expiresAt,
     required this.autoRenew,
     required this.trial,
+    this.product = '',
   });
+
+  /// The product in Play Console.
+  final String product;
 
   /// active, in_grace_period, on_hold, paused, canceled, expired, pending.
   final String state;
@@ -57,10 +62,11 @@ class Subscription {
 /// The plan and what is left of it, as the server last said.
 class PlanState {
   const PlanState({
-    required this.pro,
+    required this.plan,
     required this.limit,
     required this.used,
     required this.proMinutes,
+    this.plusMinutes = 0,
     required this.trialMinutes,
     this.resetsAt,
     this.subscription,
@@ -74,17 +80,23 @@ class PlanState {
     this.packSizes = const {},
     this.packDays = 0,
     this.packs = false,
+    this.launchUntil,
+    this.launchCustomers = 0,
   });
 
-  final bool pro;
+  /// 'free', 'plus' (the short report) or 'pro' (Premium, the whole one).
+  final String plan;
+  bool get subscribed => plan != 'free';
+  bool get premium => plan == 'pro';
 
   /// AI minutes: this month, or in all during the free trial; none without
   /// a subscription. And used so far.
   final int limit;
   final int used;
 
-  /// What Pro includes a month, for the plans screen.
+  /// What Premium and Plus include a month, for the plans screen.
   final int proMinutes;
+  final int plusMinutes;
 
   /// What the free trial includes in all.
   final int trialMinutes;
@@ -102,7 +114,7 @@ class PlanState {
   final bool sales;
 
   /// Extra minutes bought on top, and when the first of them end. They are
-  /// used after the month's own, and only with paid Pro.
+  /// used after the month's own, and only with a paid plan.
   final int extra;
   final DateTime? extraUntil;
 
@@ -112,17 +124,23 @@ class PlanState {
   final int packDays;
   final bool packs;
 
+  /// The launch price ends then, or with this many customers if that comes
+  /// sooner. Null when there is none (any more): the server decides.
+  final DateTime? launchUntil;
+  final int launchCustomers;
+  bool get launch => launchUntil?.isAfter(DateTime.now()) ?? false;
+
   int get monthLeft => (limit - used).clamp(0, limit);
-  bool get extraUsable => pro && subscription?.trial != true;
+  bool get extraUsable => subscribed && subscription?.trial != true;
 
   /// All AI minutes that can be used now.
   int get left => monthLeft + (extraUsable ? extra : 0);
 
-  /// Google Play could not take the payment: Pro works a few days more.
-  bool get payGrace => pro && subscription?.state == 'in_grace_period';
+  /// Google Play could not take the payment: the plan works a few days more.
+  bool get payGrace => subscribed && subscription?.state == 'in_grace_period';
 
-  /// The payment kept failing: no Pro until it is put right.
-  bool get payHold => !pro && subscription?.state == 'on_hold';
+  /// The payment kept failing: no plan until it is put right.
+  bool get payHold => !subscribed && subscription?.state == 'on_hold';
 
   static PlanState fromJson(Map<String, dynamic> j) {
     DateTime? at(Object? v) =>
@@ -130,10 +148,11 @@ class PlanState {
     final sub = j['subscription'];
     final flags = j['flags'] as Map? ?? const {};
     return PlanState(
-      pro: j['plan'] == 'pro',
+      plan: '${j['plan']}',
       limit: (j['minutes_limit'] as num).toInt(),
       used: (j['minutes_used'] as num).toInt(),
       proMinutes: (j['pro_minutes'] as num).toInt(),
+      plusMinutes: (j['plus_minutes'] as num?)?.toInt() ?? 0,
       trialMinutes: (j['trial_minutes'] as num).toInt(),
       resetsAt: at(j['resets_at']),
       subscription: sub is Map
@@ -142,6 +161,7 @@ class PlanState {
               expiresAt: at(sub['expires_at']) ?? DateTime(1970),
               autoRenew: sub['auto_renew'] == true,
               trial: sub['trial'] == true,
+              product: '${sub['product'] ?? ''}',
             )
           : null,
       aiOn: flags['ai'] != false,
@@ -157,6 +177,9 @@ class PlanState {
       },
       packDays: (j['pack_days'] as num?)?.toInt() ?? 0,
       packs: flags['packs'] == true,
+      launchUntil: at((j['launch'] as Map?)?['until']),
+      launchCustomers:
+          ((j['launch'] as Map?)?['customers'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -178,9 +201,10 @@ class Account extends ChangeNotifier {
   /// The last known plan; null before the first contact with the server.
   PlanState? state;
 
-  bool get isPro => state?.pro ?? false;
+  bool get isSubscribed => state?.subscribed ?? false;
+  bool get isPremium => state?.premium ?? false;
 
-  /// Pro that has been paid for, so not the free trial. The kept state of a
+  /// A plan that has been paid for, so not the free trial. The kept state of a
   /// device that stays offline ends a few days after the paid time.
   bool get paid {
     final s = state;
@@ -330,6 +354,8 @@ class Account extends ChangeNotifier {
         throw UsageLimitException(
           e.message.contains('subscription_required')
               ? proNeededCode
+              : e.message.contains('premium_required')
+              ? premiumNeededCode
               : planLimitCode,
         );
       }

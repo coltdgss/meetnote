@@ -166,7 +166,7 @@ class Pipeline extends ChangeNotifier {
         if (Account.instance.outOfMinutes) {
           if (!newTranscript && m.status != MeetingStatus.error) {
             throw UsageLimitException(
-              Account.instance.isPro ? planLimitCode : proNeededCode,
+              Account.instance.isSubscribed ? planLimitCode : proNeededCode,
             );
           }
           hasAi = false;
@@ -471,8 +471,10 @@ class Pipeline extends ChangeNotifier {
         );
 
         // Two models share the report, when the server says so.
-        final mixed =
-            isPlayEdition && (Account.instance.state?.reportMix ?? false);
+        final plan = isPlayEdition ? Account.instance.state : null;
+        // Plus has the short report: the summary and the customer's side.
+        final short = plan != null && plan.subscribed && !plan.premium;
+        final mixed = short || (plan?.reportMix ?? false);
 
         void useTitle(Map<String, dynamic> r) {
           final title = '${r['title'] ?? ''}'.trim();
@@ -489,6 +491,7 @@ class Pipeline extends ChangeNotifier {
             useTitle,
             llmUsed,
             llmSkipped,
+            short: short,
           );
         } else if (s.splitReport) {
           await _analyzeInParts(
@@ -754,6 +757,8 @@ class Pipeline extends ChangeNotifier {
   /// fast one the rest. A part of the fast model with a quote or a number
   /// that is not in the transcript is written once more by the main model,
   /// and the version with fewer faults is kept.
+  /// [short]: only the summary and the customer's side, all with the model
+  /// the server has for that plan.
   Future<void> _analyzeMixed(
     Meeting m,
     Settings s,
@@ -762,8 +767,9 @@ class Pipeline extends ChangeNotifier {
     String mode,
     void Function(Map<String, dynamic>) useTitle,
     Set<String> used,
-    Set<String> skipped,
-  ) async {
+    Set<String> skipped, {
+    bool short = false,
+  }) async {
     final raw = _previousReport(m);
     final shortened = <String>{};
     final errors = <Object>[];
@@ -867,10 +873,12 @@ class Pipeline extends ChangeNotifier {
       await run(mixedSummary);
     }
 
+    if (short) begin();
     await Future.wait([
-      director(),
+      if (!short) director(),
       summary(),
-      for (final p in mixedParts) run(p),
+      for (final p in mixedParts)
+        if (!short || p.id == 'details') run(p),
     ]);
     if (errors.isNotEmpty) throw errors.first;
   }

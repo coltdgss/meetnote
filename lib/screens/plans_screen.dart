@@ -5,7 +5,7 @@
 /// thay-ket-qua (the offer comes after the customer's own result, with a
 /// free way on), kiem-tien/huy-goi-ba-buoc-khong-giau-nut (cancelling is
 /// never hidden) and kiem-tien/the-hong-goi-van-con-sau-ngay (a failed
-/// payment says how long Pro still works).
+/// payment says how long the plan still works).
 library;
 
 import 'dart:async';
@@ -37,14 +37,25 @@ String planDate(DateTime d) => DateFormat.yMMMd(
   localeOf(Settings.instance.effectiveUiLang).toLanguageTag(),
 ).format(d);
 
-/// "Pro · 540 of 600 AI minutes left" or "Free", for the settings menu.
+String tierName(PlanTier tier) =>
+    t(tier == PlanTier.plus ? 'plan_name_plus' : 'plan_name_pro');
+
+/// The plan the customer has, or had while its payment is put right.
+String planName(PlanState s) {
+  final tier = s.subscribed
+      ? (s.premium ? PlanTier.premium : PlanTier.plus)
+      : PlanTier.of(s.subscription?.product ?? '') ?? PlanTier.premium;
+  return tierName(tier);
+}
+
+/// "Premium · 540 of 600 AI minutes left" or "Free", for the settings menu.
 String planSummary() {
   final s = Account.instance.state;
-  if (s == null || !s.pro) return t('plan_name_free');
+  if (s == null || !s.subscribed) return t('plan_name_free');
   final extra = s.extraUsable && s.extra > 0
       ? ' ${t('plan_extra_short').replaceAll('{n}', '${s.extra}')}'
       : '';
-  return '${t('plan_name_pro')} · ${_left(s)}$extra';
+  return '${planName(s)} · ${_left(s)}$extra';
 }
 
 /// The month's minutes; the extra ones are told apart, as they end on
@@ -55,10 +66,23 @@ String _left(PlanState s) =>
         .replaceAll('{m}', '${s.limit}');
 
 /// Where Google Play lets the customer cancel or fix the payment.
-final _playSubscriptions = Uri.parse(
-  'https://play.google.com/store/account/subscriptions'
-  '?sku=$proProductId&package=com.gsslabs.meetnote',
-);
+Uri _playSubscriptions() {
+  final had = Account.instance.state?.subscription?.product ?? '';
+  final sku = PlanTier.of(had)?.product ?? proProductId;
+  return Uri.parse(
+    'https://play.google.com/store/account/subscriptions'
+    '?sku=$sku&package=com.gsslabs.meetnote',
+  );
+}
+
+/// Until when the launch price is offered, or null when there is none.
+String? launchLine() {
+  final s = Account.instance.state;
+  if (s == null || !s.launch || !s.sales) return null;
+  return t('plan_launch')
+      .replaceAll('{d}', planDate(s.launchUntil!))
+      .replaceAll('{n}', '${s.launchCustomers}');
+}
 
 class PlansScreen extends StatefulWidget {
   const PlansScreen({super.key});
@@ -74,6 +98,7 @@ class _PlansScreenState extends State<PlansScreen> {
   bool _busy = false;
   bool _offline = false;
   PlanPeriod _period = PlanPeriod.yearly;
+  PlanTier _tier = PlanTier.premium;
   String? _note;
   late final StreamSubscription<BuyResult> _results;
 
@@ -101,7 +126,11 @@ class _PlansScreenState extends State<PlansScreen> {
     }
     List<PlanOffer>? offers;
     try {
-      offers = await Billing.instance.offers();
+      final s = Account.instance.state;
+      offers = await Billing.instance.offers(
+        launch: s?.launch ?? false,
+        trial: s?.subscribed != true,
+      );
     } catch (e) {
       debugPrint('prices: $e');
     }
@@ -129,11 +158,16 @@ class _PlansScreenState extends State<PlansScreen> {
 
   void _onResult(BuyResult r) {
     if (!mounted) return;
+    final now = Account.instance.state;
     setState(() {
       _busy = false;
       _note = switch (r) {
-        BuyResult.done => t('plan_ok'),
-        BuyResult.pending => t('plan_pending'),
+        BuyResult.done => t(
+          'plan_ok',
+        ).replaceAll('{plan}', now == null ? tierName(_tier) : planName(now)),
+        BuyResult.pending => t(
+          'plan_pending',
+        ).replaceAll('{plan}', tierName(_tier)),
         BuyResult.packDone => t(
           'more_ok',
         ).replaceAll('{n}', '${Billing.instance.packAdded}'),
@@ -146,7 +180,10 @@ class _PlansScreenState extends State<PlansScreen> {
     });
   }
 
-  Future<void> _buy(PlanOffer o) => _pay(() => Billing.instance.buy(o));
+  Future<void> _buy(PlanOffer o, {required bool upgrade}) {
+    _tier = o.tier; // For the note that follows.
+    return _pay(() => Billing.instance.buy(o, upgrade: upgrade));
+  }
 
   Future<void> _pay(Future<void> Function() open) async {
     setState(() {
@@ -186,7 +223,10 @@ class _PlansScreenState extends State<PlansScreen> {
                 if (_note != null) _NoteCard(_note!),
                 _NowCard(state: s, offline: _offline, loading: _loading),
                 const SizedBox(height: 16),
-                if (s == null || !s.pro) ..._forFree(context, s),
+                if (s == null || !s.subscribed)
+                  ..._choose(context, s)
+                else if (_canUpgrade(s))
+                  ..._choose(context, s, upgrade: true),
                 if (s != null && s.packs && _packs.isNotEmpty)
                   _PackCard(
                     days: s.packDays,
@@ -205,15 +245,40 @@ class _PlansScreenState extends State<PlansScreen> {
     ),
   );
 
-  List<Widget> _forFree(BuildContext context, PlanState? s) {
+  /// From Plus to Premium: only with a plan that is paid for and runs, and
+  /// where Play sells Premium.
+  bool _canUpgrade(PlanState s) =>
+      !s.premium &&
+      s.sales &&
+      s.subscription?.trial != true &&
+      s.subscription?.state == 'active' &&
+      (_offers ?? const []).any((o) => o.tier == PlanTier.premium);
+
+  /// The paid plans under each other (Free stands above, as the plan now), by the month or by the year; under them
+  /// what is charged and when, then the button and the free way on.
+  List<Widget> _choose(
+    BuildContext context,
+    PlanState? s, {
+    bool upgrade = false,
+  }) {
     final theme = Theme.of(context);
-    final offers = _offers ?? const <PlanOffer>[];
-    final picked = offers.where((o) => o.period == _period).firstOrNull;
+    final all = [
+      for (final o in _offers ?? const <PlanOffer>[])
+        if (!upgrade || o.tier == PlanTier.premium) o,
+    ];
+    final periods = {for (final o in all) o.period};
+    final offers = [
+      for (final o in all)
+        if (o.period == _period) o,
+    ];
+    final picked =
+        offers.where((o) => o.tier == _tier).firstOrNull ?? offers.firstOrNull;
+    final launch = offers.any((o) => o.launch) ? launchLine() : null;
+    final hasPlus = all.any((o) => o.tier == PlanTier.plus);
     return [
-      if (s != null) ...[_Compare(s), const SizedBox(height: 16)],
       if (s != null && !s.sales)
         Text(t('plan_sales_off'))
-      else if (_loading)
+      else if (_loading && _offers == null)
         const Center(
           child: Padding(
             padding: EdgeInsets.all(24),
@@ -228,15 +293,45 @@ class _PlansScreenState extends State<PlansScreen> {
           ],
         )
       else ...[
-        for (final o in offers.reversed)
-          _OfferTile(
+        if (periods.length > 1) ...[
+          SegmentedButton<PlanPeriod>(
+            key: const ValueKey('plan_period'),
+            expandedInsets: EdgeInsets.zero,
+            showSelectedIcon: false,
+            style: SegmentedButton.styleFrom(minimumSize: const Size(0, 48)),
+            segments: [
+              ButtonSegment(
+                value: PlanPeriod.monthly,
+                label: Text(t('plan_monthly')),
+              ),
+              ButtonSegment(
+                value: PlanPeriod.yearly,
+                label: Text(t('plan_yearly')),
+              ),
+            ],
+            selected: {_period},
+            onSelectionChanged: (v) => setState(() => _period = v.first),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (launch != null) _LaunchNote(launch),
+        for (final o in offers)
+          _TierCard(
             offer: o,
-            saving: _saving(o, offers),
-            selected: o.period == _period,
-            onTap: () => setState(() => _period = o.period),
+            state: s,
+            hasPlus: hasPlus || upgrade,
+            saving: _saving(o, all),
+            selected: o == picked,
+            onTap: offers.length < 2
+                ? null
+                : () => setState(() => _tier = o.tier),
           ),
         const SizedBox(height: 8),
         Text(_terms(picked), key: const ValueKey('plan_terms')),
+        if (upgrade) ...[
+          const SizedBox(height: 4),
+          Text(t('plan_upgrade_note')),
+        ],
         if (picked.trialDays > 0 && s != null) ...[
           const SizedBox(height: 4),
           Text(
@@ -246,52 +341,64 @@ class _PlansScreenState extends State<PlansScreen> {
         ],
         const SizedBox(height: 4),
         Text(
-          t('plan_renew_note'),
+          t('plan_renew_note').replaceAll('{plan}', tierName(picked.tier)),
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 16),
         FilledButton(
-          key: const ValueKey('plan_buy'),
+          key: ValueKey(upgrade ? 'plan_upgrade' : 'plan_buy'),
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          onPressed: _busy ? null : () => _buy(picked),
+          onPressed: _busy ? null : () => _buy(picked, upgrade: upgrade),
           child: Text(
-            picked.trialDays > 0
+            upgrade
+                ? t('plan_upgrade').replaceAll('{plan}', tierName(picked.tier))
+                : picked.trialDays > 0
                 ? t('plan_start_trial').replaceAll('{n}', '${picked.trialDays}')
                 : t('plan_subscribe'),
+            textAlign: TextAlign.center,
           ),
         ),
       ],
       const SizedBox(height: 4),
-      TextButton(
-        key: const ValueKey('plan_stay'),
-        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-        onPressed: () => Navigator.of(context).maybePop(),
-        child: Text(t('plan_stay_free')),
-      ),
+      if (!upgrade)
+        TextButton(
+          key: const ValueKey('plan_stay'),
+          style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          onPressed: () => Navigator.of(context).maybePop(),
+          child: Text(t('plan_stay_free')),
+        )
+      else
+        const SizedBox(height: 12),
     ];
   }
 
   /// What is charged and when, before the button.
   String _terms(PlanOffer o) {
     final per = o.period == PlanPeriod.yearly ? 'year' : 'month';
-    if (o.trialDays == 0) {
-      return t('plan_pay_$per').replaceAll('{p}', o.price);
-    }
     final first = DateTime.now().add(Duration(days: o.trialDays));
-    return t('plan_trial_$per')
+    return t(
+          'plan_${o.launch ? 'launch_' : ''}'
+          '${o.trialDays > 0 ? 'trial' : 'pay'}_$per',
+        )
         .replaceAll('{n}', '${o.trialDays}')
+        .replaceAll('{m}', '${o.introCount}')
         .replaceAll('{p}', o.price)
+        .replaceAll('{q}', o.laterPrice ?? o.price)
         .replaceAll('{d}', planDate(first));
   }
 
-  /// How much less a month costs than with the monthly plan, in percent.
+  /// How much less a month costs than with the same plan by the month, in
+  /// percent. Only prices of the same kind are compared.
   static int _saving(PlanOffer o, List<PlanOffer> all) {
-    final m = all.where((e) => e.period == PlanPeriod.monthly).firstOrNull;
+    final m = all
+        .where((e) => e.period == PlanPeriod.monthly && e.tier == o.tier)
+        .firstOrNull;
     if (o.period == PlanPeriod.monthly ||
         m == null ||
         m.micros <= 0 ||
+        m.launch != o.launch ||
         m.currency != o.currency) {
       return 0;
     }
@@ -316,7 +423,7 @@ class _PlansScreenState extends State<PlansScreen> {
           t('plan_manage'),
           openSubscriptions,
         ),
-      if (s == null || !s.pro)
+      if (s == null || !s.subscribed)
         row(
           'plan_restore',
           Icons.restore,
@@ -340,7 +447,7 @@ class _PlansScreenState extends State<PlansScreen> {
 }
 
 Future<void> openSubscriptions() =>
-    launchUrl(_playSubscriptions, mode: LaunchMode.externalApplication);
+    launchUrl(_playSubscriptions(), mode: LaunchMode.externalApplication);
 
 class _NoteCard extends StatelessWidget {
   const _NoteCard(this.text);
@@ -387,12 +494,13 @@ class _NowCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              t(s?.pro == true ? 'plan_name_pro' : 'plan_name_free'),
+              s?.subscribed == true ? planName(s!) : t('plan_name_free'),
               style: theme.textTheme.titleLarge,
             ),
-            if (s?.pro != true) ...[
+            if (s?.subscribed != true) ...[
               const SizedBox(height: 8),
               Text(t('plan_free_now')),
+              _feature(context, t('plan_f_send')),
             ] else if (s != null) ...[
               const SizedBox(height: 8),
               LinearProgressIndicator(
@@ -436,7 +544,7 @@ class _NowCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(t('plan_offline')),
             ],
-            if (s?.pro == true) ...[
+            if (s?.subscribed == true) ...[
               const SizedBox(height: 8),
               Text(
                 t('plan_minute_help'),
@@ -453,16 +561,18 @@ class _NowCard extends StatelessWidget {
 
   static String? _subLine(PlanState s, Subscription sub) {
     final key = switch (sub.state) {
-      'in_grace_period' when s.pro => 'plan_sub_grace',
+      'in_grace_period' when s.subscribed => 'plan_sub_grace',
       'on_hold' => 'plan_sub_hold',
       'pending' => 'plan_pending',
-      _ when !s.pro => null,
+      _ when !s.subscribed => null,
       _ when !sub.autoRenew => 'plan_sub_ends',
       _ => sub.trial ? 'plan_sub_trial' : 'plan_sub_renews',
     };
     return key == null
         ? null
-        : t(key).replaceAll('{d}', planDate(sub.expiresAt));
+        : t(key)
+              .replaceAll('{plan}', planName(s))
+              .replaceAll('{d}', planDate(sub.expiresAt));
   }
 }
 
@@ -519,87 +629,113 @@ class _PackCard extends StatelessWidget {
   }
 }
 
-/// Free and Pro measured with the same lines.
-class _Compare extends StatelessWidget {
-  const _Compare(this.s);
-  final PlanState s;
+Widget _feature(BuildContext context, String text) => Padding(
+  padding: const EdgeInsets.only(top: 6),
+  child: Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(Icons.check, size: 20, color: Theme.of(context).colorScheme.primary),
+      const SizedBox(width: 8),
+      Expanded(child: Text(text)),
+    ],
+  ),
+);
+
+/// The day the launch price ends. No countdown: a date says it.
+class _LaunchNote extends StatelessWidget {
+  const _LaunchNote(this.text);
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final rows = [
-      (t('plan_row_record'), t('plan_unlimited'), t('plan_unlimited')),
-      (
-        t('plan_row_ai'),
-        '–',
-        t('plan_month_min').replaceAll('{n}', '${s.proMinutes}'),
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      key: const ValueKey('plan_launch'),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.tertiaryContainer,
+        borderRadius: BorderRadius.circular(12),
       ),
-      (t('plan_row_live'), '–', '✓'),
-      (t('plan_row_devices'), '1', '5'),
-      (t('plan_row_mark'), '–', '✓'),
-    ];
-    Widget cell(String text, {TextStyle? style, bool end = false}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-      child: Text(
-        text,
-        style: style,
-        textAlign: end ? TextAlign.center : TextAlign.start,
-      ),
-    );
-    final head = theme.textTheme.titleSmall;
-    return Table(
-      columnWidths: const {
-        0: FlexColumnWidth(2),
-        1: FlexColumnWidth(1.2),
-        2: FlexColumnWidth(1.2),
-      },
-      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      border: TableBorder(
-        horizontalInside: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
-      children: [
-        TableRow(
-          children: [
-            const SizedBox(),
-            cell(t('plan_name_free'), style: head, end: true),
-            cell(t('plan_name_pro'), style: head, end: true),
-          ],
-        ),
-        for (final (what, free, pro) in rows)
-          TableRow(
-            children: [cell(what), cell(free, end: true), cell(pro, end: true)],
+      child: Row(
+        children: [
+          Icon(Icons.event_outlined, color: scheme.onTertiaryContainer),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(color: scheme.onTertiaryContainer),
+            ),
           ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-class _OfferTile extends StatelessWidget {
-  const _OfferTile({
+/// One plan to pick: who it is for, what is charged, what follows after a
+/// launch price, and what is in it.
+class _TierCard extends StatelessWidget {
+  const _TierCard({
     required this.offer,
+    required this.state,
+    required this.hasPlus,
     required this.saving,
     required this.selected,
     required this.onTap,
   });
   final PlanOffer offer;
+  final PlanState? state;
+
+  /// Plus is there to compare with, so Premium lists only what it adds.
+  final bool hasPlus;
   final int saving;
   final bool selected;
-  final VoidCallback onTap;
+
+  /// Null when there is nothing else to pick.
+  final VoidCallback? onTap;
+
+  List<String> _features() {
+    final s = state;
+    final premium = offer.tier == PlanTier.premium;
+    final minutes = premium ? s?.proMinutes : s?.plusMinutes;
+    final ai = [
+      t('plan_row_ai'),
+      if (minutes != null && minutes > 0)
+        t('plan_month_min').replaceAll('{n}', '$minutes'),
+    ].join(' · ');
+    return [
+      if (premium && hasPlus) ...[
+        t('plan_f_all').replaceAll('{plan}', t('plan_name_plus')),
+        if (minutes != s?.plusMinutes) ai,
+      ] else ...[
+        t('plan_f_short'),
+        ai,
+        t('plan_f_devices').replaceAll('{n}', '5'),
+        t('plan_row_mark'),
+      ],
+      if (premium) ...[t('plan_f_full'), t('plan_row_live')],
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final yearly = offer.period == PlanPeriod.yearly;
+    final o = offer;
+    final yearly = o.period == PlanPeriod.yearly;
     final perMonth = NumberFormat.simpleCurrency(
       locale: localeOf(Settings.instance.effectiveUiLang).toLanguageTag(),
-      name: offer.currency,
-    ).format(offer.perMonth / 1e6);
+      name: o.currency,
+    ).format(o.perMonth / 1e6);
+    final quiet = theme.textTheme.bodyMedium?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
     return Semantics(
       selected: selected,
       inMutuallyExclusiveGroup: true,
       child: Card(
-        key: ValueKey('plan_${offer.period.name}'),
+        key: ValueKey('plan_card_${o.tier.name}'),
         margin: const EdgeInsets.only(bottom: 8),
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
@@ -609,28 +745,112 @@ class _OfferTile extends StatelessWidget {
             width: selected ? 2 : 1,
           ),
         ),
-        child: ListTile(
+        child: InkWell(
           onTap: onTap,
-          leading: Icon(
-            selected ? Icons.radio_button_checked : Icons.radio_button_off,
-            color: selected ? scheme.primary : scheme.onSurfaceVariant,
-          ),
-          title: Text(
-            [
-              t(yearly ? 'plan_yearly' : 'plan_monthly'),
-              if (saving > 0) t('plan_save').replaceAll('{n}', '$saving'),
-            ].join(' · '),
-          ),
-          subtitle: Text(
-            yearly
-                ? '${t('plan_a_year').replaceAll('{p}', offer.price)}'
-                      ' (${t('plan_a_month').replaceAll('{p}', perMonth)})'
-                : t('plan_a_month').replaceAll('{p}', offer.price),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (onTap != null) ...[
+                      Icon(
+                        selected
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_off,
+                        color: selected
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            tierName(o.tier),
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          Text(
+                            t(
+                              o.tier == PlanTier.plus
+                                  ? 'plan_for_plus'
+                                  : 'plan_for_pro',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                // What is charged is the largest; the monthly share of a
+                // year's price stays small.
+                Text(
+                  t(yearly ? 'plan_a_year' : 'plan_a_month')
+                      .replaceAll('{p}', o.price),
+                  key: ValueKey('plan_price_${o.tier.name}'),
+                  style: theme.textTheme.titleLarge,
+                ),
+                if (o.launch)
+                  Text(
+                    t(yearly ? 'plan_then_year' : 'plan_then_month')
+                        .replaceAll('{n}', '${o.introCount}')
+                        .replaceAll('{q}', o.laterPrice!),
+                    key: ValueKey('plan_later_${o.tier.name}'),
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                if (yearly)
+                  Text(
+                    [
+                      t('plan_a_month').replaceAll('{p}', perMonth),
+                      if (saving > 0)
+                        t('plan_save').replaceAll('{n}', '$saving'),
+                    ].join(' · '),
+                    style: quiet,
+                  ),
+                const SizedBox(height: 6),
+                for (final f in _features()) _feature(context, f),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// In place of a part of the report that only Premium includes.
+class PremiumPartCard extends StatelessWidget {
+  const PremiumPartCard({super.key});
+
+  @override
+  Widget build(BuildContext context) => Card(
+    key: const ValueKey('premium_part'),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            t('limit_premium'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 4),
+          Text(t('plan_f_full')),
+          const SizedBox(height: 12),
+          FilledButton.tonal(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+            onPressed: () => openPlans(context, 'report'),
+            child: Text(t('plan_see')),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// In place of a report that waits for AI minutes: says the transcript is
@@ -644,6 +864,9 @@ class ReportWaitsCard extends StatelessWidget {
     listenable: Account.instance,
     builder: (context, _) {
       final out = Account.instance.outOfMinutes;
+      final launch = out && !Account.instance.isSubscribed
+          ? launchLine()
+          : null;
       final theme = Theme.of(context);
       return Card(
         key: const ValueKey('report_waits'),
@@ -659,11 +882,15 @@ class ReportWaitsCard extends StatelessWidget {
                 t(
                   !out
                       ? 'plan_wait_ready'
-                      : Account.instance.isPro
+                      : Account.instance.isSubscribed
                       ? 'plan_wait_body'
                       : 'plan_wait_pro',
                 ),
               ),
+              if (launch != null) ...[
+                const SizedBox(height: 8),
+                Text(launch, key: const ValueKey('wait_launch')),
+              ],
               const SizedBox(height: 12),
               FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
@@ -689,7 +916,11 @@ List<Widget> planSettings(BuildContext context) => [
         leading: const Icon(Icons.workspace_premium_outlined),
         title: Text(planSummary()),
         subtitle: Text(
-          t(Account.instance.isPro ? 'plan_minute_help' : 'plan_free_now'),
+          t(
+            Account.instance.isSubscribed
+                ? 'plan_minute_help'
+                : 'plan_free_now',
+          ),
         ),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => openPlans(context, 'settings'),

@@ -28,7 +28,7 @@ PlanState plan({
   bool trial = false,
   Duration left = const Duration(days: 20),
 }) => PlanState(
-  pro: pro,
+  plan: pro ? 'pro' : 'free',
   limit: 450,
   used: 0,
   proMinutes: 450,

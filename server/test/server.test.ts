@@ -437,6 +437,61 @@ describe('purchases', () => {
     play.tok7654321 = sub({ linkedPurchaseToken: 'tok1234567' });
     expect((await buy(t, 'tok7654321')).data.minutes_used).toBe(30);
   });
+  it('sells plus with the short report, written by the light model', async () => {
+    const t = await join();
+    play.tok1234567 = sub({}, { productId: 'meetnote_plus' });
+    const { data } = await buy(t, 'tok1234567');
+    expect(data).toMatchObject({
+      plan: 'plus',
+      minutes_limit: DEFAULTS.plus_minutes,
+      subscription: { product: 'meetnote_plus' },
+      flags: { live_notes: false },
+    });
+    for (const part of ['exec', 'logic', 'timeline']) {
+      const r = await call('POST', '/v1/ai', t, ask({ part }));
+      expect([r.status, r.data.error]).toEqual([402, 'premium_required']);
+    }
+    expect(calls.some((c) => c.url.includes('anthropic'))).toBe(false);
+    for (const over of [{ part: 'summary' }, { part: 'details', redo: true }]) {
+      expect((await call('POST', '/v1/ai', t, ask(over))).status).toBe(200);
+    }
+    const models = calls.filter((c) => c.url.includes('anthropic')).map((c) => JSON.parse(String(c.init!.body)).model);
+    expect(models).toEqual([DEFAULTS.model_mix, DEFAULTS.model_mix]);
+    await set({ plus_minutes: 30 });
+    const over = await call('POST', '/v1/ai', t, ask({ meeting: 'b'.repeat(32) }));
+    expect([over.status, over.data.error]).toEqual([402, 'quota_reached']);
+  });
+  it('opens the whole report at once on an upgrade, and keeps the usage', async () => {
+    const t = await join();
+    play.tok1234567 = sub({}, { productId: 'meetnote_plus' });
+    await buy(t, 'tok1234567');
+    await call('POST', '/v1/ai', t, ask());
+    play.tok7654321 = sub({ linkedPurchaseToken: 'tok1234567' });
+    expect((await buy(t, 'tok7654321')).data).toMatchObject({ plan: 'pro', minutes_used: 30 });
+    expect((await call('POST', '/v1/ai', t, ask({ part: 'exec' }))).status).toBe(200);
+  });
+  it('ends the launch price at its date or its last customer, by itself', async () => {
+    const t = await join();
+    const launch = async () => (await call('GET', '/v1/me', t)).data.launch;
+    expect(await launch()).toBeNull();
+    const until = now + 30 * 864e5;
+    // Only the Owner starts it.
+    expect((await set({ launch_until: until, launch_customers: 2 }, 'auto-key')).status).toBe(403);
+    await set({ launch_until: until, launch_customers: 2 });
+    expect(await launch()).toEqual({ until, customers: 2 });
+    play.tok1111111 = sub();
+    play.tok2222222 = sub({ testPurchase: {} });
+    await buy(await join(), 'tok1111111');
+    await buy(await join(), 'tok2222222');
+    expect(await launch()).not.toBeNull();
+    play.tok3333333 = sub({}, { productId: 'meetnote_plus' });
+    await buy(await join(), 'tok3333333');
+    expect(await launch()).toBeNull();
+    await set({ launch_customers: 9 });
+    expect(await launch()).not.toBeNull();
+    now = until;
+    expect(await launch()).toBeNull();
+  });
   it('refuses notifications without the secret', async () => {
     expect((await call('POST', '/v1/rtdn?key=no', undefined, {})).status).toBe(401);
   });

@@ -6,7 +6,7 @@ These terms are an agreement between you and GLOBAL SOLUTION SERVICE COMPANY LIM
 
 ## 1. The app
 
-Meet Note records meetings, turns speech into text on your device, and uses an online AI service to write summaries, logic evaluations, timelines, minutes and translations. Recording, on-device transcription and live translation on the device are free. AI features need a Pro subscription and use "AI minutes": the free trial of Pro includes a smaller amount in all, and paid Pro includes an amount every month. The app shows the current amounts before you subscribe.
+Meet Note records meetings, turns speech into text on your device, and uses an online AI service to write summaries, logic evaluations, timelines, minutes and translations. Recording, on-device transcription and live translation on the device are free. AI features need a paid plan (Plus or Premium) and use "AI minutes": the free trial includes a smaller amount in all, and a paid plan includes an amount every month. The app shows the current amounts before you subscribe.
 
 ## 2. Who may use it
 
@@ -38,17 +38,18 @@ Speech recognition, speaker labels, translations, summaries, logic evaluations, 
 
 ## 6. Subscriptions, renewal, cancellation and refunds
 
-- Meet Note Pro is sold through Google Play. The price, the billing period, any free trial and the date of the first charge are shown before you confirm.
-- **The subscription renews automatically** at the end of each period, and Google Play charges your payment method, until you cancel. A free trial starts only when you subscribe in Google Play, is offered once per customer, and becomes a paid subscription at its end unless you cancel before that date. If you cancel during the trial, Pro keeps working until the trial ends and you pay nothing.
-- You can cancel at any time in Google Play: Payments & subscriptions, then Subscriptions. The app links to that page. Pro keeps working until the end of the period already paid for. Uninstalling the app or deleting server data does not cancel a subscription.
+- The paid plans, Plus and Premium, are sold through Google Play. The plans page shows what each one includes. The price, the billing period, any free trial and the date of the first charge are shown before you confirm.
+- A launch price applies to the first year only. The app shows how long it applies and the price after it before you confirm; from then on each period is charged at that later price unless you cancel. The offer ends on the day, or with the number of customers, that the app shows. Customers who subscribed before that keep it for their first year.
+- **The subscription renews automatically** at the end of each period, and Google Play charges your payment method, until you cancel. A free trial starts only when you subscribe in Google Play, is offered once per customer, and becomes a paid subscription at its end unless you cancel before that date. If you cancel during the trial, your plan keeps working until the trial ends and you pay nothing.
+- You can cancel at any time in Google Play: Payments & subscriptions, then Subscriptions. The app links to that page. Your plan keeps working until the end of the period already paid for. Uninstalling the app or deleting server data does not cancel a subscription.
 - Google Play handles payments and refunds under its own policies. If you live in the EEA or the UK you may have a right to withdraw within 14 days of purchase. You can also write to us at info@wtemple.app. Nothing here limits refund rights the law gives you.
-- Word and PDF files made on the free plan or during a free trial carry a "Meet Note" watermark and a link to our website. With paid Pro you can turn it off.
-- **Extra AI minutes** are a separate one-time purchase for Pro subscribers. The number of minutes, the price and the last day they can be used are shown before you confirm. The purchase does not renew. If you cancel Pro, extra minutes are not refunded for that reason alone, but they wait for you until their last day. If Google Play refunds the purchase, the minutes are removed.
+- Word and PDF files made on the free plan or during a free trial carry a "Meet Note" watermark and a link to our website. With a paid plan you can turn it off.
+- **Extra AI minutes** are a separate one-time purchase for subscribers. The number of minutes, the price and the last day they can be used are shown before you confirm. The purchase does not renew. If you cancel your plan, extra minutes are not refunded for that reason alone, but they wait for you until their last day. If Google Play refunds the purchase, the minutes are removed.
 - We may change the price or the AI minutes for future periods. Google Play or the app tells you beforehand and, where the law requires, asks for your agreement. If you do not agree, cancel before the change applies.
 
 ## 7. AI minutes and fair use
 
-One minute of meeting uses one AI minute, and a meeting is counted once. The minutes included in Pro do not carry over to the next month. Extra minutes that you bought are used after them, work only while you have paid Pro (not during the free trial), belong to your subscription, and end 180 days after the purchase. Minutes have no cash value and cannot be transferred. A subscription may be used on up to five of your own devices. To keep the service available we also limit unusually heavy use, such as repeating the same request very many times or automated access. If a limit is reached, recording and transcription keep working and nothing extra is charged.
+One minute of meeting uses one AI minute, and a meeting is counted once. The minutes included in your plan do not carry over to the next month. Extra minutes that you bought are used after them, work only while you have a paid plan (not during the free trial), belong to your subscription, and end 180 days after the purchase. Minutes have no cash value and cannot be transferred. A subscription may be used on up to five of your own devices. To keep the service available we also limit unusually heavy use, such as repeating the same request very many times or automated access. If a limit is reached, recording and transcription keep working and nothing extra is charged.
 
 You must not extract our service's keys, resell it, or use it from anything other than the app.
 
