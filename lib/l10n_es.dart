@@ -1622,4 +1622,6 @@ const Map<String, String> esStrings = {
   'notif_channel_rec_desc': 'Aparece mientras se graba o se procesa una reunión',
   'notif_channel_sound': 'Grabación del sonido del dispositivo',
   'notif_sound_text': 'Se está grabando el sonido del dispositivo.',
+  'no_scraping': 'Todos los derechos reservados. No se permite el scraping, el acceso automatizado ni el uso de IA para analizar o copiar esta aplicación.',
+  'install_code': 'Código de instalación: {code}',
 };

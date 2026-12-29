@@ -4,6 +4,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Bản thương mại: bảo vệ ứng dụng trước AI và công cụ cào dữ liệu
+- Điều khoản sử dụng cấm cào dữ liệu, truy cập tự động và dùng AI để phân tích hoặc sao chép ứng dụng. Nội dung cấm cũng hiện ở trang Giới thiệu, trang Điều khoản và trên trang web.
+- Trang gói dịch vụ và trang Giới thiệu hiện mã cài đặt. Mã này không được đưa vào bản ghi, báo cáo hay file xuất ra.
+- Chính sách quyền riêng tư bổ sung phần mã cài đặt, tạm dừng khi truy cập bất thường và Google Play Integrity.
+
 ### Sửa ô xám che trang Gói ngôn ngữ, và dịch không ra chữ khi app theo ngôn ngữ của máy
 - Khi Ngôn ngữ giao diện là "Theo ngôn ngữ của máy", phần dịch trực tiếp bị lỗi: ô xám che kín trang Gói ngôn ngữ, và lúc ghi âm không câu nào được dịch. Nay app dịch sang đúng ngôn ngữ đang hiển thị.
 - Nếu một phần của trang bị lỗi, chỉ phần đó hiện một dòng báo, các phần còn lại vẫn dùng được.

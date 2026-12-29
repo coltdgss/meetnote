@@ -1636,4 +1636,6 @@ const Map<String, String> deStrings = {
   'notif_channel_rec_desc': 'Erscheint, während eine Besprechung aufgenommen oder verarbeitet wird',
   'notif_channel_sound': 'Aufnahme des Gerätetons',
   'notif_sound_text': 'Der Ton dieses Geräts wird aufgenommen.',
+  'no_scraping': 'Alle Rechte vorbehalten. Scraping, automatisierter Zugriff und der Einsatz von KI, um diese App zu analysieren oder zu kopieren, sind nicht gestattet.',
+  'install_code': 'Installationscode: {code}',
 };

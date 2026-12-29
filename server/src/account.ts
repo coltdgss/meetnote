@@ -1,5 +1,6 @@
 import { type Env, MAX_DEVICES, PACK_DAYS, PACKS, type Plan, type Settings } from './config';
 import { acknowledge, type Fetch, fetchSubscription, type PlaySub } from './google';
+import { installCode } from './guard';
 import { packsLeft } from './packs';
 import { allow, count, dayOf, HttpError, monthOf, nextMonth, randomHex, sha256 } from './util';
 
@@ -259,6 +260,7 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
   const spent = (u?.cost_micros ?? 0) >= cost * 0.95 * 1e6;
   const extra = await packsLeft(env.DB, now, a);
   return {
+    code: installCode(a.device),
     plan: a.plan,
     minutes_limit: minutes,
     minutes_used: spent ? minutes : used,

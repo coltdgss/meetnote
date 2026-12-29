@@ -1610,4 +1610,6 @@ const Map<String, String> zhStrings = {
   'notif_channel_rec_desc': '在錄製或處理會議時顯示',
   'notif_channel_sound': '錄製裝置聲音',
   'notif_sound_text': '正在錄製裝置的聲音。',
+  'no_scraping': '版權所有。嚴禁擷取資料、自動化存取，以及使用 AI 分析或複製本應用程式。',
+  'install_code': '安裝代碼：{code}',
 };

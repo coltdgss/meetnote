@@ -40,20 +40,26 @@ const b64url = (data: Uint8Array | string): string => {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
 
-let cached: { key: string; token: string; until: number } | undefined;
+const cached: Record<string, { key: string; token: string; until: number }> = {};
 
-async function accessToken(env: Env, http: Fetch, now: number): Promise<string> {
+export async function accessToken(
+  env: Env,
+  http: Fetch,
+  now: number,
+  scope: 'androidpublisher' | 'playintegrity' = 'androidpublisher',
+): Promise<string> {
   if (!env.GOOGLE_SERVICE_ACCOUNT) throw new HttpError(503, 'purchases_not_configured');
   const sa = JSON.parse(env.GOOGLE_SERVICE_ACCOUNT) as {
     client_email: string;
     private_key: string;
   };
-  if (cached && cached.key === sa.client_email && cached.until > now) return cached.token;
+  const kept = cached[scope];
+  if (kept && kept.key === sa.client_email && kept.until > now) return kept.token;
   const iat = Math.floor(now / 1000);
   const body = `${b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${b64url(
     JSON.stringify({
       iss: sa.client_email,
-      scope: 'https://www.googleapis.com/auth/androidpublisher',
+      scope: `https://www.googleapis.com/auth/${scope}`,
       aud: 'https://oauth2.googleapis.com/token',
       iat,
       exp: iat + 3600,
@@ -81,7 +87,7 @@ async function accessToken(env: Env, http: Fetch, now: number): Promise<string> 
   });
   if (!res.ok) throw new HttpError(502, 'google_auth_failed');
   const t = (await res.json()) as { access_token: string; expires_in: number };
-  cached = { key: sa.client_email, token: t.access_token, until: now + (t.expires_in - 120) * 1000 };
+  cached[scope] = { key: sa.client_email, token: t.access_token, until: now + (t.expires_in - 120) * 1000 };
   return t.access_token;
 }
 

@@ -1631,4 +1631,6 @@ const Map<String, String> ptStrings = {
   'notif_channel_rec_desc': 'Aparece enquanto uma reunião está sendo gravada ou processada',
   'notif_channel_sound': 'Gravação do som do aparelho',
   'notif_sound_text': 'Gravando o som deste aparelho.',
+  'no_scraping': 'Todos os direitos reservados. Não são permitidos scraping, acesso automatizado nem o uso de IA para analisar ou copiar esta aplicação.',
+  'install_code': 'Código de instalação: {code}',
 };

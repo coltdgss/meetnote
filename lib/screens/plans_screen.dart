@@ -237,6 +237,7 @@ class _PlansScreenState extends State<PlansScreen> {
                   ),
                 const SizedBox(height: 8),
                 ..._links(context, s),
+                const InstallCode(),
               ],
             );
           },

@@ -97,6 +97,21 @@ It runs this server on the computer with a pretend subscription and has the app'
 
 **Before sales open:** 600 minutes must fit in $3 for Premium, so a meeting hour may cost at most $0.30. The estimate is $0.57 with one model (about 315 minutes) and $0.27 with `report_mix`, which leaves little room for questions and reports written again. Measure both with `compare/`, then switch `report_mix` on if the Owner finds the reports no worse. If not, the Owner decides again on the minutes or the limit: the app and the store may not promise 600 minutes that the limit cuts short. Packs have their own limit, kept apart from this one: switch `pack_sales_enabled` on (Owner key only) once a measured hour costs at most $0.60, or bought minutes would stop early.
 
+## What stays on the server
+
+- **The instructions for the AI.** The app names one (`⟦exec ["Vietnamese"]⟧`) and `src/prompts.ts` puts in the text from `src/prompts.json`. That file is written from `lib/services/prompt_book.dart`, which the commercial app is built without; `tool/check_bundle.py` checks each bundle. A request may only name known instructions, so the gateway is of no use for anything else. An answer that starts copying them is cut off (`ai_requests.withheld` in the metrics).
+- **Model, tokens and cost.** `src/stream.ts` passes on the text and how it ended, nothing else. Errors say no more than the app needs.
+
+## Keeping machines out
+
+- `src/guard.ts` answers AI and scraping bots that give their name with 403 and the rules (`public/ai.txt`). They may read `robots.txt`, `ai.txt`, the terms, the privacy policy and `/.well-known/tdmrep.json`. Search engines, Google Play and assistive technology are let in. `tool/legal_pages.py` writes these files; keep its list and the one in `guard.ts` in step.
+- An account that asks faster than a person can is paused for a while. Set your own values with `npx wrangler secret put GUARD_LIMITS` (JSON with `per_minute` and `pause_minutes`) and write them nowhere else. `paused` in the metrics counts the pauses.
+- **`POST /v1/hub/block`** (Owner key only) with `{"code": "1A2B-3C4D", "hours": 24}` pauses the install whose code is on a leaked picture, and its subscription; `hours: 0` ends it. The app shows the code on the plan page and in About, never in anything a customer exports.
+- **Real app only** (`APP_CHECK` in `wrangler.toml`, starts `off`). In Play Console link the Google Cloud project of the service account under Play Integrity API. Set `watch`, look at `app_check.*` in the metrics for some days, and set `on` when nearly all are `ok`. Copies installed from an APK then get no key, testers' too. The free quota is 10,000 checks a day.
+- In the Cloudflare dashboard, also turn on blocking of AI bots and a rate limit for the domain: they stop much of the traffic before it reaches this server.
+
+None of this stops a person who photographs the screen and shows it to an AI, or a bot that pretends to be a browser and stays slow. What must stay secret must not be sent to the app at all.
+
 ## T-HUB contract
 
 All calls send `Authorization: Bearer <HUB_OWNER_TOKEN or HUB_AUTO_TOKEN>`. T-HUB calls this server from its own backend, so the key never reaches a browser.

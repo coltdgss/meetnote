@@ -1,7 +1,9 @@
 import { authenticate, claimPurchase, forget, me, register, savePurchase } from './account';
 import { handleAi } from './ai';
 import { type Env, loadSettings, PACKS } from './config';
+import { checkApp } from './appcheck';
 import type { Fetch } from './google';
+import { blockCode, guardAccount, refuseBot, withRules } from './guard';
 import { saveHabits } from './habits';
 import { auditLog, changeSettings, hubRole, metrics } from './hub';
 import { claimPack, consumeLate, refundPack } from './packs';
@@ -26,6 +28,10 @@ export interface Deps {
 
 export async function handle(req: Request, env: Env, deps: Deps): Promise<Response> {
   const url = new URL(req.url);
+  return withRules((await refuseBot(req, env, url)) ?? (await answer(req, env, deps, url)), url);
+}
+
+async function answer(req: Request, env: Env, deps: Deps, url: URL): Promise<Response> {
   const now = deps.now();
   const { http } = deps;
   const route = `${req.method} ${url.pathname}`;
@@ -36,6 +42,7 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
       case 'POST /v1/register': {
         const ip = req.headers.get('cf-connecting-ip') ?? 'unknown';
         const s = await loadSettings(env.DB);
+        await checkApp(env, http, now, req.body ? await readJson(req, 30_000) : {});
         return json({ token: await register(env, s, now, ip) });
       }
       case 'POST /v1/rtdn':
@@ -50,6 +57,9 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
         // May hold what a customer wrote: not for automation.
         if ((await hubRole(env, req)) !== 'owner') throw new HttpError(403, 'owner_only');
         return json(await listReports(env));
+      case 'POST /v1/hub/block':
+        if ((await hubRole(env, req)) !== 'owner') throw new HttpError(403, 'owner_only');
+        return json(await blockCode(env, now, await readJson(req, 1000)));
       case 'PATCH /v1/hub/settings': {
         const role = await hubRole(env, req);
         return json(await changeSettings(env, now, role, await readJson(req, 10_000)));
@@ -60,6 +70,8 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
     }
 
     const a = await authenticate(env, http, now, req);
+    // Deleting one's own data always works.
+    if (route !== 'DELETE /v1/me') await guardAccount(env, now, a);
     const s = await loadSettings(env.DB);
     switch (route) {
       case 'GET /v1/me':
@@ -143,6 +155,7 @@ export async function nightly(env: Env, http: Fetch, now: number): Promise<void>
   const ago = (days: number) => dayOf(now - days * 86_400_000);
   await env.DB.batch([
     env.DB.prepare('DELETE FROM rate WHERE day<?').bind(dayOf(now)),
+    env.DB.prepare('DELETE FROM blocks WHERE until<?').bind(now),
     env.DB.prepare('DELETE FROM meetings WHERE day<?').bind(ago(90)),
     env.DB.prepare('DELETE FROM reports WHERE day<?').bind(ago(REPORT_DAYS)),
     env.DB.prepare('DELETE FROM spend WHERE day<?').bind(ago(400)),

@@ -3094,4 +3094,9 @@ const Map<String, List<String>> _strings = {
   'notif_channel_rec_desc': ['Hiện khi đang ghi âm hoặc xử lý cuộc họp', '会議の録音中または処理中に表示されます'],
   'notif_channel_sound': ['Ghi âm thanh máy', '端末の音声の録音'],
   'notif_sound_text': ['Đang ghi âm thanh của máy.', '端末の音声を録音しています。'],
+  'no_scraping': [
+    'Bảo lưu mọi quyền. Nghiêm cấm cào dữ liệu, truy cập tự động và dùng AI để phân tích hoặc sao chép ứng dụng này.',
+    '無断複製を禁じます。スクレイピング、自動アクセス、AIによる本アプリの分析・複製を固く禁止します。',
+  ],
+  'install_code': ['Mã cài đặt: {code}', 'インストールコード：{code}'],
 };
