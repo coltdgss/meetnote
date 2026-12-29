@@ -1632,4 +1632,6 @@ const Map<String, String> koStrings = {
   'notif_channel_rec_desc': '회의를 녹음하거나 처리하는 동안 표시됩니다',
   'notif_channel_sound': '기기 소리 녹음',
   'notif_sound_text': '기기의 소리를 녹음하고 있습니다.',
+  'no_scraping': '모든 권리 보유. 스크래핑, 자동화된 접근, AI를 이용한 이 앱의 분석 또는 복제를 금지합니다.',
+  'install_code': '설치 코드: {code}',
 };

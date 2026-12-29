@@ -133,3 +133,10 @@ CREATE TABLE audit (
   old TEXT,
   new TEXT NOT NULL
 );
+
+-- Accounts paused for a while: they asked faster than a person can, or the
+-- Owner paused them. owner = 'p:<purchase>' or 'd:<install>'. until in ms.
+CREATE TABLE blocks (
+  owner TEXT PRIMARY KEY,
+  until INTEGER NOT NULL
+);

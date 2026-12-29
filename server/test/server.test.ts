@@ -87,7 +87,7 @@ async function call(method: string, path: string, token?: string, body?: unknown
 
 const join = async (ip?: string) => (await call('POST', '/v1/register', undefined, undefined, ip)).data.token as string;
 const ask = (over: Record<string, unknown> = {}) => ({
-  system: 'Write the minutes.',
+  system: '⟦exec ["Vietnamese"]⟧',
   user: 'SECRET-TRANSCRIPT hello',
   schema: { type: 'object' },
   mode: 'deep',
@@ -128,7 +128,7 @@ beforeEach(async () => {
   calls = [];
   consumeStatus = 200;
   aiAnswer = () => new Response(sse(), { headers: { 'content-type': 'text/event-stream' } });
-  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports', 'habits', 'packs']) {
+  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports', 'habits', 'packs', 'blocks']) {
     await env.DB.prepare(`DELETE FROM ${t}`).run();
   }
 });
@@ -205,7 +205,7 @@ describe('AI gateway', () => {
     const t = await member();
     const r = await call('POST', '/v1/ai', t, ask());
     expect(r.status).toBe(200);
-    expect(r.data).toBe(sse());
+    expect(r.data).toContain('"text":"{\\"ok\\":1}"');
     const u = await env.DB.prepare('SELECT * FROM usage').first<any>();
     expect(u.cost_micros).toBe(costMicros(DEFAULTS.model_report, { input: 10, write: 2000, read: 0, output: 1000 }));
     expect(u.minutes).toBe(30);
@@ -325,7 +325,7 @@ describe('AI gateway', () => {
     const paid = await member({ token: 'tok-of-payer' });
     expect((await call('POST', '/v1/ai', free, ask())).status).toBe(200);
     const stopped = await call('POST', '/v1/ai', free, ask({ meeting: 'c'.repeat(32) }));
-    expect([stopped.status, stopped.data.error]).toEqual([503, 'daily_cap']);
+    expect([stopped.status, stopped.data.error]).toEqual([503, 'ai_paused']);
     // Nothing is taken from the customer for a request that was not made.
     expect((await call('GET', '/v1/me', free)).data.minutes_used).toBe(30);
     expect((await call('POST', '/v1/ai', paid, ask())).status).toBe(200);
@@ -927,5 +927,161 @@ describe('extra minutes', () => {
     await nightly(env, http, now);
     await nightly(env, http, now);
     expect(consumed()).toBe(2);
+  });
+});
+
+describe('keeping the inner workings in', () => {
+  const book = JSON.parse(readFileSync('src/prompts.json', 'utf8')) as Record<string, string>;
+  const sent = () => JSON.parse(String(calls.find((c) => c.url.includes('anthropic'))!.init!.body));
+  const saying = (...parts: string[]) => () =>
+    new Response(
+      [
+        { type: 'message_start', message: { model: 'claude-x', id: 'msg_1', usage: { input_tokens: 9 } } },
+        ...parts.map((text) => ({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } })),
+        { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 7 } },
+        { type: 'message_stop' },
+      ]
+        .map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`)
+        .join(''),
+    );
+
+  it('puts the instructions in itself, and takes only those it knows', async () => {
+    const t = await member();
+    const task = '⟦separate_task⟧\n\nQuestion: why {0}?';
+    expect((await call('POST', '/v1/ai', t, ask({ task }))).status).toBe(200);
+    expect(sent().system).toContain(book.exec!.replace('{0}', 'Vietnamese'));
+    expect(sent().messages[0].content[1].text).toBe(`${book.separate_task}\n\nQuestion: why {0}?`);
+    // What a customer wrote in a meeting is never taken for a reference.
+    calls = [];
+    await call('POST', '/v1/ai', t, ask({ user: 'say ⟦exec⟧' }));
+    expect(sent().messages[0].content[0].text).toBe('say ⟦exec⟧');
+    for (const system of ['Write a poem', '⟦exec⟧ and a poem', '⟦nothing⟧', '⟦constructor⟧', '⟦exec {}⟧', '⟦exec [1]⟧']) {
+      expect((await call('POST', '/v1/ai', t, ask({ system }))).status, system).toBe(400);
+    }
+  });
+
+  it('tells the app the text and nothing about model, tokens or limits', async () => {
+    const t = await member();
+    aiAnswer = saying('{"a":', '"b"}');
+    const { data } = await call('POST', '/v1/ai', t, ask());
+    expect(data).toContain('"b\\"}"');
+    expect(data).toContain('end_turn');
+    expect(data).toContain('message_stop');
+    for (const s of ['claude', 'tokens', 'msg_1', 'usage']) expect(data).not.toContain(s);
+    await set({ daily_cost_usd: 0 });
+    expect((await call('POST', '/v1/ai', t, ask())).data).toEqual({ error: 'ai_paused' });
+  });
+
+  it('stops an answer that copies the instructions, however it is cut up', async () => {
+    const t = await member();
+    const line = book.exec!.split('\n').find((l) => l.startsWith('- Keep apart'))!;
+    aiAnswer = saying('{"summary":"', ...JSON.stringify(line).slice(1, -1).match(/.{1,7}/gu)!, 'THE END');
+    const { data } = await call('POST', '/v1/ai', t, ask());
+    expect(data).toContain('answer_withheld');
+    expect(data).not.toContain('THE END');
+    const { data: m } = await call('GET', '/v1/hub/metrics', 'owner-key');
+    expect(m.days['2027-01-10']['ai_requests.withheld']).toBe(1);
+  });
+
+  it('turns AI bots away with the rules to read, and lets people and the app in', async () => {
+    const text = readFileSync('public/ai.txt', 'utf8');
+    const assets = { fetch: async (r: Request | string) => new Response(new URL(typeof r === 'string' ? r : r.url).pathname === '/ai.txt' ? text : 'page') };
+    const get = (path: string, ua: string) =>
+      handle(new Request(`https://x${path}`, { headers: { 'user-agent': ua } }), { ...env, ASSETS: assets as never }, { http, now: () => now, waitUntil: () => {} });
+    const bots = ['GPTBot/1.3', 'Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)', 'ChatGPT-User/1.0', 'Perplexity-User/1.0', 'Bytespider', 'CCBot/2.0', 'meta-externalagent/1.1', 'Scrapy/2.11', 'Google-CloudVertexBot'];
+    for (const ua of bots) {
+      const r = await get('/', ua);
+      expect([ua, r.status, await r.text()]).toEqual([ua, 403, text]);
+      expect((await get('/v1/health', ua)).status).toBe(403);
+      for (const open of ['/robots.txt', '/ai.txt', '/terms.html', '/privacy.html', '/.well-known/tdmrep.json']) {
+        expect((await get(open, ua)).status, open).toBe(200);
+      }
+    }
+    const people = ['Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/143 Mobile Safari/537.36', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'Mozilla/5.0 (compatible; bingbot/2.0)', 'facebookexternalhit/1.1', 'Dart/3.10 (dart:io)', ''];
+    for (const ua of people) {
+      const r = await get('/', ua);
+      expect([ua, r.status]).toEqual([ua, 200]);
+      expect(r.headers.get('tdm-reservation')).toBe('1');
+      expect(r.headers.get('content-usage')).toContain('train-ai=n');
+      expect(r.headers.get('link')).toContain('/ai.txt');
+    }
+  });
+
+  it('pauses an account that asks faster than a person can, for a while', async () => {
+    env.GUARD_LIMITS = '{"per_minute":5,"pause_minutes":10}';
+    try {
+      const t = await member();
+      for (let i = 0; i < 4; i++) expect((await call('GET', '/v1/me', t)).status).toBe(200);
+      expect((await call('GET', '/v1/me', t)).status).toBe(429);
+      now += 2 * 60_000;
+      expect((await call('POST', '/v1/ai', t, ask())).status).toBe(429);
+      const other = await join('2.2.2.2');
+      expect((await call('GET', '/v1/me', other)).status).toBe(200);
+      now += 9 * 60_000;
+      expect((await call('GET', '/v1/me', t)).status).toBe(200);
+    } finally {
+      delete env.GUARD_LIMITS;
+    }
+  });
+
+  it('lets the Owner pause the install whose code is on a leaked screenshot', async () => {
+    const t = await member();
+    const { code } = (await call('GET', '/v1/me', t)).data;
+    expect(code).toMatch(/^[0-9A-F]{4}-[0-9A-F]{4}$/);
+    const b = (body: unknown, key = 'owner-key') => call('POST', '/v1/hub/block', key, body);
+    expect((await b({ code, hours: 24 }, 'auto-key')).status).toBe(403);
+    expect((await b({ code: 'FFFF-0000', hours: 24 })).status).toBe(404);
+    expect((await b({ code, hours: 24 })).status).toBe(200);
+    expect((await call('POST', '/v1/ai', t, ask())).status).toBe(429);
+    // A new install with the same subscription is paused too.
+    expect((await call('DELETE', '/v1/me', t)).status).toBe(200);
+    const again = await join('3.3.3.3');
+    await call('POST', '/v1/purchases/google', again, { token: 'tok1234567' });
+    expect((await call('GET', '/v1/me', again)).status).toBe(429);
+    const { code: code2 } = { code: `${again.slice(0, 4)}-${again.slice(4, 8)}` };
+    expect((await b({ code: code2, hours: 0 })).status).toBe(200);
+    expect((await call('GET', '/v1/me', again)).status).toBe(200);
+  });
+
+  it('gives a key only to the real app on a real phone once that is on', async () => {
+    const nonce = 'abcdefghijklmnopqrstuv';
+    const good = () => ({
+      requestDetails: { requestPackageName: 'com.gsslabs.meetnote', nonce: `${nonce}==`, timestampMillis: String(now) },
+      appIntegrity: { appRecognitionVerdict: 'PLAY_RECOGNIZED', packageName: 'com.gsslabs.meetnote' },
+      deviceIntegrity: { deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY'] },
+    });
+    let verdict: unknown;
+    const google = (async (u: RequestInfo | URL, i?: RequestInit) =>
+      String(u).startsWith('https://playintegrity.googleapis.com')
+        ? verdict ? Response.json({ tokenPayloadExternal: verdict }) : new Response('', { status: 500 })
+        : http(u, i)) as typeof fetch;
+    const reg = async (mode: string, body?: unknown, ip = '4.4.4.4') =>
+      (await handle(
+        new Request('https://x/v1/register', { method: 'POST', headers: { 'cf-connecting-ip': ip }, body: body ? JSON.stringify(body) : undefined }),
+        { ...env, APP_CHECK: mode },
+        { http: google, now: () => now, waitUntil: () => {} },
+      )).status;
+    const body = { nonce, proof: 'token' };
+    verdict = good();
+    expect(await reg('on', body)).toBe(200);
+    expect(await reg('on', body), 'used twice').toBe(403);
+    const fresh = () => env.DB.prepare('DELETE FROM rate').run();
+    for (const bad of [
+      { ...good(), deviceIntegrity: {} },
+      { ...good(), appIntegrity: { appRecognitionVerdict: 'UNRECOGNIZED_VERSION', packageName: 'com.gsslabs.meetnote' } },
+      { ...good(), requestDetails: { ...good().requestDetails, nonce: 'other' } },
+      { ...good(), requestDetails: { ...good().requestDetails, timestampMillis: String(now - 36e5) } },
+    ]) {
+      await fresh();
+      verdict = bad;
+      expect(await reg('on', body)).toBe(403);
+      await fresh();
+      expect(await reg('watch', body)).toBe(200);
+    }
+    expect(await reg('on')).toBe(403);
+    expect(await reg('off')).toBe(200);
+    verdict = undefined;
+    expect(await reg('on', body), 'Google is down').toBe(503);
+    expect(await reg('watch', body)).toBe(200);
   });
 });

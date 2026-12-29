@@ -14,6 +14,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'app_check.dart';
 import 'http_util.dart';
 import 'llm.dart' show assembleClaudeStream;
 import 'usage.dart';
@@ -82,6 +83,7 @@ class PlanState {
     this.packs = false,
     this.launchUntil,
     this.launchCustomers = 0,
+    this.code = '',
   });
 
   /// 'free', 'plus' (the short report) or 'pro' (Premium, the whole one).
@@ -128,6 +130,10 @@ class PlanState {
   /// sooner. Null when there is none (any more): the server decides.
   final DateTime? launchUntil;
   final int launchCustomers;
+
+  /// Stands on the plan page and in About (never in what is exported), so a
+  /// published picture of them tells which install it came from.
+  final String code;
   bool get launch => launchUntil?.isAfter(DateTime.now()) ?? false;
 
   int get monthLeft => (limit - used).clamp(0, limit);
@@ -180,6 +186,7 @@ class PlanState {
       launchUntil: at((j['launch'] as Map?)?['until']),
       launchCustomers:
           ((j['launch'] as Map?)?['customers'] as num?)?.toInt() ?? 0,
+      code: '${j['code'] ?? ''}',
     );
   }
 }
@@ -247,7 +254,13 @@ class Account extends ChangeNotifier {
   }
 
   Future<String> _register() async {
-    final r = await httpClient.post(_url('register')).timeout(_wait);
+    final r = await httpClient
+        .post(
+          _url('register'),
+          headers: {'content-type': 'application/json'},
+          body: jsonEncode(await appProof()),
+        )
+        .timeout(_wait);
     final token = decodeJson(_label, r)['token'] as String;
     await _secure.write(key: _tokenKey, value: token);
     return _token = token;

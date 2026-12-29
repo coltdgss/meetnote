@@ -1,5 +1,7 @@
 # MeetNote
 
+> © G-SS CO.,LTD. Bảo lưu mọi quyền. All rights reserved. 無断複製を禁じます。 Scraping this repository, or using it with AI to train a model, copy the app or build a competing product, is not permitted. See [LICENSE](LICENSE).
+
 App ghi âm cuộc họp cho điện thoại Android và máy tính Windows. App nhận diện giọng nói tiếng Việt, tiếng Nhật và cả hai thứ tiếng trộn lẫn, và tách người nói. Sau đó app tổng hợp nội dung, đánh giá logic và dựng timeline. Người dùng nhập **API key của chính mình**. App không cần máy chủ riêng, và dữ liệu được lưu trên điện thoại.
 
 会議を録音し、ベトナム語・日本語（混在も可）を話者分離付きで文字起こしし、要約・論理評価・タイムラインを作成する Android / Windows アプリです。各自の API キーを使います。

@@ -1,6 +1,8 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 
+import '../edition.dart';
+import '../services/account.dart';
 import '../services/auto_name.dart';
 import '../l10n.dart';
 import '../models.dart';
@@ -332,5 +334,27 @@ class BottomActions extends StatelessWidget {
         child: child,
       ),
     ),
+  );
+}
+
+/// The code of this install (see [PlanState.code]); nothing before the server
+/// was first asked, and in the full edition.
+class InstallCode extends StatelessWidget {
+  const InstallCode({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Account.instance,
+    builder: (context, _) {
+      final code = Account.instance.state?.code ?? '';
+      if (!isPlayEdition || code.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: SelectableText(
+          t('install_code').replaceAll('{code}', code),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      );
+    },
   );
 }

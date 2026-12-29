@@ -366,6 +366,13 @@ class LegalCenterScreen extends StatelessWidget {
                     .replaceAll('{t}', when),
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                t('no_scraping'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
           ],
         ),
       ),

@@ -98,6 +98,9 @@ class _About extends StatelessWidget {
                     '${t('version')} ${versionLabel()}',
                     style: theme.textTheme.bodySmall,
                   ),
+                  const InstallCode(),
+                  const SizedBox(height: 8),
+                  Text(t('no_scraping'), style: theme.textTheme.bodySmall),
                   const _UpdateButton(),
                   TextButton.icon(
                     key: const ValueKey('licenses'),

@@ -10,6 +10,10 @@ export interface Env {
   GOOGLE_SERVICE_ACCOUNT?: string;
   /** Shared secret in the Pub/Sub push address. */
   RTDN_SECRET?: string;
+  /** Whether new installs must be the real app (appcheck.ts). */
+  APP_CHECK?: string;
+  /** The Owner's own limits against machines (guard.ts), as JSON. */
+  GUARD_LIMITS?: string;
   /** Owner's key: may change every setting. */
   HUB_OWNER_TOKEN?: string;
   /** Key for automation: may only read, lower limits and switch off. */

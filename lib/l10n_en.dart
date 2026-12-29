@@ -1637,4 +1637,6 @@ const Map<String, String> enStrings = {
   'notif_channel_rec_desc': 'Shown while a meeting is being recorded or processed',
   'notif_channel_sound': 'Device sound recording',
   'notif_sound_text': 'Recording the sound of this device.',
+  'no_scraping': 'All rights reserved. Scraping, automated access and using AI to analyse or copy this app are not permitted.',
+  'install_code': 'Installation code: {code}',
 };

@@ -7,6 +7,7 @@ library;
 
 import '../models.dart';
 import 'llm.dart';
+import 'prompt_book.dart';
 
 /// Input the analysis model can take, in characters, kept well under each
 /// provider's context window (Japanese can be about one character a token).
@@ -52,13 +53,7 @@ const partNotesHint = '''
 Reply with one JSON object only:
 {"summary":"","points":[{"text":"","seg":0,"quote":""}],"open_questions":[""]}''';
 
-const partNotesSystem = '''
-You take notes on one part of a long meeting transcript, so that a later analysis can work from the notes instead of the full transcript. The transcript may be in Vietnamese, Japanese, English or a mix; write notes in the transcript's main language.
-You are given the notes on the earlier parts first: read this part in their light (a point here may answer, change or reverse something said earlier; say so).
-- summary: 4-8 sentences on what happens in this part and how it connects to the earlier parts.
-- points: every claim, argument, number, decision (and any change to an earlier decision), task, objection and conclusion in this part, one per item. seg is the line number N from [#N ...]; quote copies 5-25 consecutive words from that line exactly, in the original language.
-- open_questions: questions raised in this part and not answered in it.
-Never invent anything that is not in the transcript.''';
+String get partNotesSystem => prompt('part_notes');
 
 /// Transcript lines [from]..[to] (0-based, end excluded), numbered as in
 /// the whole transcript.
