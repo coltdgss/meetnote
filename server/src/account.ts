@@ -1,5 +1,6 @@
 import { type Env, MAX_DEVICES, PACK_DAYS, PACKS, type Plan, type Settings } from './config';
 import { acknowledge, type Fetch, fetchSubscription, type PlaySub } from './google';
+import { listenState } from './listen';
 import { packsLeft } from './packs';
 import { allow, count, dayOf, HttpError, monthOf, nextMonth, randomHex, sha256 } from './util';
 
@@ -272,6 +273,7 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
     packs: PACKS,
     pack_days: PACK_DAYS,
     launch: await launch(env, s, now),
+    listen: await listenState(env, s, now, a),
     subscription: a.purchase
       ? {
           product: a.purchase.product,
@@ -298,6 +300,7 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
 export async function forget(env: Env, a: Account): Promise<void> {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM meetings WHERE owner=?').bind(a.owner),
+    env.DB.prepare('DELETE FROM listens WHERE owner=?').bind(a.owner),
     env.DB.prepare('DELETE FROM devices WHERE id=?').bind(a.device),
   ]);
 }

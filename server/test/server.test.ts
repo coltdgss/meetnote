@@ -16,6 +16,9 @@ let play: Record<string, Record<string, unknown>>;
 let calls: { url: string; init?: RequestInit }[];
 let aiAnswer: () => Response;
 let consumeStatus = 200;
+/** The speech service: its answer to a request for a key, and its log. */
+let speechStatus = 201;
+let speechLog: Record<string, unknown>[] = [];
 
 const { privateKey } = generateKeyPairSync('rsa', {
   modulusLength: 2048,
@@ -48,6 +51,10 @@ const http = (async (input: RequestInfo | URL, init?: RequestInit) => {
     return p ? Response.json(p) : new Response('', { status: 404 });
   }
   if (url.startsWith('https://api.anthropic.com')) return aiAnswer();
+  if (url.includes('soniox.com/v1/auth/temporary-api-key')) {
+    return Response.json({ api_key: 'temp-key', expires_at: 'x' }, { status: speechStatus });
+  }
+  if (url.includes('soniox.com/v1/usage-logs')) return Response.json({ usage_logs: speechLog, next_page_cursor: null });
   throw new Error(`unexpected ${url}`);
 }) as typeof fetch;
 
@@ -108,7 +115,7 @@ beforeAll(async () => {
   const proxy = await getPlatformProxy<Env>({ persist: false });
   platform = proxy;
   const { DB } = proxy.env;
-  const sql = ['0001_init', '0002_improve']
+  const sql = ['0001_init', '0002_improve', '0003_listen']
     .map((f) => readFileSync(`migrations/${f}.sql`, 'utf8').replace(/--.*$/gm, ''))
     .join('\n');
   for (const q of sql.split(';')) if (q.trim()) await DB.prepare(q).run();
@@ -116,6 +123,7 @@ beforeAll(async () => {
     DB,
     PLAY_PACKAGE: 'com.gsslabs.meetnote',
     ANTHROPIC_API_KEY: 'k',
+    SONIOX_API_KEY: 'real-speech-key',
     GOOGLE_SERVICE_ACCOUNT: JSON.stringify({ client_email: 'a@b', private_key: privateKey }),
     RTDN_SECRET: 'rtdn',
     HUB_OWNER_TOKEN: 'owner-key',
@@ -129,8 +137,11 @@ beforeEach(async () => {
   play = {};
   calls = [];
   consumeStatus = 200;
+  speechStatus = 201;
+  speechLog = [];
+  delete env.SONIOX_REGION;
   aiAnswer = () => new Response(sse(), { headers: { 'content-type': 'text/event-stream' } });
-  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports', 'habits', 'packs', 'shared_words', 'word_fixes', 'ideas']) {
+  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports', 'habits', 'packs', 'shared_words', 'word_fixes', 'ideas', 'listens']) {
     await env.DB.prepare(`DELETE FROM ${t}`).run();
   }
 });
@@ -525,7 +536,7 @@ describe('T-HUB', () => {
     expect(data.days['2027-01-10']).toMatchObject({ installs: 1, active: 1, 'ai_requests.ok': 1, 'ai_minutes.pro': 30, 'gss_paywall_view.quota': 1 });
     expect(data.days['2027-01-10']).not.toHaveProperty('evil');
     expect(data.renewing).toEqual([{ period: 'monthly', currency: 'USD', n: 1, price_micros: 9990000 }]);
-    expect(data.health).toEqual({ ai_key: true, play_access: true, play_notifications: true });
+    expect(data.health).toEqual({ ai_key: true, speech_key: true, play_access: true, play_notifications: true });
     const text = JSON.stringify(data);
     for (const s of ['tok1234567', t.split('.')[0]!, 'secret meeting', 'owner-key']) expect(text).not.toContain(s);
   });
@@ -1014,5 +1025,187 @@ describe('sharing to improve the app', () => {
     for (const b of [{ topic: 'x', text: 'y' }, { topic: 'other', text: ' ' }]) {
       expect((await call('POST', '/v1/ideas', t, b)).status).toBe(400);
     }
+  });
+});
+
+describe('online transcription', () => {
+  const M = 'b'.repeat(32);
+  const open = (t: string, over: Record<string, unknown> = {}) =>
+    call('POST', '/v1/listen', t, { meeting: M, seconds: 0, translate: true, ...over });
+  const tick = (t: string, id: string, over: Record<string, unknown> = {}) =>
+    call('POST', '/v1/listen/tick', t, { id, ...over });
+  const used = async (t: string) => (await call('GET', '/v1/me', t)).data.minutes_used;
+  const plus = async () => {
+    const t = await join();
+    play.plus123456 = sub({}, { productId: 'meetnote_plus' });
+    await call('POST', '/v1/purchases/google', t, { token: 'plus123456' });
+    return t;
+  };
+
+  it('gives a key for one connection of limited length, never the real one', async () => {
+    const t = await member();
+    const r = await open(t);
+    expect(r.status).toBe(200);
+    expect(r.data).toMatchObject({ key: 'temp-key', host: 'stt-rt.soniox.com', max_seconds: 240 * 60 });
+    expect(JSON.stringify(r.data)).not.toContain('real-speech-key');
+    const c = calls.find((x) => x.url.includes('temporary-api-key'))!;
+    expect(c.url).toBe('https://api.soniox.com/v1/auth/temporary-api-key');
+    expect(JSON.parse(String(c.init!.body))).toEqual({
+      usage_type: 'transcribe_websocket',
+      expires_in_seconds: 60,
+      single_use: true,
+      max_session_duration_seconds: 240 * 60,
+      client_reference_id: r.data.id,
+    });
+  });
+  it('is the same for Plus and Premium, and not there without a plan', async () => {
+    const p = await plus();
+    const q = await member();
+    expect((await call('GET', '/v1/me', p)).data.listen).toEqual((await call('GET', '/v1/me', q)).data.listen);
+    expect((await open(p)).status).toBe(200);
+    const free = await join();
+    expect((await call('GET', '/v1/me', free)).data.listen.on).toBe(false);
+    expect(await open(free)).toMatchObject({ status: 402, data: { error: 'subscription_required' } });
+  });
+  it('uses the region of the project', async () => {
+    const t = await member();
+    env.SONIOX_REGION = 'jp';
+    expect((await open(t)).data.host).toBe('stt-rt.jp.soniox.com');
+    expect(calls.at(-1)!.url).toContain('https://api.jp.soniox.com/');
+  });
+  it('counts every minute of a meeting once, with the report', async () => {
+    const t = await member();
+    const { id } = (await open(t)).data;
+    await tick(t, id, { heard: 600, seconds: 600 });
+    expect(await used(t)).toBe(10);
+    // The connection was lost; the device heard a part.
+    const next = (await open(t, { seconds: 900 })).data;
+    await tick(t, next.id, { heard: 900, seconds: 1800, done: true });
+    await tick(t, next.id, { heard: 900, seconds: 1800, done: true });
+    expect(await used(t)).toBe(30);
+    await call('POST', '/v1/ai', t, ask({ meeting: M, minutes: 30 }));
+    expect(await used(t)).toBe(30);
+  });
+  it('lets a meeting go 60 minutes past the allowance, and starts no new one', async () => {
+    const t = await member();
+    await set({ pro_minutes: 30 });
+    const r = await open(t);
+    expect(r.data.max_seconds).toBe(90 * 60);
+    expect((await tick(t, r.data.id, { heard: 3600, seconds: 3600 })).data).toEqual({ left: 0, over: 30 });
+    expect((await open(t, { seconds: 3600 })).data.max_seconds).toBe(30 * 60);
+    expect(await open(t, { meeting: 'c'.repeat(32) })).toMatchObject({ status: 402, data: { error: 'quota_reached' } });
+    // Past the end it is refused, and what the device hears then is not counted.
+    expect(await open(t, { seconds: 5 * 3600 })).toMatchObject({ status: 402, data: { error: 'quota_reached' } });
+    const u = await env.DB.prepare("SELECT minutes FROM usage WHERE owner LIKE 'p:%'").first<{ minutes: number }>();
+    expect(u!.minutes).toBe(90);
+    // The report of that meeting is still written.
+    expect((await call('POST', '/v1/ai', t, ask({ meeting: M, minutes: 300 }))).status).toBe(200);
+  });
+  it('keeps the plan a meeting began with until its end', async () => {
+    const t = await member();
+    const { id } = (await open(t)).data;
+    now += 60_000;
+    play.tok1234567 = sub({ subscriptionState: 'SUBSCRIPTION_STATE_EXPIRED' }, { expiryTime: new Date(now - 1000).toISOString() });
+    await env.DB.prepare('UPDATE purchases SET expires_at=?').bind(now - 1000).run();
+    expect((await call('GET', '/v1/me', t)).data.plan).toBe('free');
+    expect((await tick(t, id, { heard: 60, seconds: 60 })).status).toBe(200);
+    expect((await open(t, { seconds: 60 })).status).toBe(200);
+    expect((await open(t, { meeting: 'c'.repeat(32) })).status).toBe(402);
+    now += 25 * 3_600_000;
+    expect((await open(t)).status).toBe(402);
+  });
+  it('hears a part again once, free of minutes', async () => {
+    const t = await member();
+    const { id } = (await open(t)).data;
+    await tick(t, id, { heard: 300, seconds: 1200, done: true });
+    const again = { from: 300, to: 900 };
+    const a = await open(t, { seconds: 1200, again });
+    expect(a.data.max_seconds).toBe(780);
+    // It failed: another try is fine.
+    await tick(t, a.data.id, { heard: 20, done: true });
+    const b = await open(t, { seconds: 1200, again });
+    await tick(t, b.data.id, { heard: 610, done: true, ok: true });
+    expect(await open(t, { seconds: 1200, again })).toMatchObject({ status: 409, data: { error: 'heard_again_before' } });
+    expect((await open(t, { seconds: 1200, again: { from: 850, to: 1000 } })).status).toBe(409);
+    expect((await open(t, { seconds: 1200, again: { from: 900, to: 1000 } })).status).toBe(200);
+    expect(await used(t)).toBe(20);
+    // Not a part of a meeting it never heard, nor past its end.
+    expect((await open(t, { meeting: 'c'.repeat(32), again })).status).toBe(400);
+    expect((await open(t, { seconds: 1200, again: { from: 0, to: 9000 } })).status).toBe(400);
+  });
+  it('uses the month first, then the extra minutes', async () => {
+    const t = await member();
+    await set({ pro_minutes: 10 });
+    const p = await env.DB.prepare('SELECT id FROM purchases').first<{ id: string }>();
+    await env.DB
+      .prepare("INSERT INTO packs VALUES('k1','tk','meetnote_minutes_60',?,60,1,?,?,1,0,0,NULL)")
+      .bind(p!.id, now, now + 864e5)
+      .run();
+    const r = await open(t);
+    expect(r.data.max_seconds).toBe(130 * 60);
+    await tick(t, r.data.id, { heard: 1800, seconds: 1800 });
+    const me = (await call('GET', '/v1/me', t)).data;
+    expect([me.minutes_used, me.extra_minutes]).toEqual([10, 40]);
+  });
+  it('stops at the switch and at the daily cap, apart from the AI', async () => {
+    const t = await member();
+    const { id } = (await open(t)).data;
+    await set({ daily_listen_cost_usd: 0.1 });
+    await tick(t, id, { heard: 3600, seconds: 3600 });
+    expect(await open(t, { seconds: 3600 })).toMatchObject({ status: 503, data: { error: 'daily_cap' } });
+    const { today } = (await call('GET', '/v1/hub/metrics', 'owner-key')).data;
+    expect(today).toMatchObject({ ai_cost_usd: 0, listen_cost_usd: 0.18, listen_cost_cap_usd: 0.1 });
+    await set({ daily_cost_usd: 0.17 });
+    expect((await call('POST', '/v1/ai', t, ask({ meeting: M, minutes: 60, max_tokens: 100 }))).status).toBe(200);
+    await set({ daily_listen_cost_usd: 20, listen_enabled: false });
+    expect((await call('GET', '/v1/me', t)).data.listen.on).toBe(false);
+    expect(await open(t)).toMatchObject({ status: 503, data: { error: 'listen_paused' } });
+  });
+  it('says so while no key is set, or when the service refuses', async () => {
+    const t = await member();
+    speechStatus = 401;
+    expect(await open(t)).toMatchObject({ status: 503, data: { error: 'listen_unavailable' } });
+    const key = env.SONIOX_API_KEY;
+    delete env.SONIOX_API_KEY;
+    expect((await call('GET', '/v1/me', t)).data.listen.on).toBe(false);
+    expect(await open(t)).toMatchObject({ status: 503, data: { error: 'listen_not_configured' } });
+    env.SONIOX_API_KEY = key;
+  });
+  it('limits how many meetings run at once', async () => {
+    const t = await member();
+    for (const x of 'cdef') expect((await open(t, { meeting: x.repeat(32) })).status).toBe(200);
+    expect((await open(t)).status).toBe(429);
+    now += 13 * 60_000;
+    expect((await open(t)).status).toBe(200);
+  });
+  it('does not let one install report for another', async () => {
+    const t = await member();
+    const { id } = (await open(t)).data;
+    expect((await tick(await join(), id, { heard: 5 })).status).toBe(404);
+  });
+  it('checks at night what was really heard', async () => {
+    const t = await member();
+    const { id } = (await open(t)).data;
+    await tick(t, id, { heard: 60, seconds: 60, done: true });
+    const honest = (await open(t, { meeting: 'c'.repeat(32) })).data.id;
+    await tick(t, honest, { heard: 1800, seconds: 1800, done: true });
+    speechLog = [
+      { client_reference_id: id, input_audio_duration_ms: 7_200_000, cost_usd: '0.36' },
+      { client_reference_id: honest, input_audio_duration_ms: 1_980_000, cost_usd: '0.099' },
+      { client_reference_id: null, input_audio_duration_ms: 1000 },
+    ];
+    await nightly(env, http, now);
+    expect(await used(t)).toBe(150);
+    await nightly(env, http, now);
+    expect(await used(t)).toBe(150);
+    const { days } = (await call('GET', '/v1/hub/metrics', 'owner-key')).data;
+    expect(days['2027-01-10']).toMatchObject({ listen_cost_micros: 459_000, listen_unreported: 1 });
+  });
+  it('refuses malformed requests', async () => {
+    const t = await member();
+    for (const b of [{ meeting: 'x' }, { seconds: -1 }, { seconds: 1e9 }, { again: { from: 5, to: 5 } }]) {
+      expect((await open(t, b)).status).toBe(400);
+    }
+    expect((await tick(t, 'nope')).status).toBe(404);
   });
 });

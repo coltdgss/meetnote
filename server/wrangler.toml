@@ -26,3 +26,5 @@ crons = ["17 3 * * *"]
 
 [vars]
 PLAY_PACKAGE = "com.gsslabs.meetnote"
+# Region of the Soniox project: "" (US), "eu", "jp" or "in".
+SONIOX_REGION = ""

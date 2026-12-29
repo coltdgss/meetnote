@@ -137,7 +137,7 @@ async function chargeDay(
   const r = await db
     .prepare(
       `UPDATE spend SET cost_micros=cost_micros+?1 WHERE day=?2 AND pool=?3
-       AND (SELECT SUM(cost_micros) FROM spend WHERE day=?2)+?1<=?4
+       AND (SELECT SUM(cost_micros) FROM spend WHERE day=?2 AND pool<>'listen')+?1<=?4
        AND (?3<>'trial' OR cost_micros+?1<=?5)`,
     )
     .bind(micros, day, p, s.daily_cost_usd * 1e6, s.daily_trial_cost_usd * 1e6)

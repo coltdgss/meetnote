@@ -6,6 +6,10 @@ export interface Env {
   ASSETS?: Fetcher;
   PLAY_PACKAGE: string;
   ANTHROPIC_API_KEY?: string;
+  /** Soniox project key for transcription; never leaves the server. */
+  SONIOX_API_KEY?: string;
+  /** Where that project keeps its data: '' (US), 'eu', 'jp' or 'in'. */
+  SONIOX_REGION?: string;
   /** Google service account JSON with access to the Play app. */
   GOOGLE_SERVICE_ACCOUNT?: string;
   /** Shared secret in the Pub/Sub push address. */
@@ -50,6 +54,9 @@ export const PRICES: Record<string, [number, number, number, number]> = {
 export const LONG_PRICES: Record<string, { over: number; price: [number, number, number, number] }> = {
   'claude-haiku-5-5': { over: 100_000, price: [0.5, 0.625, 0.05, 2.5] },
 };
+
+/** List price of the speech service, USD per hour. */
+export const LISTEN_PRICES = { plain: 0.12, translated: 0.18 };
 
 /** Models that take the server-side fallback after a refusal. Haiku has
  *  none and refuses the whole request when it is asked for. */
@@ -98,6 +105,17 @@ export interface Settings {
   /** AI cost allowed per hour of extra minutes, in USD, for packs bought
    *  from now on: 0.6 gives the packs $0.60, $1.20 and $3. */
   pack_cost_per_hour_usd: number;
+  /** Online transcription and translation for subscribers; off: every
+   *  meeting is transcribed on the device. */
+  listen_enabled: boolean;
+  /** Minutes a meeting that began within the allowance may go past it. */
+  listen_over_minutes: number;
+  /** How often one part may be transcribed again. */
+  listen_again_times: number;
+  /** Longest single connection to the speech service, in minutes. */
+  listen_session_minutes: number;
+  /** Speech cost per day for everyone together, in USD. */
+  daily_listen_cost_usd: number;
   /** AI cost allowed per customer in the same span, in USD. */
   trial_cost_usd: number;
   pro_cost_usd: number;
@@ -135,6 +153,11 @@ export const DEFAULTS: Settings = {
   launch_until: 0,
   launch_customers: 0,
   pack_cost_per_hour_usd: 0.6,
+  listen_enabled: true,
+  listen_over_minutes: 60,
+  listen_again_times: 1,
+  listen_session_minutes: 240,
+  daily_listen_cost_usd: 20,
   trial_cost_usd: 2,
   pro_cost_usd: 3,
   plus_cost_usd: 1,
