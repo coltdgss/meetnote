@@ -1,6 +1,6 @@
 # Meet Note server (commercial edition)
 
-Holds the AI key, checks Google Play subscriptions, counts AI minutes and gives T-HUB its numbers. Cloudflare Worker + D1. It stores no name, email or IP address, and no meeting text except what a customer puts in a report of bad AI content.
+Holds the AI key, checks Google Play subscriptions, counts AI minutes and gives T-HUB its numbers. Cloudflare Worker + D1. It stores no name, email or IP address, and no meeting text except what a customer puts in a report of bad AI content or a suggestion, and single words they corrected if they agreed to share them.
 
 **Status: built and tested on a local simulator. Not deployed. No real Claude or Google Play request has been made yet.** Cloudflare is a proposal; the Owner has set the prices but not chosen the vendor.
 
@@ -116,6 +116,16 @@ All calls send `Authorization: Bearer <HUB_OWNER_TOKEN or HUB_AUTO_TOKEN>`. T-HU
 **`PATCH /v1/hub/settings`** with any of the settings, for example `{"ai_trial_enabled": false}`; answers the full settings. With the automation key a number may only go down and a switch only off; anything else answers 403 `owner_only`. This is the one-way rule of T-HUB.
 
 **`GET /v1/hub/reports`** (Owner key only): the last 200 reports of AI content: id, day, reason (`offensive`, `wrong`, `privacy`, `other`), place (`report`, `answer`), the customer's note and the text they chose to include. They are not linked to an install and are deleted after 180 days. To delete one sooner, when a customer quotes its id: `npx wrangler d1 execute meetnote --remote --command "DELETE FROM reports WHERE id='…'"`. Daily totals are in the metrics as `ai_reports.<reason>`. Google Play expects these reports to be read and used to improve the prompts and filters.
+
+**`GET /v1/hub/improve`** (Owner key only): what customers sent to improve the app (`src/improve.ts`).
+
+- `proposed`: words that at least 3 people corrected the same way (`lang`, `wrong`, `right`, `people`) and nobody decided on yet. Rarer ones are not shown, because they may be a name or a secret of one meeting. The 3 is a proposal. With few customers this list stays empty.
+- `decided`: the pairs accepted (`active` 1) or turned down (0).
+- `ideas`: the last 200 suggestions, not linked to an install, deleted after 365 days. To delete one sooner: `npx wrangler d1 execute meetnote --remote --command "DELETE FROM ideas WHERE id='…'"`.
+
+**`PATCH /v1/hub/words`** (Owner key only) with `{"lang": "vi", "wrong": "hộp đồng", "right": "hợp đồng", "active": true}` accepts a correction: within a day every app applies it to new transcripts in that language, after which the user's own corrections come. `false` turns it down or takes it back. Accept only pairs where the wrong form is never right by itself: it is replaced everywhere. Ratings of transcripts are in the metrics as `transcript_rating.<lang>.<result>`.
+
+This corrects words; it does not train a speech model. That would need recordings, which the app does not collect.
 
 **`GET /v1/hub/audit`**: the last 200 changes: when, which key (owner or auto), old and new value.
 

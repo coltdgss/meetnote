@@ -20,8 +20,10 @@ import '../legal.dart';
 import '../platform.dart';
 import '../services/account.dart';
 import '../services/billing.dart';
+import '../services/improve.dart';
 import '../services/reminders.dart';
 import '../settings.dart';
+import 'improve_screen.dart';
 import 'legal_screen.dart';
 import 'widgets.dart';
 
@@ -707,6 +709,7 @@ List<Widget> planSettings(BuildContext context) => [
       onChanged: Account.instance.setShareCounts,
     ),
   ),
+  const ImproveTile(),
   ListenableBuilder(
     listenable: Reminders.instance,
     builder: (context, _) => SwitchListTile(
@@ -750,6 +753,8 @@ Future<void> _deleteServerData(BuildContext context) async {
   if (ok != true) return;
   String note;
   try {
+    // What was shared goes too; it is kept apart from the install.
+    await Improve.instance.takeBack();
     await Account.instance.deleteData();
     note = t('server_deleted');
   } catch (e) {
@@ -762,8 +767,10 @@ Future<void> _deleteServerData(BuildContext context) async {
 /// changes nothing for recording and transcription.
 Future<void> startCommerce() async {
   await Account.instance.load();
+  await Improve.instance.load();
   unawaited(() async {
     await Account.instance.refreshIfOld();
+    await Improve.instance.sync();
     if (isAndroid) await Billing.instance.start();
   }());
 }

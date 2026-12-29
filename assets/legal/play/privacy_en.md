@@ -1,16 +1,16 @@
 # Meet Note Privacy Policy
 
-Version 1 · Last updated 26 December 2026
+Version 1 · Last updated 29 December 2026
 
 Meet Note ("the app") records meetings, turns speech into text on your device and writes reports with AI. It is published by GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), "we" below. This policy covers the edition of the app sold on Google Play and the server behind it.
 
 ## 1. Summary
 
 - Recordings, transcripts and reports are stored on your device. Speech becomes text on your device: we never receive audio. Android's own phone backup may also copy app data to your Google account (section 6).
-- When you ask AI for a report, a translation or an answer, the text needed for it goes through our server to our AI provider. Our server passes it on and does not store it. The one exception is text you choose to send us in a report of bad AI content.
+- When you ask AI for a report, a translation or an answer, the text needed for it goes through our server to our AI provider. Our server passes it on and does not store it. The only text we keep is what you choose to send us: a report of bad AI content, a suggestion, or, if you turn it on, words you corrected in a transcript (section 5).
 - You need no account. The app uses a random key made for each installation, and we do not ask for your name or email.
 - Live translation while you record runs on your device with Google ML Kit. What is said is not sent to Google, but Google receives technical data about how the translation is used (section 6).
-- There are no ads and no advertising tracking, and we do not sell personal data. We receive anonymous usage counts only if you turn them on.
+- There are no ads and no advertising tracking, and we do not sell personal data. We receive anonymous usage counts, corrected words and ratings only if you turn sharing on. It is off at first, and the app works the same without it.
 
 ## 2. Who is responsible for what
 
@@ -23,6 +23,7 @@ Meet Note ("the app") records meetings, turns speech into text on your device an
 - Audio recordings, transcripts, reports, summaries, memos, translations and notes.
 - Meeting preparation: names, roles and organisations, agenda, goals and documents you add.
 - People you save: name, and the role or organisation you add. The app does not make voice prints and does not recognise people by their voice.
+- Sentences you choose to read aloud so that the app learns how your own words are misheard. They are checked on your device, never sent to us or to anyone, and left out of Android's backup. You can delete them at any time under "Read aloud for better transcripts". Only the corrected words made from them, as text, join your dictionary.
 - When you confirmed that participants agreed to be recorded, and when you accepted the terms.
 - Meetings you schedule and their reminders.
 - "My context": what you confirm about your work, such as your name, role, field and company, customers, projects, people you often meet, words you use and how you like reports. Once a week, for the first three months or for as long as you choose, the app compares it on your device with your meetings of the last 90 days and suggests changes. No AI is used for this, nothing is sent to us, and nothing is added until you agree. You can remove entries and turn the weekly suggestions off.
@@ -54,6 +55,9 @@ If you do not want any text to leave the device, use only recording, on-device t
 - Statistics about subscribers: every night our server uses the subscription records and the days on which meetings were processed to count how many subscribers use the app often, less often or no longer, by starting week, plan and country. We store only the counts, for groups of at least 10 people, not which group you are in. We use them to improve the app and plan our business, not to make decisions about you.
 - Daily totals for the whole service, such as the number of reports. If you turn on "Share anonymous usage counts", your app adds to those totals. They cannot be traced to a person or an installation.
 - If you use "Report AI content": the reason you pick, whether it was a report or an answer, the day, your note, and the AI text if you choose to include it. We store it under a random report number, not with your installation number. We read these reports to improve the AI's instructions and filters. Please leave out names and other private details that are not needed.
+- If you turn on "Share corrected words and ratings": each word or short phrase you correct in a transcript made on your device, as it was and as you corrected it, with its language, the day you agreed, the version of the wording you agreed to and the day we received it. We store these under a random sharing number made only for this, not with your installation number. They never include audio, whole sentences, the meeting's name or the date of the meeting, and nothing is shared from meetings you marked confidential. The app leaves out digits, addresses, words written like names, and the names and terms it knows, but it can miss one. A corrected word waits on your device for a day, so that you can remove it before it is sent. If you rate a transcript, only the daily total for that language and rating goes up.
+- What we do with corrected words: when at least 3 people made the same correction, we review it, and if we accept it, the app corrects that word for all users. We do not use transcripts from online speech services, or text written by AI, for this.
+- If you send a suggestion: its topic, your text and the day, under a random number, not with your installation number.
 
 To stop abuse we use your IP address for a moment to limit how many installations it can register. We keep only a scrambled value of it, deleted the next day. Our hosting company, **Cloudflare, Inc.** (United States), processes IP addresses and technical request data to run and protect the service.
 
@@ -83,7 +87,8 @@ To stop abuse we use your IP address for a moment to limit how many installation
 - Statistics about subscribers: our legitimate interest in understanding how the app is used and improving it. You may object by writing to us.
 - Technical data that Google ML Kit sends when you use live translation: your choice to turn live translation on, and our legitimate interest in offering translation that keeps what is said on your device.
 - Preventing abuse, controlling cost and acting on reports of AI content: our legitimate interest in keeping the service running and safe.
-- Anonymous usage counts: your consent, which you can withdraw in Settings.
+- Anonymous usage counts, corrected words and ratings: your consent, which you can withdraw in Settings at any time without any disadvantage. Withdrawing deletes the corrected words you sent; a correction we already accepted for all users stays, without any link to you.
+- Suggestions you send us: our legitimate interest in improving the app.
 - Records of sales: legal obligations.
 
 For the people recorded in your meetings, you choose the legal basis.
@@ -97,13 +102,14 @@ We are in Vietnam, and Anthropic, Cloudflare and Google are based in the United 
 - On your device: until you delete it, your automatic deletion removes it, or you uninstall the app.
 - Meeting counters on our server: 90 days. Installation records: 13 months after the last use.
 - Reports of AI content: 180 days.
+- Corrected words you shared: until you turn sharing off, at most 365 days. Suggestions: 365 days.
 - Subscription and extra-minutes records: while the subscription runs and as long as tax and accounting law requires.
 - Statistics about subscribers (counts of groups, without any installation or purchase number): no fixed limit.
 - Messages you send us: as long as needed to answer, at most 2 years.
 
 ## 11. Deleting your data
 
-In the app, open Settings, then "Plan & AI minutes", then "Delete my data on the server". This removes the installation record and the list of counted meetings at once. Subscription records and their usage totals, which we must keep, are not removed, and the subscription itself is cancelled in Google Play. Reports of AI content are not linked to your installation, so this does not remove them; to have one deleted before its 180 days are over, write to us with its report number. If you no longer have the app, write to info@wtemple.app; without the app we may be unable to find your record, because it carries no name.
+In the app, open Settings, then "Plan & AI minutes", then "Delete my data on the server". This removes the installation record, the list of counted meetings and the corrected words you shared at once, and turns that sharing off. To remove only the corrected words, turn sharing off under "Help improve Meet Note". Subscription records and their usage totals, which we must keep, are not removed, and the subscription itself is cancelled in Google Play. Reports of AI content and suggestions are not linked to your installation, so this does not remove them; to have one deleted sooner, write to us with its number. If you no longer have the app, write to info@wtemple.app; without the app we may be unable to find your record, because it carries no name.
 
 ## 12. Your rights
 

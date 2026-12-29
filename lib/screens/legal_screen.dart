@@ -4,12 +4,16 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../brand.dart';
+import '../edition.dart';
 import '../l10n.dart';
 import '../languages.dart';
 import '../legal.dart';
 import '../platform.dart';
+import '../services/account.dart';
+import '../services/improve.dart';
 import '../settings.dart';
 import 'consent_check.dart';
+import 'improve_screen.dart';
 import 'widgets.dart';
 
 /// Number of commitments on the first-run screen (keys legal_ok_N).
@@ -30,10 +34,19 @@ class _LegalAcceptScreenState extends State<LegalAcceptScreen> {
   final _ticked = List.filled(legalCommitments, false);
   bool _saving = false;
 
+  // Optional, and off until the user turns them on. Asked again with new
+  // terms, they show what the user chose before.
+  bool _words = Improve.instance.on;
+  bool _counts = isPlayEdition && Account.instance.shareCounts;
+
   bool get _all => _ticked.every((v) => v);
 
   Future<void> _accept() async {
     setState(() => _saving = true);
+    if (isPlayEdition) {
+      await Improve.instance.setOn(_words);
+      await Account.instance.setShareCounts(_counts);
+    }
     await Settings.instance.acceptLegal(legalVersion);
   }
 
@@ -132,6 +145,15 @@ class _LegalAcceptScreenState extends State<LegalAcceptScreen> {
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
+                    if (isPlayEdition) ...[
+                      const SizedBox(height: 16),
+                      ImproveOffer(
+                        words: _words,
+                        counts: _counts,
+                        onWords: (v) => setState(() => _words = v),
+                        onCounts: (v) => setState(() => _counts = v),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -356,6 +378,7 @@ class LegalCenterScreen extends StatelessWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => openLegalGuide(context),
             ),
+            const ImproveTile(),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.verified_outlined),

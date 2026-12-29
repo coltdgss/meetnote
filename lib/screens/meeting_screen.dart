@@ -30,6 +30,7 @@ import 'meeting_type_picker.dart';
 import 'memo_screen.dart';
 import 'prep_screen.dart';
 import '../services/export.dart';
+import '../services/improve.dart';
 import '../services/ics.dart';
 import '../services/vietnamese.dart';
 import '../services/confirm.dart';
@@ -348,6 +349,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       final r = applyLearnedFixes(m.segments, {fix.wrong: fix.right});
       m.segments = r.segments;
       more = r.applied;
+      await Improve.instance.corrected(m, seg, fix.wrong, fix.right);
     }
     transcriptChanged(m);
     await MeetingStore.instance.save(m);
@@ -363,7 +365,10 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       msg,
       alsoUndo: fix == null
           ? null
-          : () => s.setLearnedFixes(Map.of(s.learnedFixes)..remove(fix.wrong)),
+          : () {
+              s.setLearnedFixes(Map.of(s.learnedFixes)..remove(fix.wrong));
+              Improve.instance.drop(fix.wrong, fix.right);
+            },
     );
   }
 
