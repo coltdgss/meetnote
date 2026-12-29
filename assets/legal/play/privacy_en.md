@@ -23,6 +23,7 @@ Meet Note ("the app") records meetings, turns speech into text on your device an
 - Audio recordings, transcripts, reports, summaries, memos, translations and notes.
 - Meeting preparation: names, roles and organisations, agenda, goals and documents you add.
 - People you save: name, and the role or organisation you add. The app does not make voice prints and does not recognise people by their voice.
+- Sentences you choose to read aloud so that the app learns how your own words are misheard. They are checked on your device, never sent to us or to anyone, and left out of Android's backup. You can delete them at any time under "Read aloud for better transcripts". Only the corrected words made from them, as text, join your dictionary.
 - When you confirmed that participants agreed to be recorded, and when you accepted the terms.
 - Meetings you schedule and their reminders.
 - "My context": what you confirm about your work, such as your name, role, field and company, customers, projects, people you often meet, words you use and how you like reports. Once a week, for the first three months or for as long as you choose, the app compares it on your device with your meetings of the last 90 days and suggests changes. No AI is used for this, nothing is sent to us, and nothing is added until you agree. You can remove entries and turn the weekly suggestions off.

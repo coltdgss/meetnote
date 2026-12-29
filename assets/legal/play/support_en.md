@@ -41,6 +41,12 @@ Tap "Report AI content" under a report or an answer, or choose it from the meeti
 - Once a week the home screen can suggest changes, worked out on your phone from your recent meetings. Nothing changes until you tap "Apply", and you can undo it. This is on for the first three months; after that you decide.
 - What is on the page is sent with the transcript when AI writes a report. Remove an entry to stop sending it.
 
+## Read aloud for better transcripts
+
+- Open Settings, then People & terms, then "Read aloud for better transcripts". Add your own words, such as company or product names, read the sentence, and tick what the app should correct by itself.
+- It needs the language pack on your phone. The recordings stay on the phone and can be deleted there. The dictionary is used for every later meeting.
+- After you install a better language pack, tap "Check again".
+
 ## Meeting reminders
 
 - **A reminder comes late:** open the scheduled meeting and tap "Remind on time", then allow alarms for Meet Note.
