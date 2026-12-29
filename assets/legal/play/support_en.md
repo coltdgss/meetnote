@@ -41,14 +41,26 @@ Tap "Report AI content" under a report or an answer, or choose it from the meeti
 - Once a week the home screen can suggest changes, worked out on your phone from your recent meetings. Nothing changes until you tap "Apply", and you can undo it. This is on for the first three months; after that you decide.
 - What is on the page is sent with the transcript when AI writes a report. Remove an entry to stop sending it.
 
+## Read aloud for better transcripts
+
+- Open Settings, then People & terms, then "Read aloud for better transcripts". Add your own words, such as company or product names, read the sentence, and tick what the app should correct by itself.
+- It needs the language pack on your phone. The recordings stay on the phone and can be deleted there. The dictionary is used for every later meeting.
+- After you install a better language pack, tap "Check again".
+
 ## Meeting reminders
 
 - **A reminder comes late:** open the scheduled meeting and tap "Remind on time", then allow alarms for Meet Note.
 - **No reminder comes:** allow notifications for Meet Note in the phone's settings.
 - A reminder never starts a recording by itself. "Start recording" opens the app, which first asks whether everyone agreed.
 
+## Help improve Meet Note
+
+- Open Settings, then "Plan & AI minutes", then "Help improve Meet Note". There you can share the words you correct and your ratings, see what waits and what was sent, and turn it off again. Turning it off deletes the words you sent from our server.
+- It is optional and off at first. No audio and no whole sentences are sent.
+- "Suggest an improvement" sends us your idea. We cannot answer inside the app; write to info@wtemple.app if you want a reply.
+
 ## Delete your data
 
 - **On the phone:** delete meetings in the app, or uninstall it.
-- **On our server:** Settings, "Plan & AI minutes", "Delete my data on the server". This removes the anonymous installation record and its minute counters. It does not cancel a subscription.
+- **On our server:** Settings, "Plan & AI minutes", "Delete my data on the server". This removes the anonymous installation record, its minute counters and the corrected words you shared. It does not cancel a subscription.
 - **Without the app:** write to info@wtemple.app.

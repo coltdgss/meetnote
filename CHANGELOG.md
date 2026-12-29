@@ -4,6 +4,10 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Đọc mẫu để chép đúng hơn
+- Cài đặt → Người & từ ngữ → **Đọc mẫu để chép đúng hơn**: đọc câu chứa từ riêng, chọn từ bị nghe sai để lưu vào từ điển riêng. Từ đã lưu được tự động sửa trong mọi cuộc họp sau, với mọi dịch vụ chép lời.
+- Giọng đọc chỉ lưu trên máy: không gửi đi, không đồng bộ Drive, không có trong bản sao lưu. Xóa được bất kỳ lúc nào.
+
 ### Sửa ô xám che trang Gói ngôn ngữ, và dịch không ra chữ khi app theo ngôn ngữ của máy
 - Khi Ngôn ngữ giao diện là "Theo ngôn ngữ của máy", phần dịch trực tiếp bị lỗi: ô xám che kín trang Gói ngôn ngữ, và lúc ghi âm không câu nào được dịch. Nay app dịch sang đúng ngôn ngữ đang hiển thị.
 - Nếu một phần của trang bị lỗi, chỉ phần đó hiện một dòng báo, các phần còn lại vẫn dùng được.
@@ -43,6 +47,9 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Khi bản chép lời ghi số bằng chữ ("one thousand and twenty", "một nghìn không trăm hai mươi", "二千"), app hiểu đúng con số nên không còn báo nhầm là số đó không có trong cuộc họp. Có tiếng Anh, Việt, Nhật và Trung.
 
 ### Bản thương mại Meet Note (`com.gsslabs.meetnote`, chưa phát hành)
+- **Cùng cải thiện Meet Note (không bắt buộc):** màn hình đồng ý lần đầu có thêm phần xin phép riêng, hai công tắc đều tắt sẵn: chia sẻ từ đã sửa và đánh giá bản chép lời, gửi số đếm sử dụng ẩn danh. Không bật thì app vẫn dùng như nhau. Chỉ gửi từng từ, không gửi âm thanh, cả câu, tên app biết hay cuộc họp bảo mật; chỉ lấy từ bản chép làm trên máy. Từ đã sửa chờ một ngày để khách xem và bỏ ra; tắt chia sẻ thì máy chủ xóa.
+- Từ nào có từ 3 người sửa giống nhau thì Owner thấy ở `/v1/hub/improve`; duyệt rồi thì mọi app tự sửa từ đó.
+- Nút **"Đề xuất cải tiến"** ở Cài đặt → Giới thiệu: khách viết ý kiến gửi về máy chủ.
 - Cài đặt → Ngôn ngữ có thêm lối vào **Gói ngôn ngữ trên máy** để tải gói chép lời và gói dịch. Lối vào ở trang Ghi âm vẫn còn.
 - Cài đặt → Giới thiệu có nút **Kiểm tra bản mới**, hỏi Google Play (không hỏi GitHub). Có bản mới thì có nút mở trang của app trên Google Play để cập nhật. Bản cài bằng file tải tay thì app nói rõ là không kiểm tra được, không báo là mới nhất.
 - Khách không phải nhập API key. Phần AI chạy qua máy chủ riêng (`server/`), tính bằng phút AI: phải đăng ký gói Pro mới dùng được AI; 7 ngày thử có tối đa 120 phút AI, sau đó có phút mới mỗi tháng. Ghi âm và chép lời chạy trên máy, không giới hạn.

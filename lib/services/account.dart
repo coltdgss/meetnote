@@ -389,6 +389,33 @@ class Account extends ChangeNotifier {
     return decodeJson(_label, r)['id'] as String;
   });
 
+  /// Suggests an improvement; the suggestion's number. Not linked to the
+  /// install.
+  Future<String> sendIdea({
+    required String topic,
+    required String text,
+  }) async =>
+      (await postJson('ideas', {'topic': topic, 'text': text}))['id'] as String;
+
+  Future<Map<String, dynamic>> postJson(
+    String path,
+    Map<String, Object?> body,
+  ) => _authed((auth) async {
+    final r = await httpClient
+        .post(
+          _url(path),
+          headers: {...auth, 'content-type': 'application/json'},
+          body: jsonEncode(body),
+        )
+        .timeout(_wait);
+    return decodeJson(_label, r);
+  });
+
+  Future<Map<String, dynamic>> getJson(String path) => _authed((auth) async {
+    final r = await httpClient.get(_url(path), headers: auth).timeout(_wait);
+    return decodeJson(_label, r);
+  });
+
   /// Whether the user lets the app count which features are used. Off
   /// until they turn it on.
   bool get shareCounts => _prefs?.getBool('shareCounts') ?? false;

@@ -172,6 +172,7 @@ List<_SearchEntry> _searchIndex() {
     e(t('mark_title'), _PageId.minutes),
     e(t('custom_template'), _PageId.minutes, true),
     e(t('people'), _PageId.people),
+    e(t('read_title'), _PageId.people),
     e(t('ctx_title'), _PageId.people),
     e(t('ctx_weekly'), _PageId.people),
     e(t('glossary_hint'), _PageId.people),
@@ -755,6 +756,17 @@ List<Widget> _peopleBasic(BuildContext context) {
       ),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => openMyContext(context),
+    ),
+    ListTile(
+      key: const ValueKey('read_aloud'),
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.record_voice_over_outlined),
+      title: Text(t('read_title')),
+      subtitle: Text(t('read_short')),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () =>
+          Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const ReadAloudScreen())),
     ),
     ListTile(
       contentPadding: EdgeInsets.zero,

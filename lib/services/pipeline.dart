@@ -30,6 +30,7 @@ import 'keep_alive.dart';
 import 'http_util.dart';
 import 'live_stt.dart';
 import 'live_translate.dart';
+import 'improve.dart';
 import 'local_speech.dart';
 import 'lang_guard.dart';
 import 'learning.dart';
@@ -353,7 +354,10 @@ class Pipeline extends ChangeNotifier {
         m.otherLangDismissed = false;
         // Fixes the user taught the app in earlier meetings.
         if (s.autoGlossary && !_fixed.remove(id)) {
-          m.segments = applyLearnedFixes(m.segments, s.learnedFixes).segments;
+          m.segments = applyLearnedFixes(
+            m.segments,
+            fixesFor(s, m.wholeLang ?? s.meetingLang),
+          ).segments;
         }
         m.timings['transcribe'] = sttClock.elapsedMilliseconds;
         if (m.durationSec == 0 && m.segments.isNotEmpty) {
@@ -1267,7 +1271,7 @@ class Pipeline extends ChangeNotifier {
         // First the words are put right, so that they are translated right.
         lines = keepSpokenLines(lines, lang);
         if (s.autoGlossary) {
-          lines = applyLearnedFixes(lines, s.learnedFixes).segments;
+          lines = applyLearnedFixes(lines, fixesFor(s, lang)).segments;
         }
         final memory = await memoryFor(m);
         lines = await translateLines(
