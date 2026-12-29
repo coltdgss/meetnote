@@ -400,7 +400,7 @@ void main() {
     expect(apis.claudeRequest!['output_config']['effort'], 'high');
     expect(apis.claudeRequest!['system'], contains('EXPERT'));
     // Fast report: the big picture first, then four parts at once, then
-    // the final pass that ties them together, and the director's report;
+    // the final pass that ties them together, and the analysis report;
     // only the timeline uses the fast model, and the transcript is cached
     // for the other requests. Each part is first asked for without a schema,
     // which keeps that cache; these fake answers lack fields, so each is
@@ -411,7 +411,9 @@ void main() {
     ];
     expect(firstAsks, hasLength(3 + reportParts.length));
     expect(
-      firstAsks.where((r) => _userText(r).contains('executive assistant')),
+      firstAsks.where(
+        (r) => _userText(r).contains('starts with the conclusion'),
+      ),
       hasLength(1),
     );
     expect(_userText(apis.claudeRequests.last), contains('FINAL PASS'));
