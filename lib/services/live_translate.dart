@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 
 import '../languages.dart';
 import '../models.dart';
+import 'ai_translator.dart';
 import 'keep_meaning.dart';
 import 'live_stt.dart';
 import 'term_pairs.dart';
@@ -86,6 +87,9 @@ class LiveTranslator extends ChangeNotifier {
   /// Recordings being translated now: they need the engine.
   static int _open = 0;
 
+  /// Whether a recording is being translated.
+  static bool get running => _open > 0;
+
   final _queue = ListQueue<Segment>();
   final _seen = HashSet<Segment>.identity();
   bool _busy = false;
@@ -161,12 +165,61 @@ class LiveTranslator extends ChangeNotifier {
       final l = live.lines[i];
       // Lines are only added at the end: the rest is known.
       if (!_seen.add(l)) break;
-      if (l.translation == null) {
+      if (l.translation != null) continue;
+      if (live.translates) {
+        // A service that translates as it hears brings it along, or a
+        // moment later. When it never does, the line is not left alone.
+        _late[l] = Timer(lateAfter, () => _missed(l));
+      } else {
         _queue.add(l);
         added = true;
       }
     }
+    if (_held.isNotEmpty && !live.onDevice) {
+      // The network is back: the AI can translate them.
+      _queue.addAll(_held);
+      _held.clear();
+      added = true;
+    }
+    for (final l in live.takeUntranslated()) {
+      _late.remove(l)?.cancel();
+      _seen.add(l);
+      _queue.add(l);
+      added = true;
+    }
     if (added && !_busy) _work = _run();
+  }
+
+  /// How long the service that hears may take to bring a translation.
+  static const lateAfter = Duration(seconds: 4);
+
+  /// Lines waiting for the translation of the service that hears.
+  final _late = HashMap<Segment, Timer>.identity();
+
+  /// Lines heard on the device without a pack there to translate them.
+  final _held = <Segment>[];
+
+  /// Whether the device's own engine translated in place of an online one.
+  bool usedDevice = false;
+
+  /// Whether the device can translate between [from] and [to] by itself.
+  Future<bool> _deviceCan(String from, String to) async {
+    final e = TranslateEngine.device;
+    if (!e.available) return false;
+    try {
+      final have = await e.models();
+      return [from, to].every((l) => l == 'en' || have.contains(l));
+    } catch (e) {
+      debugPrint('translation packs unknown: $e');
+      return false;
+    }
+  }
+
+  void _missed(Segment line) {
+    _late.remove(line)?.cancel();
+    if (_closed || !live.lines.any((l) => identical(l, line))) return;
+    _queue.add(line);
+    if (!_busy) _work = _run();
   }
 
   Future<void> _run() async {
@@ -195,13 +248,22 @@ class LiveTranslator extends ChangeNotifier {
 
   Future<void> _translate(Segment line) async {
     final langs = spoken();
-    final engine = TranslateEngine.instance;
+    var engine = TranslateEngine.instance;
     final from = await lineLang(line.text, langs, engine);
     if (from == null) return;
     final to = targetLang(from, langs, reader(), other: other());
     if (to == null || to == from) return;
     // Without a pack the line waits for [_onPacks].
     if (!_packs.has(from) || !_packs.has(to)) return;
+    // Heard on the device as there is no network: translated there too.
+    if (engine.byAi && live.heardOnDevice(line)) {
+      if (await _deviceCan(from, to)) {
+        engine = TranslateEngine.device;
+      } else if (live.onDevice) {
+        _held.add(line);
+        return;
+      }
+    }
     final r = await translateKeeping(
       engine,
       line.text,
@@ -216,6 +278,7 @@ class LiveTranslator extends ChangeNotifier {
     );
     _fails = 0;
     if (_closed || r.text.isEmpty) return;
+    if (engine.byAi != TranslateEngine.instance.byAi) usedDevice = true;
     _replace(line, line.withTranslation(r.text, lang: from, doubt: r.doubt));
   }
 
@@ -249,6 +312,7 @@ class LiveTranslator extends ChangeNotifier {
   /// Waits for the lines still being translated, at most [limit].
   Future<void> settle([Duration limit = const Duration(seconds: 5)]) {
     _onLines();
+    _late.keys.toList().forEach(_missed);
     return _work.timeout(limit, onTimeout: () {}).catchError((Object _) {});
   }
 
@@ -256,10 +320,17 @@ class LiveTranslator extends ChangeNotifier {
     if (_closed) return;
     _closed = true;
     _open--;
+    for (final t in _late.values) {
+      t.cancel();
+    }
+    _late.clear();
     live.removeListener(_onLines);
     _packs.removeListener(_onPacks);
     TranslateEngine.instance.close();
+    if (usedDevice) TranslateEngine.device.close();
     dispose();
+    // A choice made meanwhile.
+    applyWaitingEngine();
   }
 }
 

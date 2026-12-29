@@ -213,7 +213,21 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
               const WidgetSpan(
                 child: SizedBox(key: ValueKey('indent'), width: 24),
               ),
-            if (liveHasSpeakers(widget.live.provider))
+            if (widget.live.heardOnDevice(l)) ...[
+              if (start)
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Icon(
+                      Icons.smartphone,
+                      size: 14,
+                      color: scheme.outline,
+                      semanticLabel: t('heard_offline_mark'),
+                    ),
+                  ),
+                ),
+            ] else if (liveHasSpeakers(widget.live.provider))
               TextSpan(
                 text: '${l.speaker}  ',
                 style: TextStyle(
@@ -238,7 +252,7 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
           Expanded(child: line),
           const SizedBox(width: 24),
           Expanded(
-            child: Padding(padding: gap, child: _translation(l)),
+            child: Padding(padding: gap, child: _translation(l, named: true)),
           ),
         ],
       );
@@ -267,7 +281,8 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
   /// The translation of [l] in a half of its own: dots while it is on its
   /// way, nothing when there is none. [start]: name who speaks, as beside
   /// what was said.
-  Widget _translation(Segment l, {bool start = false}) {
+  /// [named]: who speaks, without the indent.
+  Widget _translation(Segment l, {bool start = false, bool named = false}) {
     final translator = widget.translator;
     if (translator == null) return const SizedBox.shrink();
     if (l.translation == null) {
@@ -286,8 +301,9 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
         framed: false,
         spans: [
           if (start) const WidgetSpan(child: SizedBox(width: 24)),
-          if (widget.show == LiveShow.translated &&
-              liveHasSpeakers(widget.live.provider))
+          if ((named || widget.show == LiveShow.translated) &&
+              liveHasSpeakers(widget.live.provider) &&
+              !widget.live.heardOnDevice(l))
             TextSpan(
               text: '${l.speaker}  ',
               style: TextStyle(
@@ -349,8 +365,13 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
         for (final (i, line) in lines.indexed)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              line,
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  if (i == 0) ..._speakingNow(context),
+                  TextSpan(text: line),
+                ],
+              ),
               style: i < lines.length - 1
                   ? style
                   : style?.copyWith(
@@ -361,6 +382,74 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
           ),
       ],
     );
+  }
+
+  /// Who says the sentence going on now, when the service tells.
+  List<InlineSpan> _speakingNow(BuildContext context) => [
+    if (widget.live.interimSpeaker case final who when who.isNotEmpty)
+      TextSpan(
+        text: '$who  ',
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          fontStyle: FontStyle.normal,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+      ),
+  ];
+
+  /// The translation of the sentence going on now, for a service that
+  /// translates while it hears.
+  Widget _speakingTranslation({bool framed = true}) => TranslationLine(
+    key: const ValueKey('live_translation_now'),
+    Segment(speaker: '', text: '', start: 0, end: 0),
+    framed: framed,
+    spans: [
+      if (!framed) ..._speakingNow(context),
+      TextSpan(
+        text: widget.live.interimTranslation,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.outline,
+          fontStyle: FontStyle.italic,
+        ),
+      ),
+    ],
+  );
+
+  /// The words going on now, with their translation where this view has one.
+  Widget _now(BuildContext context) {
+    final live = widget.live;
+    final translated =
+        widget.translator != null && live.interimTranslation.isNotEmpty;
+    switch (widget.show) {
+      case LiveShow.translated:
+        return translated
+            ? Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: _speakingTranslation(framed: false),
+              )
+            : const SizedBox.shrink();
+      case LiveShow.columns when translated:
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: _spoken(context)),
+            const SizedBox(width: 24),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: _speakingTranslation(framed: false),
+              ),
+            ),
+          ],
+        );
+      case LiveShow.both when translated:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [_spoken(context), _speakingTranslation()],
+        );
+      default:
+        return _half(_spoken(context));
+    }
   }
 
   /// Where the next words will appear, while they are on their way.
@@ -446,13 +535,13 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
                         itemCount: later + 2,
                         itemBuilder: (c, k) => k < later
                             ? _line(c, _pivot + k)
-                            : onlyTranslated
-                            ? const SizedBox.shrink()
                             : k > later
-                            ? _half(_waiting(live.work))
+                            ? onlyTranslated
+                                  ? const SizedBox.shrink()
+                                  : _half(_waiting(live.work))
                             : live.interim.isEmpty
                             ? const SizedBox.shrink()
-                            : _half(_spoken(context)),
+                            : _now(c),
                       ),
                     ),
                     SliverPadding(

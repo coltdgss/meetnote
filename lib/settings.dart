@@ -99,7 +99,7 @@ class Settings extends ChangeNotifier {
           : 'free');
   String? _plan;
 
-  /// Speech to text: assemblyai or gemini.
+  /// Speech to text: assemblyai, soniox or gemini.
   String sttProvider = 'assemblyai';
 
   /// Live transcription while recording: local (on device, the default:
@@ -135,6 +135,10 @@ class Settings extends ChangeNotifier {
   /// Show tips for what is missing (language pack, space, network, AI key,
   /// limits) with a button to the fix.
   bool readyTips = true;
+
+  /// Whether the device transcribes while the live service cannot be
+  /// reached, when it has the language's pack.
+  bool offlineLocal = true;
 
   /// When the choices that habits can also suggest (see
   /// services/record_habits.dart) were last picked by the user: only
@@ -250,6 +254,25 @@ class Settings extends ChangeNotifier {
   /// user last left it.
   bool liveTranslate = true;
 
+  /// Who translates live: device (the default: free, nothing said leaves it)
+  /// ai, the analysis AI over the network, or live, Soniox while it
+  /// transcribes.
+  String translateBy = 'device';
+
+  /// Whether live translation is done by the online AI: chosen, on the paid
+  /// plan (a request for each line would use up a free key at once) and with
+  /// a key.
+  bool get translatesByAi =>
+      translateBy == 'ai' && !isFree && llmChain.isNotEmpty;
+
+  /// Whether Soniox translates while it transcribes: chosen, and Soniox is
+  /// the live service, with a key.
+  bool get translatesWhileHearing =>
+      translateBy == 'live' &&
+      !isFree &&
+      liveStt == 'soniox' &&
+      hasKey(ApiKey.soniox);
+
   /// The notice about it has been read. Nothing is translated, and no pack
   /// is looked for or downloaded, before.
   bool translateNoticeSeen = false;
@@ -363,9 +386,11 @@ class Settings extends ChangeNotifier {
     liveNotes = _prefs.getBool('liveNotes') ?? liveNotes;
     llmAutoSwitch = _prefs.getBool('llmAutoSwitch') ?? llmAutoSwitch;
     readyTips = _prefs.getBool('readyTips') ?? readyTips;
+    offlineLocal = _prefs.getBool('offlineLocal') ?? offlineLocal;
     glossary = _prefs.getString('glossary') ?? glossary;
     liveTranslate = _prefs.getBool('liveTranslate') ?? liveTranslate;
     translateTo = _prefs.getString('translateTo') ?? translateTo;
+    translateBy = _prefs.getString('translateBy') ?? translateBy;
     liveSplit = _prefs.getString('liveSplit') ?? liveSplit;
     translateNotice = _prefs.getBool('translateNotice') ?? translateNotice;
     translateNoticeSeen =
@@ -529,6 +554,8 @@ class Settings extends ChangeNotifier {
         glossary = value;
       case 'translateTo':
         translateTo = value;
+      case 'translateBy':
+        translateBy = value;
       case 'liveSplit':
         liveSplit = value;
       case 'analysisMode':
@@ -746,6 +773,8 @@ class Settings extends ChangeNotifier {
         llmAutoSwitch = v;
       case 'readyTips':
         readyTips = v;
+      case 'offlineLocal':
+        offlineLocal = v;
       case 'exportMark':
         exportMark = v;
       case 'liveTranslate':
@@ -770,7 +799,7 @@ class Settings extends ChangeNotifier {
   String get effectiveStt {
     if (isFree) return 'gemini';
     if (hasKey(keyFor(sttProvider))) return sttProvider;
-    for (final p in const ['assemblyai', 'gemini']) {
+    for (final p in const ['assemblyai', 'soniox', 'gemini']) {
       if (hasKey(keyFor(p))) return p;
     }
     return sttProvider;

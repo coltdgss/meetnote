@@ -9,7 +9,7 @@ MeetNote ("the app") records meetings, turns speech into text and writes reports
 - MeetNote has no account and no server of its own. We do not receive your recordings, transcripts, reports, voice prints or API keys.
 - Everything you create is stored on your device. It leaves the device only when you use a feature that needs it: an online AI service you chose, Google Drive backup you turned on, or a file you share. Android's own phone backup may also copy it (section 5).
 - Online AI services are reached directly from your device with your own API key. Each service handles the data under its own terms.
-- Live translation while you record runs on your device. On Windows, translating sends nothing to anyone. On Android it uses Google ML Kit: what is said is not sent to Google, but Google receives technical data about how the translation is used (section 5).
+- Live translation while you record runs on your device, unless you choose translation by an online AI (section 4). On the device: On Windows, translating sends nothing to anyone. On Android it uses Google ML Kit: what is said is not sent to Google, but Google receives technical data about how the translation is used (section 5).
 - The app has no ads and no tracking, we collect no usage statistics, and we do not sell or share personal data.
 
 ## 2. Who is responsible for what
@@ -35,7 +35,7 @@ Uninstalling the Android app deletes its data from the device, except files you 
 
 ## 4. Data sent to online AI services
 
-When you transcribe, analyse, translate or ask questions about a meeting with an online service, the app sends the audio and/or text directly from your device to the provider you chose, with your API key. During recording, live transcription sends audio as it is recorded if you chose an online live mode.
+When you transcribe, analyse, translate or ask questions about a meeting with an online service, the app sends the audio and/or text directly from your device to the provider you chose, with your API key. During recording, live transcription sends audio as it is recorded if you chose an online live mode. If you choose translation by Soniox while people speak, Soniox translates from that audio and receives your glossary and the topic of the meeting; lines it leaves out, lines whose language it mistakes and lines outside those two languages are sent to the AI provider you chose, if any. If you choose live translation by AI, each line said, the few lines before it and the terms it holds are sent to the AI provider as you record.
 
 With the transcript, the app sends what helps the AI understand it: the meeting's title and preparation, names, roles and organisations of the participants, the calendar event's title and invitees, glossary terms, and the entries of "My context", also when the customers or people in them did not take part in that meeting. To keep an entry from being sent, remove it.
 

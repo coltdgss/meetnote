@@ -16,6 +16,7 @@ import '../platform.dart';
 import '../services/key_check.dart';
 import '../services/openrouter_auth.dart';
 import '../services/learning.dart';
+import '../services/live_stt.dart' show livePerHour;
 import '../services/calendar.dart';
 import '../services/google_desktop_auth.dart';
 import '../services/export_mark.dart';

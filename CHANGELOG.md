@@ -4,6 +4,15 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Chép lời bằng Soniox sau cuộc họp, dịch trực tiếp bằng AI
+- **Soniox chép lại cả cuộc họp** sau khi ghi hoặc khi nhập file, không chỉ chép trực tiếp. Có tách người nói, giữ đúng các ngôn ngữ đã chọn, khoảng $0.10/giờ. App xoá âm thanh và bản chép trên Soniox ngay khi lấy xong. Bộ mới "Soniox + Claude" ở Cài đặt → AI & tài khoản bật Soniox cho cả lúc họp lẫn sau họp.
+- **Dịch ngay khi đang nói (Soniox):** bản dịch chạy theo lời nói, không chờ hết câu, dùng Bảng thuật ngữ. Dịch giữa hai thứ tiếng, khoảng $0.18/giờ gồm cả chép lời. Bộ "Soniox + Claude" bật sẵn cách dịch này.
+- **Soniox đứt kết nối thì tự nối lại**, gửi lại tối đa 30 giây âm thanh chưa chép, không phải dừng ghi. Bản dịch bị nhầm về đúng thứ tiếng gốc được bỏ và dịch lại bằng AI phân tích. Bản dịch có ghi ai đang nói.
+- **Mất mạng thì chép trên máy:** mất kết nối dưới 10 giây thì âm thanh chờ rồi gửi sau; lâu hơn thì gói ngôn ngữ trên máy chép tiếp từ đúng chỗ dở. Mạng ổn định 10 giây và tới khoảng nghỉ giữa câu thì quay lại dịch vụ trực tuyến. Đoạn chép trên máy được đánh dấu và dùng luôn; bấm "Chép lại" nếu muốn dịch vụ trực tuyến làm lại đoạn đó. Tắt được ở Cài đặt → Ghi âm → Nâng cao.
+- **Dịch trực tiếp bằng AI** (tự chọn, mặc định vẫn dịch trên máy): AI phân tích của bạn dịch từng câu, biết Bảng thuật ngữ và vài câu nói trước đó. Chỉ có ở gói trả phí. Màn chọn ghi rõ chi phí ước tính và nội dung được gửi đi.
+- **Bảng thuật ngữ nay giúp cả chép lời:** các từ trong bảng được báo trước cho bộ nhận giọng, không chỉ dùng khi dịch.
+- Trang AI & tài khoản nói rõ khi app đang chép bằng gói trên máy nên hãng đã chọn chưa được dùng, kèm nút chuyển sang hãng đó.
+
 ### Windows: dịch song ngữ trực tiếp, nhắc lịch khi app đã đóng
 - **Dịch song ngữ trực tiếp và chia đôi màn hình** nay có trên Windows. Máy tính dùng mô hình dịch riêng (Hy-MT3, giấy phép Apache 2.0) lớn hơn nhiều so với bộ dịch trên điện thoại: dịch thẳng Việt ↔ Nhật chứ không đi vòng qua tiếng Anh, biết Bảng thuật ngữ và vài câu nói ngay trước đó. Miễn phí, lời nói không rời máy. Tải một lần khoảng 1,35 GB cho mọi ngôn ngữ, tạm dừng mạng thì tải tiếp được; nên có RAM từ 8 GB. App không tự tải, xoá được ở Cài đặt → Gói ngôn ngữ.
 - **Nhắc lịch họp cả khi app đã đóng**, bằng thông báo của Windows, miễn là máy tính đang bật. Thông báo có nút "Bắt đầu ghi". Khi xử lý xong cuộc họp mà app đang ở nền, Windows cũng báo.
