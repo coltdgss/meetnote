@@ -51,9 +51,13 @@ export async function metrics(env: Env, now: number, url: URL) {
       .bind(from, to)
       .all(),
     db
-      .prepare('SELECT COALESCE(SUM(cost_micros),0) AS n FROM spend WHERE day=?')
+      .prepare(
+        `SELECT COALESCE(SUM(CASE WHEN pool='listen' THEN 0 ELSE cost_micros END),0) AS ai,
+           COALESCE(SUM(CASE WHEN pool='listen' THEN cost_micros ELSE 0 END),0) AS listen
+         FROM spend WHERE day=?`,
+      )
       .bind(dayOf(now))
-      .first<{ n: number }>(),
+      .first<{ ai: number; listen: number }>(),
     loadSettings(db),
   ]);
   const days: Record<string, Record<string, number>> = {};
@@ -71,11 +75,14 @@ export async function metrics(env: Env, now: number, url: URL) {
     renewing: price.results,
     habits: habits.results,
     today: {
-      ai_cost_usd: (spend?.n ?? 0) / 1e6,
+      ai_cost_usd: (spend?.ai ?? 0) / 1e6,
       ai_cost_cap_usd: settings.daily_cost_usd,
+      listen_cost_usd: (spend?.listen ?? 0) / 1e6,
+      listen_cost_cap_usd: settings.daily_listen_cost_usd,
     },
     health: {
       ai_key: Boolean(env.ANTHROPIC_API_KEY),
+      speech_key: Boolean(env.SONIOX_API_KEY),
       play_access: Boolean(env.GOOGLE_SERVICE_ACCOUNT),
       play_notifications: Boolean(env.RTDN_SECRET),
     },
@@ -87,9 +94,19 @@ export async function metrics(env: Env, now: number, url: URL) {
 const MAX: Partial<Record<keyof Settings, number>> = {
   trial_minutes: 600,
   pro_minutes: 6000,
+  plus_minutes: 6000,
+  // 1 January 2100.
+  launch_until: 4_102_444_800_000,
+  launch_customers: 1_000_000,
   pack_cost_per_hour_usd: 6,
+  listen_over_minutes: 240,
+  listen_again_times: 5,
+  // Soniox ends a connection after 300 minutes.
+  listen_session_minutes: 290,
+  daily_listen_cost_usd: 500,
   trial_cost_usd: 10,
   pro_cost_usd: 50,
+  plus_cost_usd: 50,
   daily_cost_usd: 500,
   daily_trial_cost_usd: 100,
   register_per_ip: 1000,

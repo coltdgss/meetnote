@@ -102,6 +102,7 @@ class ReadyState {
     this.packsOn = false,
     this.payUntil,
     this.payHold = false,
+    this.payPlan = '',
   });
 
   /// Live transcription choice: local, gemini, assemblyai, soniox or off.
@@ -162,8 +163,11 @@ class ReadyState {
   /// as shown to the user (commercial edition).
   final String? payUntil;
 
-  /// Pro stopped because the payment kept failing (commercial edition).
+  /// The plan stopped because the payment kept failing (commercial edition).
   final bool payHold;
+
+  /// The plan the payment is for, as the customer knows it.
+  final String payPlan;
 }
 
 /// Space a pack needs while it downloads and unpacks: the archive, the
@@ -177,13 +181,15 @@ String _mb(int bytes) => '${(bytes / 1e6).round()}';
 List<ReadyTip> readyTips(ReadyState s) {
   final out = <ReadyTip>[];
   if (s.payHold || s.payUntil != null) {
-    // Two ids: put off while Pro still works, it is said again once it stops.
+    // Two ids: put off while the plan still works, it is said again once it stops.
     final hold = s.payHold;
     out.add(
       ReadyTip(
         id: hold ? 'pay_hold' : 'pay_grace',
-        title: t(hold ? 'tip_pay_hold' : 'tip_pay_grace'),
+        title: t(hold ? 'tip_pay_hold' : 'tip_pay_grace')
+            .replaceAll('{plan}', s.payPlan),
         body: t(hold ? 'tip_pay_hold_desc' : 'tip_pay_grace_desc')
+            .replaceAll('{plan}', s.payPlan)
             .replaceAll('{d}', s.payUntil ?? ''),
         action: TipAction.fixPayment,
         actionLabel: t('plan_fix_payment'),
@@ -274,6 +280,41 @@ List<ReadyTip> readyTips(ReadyState s) {
           ),
         );
       }
+    }
+  }
+
+  // A PC runs the most accurate pack while the meeting goes on, so there it
+  // is worth a tip once the light ones do their work. Never fetched unasked.
+  if (offline && allPacks && LocalPacks.onWindows) {
+    final ram = LocalPacks.ramMb;
+    for (final p in offeredPacks) {
+      final langs = s.langs.where(p.covers);
+      if (!p.demanding ||
+          langs.isEmpty ||
+          s.installed.contains(p.id) ||
+          s.downloading.containsKey(p.id) ||
+          ram == null ||
+          ram < p.minRamMb ||
+          (s.freeBytes ?? packNeedsBytes(p)) < packNeedsBytes(p)) {
+        continue;
+      }
+      final mb = _mb(p.downloadBytes);
+      out.add(
+        ReadyTip(
+          id: 'pack_better_${p.id}',
+          warn: false,
+          title: t('tip_better'),
+          body: t('tip_better_desc')
+              .replaceAll('{x}', p.name)
+              .replaceAll('{l}', langs.map(meetingLangName).join(', '))
+              .replaceAll('{mb}', mb),
+          action: TipAction.downloadPack,
+          actionLabel: t('tip_download').replaceAll('{mb}', mb),
+          second: TipAction.openPacks,
+          secondLabel: t('tip_other_packs'),
+          pack: p,
+        ),
+      );
     }
   }
 

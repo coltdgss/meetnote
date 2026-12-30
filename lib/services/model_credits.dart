@@ -56,6 +56,12 @@ const _credits = {
       'Changed: converted to ONNX and quantised to 8 bits by the '
       'sherpa-onnx project.',
   'Whisper': 'Copyright (c) 2022 OpenAI\n\n$_mit',
+  'Hy-MT3 1.8B (translation on a PC)':
+      'Copyright (c) 2026 Tencent. Licensed under the Apache License 2.0: '
+      'https://www.apache.org/licenses/LICENSE-2.0\n\n'
+      'Source: https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF',
+  'llama.cpp (runs the translation on a PC)':
+      'Copyright (c) 2023-2026 The ggml authors\n\n$_mit',
   'Silero VAD': 'Copyright (c) 2020-present Silero Team\n\n$_mit',
 };
 

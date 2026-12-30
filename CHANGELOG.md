@@ -4,6 +4,45 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Bản thương mại: chép lời và dịch song ngữ trực tuyến
+- **Gói Nâng cao và Premium** chép lời, tách người nói và dịch song ngữ bằng Soniox ngay trong cuộc họp, giống nhau ở hai gói. Khách không cần nhập key. Gói Miễn phí chép lời và dịch trên máy.
+- **Mất mạng hoặc hết phút** thì máy tự chép tiếp, các đoạn này được đánh dấu; có mạng lại thì tự quay về chép trực tuyến. Mỗi đoạn chép trên máy chép lại trực tuyến được một lần.
+- Gói được giữ nguyên từ lúc bắt đầu tới hết cuộc họp. Mỗi cuộc họp tính phút một lần cho cả chép lời và báo cáo.
+- Cài đặt → Ghi âm có lựa chọn giữ chép lời trên máy. App báo trước mỗi lần ghi có gửi âm thanh đi.
+- Chính sách quyền riêng tư, điều khoản, màn hình đồng ý và khai báo Google Play ghi rõ âm thanh được gửi tới Soniox.
+- File nhập vào vẫn được chép trên máy.
+- **Báo cho khách khi có chuyển đổi:** đang họp mà chuyển sang chép trên máy, quay lại chép trực tuyến hoặc sắp hết phút thì hiện thông báo trong app và trên thanh thông báo, không kêu. Khi gói thay đổi, app báo gói mới gồm những gì từ cuộc họp tiếp theo.
+- **Hết phút giữa cuộc họp:** cuộc họp được chép trực tuyến thêm tối đa 60 phút, số phút này trừ vào phút của kỳ sau, không thu thêm tiền. App báo trước điều này ở màn hình chọn gói, lúc hết phút và ở phần hạn mức.
+- **Máy tự chép thì báo rõ** chất lượng chép có thể thấp hơn.
+- **Vòng tròn hạn mức** ở màn hình chính và màn hình ghi âm cho biết đã dùng bao nhiêu phần trăm số phút. Chạm vào để xem số phút còn lại, phút bị trừ và ngày có phút mới.
+
+### Đọc mẫu để chép đúng hơn
+- Cài đặt → Người & từ ngữ → **Đọc mẫu để chép đúng hơn**: đọc câu chứa từ riêng, chọn từ bị nghe sai để lưu vào từ điển riêng. Từ đã lưu được tự động sửa trong mọi cuộc họp sau, với mọi dịch vụ chép lời.
+- Giọng đọc chỉ lưu trên máy: không gửi đi, không đồng bộ Drive, không có trong bản sao lưu. Xóa được bất kỳ lúc nào.
+
+### Chép lời bằng Soniox sau cuộc họp, dịch trực tiếp bằng AI
+- **Soniox chép lại cả cuộc họp** sau khi ghi hoặc khi nhập file, không chỉ chép trực tiếp. Có tách người nói, giữ đúng các ngôn ngữ đã chọn, khoảng $0.10/giờ. App xoá âm thanh và bản chép trên Soniox ngay khi lấy xong. Bộ mới "Soniox + Claude" ở Cài đặt → AI & tài khoản bật Soniox cho cả lúc họp lẫn sau họp.
+- **Dịch ngay khi đang nói (Soniox):** bản dịch chạy theo lời nói, không chờ hết câu, dùng Bảng thuật ngữ. Dịch giữa hai thứ tiếng, khoảng $0.18/giờ gồm cả chép lời. Bộ "Soniox + Claude" bật sẵn cách dịch này.
+- **Soniox đứt kết nối thì tự nối lại**, gửi lại tối đa 30 giây âm thanh chưa chép, không phải dừng ghi. Bản dịch bị nhầm về đúng thứ tiếng gốc được bỏ và dịch lại bằng AI phân tích. Bản dịch có ghi ai đang nói.
+- **Mất mạng thì chép trên máy:** mất kết nối dưới 10 giây thì âm thanh chờ rồi gửi sau; lâu hơn thì gói ngôn ngữ trên máy chép tiếp từ đúng chỗ dở. Mạng ổn định 10 giây và tới khoảng nghỉ giữa câu thì quay lại dịch vụ trực tuyến. Đoạn chép trên máy được đánh dấu và dùng luôn; bấm "Chép lại" nếu muốn dịch vụ trực tuyến làm lại đoạn đó. Tắt được ở Cài đặt → Ghi âm → Nâng cao.
+- **Dịch trực tiếp bằng AI** (tự chọn, mặc định vẫn dịch trên máy): AI phân tích của bạn dịch từng câu, biết Bảng thuật ngữ và vài câu nói trước đó. Chỉ có ở gói trả phí. Màn chọn ghi rõ chi phí ước tính và nội dung được gửi đi.
+- **Bảng thuật ngữ nay giúp cả chép lời:** các từ trong bảng được báo trước cho bộ nhận giọng, không chỉ dùng khi dịch.
+- Trang AI & tài khoản nói rõ khi app đang chép bằng gói trên máy nên hãng đã chọn chưa được dùng, kèm nút chuyển sang hãng đó.
+
+### Windows: dịch song ngữ trực tiếp, nhắc lịch khi app đã đóng
+- **Dịch song ngữ trực tiếp và chia đôi màn hình** nay có trên Windows. Máy tính dùng mô hình dịch riêng (Hy-MT3, giấy phép Apache 2.0) lớn hơn nhiều so với bộ dịch trên điện thoại: dịch thẳng Việt ↔ Nhật chứ không đi vòng qua tiếng Anh, biết Bảng thuật ngữ và vài câu nói ngay trước đó. Miễn phí, lời nói không rời máy. Tải một lần khoảng 1,35 GB cho mọi ngôn ngữ, tạm dừng mạng thì tải tiếp được; nên có RAM từ 8 GB. App không tự tải, xoá được ở Cài đặt → Gói ngôn ngữ.
+- **Nhắc lịch họp cả khi app đã đóng**, bằng thông báo của Windows, miễn là máy tính đang bật. Thông báo có nút "Bắt đầu ghi". Khi xử lý xong cuộc họp mà app đang ở nền, Windows cũng báo.
+- **Gợi ý gói chép lời chính xác nhất:** máy tính có RAM từ 8 GB được gợi ý gói Cohere Transcribe 2 Nano. App không tự tải. App nay biết dung lượng RAM của máy Windows nên không gợi ý gói quá nặng.
+- Mở MeetNote lần thứ hai thì cửa sổ đang chạy hiện lên, thay vì chạy hai bản cùng lúc và ghi đè dữ liệu của nhau.
+
+### Chuẩn bị cuộc họp: dễ thấy hơn, một trang, tải tài liệu ngay
+- Màn hình chính có ô "Chuẩn bị cuộc họp" (điện thoại và Windows). Nút bên phải ô mở danh sách các bản đã chuẩn bị.
+- Form gọn trong một trang: tên cuộc họp, tài liệu, thời gian, mục tiêu, người tham dự (mỗi dòng một người). Chương trình họp, vai trò và thuật ngữ nằm trong "Thêm chi tiết"; ngôn ngữ, nguồn âm thanh, mẫu tóm tắt nằm trong "Cài đặt ghi âm".
+- Tài liệu đã tải lên hiện thành danh sách: chạm để xem phần chữ app đọc được, bấm X để bỏ. Nhiều tài liệu thì AI đọc đều các tài liệu, một tài liệu dài không còn chiếm hết chỗ của các tài liệu khác.
+- Không có file thì bấm "Dán nội dung": dán email, tin nhắn, ghi chú; app lấy sẵn phần vừa sao chép. Chạm vào để sửa.
+- Bấm Ghi âm là thấy lại thẻ "Chuẩn bị cuộc họp" cùng nút tải tài liệu, không còn nằm trong "Cài đặt chuyên sâu".
+- Thoát form khi chưa lưu thì app hỏi lại.
+
 ### Sửa ô xám che trang Gói ngôn ngữ, và dịch không ra chữ khi app theo ngôn ngữ của máy
 - Khi Ngôn ngữ giao diện là "Theo ngôn ngữ của máy", phần dịch trực tiếp bị lỗi: ô xám che kín trang Gói ngôn ngữ, và lúc ghi âm không câu nào được dịch. Nay app dịch sang đúng ngôn ngữ đang hiển thị.
 - Nếu một phần của trang bị lỗi, chỉ phần đó hiện một dòng báo, các phần còn lại vẫn dùng được.
@@ -43,6 +82,9 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Khi bản chép lời ghi số bằng chữ ("one thousand and twenty", "một nghìn không trăm hai mươi", "二千"), app hiểu đúng con số nên không còn báo nhầm là số đó không có trong cuộc họp. Có tiếng Anh, Việt, Nhật và Trung.
 
 ### Bản thương mại Meet Note (`com.gsslabs.meetnote`, chưa phát hành)
+- **Cùng cải thiện Meet Note (không bắt buộc):** màn hình đồng ý lần đầu có thêm phần xin phép riêng, hai công tắc đều tắt sẵn: chia sẻ từ đã sửa và đánh giá bản chép lời, gửi số đếm sử dụng ẩn danh. Không bật thì app vẫn dùng như nhau. Chỉ gửi từng từ, không gửi âm thanh, cả câu, tên app biết hay cuộc họp bảo mật; chỉ lấy từ bản chép làm trên máy. Từ đã sửa chờ một ngày để khách xem và bỏ ra; tắt chia sẻ thì máy chủ xóa.
+- Từ nào có từ 3 người sửa giống nhau thì Owner thấy ở `/v1/hub/improve`; duyệt rồi thì mọi app tự sửa từ đó.
+- Nút **"Đề xuất cải tiến"** ở Cài đặt → Giới thiệu: khách viết ý kiến gửi về máy chủ.
 - Cài đặt → Ngôn ngữ có thêm lối vào **Gói ngôn ngữ trên máy** để tải gói chép lời và gói dịch. Lối vào ở trang Ghi âm vẫn còn.
 - Cài đặt → Giới thiệu có nút **Kiểm tra bản mới**, hỏi Google Play (không hỏi GitHub). Có bản mới thì có nút mở trang của app trên Google Play để cập nhật. Bản cài bằng file tải tay thì app nói rõ là không kiểm tra được, không báo là mới nhất.
 - Khách không phải nhập API key. Phần AI chạy qua máy chủ riêng (`server/`), tính bằng phút AI: phải đăng ký gói Pro mới dùng được AI; 7 ngày thử có tối đa 120 phút AI, sau đó có phút mới mỗi tháng. Ghi âm và chép lời chạy trên máy, không giới hạn.

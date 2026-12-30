@@ -6,6 +6,10 @@ export interface Env {
   ASSETS?: Fetcher;
   PLAY_PACKAGE: string;
   ANTHROPIC_API_KEY?: string;
+  /** Soniox project key for transcription; never leaves the server. */
+  SONIOX_API_KEY?: string;
+  /** Where that project keeps its data: '' (US), 'eu', 'jp' or 'in'. */
+  SONIOX_REGION?: string;
   /** Google service account JSON with access to the Play app. */
   GOOGLE_SERVICE_ACCOUNT?: string;
   /** Shared secret in the Pub/Sub push address. */
@@ -18,10 +22,11 @@ export interface Env {
 
 export const APP_CODE = 'A001';
 
-export type Plan = 'free' | 'pro';
+/** 'plus' has the short report, 'pro' (sold as Premium) the whole one. */
+export type Plan = 'free' | 'plus' | 'pro';
 
 /** Play product id -> plan. */
-export const PRODUCTS: Record<string, Plan> = { meetnote_pro: 'pro' };
+export const PRODUCTS: Record<string, Plan> = { meetnote_plus: 'plus', meetnote_pro: 'pro' };
 
 /** One-time products in Play: extra AI minutes for subscribers, by product
  *  id. A size stays as it is while its product is on sale, because the name
@@ -50,6 +55,9 @@ export const LONG_PRICES: Record<string, { over: number; price: [number, number,
   'claude-haiku-5-5': { over: 100_000, price: [0.5, 0.625, 0.05, 2.5] },
 };
 
+/** List price of the speech service, USD per hour. */
+export const LISTEN_PRICES = { plain: 0.12, translated: 0.18 };
+
 /** Models that take the server-side fallback after a refusal. Haiku has
  *  none and refuses the whole request when it is asked for. */
 export const FALLBACK_MODELS = new Set(['claude-opus-5-6', 'claude-sonnet-5-6']);
@@ -69,6 +77,9 @@ export const PARTS = new Set([
   'notes',
 ]);
 
+/** Parts of a report only 'pro' includes. */
+export const PRO_PARTS = new Set(['exec', 'logic', 'timeline', 'synthesis']);
+
 export interface Settings {
   /** AI for every subscriber, or only for those still in the free trial. */
   ai_enabled: boolean;
@@ -84,12 +95,31 @@ export interface Settings {
   trial_minutes: number;
   /** Pro: minutes of meetings with AI, each calendar month (UTC). */
   pro_minutes: number;
+  /** The same for plus, whose reports the light model writes. */
+  plus_minutes: number;
+  /** The app offers the launch price until this moment (ms) and to this
+   *  many subscriptions, whichever comes first; 0 = no launch price. The
+   *  price itself is an introductory offer in Play Console. */
+  launch_until: number;
+  launch_customers: number;
   /** AI cost allowed per hour of extra minutes, in USD, for packs bought
    *  from now on: 0.6 gives the packs $0.60, $1.20 and $3. */
   pack_cost_per_hour_usd: number;
+  /** Online transcription and translation for subscribers; off: every
+   *  meeting is transcribed on the device. */
+  listen_enabled: boolean;
+  /** Minutes a meeting that began within the allowance may go past it. */
+  listen_over_minutes: number;
+  /** How often one part may be transcribed again. */
+  listen_again_times: number;
+  /** Longest single connection to the speech service, in minutes. */
+  listen_session_minutes: number;
+  /** Speech cost per day for everyone together, in USD. */
+  daily_listen_cost_usd: number;
   /** AI cost allowed per customer in the same span, in USD. */
   trial_cost_usd: number;
   pro_cost_usd: number;
+  plus_cost_usd: number;
   /** AI cost allowed per day for everyone together, in USD. */
   daily_cost_usd: number;
   daily_trial_cost_usd: number;
@@ -118,10 +148,19 @@ export const DEFAULTS: Settings = {
   pack_sales_enabled: false,
   live_notes: true,
   trial_minutes: 120,
-  pro_minutes: 450,
+  pro_minutes: 600,
+  plus_minutes: 600,
+  launch_until: 0,
+  launch_customers: 0,
   pack_cost_per_hour_usd: 0.6,
+  listen_enabled: true,
+  listen_over_minutes: 60,
+  listen_again_times: 1,
+  listen_session_minutes: 240,
+  daily_listen_cost_usd: 20,
   trial_cost_usd: 2,
   pro_cost_usd: 3,
+  plus_cost_usd: 1,
   daily_cost_usd: 20,
   daily_trial_cost_usd: 5,
   register_per_ip: 10,

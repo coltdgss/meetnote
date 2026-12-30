@@ -15,6 +15,7 @@ import 'package:meetnote/screens/live_transcript_view.dart';
 import 'package:meetnote/screens/record_screen.dart';
 import 'package:meetnote/screens/term_pairs_screen.dart';
 import 'package:meetnote/screens/translate_ui.dart';
+import 'package:meetnote/services/ai_translator.dart';
 import 'package:meetnote/services/keep_alive.dart';
 import 'package:meetnote/services/keep_meaning.dart';
 import 'package:meetnote/services/live_stt.dart';
@@ -118,6 +119,25 @@ class _FakeLive extends LiveConnection {
 
   @override
   Future<void> get done => _done.future;
+}
+
+/// Soniox, given its answers by the test.
+class _FakeSoniox extends SonioxLive {
+  _FakeSoniox() : super('k', language: 'vi+ja');
+  final _over = Completer<void>();
+  @override
+  Future<void> open() async {}
+  @override
+  void send(Uint8List pcm) {}
+  @override
+  Future<void> end() async => close();
+  @override
+  void close() {
+    if (!_over.isCompleted) _over.complete();
+  }
+
+  @override
+  Future<void> get done => _over.future;
 }
 
 Segment _seg(String text, [double at = 0]) =>
@@ -814,6 +834,67 @@ void main() {
       expect(find.byType(TranslationLine), findsNothing);
       expect(find.byType(GoogleAttribution), findsNothing);
       expect(Settings.instance.liveTranslate, isFalse);
+      await close(tester);
+    });
+
+    testWidgets('Soniox: the translation runs along with the voice', (
+      tester,
+    ) async {
+      final s = Settings.instance;
+      final plan = s.plan;
+      await s.set('plan', 'paid');
+      await s.setKey(ApiKey.soniox, 'k');
+      await s.set('liveStt', 'soniox');
+      await s.set('translateBy', 'live');
+      addTearDown(() async {
+        await s.set('translateBy', 'device');
+        await s.setKey(ApiKey.soniox, '');
+        await s.set('plan', plan);
+      });
+      applyTranslateEngine();
+      final made = <_FakeSoniox>[];
+      RecordScreen.connectForTest =
+          (provider, key, {language = 'auto', terms = const []}) {
+            made.add(_FakeSoniox());
+            return made.last;
+          };
+      await open(tester, const Size(320, 568));
+      await settle(tester, 1000);
+      // Off: nothing is asked for, nor paid.
+      expect(made.last.translate, isNull);
+      await tester.tap(button);
+      await settle(tester, 600);
+      final ok = find.byKey(const ValueKey('translate_notice_ok'));
+      if (ok.evaluate().isNotEmpty) await tester.tap(ok);
+      await settle(tester, 1500);
+      expect(made.last.translate, isNotNull);
+      made.last.handle({
+        'tokens': [
+          {
+            'text': '明日の',
+            'start_ms': 0,
+            'end_ms': 400,
+            'is_final': false,
+            'speaker': '1',
+            'language': 'ja',
+          },
+          {
+            'text': 'Ngày mai',
+            'is_final': false,
+            'translation_status': 'translation',
+            'language': 'vi',
+          },
+        ],
+      });
+      await settle(tester);
+      expect(
+        find.textContaining('Ngày mai', findRichText: true),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(button);
+      await settle(tester, 1500);
+      expect(made.last.translate, isNull);
       await close(tester);
     });
 

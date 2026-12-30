@@ -1,6 +1,6 @@
 /// The commercial edition's link to Meet Note's own server: an anonymous
 /// key for this install, the plan and the AI minutes left, purchases to
-/// verify, and the AI requests themselves. The server never gets audio,
+/// verify, keys for online transcription, and the AI requests themselves. The server never gets audio,
 /// and keeps no meeting text but what a user reports (see
 /// server/README.md). The full edition never uses any of this.
 library;
@@ -28,10 +28,11 @@ const accountServer = String.fromEnvironment(
 /// Provider id of the server's AI, next to 'claude', 'gemini'...
 const managedProvider = 'meetnote';
 
-/// [UsageLimitException] codes: no AI minutes left; no subscription; AI
-/// paused for all.
+/// [UsageLimitException] codes: no AI minutes left; no subscription; a part
+/// only Premium includes; AI paused for all.
 const planLimitCode = 'limit_plan';
 const proNeededCode = 'limit_pro';
+const premiumNeededCode = 'limit_premium';
 const serviceLimitCode = 'limit_service';
 
 /// The meeting's name towards the server: says nothing about it.
@@ -45,7 +46,11 @@ class Subscription {
     required this.expiresAt,
     required this.autoRenew,
     required this.trial,
+    this.product = '',
   });
+
+  /// The product in Play Console.
+  final String product;
 
   /// active, in_grace_period, on_hold, paused, canceled, expired, pending.
   final String state;
@@ -54,13 +59,44 @@ class Subscription {
   final bool trial;
 }
 
+/// A key for one connection to the speech service.
+class ListenGrant {
+  const ListenGrant({
+    required this.id,
+    required this.key,
+    required this.host,
+    required this.seconds,
+  });
+  final String id;
+  final String key;
+  final String host;
+
+  /// How long the connection may stay open.
+  final int seconds;
+
+  static ListenGrant fromJson(Map<String, dynamic> j) {
+    final host = '${j['host']}';
+    // Sound only ever goes to the speech service.
+    if (!RegExp(r'^stt-rt\.([a-z]{2}\.)?soniox\.com$').hasMatch(host)) {
+      throw const FormatException('unknown speech service');
+    }
+    return ListenGrant(
+      id: '${j['id']}',
+      key: '${j['key']}',
+      host: host,
+      seconds: (j['max_seconds'] as num).toInt(),
+    );
+  }
+}
+
 /// The plan and what is left of it, as the server last said.
 class PlanState {
   const PlanState({
-    required this.pro,
+    required this.plan,
     required this.limit,
     required this.used,
     required this.proMinutes,
+    this.plusMinutes = 0,
     required this.trialMinutes,
     this.resetsAt,
     this.subscription,
@@ -74,17 +110,29 @@ class PlanState {
     this.packSizes = const {},
     this.packDays = 0,
     this.packs = false,
+    this.launchUntil,
+    this.launchCustomers = 0,
+    this.listenOffered = false,
+    this.listenOn = false,
+    this.listenLeft = 0,
+    this.listenOver = 0,
+    this.debt = 0,
+    this.owed = 0,
   });
 
-  final bool pro;
+  /// 'free', 'plus' (the short report) or 'pro' (Premium, the whole one).
+  final String plan;
+  bool get subscribed => plan != 'free';
+  bool get premium => plan == 'pro';
 
   /// AI minutes: this month, or in all during the free trial; none without
   /// a subscription. And used so far.
   final int limit;
   final int used;
 
-  /// What Pro includes a month, for the plans screen.
+  /// What Premium and Plus include a month, for the plans screen.
   final int proMinutes;
+  final int plusMinutes;
 
   /// What the free trial includes in all.
   final int trialMinutes;
@@ -102,7 +150,7 @@ class PlanState {
   final bool sales;
 
   /// Extra minutes bought on top, and when the first of them end. They are
-  /// used after the month's own, and only with paid Pro.
+  /// used after the month's own, and only with a paid plan.
   final int extra;
   final DateTime? extraUntil;
 
@@ -112,17 +160,43 @@ class PlanState {
   final int packDays;
   final bool packs;
 
+  /// The launch price ends then, or with this many customers if that comes
+  /// sooner. Null when there is none (any more): the server decides.
+  final DateTime? launchUntil;
+  final int launchCustomers;
+  bool get launch => launchUntil?.isAfter(DateTime.now()) ?? false;
+
+  /// The paid plans have online transcription now.
+  final bool listenOffered;
+
+  /// Online transcription is part of the plan and running, the minutes left
+  /// for it, and how many a meeting may go past them.
+  final bool listenOn;
+  final int listenLeft;
+  final int listenOver;
+
+  /// Online minutes past the allowance: those of the period before, already
+  /// taken off [limit], and those that the next period will be shorter by.
+  final int debt;
+  final int owed;
+
+  /// How much of all the minutes that can be used now is used, 0 to 1.
+  double get usedShare {
+    final all = limit + (extraUsable ? extra : 0);
+    return all <= 0 ? 1 : (1 - left / all).clamp(0.0, 1.0);
+  }
+
   int get monthLeft => (limit - used).clamp(0, limit);
-  bool get extraUsable => pro && subscription?.trial != true;
+  bool get extraUsable => subscribed && subscription?.trial != true;
 
   /// All AI minutes that can be used now.
   int get left => monthLeft + (extraUsable ? extra : 0);
 
-  /// Google Play could not take the payment: Pro works a few days more.
-  bool get payGrace => pro && subscription?.state == 'in_grace_period';
+  /// Google Play could not take the payment: the plan works a few days more.
+  bool get payGrace => subscribed && subscription?.state == 'in_grace_period';
 
-  /// The payment kept failing: no Pro until it is put right.
-  bool get payHold => !pro && subscription?.state == 'on_hold';
+  /// The payment kept failing: no plan until it is put right.
+  bool get payHold => !subscribed && subscription?.state == 'on_hold';
 
   static PlanState fromJson(Map<String, dynamic> j) {
     DateTime? at(Object? v) =>
@@ -130,10 +204,11 @@ class PlanState {
     final sub = j['subscription'];
     final flags = j['flags'] as Map? ?? const {};
     return PlanState(
-      pro: j['plan'] == 'pro',
+      plan: '${j['plan']}',
       limit: (j['minutes_limit'] as num).toInt(),
       used: (j['minutes_used'] as num).toInt(),
       proMinutes: (j['pro_minutes'] as num).toInt(),
+      plusMinutes: (j['plus_minutes'] as num?)?.toInt() ?? 0,
       trialMinutes: (j['trial_minutes'] as num).toInt(),
       resetsAt: at(j['resets_at']),
       subscription: sub is Map
@@ -142,6 +217,7 @@ class PlanState {
               expiresAt: at(sub['expires_at']) ?? DateTime(1970),
               autoRenew: sub['auto_renew'] == true,
               trial: sub['trial'] == true,
+              product: '${sub['product'] ?? ''}',
             )
           : null,
       aiOn: flags['ai'] != false,
@@ -157,6 +233,16 @@ class PlanState {
       },
       packDays: (j['pack_days'] as num?)?.toInt() ?? 0,
       packs: flags['packs'] == true,
+      launchUntil: at((j['launch'] as Map?)?['until']),
+      launchCustomers:
+          ((j['launch'] as Map?)?['customers'] as num?)?.toInt() ?? 0,
+      listenOffered: (j['listen'] as Map?)?['offered'] == true,
+      listenOn: (j['listen'] as Map?)?['on'] == true,
+      listenLeft: ((j['listen'] as Map?)?['left'] as num?)?.toInt() ?? 0,
+      listenOver:
+          ((j['listen'] as Map?)?['over_minutes'] as num?)?.toInt() ?? 0,
+      debt: (j['debt_minutes'] as num?)?.toInt() ?? 0,
+      owed: (j['owed_minutes'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -178,9 +264,10 @@ class Account extends ChangeNotifier {
   /// The last known plan; null before the first contact with the server.
   PlanState? state;
 
-  bool get isPro => state?.pro ?? false;
+  bool get isSubscribed => state?.subscribed ?? false;
+  bool get isPremium => state?.premium ?? false;
 
-  /// Pro that has been paid for, so not the free trial. The kept state of a
+  /// A plan that has been paid for, so not the free trial. The kept state of a
   /// device that stays offline ends a few days after the paid time.
   bool get paid {
     final s = state;
@@ -189,6 +276,18 @@ class Account extends ChangeNotifier {
     return end == null ||
         DateTime.now().isBefore(end.add(const Duration(days: 3)));
   }
+
+  /// Whether the plan includes online transcription, as last known.
+  bool get hasOnline {
+    final s = state;
+    if (s == null || !s.listenOn) return false;
+    final end = s.subscription?.expiresAt;
+    return end == null ||
+        DateTime.now().isBefore(end.add(const Duration(days: 3)));
+  }
+
+  /// Whether a meeting that starts now can be transcribed online.
+  bool get canListen => hasOnline && state!.listenLeft > 0;
 
   bool get outOfMinutes {
     final s = state;
@@ -330,6 +429,8 @@ class Account extends ChangeNotifier {
         throw UsageLimitException(
           e.message.contains('subscription_required')
               ? proNeededCode
+              : e.message.contains('premium_required')
+              ? premiumNeededCode
               : planLimitCode,
         );
       }
@@ -338,6 +439,59 @@ class Account extends ChangeNotifier {
       }
       rethrow;
     }
+  }
+
+  /// Asks for a key to transcribe [meeting] online, [seconds] long so far;
+  /// [part]: only that part of it, after the meeting.
+  Future<ListenGrant> openListen({
+    required String meeting,
+    required double seconds,
+    required bool translate,
+    (double, double)? part,
+  }) async {
+    final ListenGrant g;
+    try {
+      g = ListenGrant.fromJson(
+        await postJson('listen', {
+          'meeting': meeting,
+          'seconds': seconds,
+          'translate': translate,
+          if (part != null) 'again': {'from': part.$1, 'to': part.$2},
+        }),
+      );
+    } on ApiException catch (e) {
+      // What the app knows of the plan is out of date.
+      if (e.status == 402) {
+        _asked = null;
+        unawaited(refreshIfOld());
+      }
+      rethrow;
+    }
+    _asked = null;
+    return g;
+  }
+
+  /// Tells how long connection [id] has [heard], and how long the meeting is.
+  /// Gives the minutes the plan has left and how many the meeting is past them.
+  Future<({num left, num over})?> tickListen(
+    String id, {
+    required double heard,
+    required double seconds,
+    bool done = false,
+    bool ok = false,
+  }) async {
+    final r = await postJson('listen/tick', {
+      'id': id,
+      'heard': heard,
+      'seconds': seconds,
+      'done': done,
+      'ok': ok,
+    });
+    if (done) _asked = null; // Minutes were used.
+    return switch ((r['left'], r['over'])) {
+      (final num left, final num over) => (left: left, over: over),
+      _ => null,
+    };
   }
 
   /// Reports offensive or wrong AI content; the report's number. The server
@@ -361,6 +515,33 @@ class Account extends ChangeNotifier {
         )
         .timeout(_wait);
     return decodeJson(_label, r)['id'] as String;
+  });
+
+  /// Suggests an improvement; the suggestion's number. Not linked to the
+  /// install.
+  Future<String> sendIdea({
+    required String topic,
+    required String text,
+  }) async =>
+      (await postJson('ideas', {'topic': topic, 'text': text}))['id'] as String;
+
+  Future<Map<String, dynamic>> postJson(
+    String path,
+    Map<String, Object?> body,
+  ) => _authed((auth) async {
+    final r = await httpClient
+        .post(
+          _url(path),
+          headers: {...auth, 'content-type': 'application/json'},
+          body: jsonEncode(body),
+        )
+        .timeout(_wait);
+    return decodeJson(_label, r);
+  });
+
+  Future<Map<String, dynamic>> getJson(String path) => _authed((auth) async {
+    final r = await httpClient.get(_url(path), headers: auth).timeout(_wait);
+    return decodeJson(_label, r);
   });
 
   /// Whether the user lets the app count which features are used. Off

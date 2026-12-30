@@ -1,10 +1,11 @@
 /// Tells the user about each meeting set for a time (hẹn giờ họp). On
-/// Android the phone shows a notification, also when the app is closed; on
-/// a computer the app shows it while it is open. Everything stays on the
-/// device.
+/// Android and Windows the system shows a notification, also when the app is
+/// closed; on a computer the open app shows the meeting as well. Everything
+/// stays on the device.
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -14,6 +15,7 @@ import '../l10n.dart';
 import '../models.dart';
 import '../platform.dart';
 import '../screens/upcoming_card.dart' show whenLabel;
+import 'notify.dart';
 import 'prep_store.dart';
 import 'upcoming.dart';
 
@@ -51,6 +53,13 @@ class MeetingAlarms with WidgetsBindingObserver {
   static final instance = MeetingAlarms._();
 
   static const _ch = MethodChannel('meetnote/alarms');
+  static const _windows = MethodChannel('meetnote/notify');
+
+  /// Whether Windows holds the reminders: it makes the sound then.
+  bool _planned = false;
+
+  /// What the last plan was, so the same is not handed over again.
+  String _plan = '';
 
   /// The prepared meeting to record now; the home page takes it from here.
   final toRecord = ValueNotifier<MeetingPrep?>(null);
@@ -72,6 +81,10 @@ class MeetingAlarms with WidgetsBindingObserver {
       await refresh();
     } else {
       _seen = DateTime.now();
+      if (Platform.isWindows) {
+        PrepStore.instance.addListener(refresh);
+        unawaited(refresh());
+      }
       // For as long as the app is open.
       Timer.periodic(const Duration(seconds: 20), (_) => tick(DateTime.now()));
     }
@@ -92,7 +105,7 @@ class MeetingAlarms with WidgetsBindingObserver {
     ];
     _seen = now;
     for (final p in due) {
-      SystemSound.play(SystemSoundType.alert);
+      if (!_planned) SystemSound.play(SystemSoundType.alert);
       onDue?.call(p);
     }
   }
@@ -101,6 +114,7 @@ class MeetingAlarms with WidgetsBindingObserver {
   Future<void> refresh() => _queue = _queue.then((_) => _refresh());
 
   Future<void> _refresh() async {
+    if (Platform.isWindows) return _refreshWindows();
     if (!isAndroid) return;
     try {
       final now = DateTime.now();
@@ -133,12 +147,52 @@ class MeetingAlarms with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _refreshWindows() async {
+    try {
+      final items = windowsPlan(PrepStore.instance.preps, DateTime.now());
+      if (_planned && '$items' == _plan) return;
+      await _windows.invokeMethod<void>('plan', items);
+      _plan = '$items';
+      _planned = true;
+    } catch (e) {
+      _planned = false;
+      debugPrint('meeting alarms: $e');
+    }
+  }
+
+  /// The reminders as the Windows app takes them (windows/runner/toasts.h).
+  @visibleForTesting
+  static List<Map<String, Object>> windowsPlan(
+    Iterable<MeetingPrep> preps,
+    DateTime now,
+  ) => [
+    for (final a in planAlarms(preps, now))
+      {
+        'at': a.at.millisecondsSinceEpoch,
+        'until': a.prep.startAt!.add(alarmLate).millisecondsSinceEpoch,
+        'title': a.prep.name.isEmpty ? t('prep_title') : a.prep.name,
+        'text': whenLabel(a.prep.startAt!, a.at),
+        'link': Notify.link('prep', a.prep.id),
+        if (isDue(a.prep, a.at)) ...{
+          'button': t('upcoming_start'),
+          'buttonLink': Notify.link('prepRecord', a.prep.id),
+        },
+      },
+  ];
+
   /// The same meeting moved to another time is another reminder.
   static String _tag(MeetingPrep p) =>
       '${p.id}@${p.startAt!.millisecondsSinceEpoch}';
 
   /// Whether notifications may be shown, asking once if need be.
   Future<bool> allowed() async {
+    if (Platform.isWindows) {
+      try {
+        return await _windows.invokeMethod<bool>('allowed') ?? true;
+      } catch (_) {
+        return true;
+      }
+    }
     if (!isAndroid) return true;
     try {
       if (await FlutterForegroundTask.checkNotificationPermission() ==

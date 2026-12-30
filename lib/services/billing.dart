@@ -7,13 +7,27 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 import 'account.dart';
 import 'http_util.dart';
 
-/// The subscription product in Play Console, with base plans [PlanPeriod].
+/// The subscription products in Play Console, each with base plans
+/// [PlanPeriod].
+const plusProductId = 'meetnote_plus';
 const proProductId = 'meetnote_pro';
+
+enum PlanTier {
+  plus(plusProductId),
+  premium(proProductId);
+
+  const PlanTier(this.product);
+  final String product;
+
+  static PlanTier? of(String product) =>
+      values.where((e) => e.product == product).firstOrNull;
+}
 
 /// One-time products with extra AI minutes for subscribers start with this.
 /// The server says which there are and how many minutes each adds.
@@ -21,26 +35,37 @@ const packProductPrefix = 'meetnote_minutes_';
 
 enum PlanPeriod { monthly, yearly }
 
-/// One way to subscribe, with the price as Play shows it.
+/// One way to subscribe, with the prices as Play shows them.
 class PlanOffer {
   const PlanOffer({
+    this.tier = PlanTier.premium,
     required this.period,
     required this.price,
     required this.micros,
     required this.currency,
     this.trialDays = 0,
+    this.introCount = 0,
+    this.laterPrice,
     this.product,
   });
 
+  final PlanTier tier;
   final PlanPeriod period;
 
-  /// "$9.99", in the customer's own currency; what each period costs.
+  /// "$9.99", in the customer's own currency; what each period costs, or
+  /// each of the first [introCount] ones.
   final String price;
   final int micros;
   final String currency;
 
   /// Free days before the first charge; 0 when this customer gets none.
   final int trialDays;
+
+  /// Periods at the launch price; 0 when [price] stays the same. After
+  /// them each period costs [laterPrice].
+  final int introCount;
+  final String? laterPrice;
+  bool get launch => introCount > 0;
   final GooglePlayProductDetails? product;
 
   /// What a month costs, in millionths.
@@ -72,42 +97,76 @@ int isoDays(String p) {
   return n(1) * 365 + n(2) * 30 + n(3) * 7 + n(4);
 }
 
-/// The offer to show for each base plan: the one with a free trial when
-/// Play offers it to this customer, else the plain price. An introductory
-/// price is left out, because the screen promises one price.
-List<PlanOffer> offersFrom(Iterable<ProductDetails> products) {
-  final best = <PlanPeriod, PlanOffer>{};
+/// The offer to show for each base plan, out of those Play has for this
+/// customer: the launch price while there is one ([launch]), then a free
+/// trial, else the plain price. An offer of any other shape is left out,
+/// because the screen could not say what it costs. [trial] false: no free
+/// trial, for a customer who pays already.
+List<PlanOffer> offersFrom(
+  Iterable<ProductDetails> products, {
+  bool launch = false,
+  bool trial = true,
+}) {
+  final best = <(PlanTier, PlanPeriod), PlanOffer>{};
   for (final p in products) {
-    if (p is! GooglePlayProductDetails || p.id != proProductId) continue;
+    if (p is! GooglePlayProductDetails) continue;
+    final tier = PlanTier.of(p.id);
     final i = p.subscriptionIndex;
-    if (i == null) continue;
+    if (tier == null || i == null) continue;
     final o = p.productDetails.subscriptionOfferDetails![i];
     final period = PlanPeriod.values
         .where((e) => e.name == o.basePlanId)
         .firstOrNull;
     if (period == null) continue;
-    final phases = o.pricingPhases;
-    final trial = phases.first.priceAmountMicros == 0 ? phases.first : null;
-    if (phases.length != (trial == null ? 1 : 2)) continue;
+    final phases = [...o.pricingPhases];
+    final free = phases.first.priceAmountMicros == 0
+        ? phases.removeAt(0)
+        : null;
+    if (phases.isEmpty || phases.length > 2) continue;
+    final base = phases.last;
+    final intro = phases.length == 2 ? phases.first : null;
+    if (free != null && !trial) continue;
+    if (intro != null &&
+        (!launch ||
+            intro.billingPeriod != base.billingPeriod ||
+            intro.billingCycleCount < 1 ||
+            // The screen says "the first year".
+            (period == PlanPeriod.yearly && intro.billingCycleCount != 1) ||
+            intro.priceAmountMicros >= base.priceAmountMicros)) {
+      continue;
+    }
+    final first = intro ?? base;
     final offer = PlanOffer(
+      tier: tier,
       period: period,
-      price: phases.last.formattedPrice,
-      micros: phases.last.priceAmountMicros,
-      currency: phases.last.priceCurrencyCode,
-      trialDays: trial == null
+      price: first.formattedPrice,
+      micros: first.priceAmountMicros,
+      currency: first.priceCurrencyCode,
+      trialDays: free == null
           ? 0
-          : isoDays(trial.billingPeriod) *
-                (trial.billingCycleCount < 1 ? 1 : trial.billingCycleCount),
+          : isoDays(free.billingPeriod) *
+                (free.billingCycleCount < 1 ? 1 : free.billingCycleCount),
+      introCount: intro?.billingCycleCount ?? 0,
+      laterPrice: intro == null ? null : base.formattedPrice,
       product: p,
     );
-    if (offer.trialDays >= (best[period]?.trialDays ?? 0)) best[period] = offer;
+    final was = best[(tier, period)];
+    if (was == null ||
+        (offer.launch != was.launch
+            ? offer.launch
+            : offer.trialDays > was.trialDays)) {
+      best[(tier, period)] = offer;
+    }
   }
-  return [for (final p in PlanPeriod.values) ?best[p]];
+  return [
+    for (final t in PlanTier.values)
+      for (final p in PlanPeriod.values) ?best[(t, p)],
+  ];
 }
 
 /// What a purchase came to, for the plans screen to tell the customer.
 enum BuyResult {
-  /// Pro is open.
+  /// The plan is open.
   done,
 
   /// Waits for a payment made elsewhere (cash, bank).
@@ -132,8 +191,10 @@ enum BuyResult {
 /// The part of the store the app uses, replaceable in tests.
 abstract class PlanStore {
   Stream<List<PurchaseDetails>> get purchases;
-  Future<List<PlanOffer>> offers();
-  Future<void> buy(PlanOffer offer);
+  Future<List<PlanOffer>> offers({bool launch = false, bool trial = true});
+
+  /// [upgrade]: in place of the plan the customer has now.
+  Future<void> buy(PlanOffer offer, {bool upgrade = false});
 
   /// Those of [sizes] (minutes by product) that Play sells to this
   /// customer, the smallest first.
@@ -150,20 +211,43 @@ class PlayStore implements PlanStore {
   Stream<List<PurchaseDetails>> get purchases => _iap.purchaseStream;
 
   @override
-  Future<List<PlanOffer>> offers() async {
+  Future<List<PlanOffer>> offers({
+    bool launch = false,
+    bool trial = true,
+  }) async {
     if (!await _iap.isAvailable()) return const [];
-    final r = await _iap.queryProductDetails({proProductId});
+    final r = await _iap.queryProductDetails({
+      for (final t in PlanTier.values) t.product,
+    });
     if (r.error != null) throw r.error!;
-    return offersFrom(r.productDetails);
+    return offersFrom(r.productDetails, launch: launch, trial: trial);
   }
 
   @override
-  Future<void> buy(PlanOffer offer) async {
+  Future<void> buy(PlanOffer offer, {bool upgrade = false}) async {
     final p = offer.product!;
+    GooglePlayPurchaseDetails? old;
+    if (upgrade) {
+      final past = await _iap
+          .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>()
+          .queryPastPurchases();
+      // Without it Play would sell a second subscription next to the first.
+      old = past.pastPurchases.firstWhere(
+        (e) => PlanTier.of(e.productID) != null && e.productID != p.id,
+      );
+    }
     await _iap.buyNonConsumable(
       purchaseParam: GooglePlayPurchaseParam(
         productDetails: p,
         offerToken: p.offerToken,
+        changeSubscriptionParam: old == null
+            ? null
+            : ChangeSubscriptionParam(
+                oldPurchaseDetails: old,
+                // Paid in full today; what is left of the old plan is added
+                // as time, so the price shown is the price charged.
+                replacementMode: ReplacementMode.chargeFullPrice,
+              ),
       ),
     );
   }
@@ -212,7 +296,7 @@ class Billing {
   /// Listens from the start of the app: Play hands over purchases that
   /// were paid while it was closed, such as extra minutes the server could
   /// not check. Also picks up a subscription bought on another phone, when
-  /// this install does not have Pro yet.
+  /// this install does not have a plan yet.
   Future<void> start() async {
     if (_sub != null) return;
     _sub = _store.purchases.listen(
@@ -226,9 +310,11 @@ class Billing {
     }
   }
 
-  Future<List<PlanOffer>> offers() => _store.offers();
+  Future<List<PlanOffer>> offers({bool launch = false, bool trial = true}) =>
+      _store.offers(launch: launch, trial: trial);
 
-  Future<void> buy(PlanOffer o) => _store.buy(o);
+  Future<void> buy(PlanOffer o, {bool upgrade = false}) =>
+      _store.buy(o, upgrade: upgrade);
 
   Future<List<PackOffer>> packs(Map<String, int> sizes) => _store.packs(sizes);
 
@@ -258,7 +344,7 @@ class Billing {
   Future<void> _onPurchases(List<PurchaseDetails> list) async {
     for (final p in list) {
       final pack = p.productID.startsWith(packProductPrefix);
-      final sub = p.productID == proProductId;
+      final sub = PlanTier.of(p.productID) != null;
       switch (p.status) {
         // Play does not say which product was given up or failed.
         case PurchaseStatus.canceled:
@@ -277,7 +363,7 @@ class Billing {
             // Looked up at the start of the app: known already.
             if (p.status == PurchaseStatus.restored &&
                 !asked &&
-                Account.instance.isPro) {
+                Account.instance.isSubscribed) {
               break;
             }
           }
@@ -300,7 +386,7 @@ class Billing {
       _results.add(
         pack
             ? BuyResult.packDone
-            : s.pro
+            : s.subscribed
             ? BuyResult.done
             : BuyResult.failed,
       );

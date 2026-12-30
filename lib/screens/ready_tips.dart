@@ -73,7 +73,7 @@ Future<ReadyState> gatherReadyState({List<String>? langs}) async {
     ],
     chosenLlm: chosen,
     planOut: isPlayEdition && Account.instance.outOfMinutes,
-    planFree: isPlayEdition && !Account.instance.isPro,
+    planFree: isPlayEdition && !Account.instance.isSubscribed,
     planReset: plan?.resetsAt == null ? null : planDate(plan!.resetsAt!),
     planLeft: plan != null && plan.left <= _fewMinutes ? plan.left : null,
     packsOn: plan != null && plan.packs,
@@ -81,6 +81,7 @@ Future<ReadyState> gatherReadyState({List<String>? langs}) async {
         ? planDate(plan.subscription!.expiresAt)
         : null,
     payHold: plan?.payHold ?? false,
+    payPlan: plan == null ? '' : planName(plan),
     failing: {
       for (final e in FallbackAnalyzer.failedAt.entries)
         if (now.difference(e.value) < FallbackAnalyzer.penalty) e.key,

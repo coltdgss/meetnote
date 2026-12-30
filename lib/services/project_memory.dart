@@ -7,6 +7,7 @@ library;
 
 import 'dart:math' as math;
 
+import '../languages.dart';
 import '../models.dart';
 import '../projects.dart';
 import '../search.dart';
@@ -14,6 +15,7 @@ import '../settings.dart';
 import '../storage.dart';
 import 'people.dart';
 import 'prompts.dart';
+import 'term_pairs.dart';
 
 /// Someone seen in earlier meetings.
 class RememberedPerson {
@@ -272,6 +274,7 @@ List<String> hearingTerms(
     ...?m.prep?.listenFor,
     for (final a in m.attendees)
       if (a.name.isNotEmpty) a.name,
+    ...glossaryWords(s, m).take(60),
     ...turns([for (final p in memory.people) p.name], memory.terms),
     if (s.autoGlossary)
       ...turns(
@@ -279,6 +282,19 @@ List<String> hearingTerms(
         [...s.learnedFixes.values, ...s.learnedTerms],
       ),
   ]);
+}
+
+/// The glossary's words in the languages spoken in [m], its project's first:
+/// what must be translated right must first be heard right.
+Iterable<String> glossaryWords(Settings s, Meeting m) sync* {
+  if (s.termPairs.isEmpty) return;
+  final spoken = spokenParts(m.wholeLang ?? m.meetingLang ?? s.meetingLang);
+  final langs = spoken.isEmpty ? mixParts(s.mixLang) : spoken;
+  for (final p in pairsFor(ProjectStore.instance.tree.projectOf(m.id))) {
+    for (final l in langs) {
+      if (p[l] case final word?) yield word;
+    }
+  }
 }
 
 /// Role and company the user noted for the people of [m], for the report.

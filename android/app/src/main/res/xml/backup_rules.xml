@@ -4,4 +4,6 @@
      restored copy could not be read on another phone. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+    <!-- Sentences the user read aloud stay on this device. -->
+    <exclude domain="file" path="read_aloud/" />
 </full-backup-content>

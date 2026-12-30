@@ -16,9 +16,11 @@ import '../projects.dart';
 import '../services/live_translate.dart';
 import '../services/translate_packs.dart';
 import '../services/translator.dart';
+import '../services/usage.dart';
 import '../settings.dart';
 import 'term_pairs_screen.dart';
 import 'spotlight.dart';
+import 'widgets.dart' show confirmAction;
 
 /// What Google's badge says. It is shown next to every translation, as Google
 /// asks (docs.cloud.google.com/translate/attribution).
@@ -70,7 +72,26 @@ List<String> translateNeeds(String lang) {
 }
 
 /// What the packs of [langs] take to download, in MB.
-String _mb(List<String> langs) => '${langs.length * translateModelMb}';
+String _mb(List<String> langs) =>
+    '${TranslateEngine.instance.packMb(langs.length)}';
+
+/// The text [key], or the one for a PC or an online AI when that translates.
+String _t(String key) {
+  final e = TranslateEngine.instance;
+  return t(
+    e.byGoogle
+        ? key
+        : e.byAi && _aiTexts.contains(key)
+        ? '$key${e.streams ? '_live' : '_ai'}'
+        : '${key}_pc',
+  );
+}
+
+const _aiTexts = {'translate_live_desc', 'translate_privacy'};
+
+/// What the button that starts a translation is called.
+String get translateAction =>
+    TranslateEngine.instance.byGoogle ? googleAction : t('translate_live');
 
 String _names(List<String> langs) =>
     langs.map((l) => languageOf(l)?.native ?? l).join(', ');
@@ -132,6 +153,45 @@ class GoogleAttribution extends StatelessWidget {
   );
 }
 
+/// Whose translation it is, shown next to it: Google's badge, or the model
+/// on the PC. [byPc] is about a finished meeting; null: what translates here.
+class TranslateCredit extends StatelessWidget {
+  const TranslateCredit({
+    super.key,
+    this.byPc,
+    this.byAi,
+    this.byDeviceToo = false,
+  });
+
+  /// The device translated some of it, while there was no network.
+  final bool byDeviceToo;
+  final bool? byPc;
+  final bool? byAi;
+
+  @override
+  Widget build(BuildContext context) =>
+      byDeviceToo && (byAi ?? TranslateEngine.instance.byAi)
+      ? Wrap(
+          spacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const TranslateCredit(byAi: true),
+            TranslateCredit(byAi: false, byPc: TranslateEngine.device.onThisPc),
+          ],
+        )
+      : byAi ?? TranslateEngine.instance.byAi
+      ? Text(
+          t('translate_by_ai'),
+          style: Theme.of(context).textTheme.labelMedium,
+        )
+      : byPc ?? TranslateEngine.instance.onThisPc
+      ? Text(
+          t('translate_by_pc'),
+          style: Theme.of(context).textTheme.labelMedium,
+        )
+      : const GoogleAttribution();
+}
+
 /// Turns live translation on or off, and remembers it. Turning it on opens
 /// the notice by itself until the user asks not to see it again. [lang] is
 /// the language of the meeting going on, if any.
@@ -179,15 +239,22 @@ class _TranslateQuestion extends StatelessWidget {
     );
     return AlertDialog(
       scrollable: true,
-      title: Text(t('translate_ask_title'), style: text.titleLarge),
+      title: Text(
+        t(
+          TranslateEngine.instance.streams
+              ? 'translate_ask_title_live'
+              : 'translate_ask_title',
+        ),
+        style: text.titleLarge,
+      ),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            t('translate_live_desc').replaceAll('{mb}', '$translateModelMb'),
+            _t('translate_live_desc').replaceAll('{mb}', '$translateModelMb'),
           ),
           const SizedBox(height: 12),
-          Text(t('translate_privacy')),
+          Text(_t('translate_privacy')),
           const SizedBox(height: 12),
           Text(t('translate_notice'), style: text.bodySmall),
           const _GoogleDisclaimer(),
@@ -304,11 +371,13 @@ class _TranslateNoticeState extends State<_TranslateNotice> {
                   children: [
                     Text(t('translate_notice_title'), style: text.titleMedium),
                     const SizedBox(height: 8),
-                    Text(t('translate_notice'), style: text.bodyMedium),
+                    Text(_t('translate_notice'), style: text.bodyMedium),
                     const SizedBox(height: 8),
-                    Text(t('translate_privacy'), style: text.bodySmall),
-                    const _GoogleDisclaimer(),
-                    const GoogleAttribution(),
+                    Text(_t('translate_privacy'), style: text.bodySmall),
+                    if (TranslateEngine.instance.byGoogle) ...[
+                      const _GoogleDisclaimer(),
+                      const GoogleAttribution(),
+                    ],
                   ],
                 ),
               ),
@@ -341,7 +410,7 @@ class _TranslateNoticeState extends State<_TranslateNotice> {
                     children: [
                       if (missing.isNotEmpty) ...[
                         Text(
-                          t('translate_pack_need')
+                          _t('translate_pack_need')
                               .replaceAll('{x}', _names(missing)),
                           style: text.bodyMedium,
                         ),
@@ -422,6 +491,33 @@ class _TranslatePackCardState extends State<TranslatePackCard> {
     await getTranslatePacks(context, langs);
   }
 
+  /// How far the download is, where the engine can tell, with a way out:
+  /// a gigabyte takes a while.
+  Widget _progress() {
+    final known = _packs.progress;
+    if (known == null) return const LinearProgressIndicator();
+    return ValueListenableBuilder(
+      valueListenable: known,
+      builder: (context, at, _) => Row(
+        spacing: 12,
+        children: [
+          Expanded(
+            // Full, the file is still being checked.
+            child: LinearProgressIndicator(
+              value: at == null || at >= 1 ? null : at,
+            ),
+          ),
+          if (at != null) Text('${(at * 100).floor()}%'),
+          TextButton(
+            key: const ValueKey('translate_pack_cancel'),
+            onPressed: _packs.cancel,
+            child: Text(t('cancel')),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([_packs, Settings.instance]),
@@ -457,13 +553,13 @@ class _TranslatePackCardState extends State<TranslatePackCard> {
                   Expanded(
                     child: Text(
                       loading != null
-                          ? t('translate_getting')
+                          ? _t('translate_getting')
                                 .replaceAll('{x}', _names([loading]))
-                                .replaceAll('{mb}', '$translateModelMb')
+                                .replaceAll('{mb}', _mb([loading]))
                           : failed.isNotEmpty
-                          ? t('translate_no_model')
+                          ? _t('translate_no_model')
                                 .replaceAll('{x}', _names(failed))
-                          : t('translate_pack_need')
+                          : _t('translate_pack_need')
                                 .replaceAll('{x}', _names(missing)),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: scheme.onSecondaryContainer,
@@ -473,9 +569,9 @@ class _TranslatePackCardState extends State<TranslatePackCard> {
                 ],
               ),
               if (loading != null)
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(0, 12, 6, 8),
-                  child: LinearProgressIndicator(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 12, 6, 8),
+                  child: _progress(),
                 )
               else
                 Wrap(
@@ -581,15 +677,21 @@ class TranslateSettings extends StatelessWidget {
           SwitchListTile(
             key: const ValueKey('translate_switch'),
             contentPadding: EdgeInsets.zero,
-            title: Text('${t('translate_live')} ($googleAction)'),
+            title: Text(
+              TranslateEngine.instance.byGoogle
+                  ? '${t('translate_live')} ($googleAction)'
+                  : t('translate_live'),
+            ),
             subtitle: Text(
-              t('translate_live_desc').replaceAll('{mb}', '$translateModelMb'),
+              _t('translate_live_desc').replaceAll('{mb}', _mb(const [''])),
             ),
             value: s.liveTranslate,
             onChanged: (v) => setLiveTranslate(context, v, lang: lang),
           ),
           if (s.liveTranslate) ...[
+            const _TranslateBy(),
             TranslatePackCard(lang: lang ?? usualTranslateLang()),
+            const _InstalledPack(),
             ListTile(
               key: const ValueKey('translate_to'),
               contentPadding: EdgeInsets.zero,
@@ -621,17 +723,123 @@ class TranslateSettings extends StatelessWidget {
               ),
             ),
           ],
-          Align(
+          const Align(
             alignment: Alignment.centerLeft,
-            child: const Padding(
+            child: Padding(
               padding: EdgeInsets.symmetric(vertical: 4),
-              child: GoogleAttribution(),
+              child: TranslateCredit(),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// Who translates: the device or, on the paid plan with a key, the analysis
+/// AI. What it costs and where the words go is said before it is chosen.
+class _TranslateBy extends StatelessWidget {
+  const _TranslateBy();
+
+  // Listens itself: a const widget is not built again with its parent.
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Settings.instance,
+    builder: (_, _) => _choices(),
+  );
+
+  Widget _choices() {
+    final s = Settings.instance;
+    // The plan decides who translates.
+    if (s.isFree || isPlayEdition) return const SizedBox.shrink();
+    final canStream = s.liveStt == 'soniox' && s.hasKey(ApiKey.soniox);
+    final canAsk = s.llmChain.isNotEmpty;
+    if (!canStream && !canAsk) return const SizedBox.shrink();
+    final p = s.effectiveLlm;
+    final cost = translateCostPerHour(p, s.fastModelFor(p));
+    return RadioGroup<String>(
+      // What really translates, also when a key is gone since.
+      groupValue: s.translatesWhileHearing
+          ? 'live'
+          : s.translatesByAi
+          ? 'ai'
+          : 'device',
+      onChanged: (v) => s.set('translateBy', v ?? 'device'),
+      child: Column(
+        children: [
+          RadioListTile(
+            key: const ValueKey('translate_by_device'),
+            contentPadding: EdgeInsets.zero,
+            value: 'device',
+            title: Text(t('translate_by_device')),
+            subtitle: Text(t('translate_by_device_desc')),
+          ),
+          RadioListTile(
+            key: const ValueKey('translate_by_live'),
+            contentPadding: EdgeInsets.zero,
+            value: 'live',
+            enabled: canStream,
+            title: Text(t('translate_by_live_pick')),
+            subtitle: Text(t('translate_by_live_desc')),
+          ),
+          if (canAsk)
+            RadioListTile(
+              key: const ValueKey('translate_by_ai'),
+              contentPadding: EdgeInsets.zero,
+              value: 'ai',
+              title: Text(
+                t('translate_by_ai_pick').replaceAll('{p}', providerLabel(p)),
+              ),
+              subtitle: Text(
+                t('translate_by_ai_desc')
+                    .replaceAll('{p}', providerLabel(p))
+                    .replaceAll('{cost}', '\$${cost.toStringAsFixed(2)}'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The one pack of a PC, once it is there: how much it takes, and a way to
+/// get the room back.
+class _InstalledPack extends StatelessWidget {
+  const _InstalledPack();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: TranslatePacks.instance,
+    builder: (context, _) {
+      final packs = TranslatePacks.instance;
+      if (!TranslateEngine.instance.onePack ||
+          !packs.known ||
+          !packs.has('vi')) {
+        return const SizedBox.shrink();
+      }
+      return ListTile(
+        key: const ValueKey('translate_pack_here'),
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.offline_pin),
+        title: Text(t('translate_pack_here')),
+        subtitle: Text(t('pack_ready').replaceAll('{mb}', _mb(const ['']))),
+        trailing: IconButton(
+          tooltip: t('delete'),
+          icon: const Icon(Icons.delete_outline),
+          onPressed: () async {
+            final ok = await confirmAction(
+              context,
+              t('pack_delete_confirm')
+                  .replaceAll('{x}', t('translate_pack_here')),
+              action: t('delete'),
+              destructive: true,
+            );
+            if (ok) await packs.removeAll();
+          },
+        ),
+      );
+    },
+  );
 }
 
 Future<String?> _pickReader(BuildContext context, String current) =>

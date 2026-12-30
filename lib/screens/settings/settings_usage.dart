@@ -12,6 +12,7 @@ String _hhmm(DateTime d) =>
 
 /// Suggested pairs of speech-to-text and analysis providers.
 const presets = [
+  (id: 'soniox', stt: 'soniox', llm: 'claude'),
   (id: 'balanced', stt: 'assemblyai', llm: 'gemini'),
   (id: 'quality', stt: 'assemblyai', llm: 'claude'),
   (id: 'gemini', stt: 'gemini', llm: 'gemini'),
@@ -59,6 +60,12 @@ class _Presets extends StatelessWidget {
         if (p == null) return;
         await s.set('sttProvider', p.stt);
         await s.set('llmProvider', p.llm);
+        // Picked for how well it hears: also while recording, with the
+        // translation running along.
+        if (p.stt == 'soniox') {
+          await s.set('liveStt', 'soniox');
+          await s.set('translateBy', 'live');
+        }
       },
       help: [
         if (current != null) t('preset_${current.id}_desc'),

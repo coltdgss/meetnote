@@ -172,6 +172,7 @@ List<_SearchEntry> _searchIndex() {
     e(t('mark_title'), _PageId.minutes),
     e(t('custom_template'), _PageId.minutes, true),
     e(t('people'), _PageId.people),
+    e(t('read_title'), _PageId.people),
     e(t('ctx_title'), _PageId.people),
     e(t('ctx_weekly'), _PageId.people),
     e(t('glossary_hint'), _PageId.people),
@@ -251,6 +252,7 @@ List<Widget> _aiBasic(BuildContext context) {
       help: t('plan_${s.plan}_desc'),
     ),
     if (!s.isFree) const _Presets(),
+    if (!s.isFree && s.liveStt == 'local') const _HeardOnDevice(),
     for (final (chosen, used) in [
       (s.sttProvider, s.effectiveStt),
       (s.llmProvider, s.effectiveLlm),
@@ -270,6 +272,47 @@ List<Widget> _aiBasic(BuildContext context) {
   ];
 }
 
+/// The chosen service hears nothing while on-device transcription is on and
+/// the language's pack is there: says so, with a way to use the service.
+class _HeardOnDevice extends StatelessWidget {
+  const _HeardOnDevice();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Settings.instance,
+    builder: (_, _) => _card(),
+  );
+
+  Widget _card() {
+    final s = Settings.instance;
+    final p = s.effectiveStt;
+    if (!s.hasKey(Settings.keyFor(p))) return const SizedBox.shrink();
+    final name = providerLabel(p);
+    return Card(
+      key: const ValueKey('heard_on_device'),
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(t('heard_on_device').replaceAll('{p}', name)),
+            TextButton(
+              key: const ValueKey('hear_with_service'),
+              onPressed: () => s.set('liveStt', p),
+              child: Text(
+                t('hear_with_service')
+                    .replaceAll('{p}', name)
+                    .replaceAll('{cost}', fmtUsd(livePerHour(p))),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 List<Widget> _aiAdvanced(BuildContext context) {
   final s = Settings.instance;
   final theme = Theme.of(context);
@@ -279,14 +322,14 @@ List<Widget> _aiAdvanced(BuildContext context) {
       _Choice(
         label: t('stt_provider'),
         value: s.sttProvider,
-        options: const {'assemblyai': 'AssemblyAI', 'gemini': 'Google Gemini'},
+        options: const {
+          'assemblyai': 'AssemblyAI',
+          'soniox': 'Soniox',
+          'gemini': 'Google Gemini',
+        },
         onChanged: (v) => s.set('sttProvider', v),
         help: [
-          t(
-            s.sttProvider == 'gemini'
-                ? 'stt_gemini_note'
-                : 'stt_assemblyai_note',
-          ),
+          t('stt_${s.sttProvider}_note'),
           if (s.liveStt == 'local') t('stt_local_first'),
         ].join('\n'),
       ),
@@ -484,6 +527,31 @@ String micModeLabel(String m) => m == recommendedMicMode
     ? '${t('mic_$m')} · ${t('recommended')}'
     : t('mic_$m');
 
+/// Where speech becomes text in the commercial edition: online with a plan
+/// that has it, or on the device.
+Widget _playLive(Settings s) {
+  final online = Account.instance.hasOnline;
+  final now = s.liveStt == 'off'
+      ? 'off'
+      : online && s.onlineListen
+      ? 'online'
+      : 'local';
+  return _Choice(
+    label: t('live_stt'),
+    value: now,
+    options: {
+      'off': t('live_off'),
+      'local': t('live_local'),
+      if (online) 'online': t('live_online'),
+    },
+    onChanged: (v) async {
+      await s.set('liveStt', v == 'off' ? 'off' : 'local');
+      if (online && v != 'off') await s.setBool('onlineListen', v == 'online');
+    },
+    help: t('live_${now}_desc'),
+  );
+}
+
 List<Widget> _recordingBasic(BuildContext context) {
   final s = Settings.instance;
   return [
@@ -497,34 +565,34 @@ List<Widget> _recordingBasic(BuildContext context) {
       help: t('mic_${s.micMode}_desc'),
     ),
     const MicTile(always: true),
-    _Choice(
-      label: t('live_stt'),
-      value: s.isFree && s.liveStt != 'off' && s.liveStt != 'local'
-          ? 'gemini'
-          : s.liveStt,
-      options: {
-        'off': t('live_off'),
-        'local': t('live_local'),
-        if (!isPlayEdition) 'gemini': 'Google Gemini',
-        if (!isPlayEdition && !s.isFree) ...{
-          'assemblyai': 'AssemblyAI',
-          'soniox': 'Soniox',
+    if (isPlayEdition)
+      _playLive(s)
+    else
+      _Choice(
+        label: t('live_stt'),
+        value: s.isFree && s.liveStt != 'off' && s.liveStt != 'local'
+            ? 'gemini'
+            : s.liveStt,
+        options: {
+          'off': t('live_off'),
+          'local': t('live_local'),
+          'gemini': 'Google Gemini',
+          if (!s.isFree) ...{'assemblyai': 'AssemblyAI', 'soniox': 'Soniox'},
         },
-      },
-      onChanged: (v) => s.set('liveStt', v),
-      help: s.liveStt == 'off'
-          ? t('live_off_desc')
-          : [
-              t(
-                'live_${s.isFree && s.liveStt != 'local' ? 'gemini' : s.liveStt}_desc',
-              ),
-              if (s.effectiveLive == null)
-                t('live_no_key').replaceAll(
-                  '{p}',
-                  providerLabel(s.isFree ? 'gemini' : s.liveStt),
+        onChanged: (v) => s.set('liveStt', v),
+        help: s.liveStt == 'off'
+            ? t('live_off_desc')
+            : [
+                t(
+                  'live_${s.isFree && s.liveStt != 'local' ? 'gemini' : s.liveStt}_desc',
                 ),
-            ].join('\n'),
-    ),
+                if (s.effectiveLive == null)
+                  t('live_no_key').replaceAll(
+                    '{p}',
+                    providerLabel(s.isFree ? 'gemini' : s.liveStt),
+                  ),
+              ].join('\n'),
+      ),
     if (s.liveStt == 'local') _langPacksTile(context),
     if (isAndroid && !isPlayEdition) _callGuideTile(context),
     SwitchListTile(
@@ -565,6 +633,15 @@ List<Widget> _recordingAdvanced(BuildContext context) {
       ),
     if (isAndroid) const _BatteryTile(),
     if (s.liveStt != 'local') _langPacksTile(context),
+    if (s.liveStt != 'local' && s.liveStt != 'off')
+      SwitchListTile(
+        key: const ValueKey('offline_local'),
+        contentPadding: EdgeInsets.zero,
+        title: Text(t('offline_local')),
+        subtitle: Text(t('offline_local_desc')),
+        value: s.offlineLocal,
+        onChanged: (v) => s.setBool('offlineLocal', v),
+      ),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(t('calendar_link')),
@@ -700,8 +777,8 @@ List<Widget> _minutesBasic(BuildContext context) {
       builder: (context, _) {
         final may = mayHideExportMark();
         const icon = Icon(Icons.branding_watermark_outlined);
-        // Without Pro the row leads to the plans.
-        if (!may && !Account.instance.isPro) {
+        // Without a plan the row leads to the plans.
+        if (!may && !Account.instance.isSubscribed) {
           return ListTile(
             key: const ValueKey('export_mark'),
             contentPadding: EdgeInsets.zero,
@@ -755,6 +832,17 @@ List<Widget> _peopleBasic(BuildContext context) {
       ),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => openMyContext(context),
+    ),
+    ListTile(
+      key: const ValueKey('read_aloud'),
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.record_voice_over_outlined),
+      title: Text(t('read_title')),
+      subtitle: Text(t('read_short')),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () =>
+          Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const ReadAloudScreen())),
     ),
     ListTile(
       contentPadding: EdgeInsets.zero,

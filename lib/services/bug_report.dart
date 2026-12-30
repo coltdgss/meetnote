@@ -37,7 +37,7 @@ Future<String> buildBugReport({List<Meeting>? meetings}) async {
     ..writeln()
     ..writeln('## Settings (no keys)')
     ..writeln(
-      'plan: ${isPlayEdition ? (Account.instance.isPro ? 'pro' : 'free') : s.plan}',
+      'plan: ${isPlayEdition ? (Account.instance.state?.plan ?? 'free') : s.plan}',
     )
     ..writeln('stt: ${s.effectiveStt}, live: ${s.effectiveLive ?? 'off'}')
     ..writeln('analysis: ${s.llmChain.join(' > ')}')

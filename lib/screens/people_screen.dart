@@ -466,15 +466,23 @@ class _PersonScreenState extends State<PersonScreen> {
   }
 }
 
-/// Records a voice sample as 16 kHz WAV. Returns its path, or null.
-Future<String?> recordVoiceSample(BuildContext context) => showDialog<String>(
+/// Records a voice sample as 16 kHz WAV. Returns its path, or null. With
+/// [text] the user reads that instead of a passage of their choice; [path]
+/// is where the file goes, else with the samples of people.
+Future<String?> recordVoiceSample(
+  BuildContext context, {
+  String? text,
+  String? path,
+}) => showDialog<String>(
   context: context,
   barrierDismissible: false,
-  builder: (_) => const _SampleDialog(),
+  builder: (_) => _SampleDialog(text: text, path: path),
 );
 
 class _SampleDialog extends StatefulWidget {
-  const _SampleDialog();
+  const _SampleDialog({this.text, this.path});
+  final String? text;
+  final String? path;
 
   @override
   State<_SampleDialog> createState() => _SampleDialogState();
@@ -482,7 +490,8 @@ class _SampleDialog extends StatefulWidget {
 
 class _SampleDialogState extends State<_SampleDialog> {
   static const _max = 30;
-  static const _min = 5;
+  // A sentence to read can be short.
+  late final _min = widget.text == null ? 5 : 2;
   final _rec = AudioRecorder();
   final _mics = MicLister();
   final _watch = Stopwatch();
@@ -512,7 +521,7 @@ class _SampleDialogState extends State<_SampleDialog> {
       setState(() => _error = t('mic_denied_settings'));
       return;
     }
-    final path = await PeopleStore.instance.newSamplePath();
+    final path = widget.path ?? await PeopleStore.instance.newSamplePath();
     final s = Settings.instance;
     final mic = chooseMic(
       await _mics.list(limit: const Duration(seconds: 3)),
@@ -551,7 +560,7 @@ class _SampleDialogState extends State<_SampleDialog> {
       _watch.reset();
       setState(() {
         _path = null;
-        _error = t('sample_too_short');
+        _error = t(widget.text == null ? 'sample_too_short' : 'read_too_short');
       });
       return;
     }
@@ -573,34 +582,36 @@ class _SampleDialogState extends State<_SampleDialog> {
     final recording = _path != null;
     final secs = _watch.elapsed.inSeconds;
     return AlertDialog(
-      title: Text(t('record_sample')),
+      title: Text(t(widget.text == null ? 'record_sample' : 'read_now')),
       scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(t('sample_read_hint'), style: theme.textTheme.bodySmall),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            children: [
-              for (final (code, label) in [
-                for (final l in appLanguages)
-                  if (voiceScripts.containsKey(l.code)) (l.code, l.native),
-              ])
-                ChoiceChip(
-                  label: Text(label),
-                  selected: _lang == code,
-                  onSelected: recording
-                      ? null
-                      : (_) => setState(() {
-                          _lang = code;
-                          _idx = 0;
-                        }),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
+          if (widget.text == null) ...[
+            Text(t('sample_read_hint'), style: theme.textTheme.bodySmall),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final (code, label) in [
+                  for (final l in appLanguages)
+                    if (voiceScripts.containsKey(l.code)) (l.code, l.native),
+                ])
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: _lang == code,
+                    onSelected: recording
+                        ? null
+                        : (_) => setState(() {
+                            _lang = code;
+                            _idx = 0;
+                          }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
           Container(
             key: const ValueKey('sample_passage'),
             width: double.infinity,
@@ -610,26 +621,27 @@ class _SampleDialogState extends State<_SampleDialog> {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
-              voiceScripts[_lang]![_idx],
+              widget.text ?? voiceScripts[_lang]![_idx],
               style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
             ),
           ),
-          Row(
-            children: [
-              Text(
-                '${_idx + 1}/${voiceScripts[_lang]!.length}',
-                style: theme.textTheme.bodySmall,
-              ),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: () => setState(
-                  () => _idx = (_idx + 1) % voiceScripts[_lang]!.length,
+          if (widget.text == null)
+            Row(
+              children: [
+                Text(
+                  '${_idx + 1}/${voiceScripts[_lang]!.length}',
+                  style: theme.textTheme.bodySmall,
                 ),
-                icon: const Icon(Icons.refresh, size: 18),
-                label: Text(t('sample_next')),
-              ),
-            ],
-          ),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: () => setState(
+                    () => _idx = (_idx + 1) % voiceScripts[_lang]!.length,
+                  ),
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: Text(t('sample_next')),
+                ),
+              ],
+            ),
           InkWell(
             onTap: () => setState(() => _tips = !_tips),
             child: Padding(

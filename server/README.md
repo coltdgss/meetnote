@@ -1,6 +1,6 @@
 # Meet Note server (commercial edition)
 
-Holds the AI key, checks Google Play subscriptions, counts AI minutes and gives T-HUB its numbers. Cloudflare Worker + D1. It stores no name, email or IP address, and no meeting text except what a customer puts in a report of bad AI content.
+Holds the AI key and the speech key, checks Google Play subscriptions, counts AI minutes and gives T-HUB its numbers. Cloudflare Worker + D1. It stores no name, email or IP address, and no meeting text except what a customer puts in a report of bad AI content or a suggestion, and single words they corrected if they agreed to share them.
 
 **Status: built and tested on a local simulator. Not deployed. No real Claude or Google Play request has been made yet.** Cloudflare is a proposal; the Owner has set the prices but not chosen the vendor.
 
@@ -22,17 +22,50 @@ Each step creates an account, spends money or publishes, so none is done by AI.
    | `npx wrangler secret put …` | What it is |
    |---|---|
    | `ANTHROPIC_API_KEY` | key of step 1 |
+   | `SONIOX_API_KEY` | key for online transcription, see below |
    | `HUB_OWNER_TOKEN` | long random text; the Owner's key for T-HUB |
    | `HUB_AUTO_TOKEN` | another one; may only read, lower limits and switch off |
    | `GOOGLE_SERVICE_ACCOUNT` | JSON key of step 5 |
    | `RTDN_SECRET` | another random text, used in step 6 |
 
 4. **Deploy** with `npx wrangler deploy`, then add the custom domain `meetnote.wtemple.app` to the Worker. The app is built with `--dart-define=MEETNOTE_API=https://…`; that address is the default. This also publishes the legal pages in `public/`, so have a lawyer read them first.
-5. **Google Play.** Create the app `com.gsslabs.meetnote`; subscription `meetnote_pro` with base plans `monthly` (USD 9.99) and `yearly` (USD 69.99) and a 7-day free-trial offer on each; one-time products `meetnote_minutes_60` (USD 1.49), `meetnote_minutes_120` (USD 2.79) and `meetnote_minutes_300` (USD 5.99), multi-quantity off. Create a service account in Google Cloud, enable the Google Play Android Developer API, and give it "View financial data" and "Manage orders and subscriptions" for this app only.
+5. **Google Play.** Create the app `com.gsslabs.meetnote`; subscriptions `meetnote_plus` (shown as Plus) and `meetnote_pro` (shown as Premium), each with base plans `monthly` and `yearly` and a 7-day free-trial offer on each; the Owner sets the prices (see "Launch price" for the offers of the first year); one-time products `meetnote_minutes_60` (USD 1.49), `meetnote_minutes_120` (USD 2.79) and `meetnote_minutes_300` (USD 5.99), multi-quantity off. Create a service account in Google Cloud, enable the Google Play Android Developer API, and give it "View financial data" and "Manage orders and subscriptions" for this app only.
 6. **Play notifications.** Choose notifications for subscriptions, voided purchases and all one-time products: a refund of extra minutes is known only from there. Create a Pub/Sub topic with a push subscription to `https://…/v1/rtdn?key=<RTDN_SECRET>` and enter the topic under Monetization setup. Without it, renewals and cancellations are noticed when the app next asks.
 7. **Try it** with a Play license tester on internal testing: buy, cancel, restore, let the card fail.
 
 Until step 1 is done, AI requests answer `ai_not_configured`; recording and transcription in the app are not affected.
+
+### Online transcription (Soniox)
+
+1. In the Soniox Console (https://console.soniox.com) make a project, choose its region, set a monthly limit, and create an API key. It must be allowed to create temporary keys, use real-time transcription and read the usage logs.
+2. In `server/`, run `npx wrangler secret put SONIOX_API_KEY` and paste the key at the prompt. It goes nowhere else: not into the app, a file or a commit.
+3. For a region other than the United States set `SONIOX_REGION` in `wrangler.toml` to `eu`, `jp` or `in`, correct the privacy policy (sections 4 and 9), and deploy again.
+4. Apply the migrations again if the database is older than `0003_listen.sql`.
+5. Check: `health.speech_key` in `GET /v1/hub/metrics` is true. Record a minute with a tester's subscription and look for the live text, then for the row in the usage log of Soniox.
+
+Without the key `POST /v1/listen` answers `listen_not_configured`, `/v1/me` says that online transcription is off, and every plan transcribes on the device.
+
+`src/listen.ts`: the app asks for a key per connection (`POST /v1/listen`), sends the sound straight to Soniox with it, and reports the length every five minutes and at the end (`POST /v1/listen/tick`). Soniox closes a connection by itself after the time granted. A nightly run compares the lengths with the usage log and corrects the minutes. A meeting keeps the plan it began with, and its minutes are counted once, with those of its report.
+
+## The plans
+
+| | Free | Plus (`meetnote_plus`, plan `plus`) | Premium (`meetnote_pro`, plan `pro`) |
+|---|---|---|---|
+| On the device: recording, transcript, live translation | yes | yes | yes |
+| Online transcription and two-language translation while recording | no | yes | yes, the same |
+| Report | no | summary, decisions, to-dos, customer details | also the analysis report, logic check and timeline |
+| Written by | - | `model_mix` always | `model_report`, with `model_mix` when `report_mix` is on |
+| Notes while recording | no | no | yes |
+
+The server refuses the parts in `PRO_PARTS` to Plus with `premium_required`. While `meetnote_plus` does not exist in Play, the app shows Free and Premium only. A Plus customer with a running, paid plan can go up to Premium in the app: Play charges the full price at once and adds the time left on Plus to the new plan.
+
+### Launch price
+
+The first year costs less, and the app says before the purchase what each later year or month costs. In Play Console, next to the free-trial offer, give each base plan an offer with the phases *free trial 7 days, then introductory price*: 12 payments of one month on `monthly`, one payment of one year on `yearly`. Add one with the introductory price alone for customers who go up from Plus: they get no second trial. The base plan has the official price. Offers of another shape are not shown.
+
+Two settings start and end it: `launch_until` (a moment in ms) and `launch_customers` (subscriptions sold in all, without test purchases), whichever comes first. Both start at 0, which means no launch price. The app uses the introductory offers only while the server says so, so the price ends by itself, on the day the screen names. Then deactivate the offers in Play Console too. Customers who subscribed before keep their first year.
+
+Announce only an end that will be kept: do not move the date or the number once it is shown, and charge the official price afterwards. Google asks for the price after the offer, its length and how to cancel before the purchase: https://support.google.com/googleplay/android-developer/answer/9900533
 
 ## Limits that protect the money
 
@@ -41,10 +74,16 @@ All are settings, changed without a new app version (`src/config.ts` has the sta
 | Setting | Start | Stops |
 |---|---|---|
 | `trial_minutes` / `trial_cost_usd` | 120 in all / $2 | one subscriber in the 7-day free trial |
-| `pro_minutes` / `pro_cost_usd` | 450 a month / $3 | one subscriber |
+| `plus_minutes` / `plus_cost_usd` | 600 a month / $1 | one Plus subscriber |
+| `pro_minutes` / `pro_cost_usd` | 600 a month / $3 | one Premium subscriber |
 | `pack_cost_per_hour_usd` | $0.60 | one pack of extra minutes, as bought: $0.60, $1.20 or $3 for 60, 120 or 300 minutes |
 | `daily_trial_cost_usd` | $5 | everyone in the free trial together, per day |
 | `daily_cost_usd` | $20 | everyone together, per day |
+| `listen_over_minutes` | 60 | online transcription of a meeting whose minutes ran out, before the device takes over; taken off the next period (`src/debt.ts`) |
+| `listen_again_times` | 1 | how often a part the device transcribed can be redone online |
+| `listen_session_minutes` | 240 | the longest single connection |
+| `daily_listen_cost_usd` | see `src/config.ts` | online transcription for everyone together, per day |
+| `listen_enabled` | on | off: every plan transcribes on the device |
 | `register_per_ip` | 10 a day | mass registration |
 
 Without a subscription there is no AI (`subscription_required`), so reinstalling gives nothing. Google Play grants the trial once per Google account. A trial whose first payment fails keeps the trial limits in the grace period.
@@ -57,7 +96,7 @@ The parts of a report read the transcript from Claude's cache, which works only 
 
 ### Two models in one report (`report_mix`, off)
 
-With `report_mix` on, `model_report` (Sonnet) writes the director's report and the summary, and `model_mix` (Haiku) writes the rest at the same time: customer details, reasoning, timeline, names and the notes made while recording. The app checks Haiku's quotes and numbers and asks the main model once to write a part again when one does not hold. Only the Owner's key may switch it, on or off. Leave it off until the Owner has compared both ways with `compare/` (below) and found the reports no worse.
+With `report_mix` on, `model_report` (Sonnet) writes the analysis report (part `exec`) and the summary, and `model_mix` (Haiku) writes the rest at the same time: customer details, reasoning, timeline, names and the notes made while recording. The app checks Haiku's quotes and numbers and asks the main model once to write a part again when one does not hold. Only the Owner's key may switch it, on or off. Leave it off until the Owner has compared both ways with `compare/` (below) and found the reports no worse.
 
 `ai_part.<part>.<model>.<n | input | write | read | output | cost_micros>` in the metrics tells what each part costs. `<part>_redo` counts the parts that were written again.
 
@@ -75,7 +114,7 @@ It runs this server on the computer with a pretend subscription and has the app'
 
 `daily_cost_usd` also stops paying customers. Raise it as subscribers grow: at $3 each a month, $20 a day covers about 200 heavy subscribers.
 
-**Before sales open:** 450 minutes must fit in $3, so a meeting hour may cost at most $0.40. The estimate is $0.57 with one model (about 315 minutes) and $0.27 with `report_mix`. Measure both with `compare/`, then switch `report_mix` on if the Owner finds the reports no worse. If not, the Owner decides again on the minutes or the limit: the app and the store may not promise 450 minutes that the limit cuts short. Packs have their own limit, kept apart from this one: switch `pack_sales_enabled` on (Owner key only) once a measured hour costs at most $0.60, or bought minutes would stop early.
+**Before sales open:** 600 minutes must fit in $3 for Premium, so a meeting hour may cost at most $0.30. The estimate is $0.57 with one model (about 315 minutes) and $0.27 with `report_mix`, which leaves little room for questions and reports written again. Measure both with `compare/`, then switch `report_mix` on if the Owner finds the reports no worse. If not, the Owner decides again on the minutes or the limit: the app and the store may not promise 600 minutes that the limit cuts short. Packs have their own limit, kept apart from this one: switch `pack_sales_enabled` on (Owner key only) once a measured hour costs at most $0.60, or bought minutes would stop early.
 
 ## T-HUB contract
 
@@ -90,8 +129,8 @@ All calls send `Authorization: Bearer <HUB_OWNER_TOKEN or HUB_AUTO_TOKEN>`. T-HU
   "subscriptions": [{"state": "active", "trial": 0, "auto_renew": 1, "n": 40}],
   "renewing": [{"period": "monthly", "currency": "USD", "n": 30, "price_micros": 299700000}],
   "habits": [{"day": "2027-03-14", "start_week": "2027-01-04", "plan": "monthly", "country": "*", "habit": "steady", "n": 14}],
-  "today": {"ai_cost_usd": 3.2, "ai_cost_cap_usd": 20},
-  "health": {"ai_key": true, "play_access": true, "play_notifications": true},
+  "today": {"ai_cost_usd": 3.2, "ai_cost_cap_usd": 20, "listen_cost_usd": 0, "listen_cost_cap_usd": 0},
+  "health": {"ai_key": true, "speech_key": true, "play_access": true, "play_notifications": true},
   "settings": {"ai_enabled": true}
 }
 ```
@@ -116,6 +155,16 @@ All calls send `Authorization: Bearer <HUB_OWNER_TOKEN or HUB_AUTO_TOKEN>`. T-HU
 **`PATCH /v1/hub/settings`** with any of the settings, for example `{"ai_trial_enabled": false}`; answers the full settings. With the automation key a number may only go down and a switch only off; anything else answers 403 `owner_only`. This is the one-way rule of T-HUB.
 
 **`GET /v1/hub/reports`** (Owner key only): the last 200 reports of AI content: id, day, reason (`offensive`, `wrong`, `privacy`, `other`), place (`report`, `answer`), the customer's note and the text they chose to include. They are not linked to an install and are deleted after 180 days. To delete one sooner, when a customer quotes its id: `npx wrangler d1 execute meetnote --remote --command "DELETE FROM reports WHERE id='…'"`. Daily totals are in the metrics as `ai_reports.<reason>`. Google Play expects these reports to be read and used to improve the prompts and filters.
+
+**`GET /v1/hub/improve`** (Owner key only): what customers sent to improve the app (`src/improve.ts`).
+
+- `proposed`: words that at least 3 people corrected the same way (`lang`, `wrong`, `right`, `people`) and nobody decided on yet. Rarer ones are not shown, because they may be a name or a secret of one meeting. The 3 is a proposal. With few customers this list stays empty.
+- `decided`: the pairs accepted (`active` 1) or turned down (0).
+- `ideas`: the last 200 suggestions, not linked to an install, deleted after 365 days. To delete one sooner: `npx wrangler d1 execute meetnote --remote --command "DELETE FROM ideas WHERE id='…'"`.
+
+**`PATCH /v1/hub/words`** (Owner key only) with `{"lang": "vi", "wrong": "hộp đồng", "right": "hợp đồng", "active": true}` accepts a correction: within a day every app applies it to new transcripts in that language, after which the user's own corrections come. `false` turns it down or takes it back. Accept only pairs where the wrong form is never right by itself: it is replaced everywhere. Ratings of transcripts are in the metrics as `transcript_rating.<lang>.<result>`.
+
+This corrects words; it does not train a speech model. That would need recordings, which the app does not collect.
 
 **`GET /v1/hub/audit`**: the last 200 changes: when, which key (owner or auto), old and new value.
 

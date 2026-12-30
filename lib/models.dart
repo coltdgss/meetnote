@@ -387,10 +387,15 @@ class Meeting {
     Map<String, List<double>>? speakerPrints,
     List<MicGap>? micGaps,
     List<MicGap>? liveGaps,
+    List<MicGap>? deviceSpans,
     List<LiveChunk>? liveChunks,
     this.liveStt,
     this.livePending = false,
     this.heardAgain = false,
+    this.translatedOnPc = false,
+    this.translatedByAi = false,
+    this.translatedLive = false,
+    this.translatedOffline = false,
     this.analysis,
     this.sttProvider,
     this.llmProvider,
@@ -426,6 +431,7 @@ class Meeting {
        speakerPrints = speakerPrints ?? {},
        micGaps = micGaps ?? [],
        liveGaps = liveGaps ?? [],
+       deviceSpans = deviceSpans ?? [],
        liveChunks = liveChunks ?? [],
        langSwitches = langSwitches ?? [];
 
@@ -492,8 +498,24 @@ class Meeting {
   /// memory over it does not try again and again.
   bool heardAgain;
 
+  /// Whether the translations were made by the model on a PC, not Google.
+  bool translatedOnPc;
+
+  /// Whether they were made by an online AI.
+  bool translatedByAi;
+
+  /// Whether live transcription translated as it heard, which costs more.
+  bool translatedLive;
+
+  /// Whether the device translated some lines while there was no network.
+  bool translatedOffline;
+
   /// Parts of the recording live transcription did not cover.
   List<MicGap> liveGaps;
+
+  /// Parts heard on the device while the live service could not be reached.
+  /// Their lines are used as they are, unless the user asks otherwise.
+  List<MicGap> deviceSpans;
 
   /// Notes the app made while the meeting was recorded, oldest first.
   List<LiveChunk> liveChunks;
@@ -614,6 +636,11 @@ class Meeting {
     liveStt = o.liveStt;
     livePending = o.livePending;
     heardAgain = o.heardAgain;
+    translatedOnPc = o.translatedOnPc;
+    translatedByAi = o.translatedByAi;
+    translatedLive = o.translatedLive;
+    translatedOffline = o.translatedOffline;
+    deviceSpans = o.deviceSpans;
     liveGaps = o.liveGaps;
     liveChunks = o.liveChunks;
     voiced = o.voiced;
@@ -663,6 +690,12 @@ class Meeting {
     if (liveStt != null) 'liveStt': liveStt,
     if (livePending) 'livePending': true,
     if (heardAgain) 'heardAgain': true,
+    if (translatedOnPc) 'translatedOnPc': true,
+    if (translatedByAi) 'translatedByAi': true,
+    if (translatedLive) 'translatedLive': true,
+    if (translatedOffline) 'translatedOffline': true,
+    if (deviceSpans.isNotEmpty)
+      'deviceSpans': deviceSpans.map((g) => g.toJson()).toList(),
     if (liveGaps.isNotEmpty)
       'liveGaps': liveGaps.map((g) => g.toJson()).toList(),
     if (liveChunks.isNotEmpty)
@@ -741,6 +774,14 @@ class Meeting {
     liveStt: j['liveStt'] as String?,
     livePending: j['livePending'] == true,
     heardAgain: j['heardAgain'] == true,
+    translatedOnPc: j['translatedOnPc'] == true,
+    translatedByAi: j['translatedByAi'] == true,
+    translatedLive: j['translatedLive'] == true,
+    translatedOffline: j['translatedOffline'] == true,
+    deviceSpans: [
+      for (final g in (j['deviceSpans'] as List?) ?? const [])
+        if (g is Map) MicGap.fromJson(Map<String, dynamic>.from(g)),
+    ],
     liveGaps: [
       for (final g in (j['liveGaps'] as List?) ?? const [])
         if (g is Map) MicGap.fromJson(Map<String, dynamic>.from(g)),

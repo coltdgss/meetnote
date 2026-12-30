@@ -1,7 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { type Account, limits } from './account';
-import { type Env, FALLBACK_MODELS, LONG_PRICES, PARTS, PRICES, type Settings } from './config';
+import type { Account } from './account';
+import { type Env, FALLBACK_MODELS, LONG_PRICES, PARTS, PRICES, PRO_PARTS, type Settings } from './config';
 import type { Fetch } from './google';
+import { allowance } from './debt';
 import { packSpans, type Span } from './packs';
 import { count, dayOf, HttpError } from './util';
 
@@ -137,7 +138,7 @@ async function chargeDay(
   const r = await db
     .prepare(
       `UPDATE spend SET cost_micros=cost_micros+?1 WHERE day=?2 AND pool=?3
-       AND (SELECT SUM(cost_micros) FROM spend WHERE day=?2)+?1<=?4
+       AND (SELECT SUM(cost_micros) FROM spend WHERE day=?2 AND pool<>'listen')+?1<=?4
        AND (?3<>'trial' OR cost_micros+?1<=?5)`,
     )
     .bind(micros, day, p, s.daily_cost_usd * 1e6, s.daily_trial_cost_usd * 1e6)
@@ -285,19 +286,22 @@ export async function handleAi(
   const r = parseRequest(body);
   if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, 'ai_not_configured');
   const db = env.DB;
-  if (a.plan !== 'pro') {
+  if (a.plan === 'free') {
     await count(db, now, 'quota_reached', 'free').run();
     throw new HttpError(402, 'subscription_required');
   }
+  if (a.plan === 'plus' && PRO_PARTS.has(body.part as string)) {
+    throw new HttpError(402, 'premium_required');
+  }
   if (!s.ai_enabled || (a.trial && !s.ai_trial_enabled)) throw new HttpError(503, 'ai_paused');
-  const limit = limits(s, a);
+  const { minutes, cost } = await allowance(db, s, a);
   const who = pool(a);
   const day = dayOf(now);
   const light = s.report_mix || (s.report_translate && r.part === 'second_language');
-  const model = !r.fast ? s.model_report : light ? s.model_mix : s.model_fast;
+  const model = a.plan === 'plus' ? s.model_mix : !r.fast ? s.model_report : light ? s.model_mix : s.model_fast;
 
   const held = Math.ceil(estimate(model, r));
-  const spans = [{ owner: a.owner, period: a.period, ...limit }, ...(await packSpans(db, now, a))];
+  const spans = [{ owner: a.owner, period: a.period, minutes, cost }, ...(await packSpans(db, now, a))];
   const from = await hold(db, now, a, r, spans, held);
   if (!from) {
     await count(db, now, 'quota_reached', who).run();

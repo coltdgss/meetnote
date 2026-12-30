@@ -4,6 +4,8 @@ import { type Env, loadSettings, PACKS } from './config';
 import type { Fetch } from './google';
 import { saveHabits } from './habits';
 import { auditLog, changeSettings, hubRole, metrics } from './hub';
+import { decideWord, forgetShared, IMPROVE_DAYS, improvements, saveIdea, saveShared, wordFixes } from './improve';
+import { allowListen, openListen, settleListens, tickListen } from './listen';
 import { claimPack, consumeLate, refundPack } from './packs';
 import { listReports, REPORT_DAYS, saveReport } from './reports';
 import { allow, count, dayOf, HttpError, json, readJson, sameSecret } from './util';
@@ -50,6 +52,12 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
         // May hold what a customer wrote: not for automation.
         if ((await hubRole(env, req)) !== 'owner') throw new HttpError(403, 'owner_only');
         return json(await listReports(env));
+      case 'GET /v1/hub/improve':
+        if ((await hubRole(env, req)) !== 'owner') throw new HttpError(403, 'owner_only');
+        return json(await improvements(env));
+      case 'PATCH /v1/hub/words':
+        if ((await hubRole(env, req)) !== 'owner') throw new HttpError(403, 'owner_only');
+        return json(await decideWord(env, now, await readJson(req, 10_000)));
       case 'PATCH /v1/hub/settings': {
         const role = await hubRole(env, req);
         return json(await changeSettings(env, now, role, await readJson(req, 10_000)));
@@ -77,9 +85,24 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
       }
       case 'POST /v1/ai':
         return await handleAi(env, http, s, now, a, await readJson(req, 6_000_000), deps.waitUntil);
+      case 'POST /v1/listen':
+        if (!(await allowListen(env, now, a))) throw new HttpError(429, 'slow_down');
+        return json(await openListen(env, http, s, now, a, await readJson(req, 2000)));
+      case 'POST /v1/listen/tick':
+        return json(await tickListen(env, s, now, a, await readJson(req, 2000)));
       case 'POST /v1/reports':
         if (!(await allow(env.DB, now, `rep:${a.device}`, 20))) throw new HttpError(429, 'slow_down');
         return json(await saveReport(env, now, await readJson(req, 40_000)));
+      case 'POST /v1/ideas':
+        if (!(await allow(env.DB, now, `idea:${a.device}`, 10))) throw new HttpError(429, 'slow_down');
+        return json(await saveIdea(env, now, await readJson(req, 20_000)));
+      case 'POST /v1/improve':
+        if (!(await allow(env.DB, now, `imp:${a.device}`, 30))) throw new HttpError(429, 'slow_down');
+        return json(await saveShared(env, now, await readJson(req, 30_000)));
+      case 'POST /v1/improve/forget':
+        return json(await forgetShared(env, await readJson(req, 1000)));
+      case 'GET /v1/words':
+        return json(await wordFixes(env));
       case 'POST /v1/events': {
         if (!(await allow(env.DB, now, `ev:${a.device}`, 100))) throw new HttpError(429, 'slow_down');
         const { events } = await readJson(req, 10_000);
@@ -140,11 +163,19 @@ export async function nightly(env: Env, http: Fetch, now: number): Promise<void>
   } catch (e) {
     console.error('habits', e instanceof Error ? e.message : 'error');
   }
+  try {
+    await settleListens(env, http, await loadSettings(env.DB), now);
+  } catch (e) {
+    console.error('listens', e instanceof Error ? e.message : 'error');
+  }
   const ago = (days: number) => dayOf(now - days * 86_400_000);
   await env.DB.batch([
     env.DB.prepare('DELETE FROM rate WHERE day<?').bind(dayOf(now)),
     env.DB.prepare('DELETE FROM meetings WHERE day<?').bind(ago(90)),
+    env.DB.prepare('DELETE FROM listens WHERE day<?').bind(ago(90)),
     env.DB.prepare('DELETE FROM reports WHERE day<?').bind(ago(REPORT_DAYS)),
+    env.DB.prepare('DELETE FROM shared_words WHERE day<?').bind(ago(IMPROVE_DAYS)),
+    env.DB.prepare('DELETE FROM ideas WHERE day<?').bind(ago(IMPROVE_DAYS)),
     env.DB.prepare('DELETE FROM spend WHERE day<?').bind(ago(400)),
     env.DB.prepare("DELETE FROM usage WHERE period<>'trial' AND period<?").bind(ago(400).slice(0, 7)),
     // An install not seen for 13 months.

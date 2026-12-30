@@ -32,6 +32,16 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_BUILD=${FLUTT
 # Disable Windows macros that collide with C++ standard library functions.
 target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 
+# Notifications use C++/WinRT, which needs C++ exceptions: the runner is built
+# without them, so this is a library of its own. In C++17 its headers use
+# coroutines the compiler no longer accepts, hence C++20.
+add_library(meetnote_toasts STATIC "toasts.cpp")
+target_compile_features(meetnote_toasts PRIVATE cxx_std_20)
+target_compile_options(meetnote_toasts PRIVATE /W4 /EHsc)
+target_compile_definitions(meetnote_toasts PRIVATE "NOMINMAX")
+target_link_libraries(meetnote_toasts PUBLIC "windowsapp.lib" "advapi32.lib")
+target_link_libraries(${BINARY_NAME} PRIVATE meetnote_toasts)
+
 # Add dependency libraries and include directories. Add any application-specific
 # dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)

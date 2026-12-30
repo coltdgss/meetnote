@@ -14,6 +14,7 @@ import 'app_log.dart';
 import '../screens/error_note.dart' show errorKind, friendlyError;
 import '../screens/translate_ui.dart'
     show translateOther, translateReader, translateSpoken;
+import 'audio_clip.dart';
 import 'auto_name.dart';
 import 'calendar.dart';
 import 'channel_split.dart';
@@ -21,6 +22,8 @@ import '../edition.dart';
 import '../projects.dart';
 import '../settings.dart';
 import 'account.dart';
+import 'ai_translator.dart';
+import 'managed_listen.dart';
 import '../storage.dart';
 import 'compress.dart';
 import 'condense.dart';
@@ -30,6 +33,7 @@ import 'keep_alive.dart';
 import 'http_util.dart';
 import 'live_stt.dart';
 import 'live_translate.dart';
+import 'improve.dart';
 import 'local_speech.dart';
 import 'lang_guard.dart';
 import 'learning.dart';
@@ -45,6 +49,7 @@ import 'speech_gate.dart';
 import 'stt.dart';
 import 'translate.dart';
 import 'term_pairs.dart';
+import 'translator.dart';
 import 'usage.dart';
 import 'verify.dart';
 import 'voice_engine.dart';
@@ -166,7 +171,7 @@ class Pipeline extends ChangeNotifier {
         if (Account.instance.outOfMinutes) {
           if (!newTranscript && m.status != MeetingStatus.error) {
             throw UsageLimitException(
-              Account.instance.isPro ? planLimitCode : proNeededCode,
+              Account.instance.isSubscribed ? planLimitCode : proNeededCode,
             );
           }
           hasAi = false;
@@ -301,6 +306,7 @@ class Pipeline extends ChangeNotifier {
           m.segments = await _finishLive(m, audio, s, keyterms);
         } else {
           final stt = await _sttFor(m, s);
+          m.deviceSpans = [];
           m.segments = await stt.transcribe(
             audio,
             language: sttLang,
@@ -353,7 +359,10 @@ class Pipeline extends ChangeNotifier {
         m.otherLangDismissed = false;
         // Fixes the user taught the app in earlier meetings.
         if (s.autoGlossary && !_fixed.remove(id)) {
-          m.segments = applyLearnedFixes(m.segments, s.learnedFixes).segments;
+          m.segments = applyLearnedFixes(
+            m.segments,
+            fixesFor(s, m.wholeLang ?? s.meetingLang),
+          ).segments;
         }
         m.timings['transcribe'] = sttClock.elapsedMilliseconds;
         if (m.durationSec == 0 && m.segments.isNotEmpty) {
@@ -401,8 +410,8 @@ class Pipeline extends ChangeNotifier {
         if (useLive) {
           await Usage.instance.recordLive(
             m.liveStt!,
-            m.durationSec.toDouble(),
-            livePerHour(m.liveStt!),
+            onlineSec(m, m.durationSec.toDouble()),
+            livePerHour(m.liveStt!, translated: m.translatedLive),
           );
         }
         throw aiLimit;
@@ -471,8 +480,10 @@ class Pipeline extends ChangeNotifier {
         );
 
         // Two models share the report, when the server says so.
-        final mixed =
-            isPlayEdition && (Account.instance.state?.reportMix ?? false);
+        final plan = isPlayEdition ? Account.instance.state : null;
+        // Plus has the short report: the summary and the customer's side.
+        final short = plan != null && plan.subscribed && !plan.premium;
+        final mixed = short || (plan?.reportMix ?? false);
 
         void useTitle(Map<String, dynamic> r) {
           final title = '${r['title'] ?? ''}'.trim();
@@ -489,6 +500,7 @@ class Pipeline extends ChangeNotifier {
             useTitle,
             llmUsed,
             llmSkipped,
+            short: short,
           );
         } else if (s.splitReport) {
           await _analyzeInParts(
@@ -575,8 +587,8 @@ class Pipeline extends ChangeNotifier {
       if (useLive && m.liveStt != null) {
         await Usage.instance.recordLive(
           m.liveStt!,
-          secs,
-          livePerHour(m.liveStt!),
+          onlineSec(m, secs),
+          livePerHour(m.liveStt!, translated: m.translatedLive),
         );
       }
       _autoRetries.remove(id);
@@ -754,6 +766,8 @@ class Pipeline extends ChangeNotifier {
   /// fast one the rest. A part of the fast model with a quote or a number
   /// that is not in the transcript is written once more by the main model,
   /// and the version with fewer faults is kept.
+  /// [short]: only the summary and the customer's side, all with the model
+  /// the server has for that plan.
   Future<void> _analyzeMixed(
     Meeting m,
     Settings s,
@@ -762,8 +776,9 @@ class Pipeline extends ChangeNotifier {
     String mode,
     void Function(Map<String, dynamic>) useTitle,
     Set<String> used,
-    Set<String> skipped,
-  ) async {
+    Set<String> skipped, {
+    bool short = false,
+  }) async {
     final raw = _previousReport(m);
     final shortened = <String>{};
     final errors = <Object>[];
@@ -867,10 +882,12 @@ class Pipeline extends ChangeNotifier {
       await run(mixedSummary);
     }
 
+    if (short) begin();
     await Future.wait([
-      director(),
+      if (!short) director(),
       summary(),
-      for (final p in mixedParts) run(p),
+      for (final p in mixedParts)
+        if (!short || p.id == 'details') run(p),
     ]);
     if (errors.isNotEmpty) throw errors.first;
   }
@@ -1145,6 +1162,7 @@ class Pipeline extends ChangeNotifier {
         durationSec: total,
       );
       m.sttProvider = stt is LocalStt ? 'local' : s.effectiveStt;
+      m.deviceSpans = [];
       m.liveGaps = [];
       m.livePending = false;
       return out;
@@ -1203,7 +1221,10 @@ class Pipeline extends ChangeNotifier {
       }
     }
     segs.sort((x, y) => x.start.compareTo(y.start));
-    if (!liveHasSpeakers(m.liveStt!) || m.liveGaps.length > left.length) {
+    // What the device heard has no speakers of its own.
+    if (!liveHasSpeakers(m.liveStt!) ||
+        m.liveGaps.length > left.length ||
+        m.deviceSpans.isNotEmpty) {
       _step(id, 'voices');
       segs = await groupByVoice(segs, audio.path);
     }
@@ -1259,7 +1280,7 @@ class Pipeline extends ChangeNotifier {
         // First the words are put right, so that they are translated right.
         lines = keepSpokenLines(lines, lang);
         if (s.autoGlossary) {
-          lines = applyLearnedFixes(lines, s.learnedFixes).segments;
+          lines = applyLearnedFixes(lines, fixesFor(s, lang)).segments;
         }
         final memory = await memoryFor(m);
         lines = await translateLines(
@@ -1277,6 +1298,10 @@ class Pipeline extends ChangeNotifier {
         );
         // Much less is translated than before: the reader would lose more.
         if (translatedShare(lines) < had * .8) return null;
+        m.translatedOnPc = TranslateEngine.instance.onThisPc;
+        m.translatedByAi =
+            TranslateEngine.instance.byAi &&
+            !TranslateEngine.instance.onlyStreams;
         if (s.autoGlossary) _fixed.add(m.id);
       }
       _step(m.id, 'voices');
@@ -1504,6 +1529,131 @@ class Pipeline extends ChangeNotifier {
     );
   }
 }
+
+/// Has the service [m] began with transcribe [span], which the device heard
+/// while there was no network. Only when the user asks: it is paid for.
+/// Lines come translated when those of the device were.
+Future<List<Segment>> hearSpanOnline(Meeting m, MicGap span) async {
+  final s = Settings.instance;
+  if (isPlayEdition) return _hearSpanManaged(m, span, s);
+  final provider = m.liveStt!;
+  Usage.instance.check(
+    free: s.isFree,
+    newMeeting: false,
+    requests: 1,
+    providers: {provider},
+  );
+  final path = await MeetingStore.instance.audioPath(m);
+  final from = math.max(0.0, span.start - .5);
+  final piece = await clipAudio(
+    path,
+    from,
+    span.end + .5,
+    '${File(path).parent.path}/again_${span.start.round()}',
+  );
+  // Never the whole recording instead of a part.
+  if (piece == null) throw Exception('rehear_failed');
+  final memory = await memoryFor(m);
+  final lang = m.langAt(span.start) ?? s.meetingLang;
+  final List<Segment> got;
+  try {
+    got = await SpeechToText.named(s, provider).transcribe(
+      piece,
+      language: lang,
+      keyterms: hearingTerms(s, m, memory),
+      durationSec: span.end + .5 - from,
+    );
+  } finally {
+    try {
+      await piece.delete();
+    } catch (_) {}
+  }
+  var lines = [
+    for (final x in got)
+      Segment(
+        speaker: x.speaker,
+        text: x.text,
+        start: x.start + from,
+        end: x.end + from,
+        confidence: x.confidence,
+        unsure: x.unsure,
+        lang: x.lang,
+      ),
+  ].where((x) => inSpans([span], x)).toList();
+  lines = keepSpokenLines(lines, lang);
+  if (s.autoGlossary) {
+    lines = applyLearnedFixes(lines, s.learnedFixes).segments;
+  }
+  if (lines.isEmpty) throw Exception('no_speech');
+  final had = m.segments.any(
+    (x) => x.translation != null && inSpans([span], x),
+  );
+  if (!had) return lines;
+  try {
+    return await translateLines(
+      lines,
+      spoken: translateSpoken(lang),
+      reader: translateReader(s),
+      other: translateOther(s),
+      terms: pairsFor(ProjectStore.instance.tree.projectOf(m.id)),
+      limit: Duration(seconds: math.max(60, (span.end - span.start) ~/ 1)),
+    );
+  } catch (e) {
+    debugPrint('not translated again: $e');
+    return lines;
+  }
+}
+
+/// Tests give their own connection.
+@visibleForTesting
+ManagedSonioxLive Function(ManagedSonioxLive)? spanConnectionForTest;
+
+/// [hearSpanOnline] in the commercial edition: with a key from the server,
+/// which allows it once for each part. The translation comes with the words.
+Future<List<Segment>> _hearSpanManaged(
+  Meeting m,
+  MicGap span,
+  Settings s,
+) async {
+  final memory = await memoryFor(m);
+  final lang = m.langAt(span.start) ?? s.meetingLang;
+  var c = ManagedSonioxLive(
+    meeting: meetingKey(m.id),
+    position: () => m.durationSec.toDouble(),
+    part: (span.start, span.end),
+    language: lang,
+    terms: hearingTerms(s, m, memory),
+  );
+  c = spanConnectionForTest?.call(c) ?? c;
+  if (m.segments.any((x) => x.translation != null && inSpans([span], x))) {
+    streamTranslation(
+      c,
+      spoken: translateSpoken(lang),
+      reader: translateReader(s),
+      other: translateOther(s),
+      terms: pairsFor(ProjectStore.instance.tree.projectOf(m.id)),
+    );
+  }
+  var lines = (await hearPart(
+    c,
+    await MeetingStore.instance.audioPath(m),
+    math.max(0, span.start - .5),
+    span.end + .5,
+  )).where((x) => inSpans([span], x)).toList();
+  lines = keepSpokenLines(lines, lang);
+  if (s.autoGlossary) {
+    lines = applyLearnedFixes(lines, s.learnedFixes).segments;
+  }
+  if (lines.isEmpty) throw Exception('no_speech');
+  return lines;
+}
+
+/// Seconds of [m], [secs] long, that the live service was paid to hear: not
+/// those the device heard in its place.
+double onlineSec(Meeting m, double secs) => math.max(
+  0,
+  m.deviceSpans.fold(secs, (left, g) => left - (g.end - g.start)),
+);
 
 /// Labels lines by voice (A, B, C...) on the phone, for transcripts with no
 /// speaker labels. Unchanged when the voice model is not downloaded.

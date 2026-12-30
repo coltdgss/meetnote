@@ -115,6 +115,7 @@ class _About extends StatelessWidget {
                     ),
                   ),
                   const _BugReportButton(),
+                  if (isPlayEdition) const IdeaButton(),
                 ],
               ),
             ),

@@ -1,5 +1,7 @@
 import { type Env, MAX_DEVICES, PACK_DAYS, PACKS, type Plan, type Settings } from './config';
+import { allowance, owed } from './debt';
 import { acknowledge, type Fetch, fetchSubscription, type PlaySub } from './google';
+import { listenState } from './listen';
 import { packsLeft } from './packs';
 import { allow, count, dayOf, HttpError, monthOf, nextMonth, randomHex, sha256 } from './util';
 
@@ -17,7 +19,7 @@ export interface Purchase {
 export interface Account {
   device: string;
   plan: Plan;
-  /** Pro, but nothing has been paid yet: smaller limits. */
+  /** Subscribed, but nothing has been paid yet: smaller limits. */
   trial: boolean;
   /** Who the usage is counted for. */
   owner: string;
@@ -87,13 +89,13 @@ export async function authenticate(
       }
     }
   }
-  const pro = p !== null && entitled(p, now);
-  const trial = pro && p!.trial === 1;
+  const paid = p !== null && entitled(p, now);
+  const trial = paid && p!.trial === 1;
   return {
     device: id,
-    plan: pro ? p!.plan : 'free',
+    plan: paid ? p!.plan : 'free',
     trial,
-    owner: pro ? `p:${p!.id}` : `d:${id}`,
+    owner: paid ? `p:${p!.id}` : `d:${id}`,
     // The trial may cross into a new month: it is counted as one span.
     period: trial ? 'trial' : monthOf(now),
     purchase: p ?? undefined,
@@ -204,8 +206,15 @@ export async function claimPurchase(
   const p = await savePurchase(env, http, now, token);
   if (!entitled(p, now)) throw new HttpError(402, 'purchase_not_active', { state: p.state });
   await env.DB.batch([
-    // Subscribed anew after the old subscription ended: its extra minutes
-    // come along.
+    // Subscribed anew after the old subscription ended: what it owes and its
+    // extra minutes come along.
+    env.DB
+      .prepare(
+        `UPDATE OR IGNORE overruns SET owner='p:'||?1 WHERE owner='p:'||(SELECT purchase_id FROM devices WHERE id=?2)
+         AND due IS NULL AND substr(owner,3) NOT IN (SELECT id FROM purchases
+           WHERE state IN ('active','in_grace_period','canceled') AND expires_at>?3)`,
+      )
+      .bind(p.id, device, now),
     env.DB
       .prepare(
         `UPDATE packs SET purchase_id=?1 WHERE purchase_id=(SELECT purchase_id FROM devices WHERE id=?2)
@@ -229,11 +238,21 @@ export async function claimPurchase(
 
 /** Minutes and AI cost (USD) allowed in the account's current span. */
 export const limits = (s: Settings, a: Account): { minutes: number; cost: number } =>
-  a.plan !== 'pro'
+  a.plan === 'free'
     ? { minutes: 0, cost: 0 }
     : a.trial
       ? { minutes: s.trial_minutes, cost: s.trial_cost_usd }
-      : { minutes: s.pro_minutes, cost: s.pro_cost_usd };
+      : a.plan === 'plus'
+        ? { minutes: s.plus_minutes, cost: s.plus_cost_usd }
+        : { minutes: s.pro_minutes, cost: s.pro_cost_usd };
+
+/** The launch price, while there is one: its end is real, so it is worked out
+ *  here and not in the app. Test purchases do not use it up. */
+async function launch(env: Env, s: Settings, now: number) {
+  if (s.launch_until <= now || s.launch_customers <= 0) return null;
+  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM purchases WHERE test=0').first<{ n: number }>();
+  return (n?.n ?? 0) < s.launch_customers ? { until: s.launch_until, customers: s.launch_customers } : null;
+}
 
 export async function me(env: Env, s: Settings, now: number, a: Account) {
   const u = await env.DB
@@ -241,7 +260,8 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
     .bind(a.owner, a.period)
     .first<{ minutes: number; cost_micros: number }>();
   const pro = a.plan === 'pro';
-  const { minutes, cost } = limits(s, a);
+  const paid = a.plan !== 'free';
+  const { minutes, cost, debt } = await allowance(env.DB, s, a);
   const used = Math.min(u?.minutes ?? 0, minutes);
   // The last few cents are not enough for a report, so nothing is left then:
   // the app must not show minutes that would be refused.
@@ -251,14 +271,20 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
     plan: a.plan,
     minutes_limit: minutes,
     minutes_used: spent ? minutes : used,
-    resets_at: pro && !a.trial ? nextMonth(now) : null,
+    /** Taken off this period, and to be taken off the next one. */
+    debt_minutes: debt,
+    owed_minutes: await owed(env.DB, a),
+    resets_at: paid && !a.trial ? nextMonth(now) : null,
     pro_minutes: s.pro_minutes,
+    plus_minutes: s.plus_minutes,
     trial_minutes: s.trial_minutes,
     extra_minutes: extra.minutes,
     extra_expires_at: extra.expires_at,
     /** Minutes of each pack on sale, by its product id in Play. */
     packs: PACKS,
     pack_days: PACK_DAYS,
+    launch: await launch(env, s, now),
+    listen: await listenState(env, s, now, a),
     subscription: a.purchase
       ? {
           product: a.purchase.product,
@@ -274,7 +300,7 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
       report_mix: s.report_mix,
       report_translate: s.report_translate,
       sales: s.sales_enabled,
-      packs: pro && !a.trial && s.pack_sales_enabled,
+      packs: paid && !a.trial && s.pack_sales_enabled,
     },
   };
 }
@@ -285,6 +311,7 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
 export async function forget(env: Env, a: Account): Promise<void> {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM meetings WHERE owner=?').bind(a.owner),
+    env.DB.prepare('DELETE FROM listens WHERE owner=?').bind(a.owner),
     env.DB.prepare('DELETE FROM devices WHERE id=?').bind(a.device),
   ]);
 }

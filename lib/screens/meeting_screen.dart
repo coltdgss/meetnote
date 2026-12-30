@@ -30,6 +30,7 @@ import 'meeting_type_picker.dart';
 import 'memo_screen.dart';
 import 'prep_screen.dart';
 import '../services/export.dart';
+import '../services/improve.dart';
 import '../services/ics.dart';
 import '../services/vietnamese.dart';
 import '../services/confirm.dart';
@@ -43,6 +44,7 @@ import '../services/my_prompts.dart';
 import '../services/share_ai.dart';
 import '../services/transcript_edit.dart';
 import '../services/translate.dart';
+import '../services/live_stt.dart' show canHearOnline, inSpans;
 import '../services/llm.dart';
 import '../services/usage.dart';
 import '../services/verify.dart';
@@ -348,6 +350,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       final r = applyLearnedFixes(m.segments, {fix.wrong: fix.right});
       m.segments = r.segments;
       more = r.applied;
+      await Improve.instance.corrected(m, seg, fix.wrong, fix.right);
     }
     transcriptChanged(m);
     await MeetingStore.instance.save(m);
@@ -363,7 +366,10 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       msg,
       alsoUndo: fix == null
           ? null
-          : () => s.setLearnedFixes(Map.of(s.learnedFixes)..remove(fix.wrong)),
+          : () {
+              s.setLearnedFixes(Map.of(s.learnedFixes)..remove(fix.wrong));
+              Improve.instance.drop(fix.wrong, fix.right);
+            },
     );
   }
 
@@ -380,6 +386,43 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     await MeetingStore.instance.save(m);
     if (mounted) setState(() {});
     if (tell) _showUndo(t('edit_saved'));
+  }
+
+  bool _hearingAgain = false;
+
+  /// Has the online service transcribe a part the device heard.
+  Future<void> _hearOnline(MicGap span) async {
+    if (_hearingAgain) return;
+    setState(() => _hearingAgain = true);
+    try {
+      final heard = _m!;
+      final lines = await hearSpanOnline(heard, span);
+      if (!mounted) {
+        // The user went on to another page: kept all the same.
+        final m = await MeetingStore.instance.load(heard.id);
+        if (m == null || Pipeline.instance.isRunning(m.id)) return;
+        replaceSpan(m, span, lines);
+        await MeetingStore.instance.save(m);
+        return;
+      }
+      await _changeLines(
+        t('rehear_online').replaceAll('{p}', providerLabel(_m!.liveStt!)),
+        (m) => replaceSpan(m, span, lines),
+      );
+    } catch (e) {
+      debugPrint('part not transcribed again: $e');
+      if (!mounted) return;
+      final why = '$e'.contains('rehear_failed')
+          ? t('rehear_failed')
+          : '$e'.contains('heard_again_before')
+          ? t('rehear_done')
+          : friendlyError('$e');
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(why)));
+    } finally {
+      if (mounted) setState(() => _hearingAgain = false);
+    }
   }
 
   /// Deletes at once: Undo brings the line back.
@@ -1226,7 +1269,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
               ? 4
               // The report for the director first, once there is one; the
               // commercial edition also offers there to write it.
-              : isPlayEdition || execOf(m) != null
+              : execOf(m) != null || (isPlayEdition && !_needsPremium(m))
               ? 0
               : 1,
           child: Scaffold(
@@ -1429,6 +1472,19 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                               if (silentGaps(m) case final gaps
                                   when gaps.isNotEmpty)
                                 _MicGapsBanner(gaps: gaps, seek: _seek),
+                              if (m.deviceSpans.isNotEmpty &&
+                                  m.segments.isNotEmpty)
+                                _DeviceSpansBanner(
+                                  spans: m.deviceSpans,
+                                  seek: _seek,
+                                  provider: canHearOnline(Settings.instance, m)
+                                      ? m.liveStt
+                                      : null,
+                                  busy:
+                                      _hearingAgain ||
+                                      Pipeline.instance.isRunning(m.id),
+                                  onAgain: _hearOnline,
+                                ),
                             ],
                           ),
                         ),

@@ -12,6 +12,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../brand.dart';
 import '../edition.dart';
+import 'improve_screen.dart';
+import 'read_aloud_screen.dart';
 import '../l10n.dart';
 import '../platform.dart';
 import '../services/account.dart';
@@ -19,6 +21,7 @@ import '../services/key_check.dart';
 import '../services/openrouter_auth.dart';
 import '../services/learning.dart';
 import '../services/play_update.dart';
+import '../services/live_stt.dart' show livePerHour;
 import '../services/calendar.dart';
 import '../services/google_desktop_auth.dart';
 import '../services/export_mark.dart';

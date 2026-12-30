@@ -16,6 +16,9 @@ let play: Record<string, Record<string, unknown>>;
 let calls: { url: string; init?: RequestInit }[];
 let aiAnswer: () => Response;
 let consumeStatus = 200;
+/** The speech service: its answer to a request for a key, and its log. */
+let speechStatus = 201;
+let speechLog: Record<string, unknown>[] = [];
 
 const { privateKey } = generateKeyPairSync('rsa', {
   modulusLength: 2048,
@@ -48,6 +51,10 @@ const http = (async (input: RequestInfo | URL, init?: RequestInit) => {
     return p ? Response.json(p) : new Response('', { status: 404 });
   }
   if (url.startsWith('https://api.anthropic.com')) return aiAnswer();
+  if (url.includes('soniox.com/v1/auth/temporary-api-key')) {
+    return Response.json({ api_key: 'temp-key', expires_at: 'x' }, { status: speechStatus });
+  }
+  if (url.includes('soniox.com/v1/usage-logs')) return Response.json({ usage_logs: speechLog, next_page_cursor: null });
   throw new Error(`unexpected ${url}`);
 }) as typeof fetch;
 
@@ -108,12 +115,15 @@ beforeAll(async () => {
   const proxy = await getPlatformProxy<Env>({ persist: false });
   platform = proxy;
   const { DB } = proxy.env;
-  const sql = readFileSync('migrations/0001_init.sql', 'utf8').replace(/--.*$/gm, '');
+  const sql = ['0001_init', '0002_improve', '0003_listen', '0004_debt']
+    .map((f) => readFileSync(`migrations/${f}.sql`, 'utf8').replace(/--.*$/gm, ''))
+    .join('\n');
   for (const q of sql.split(';')) if (q.trim()) await DB.prepare(q).run();
   env = {
     DB,
     PLAY_PACKAGE: 'com.gsslabs.meetnote',
     ANTHROPIC_API_KEY: 'k',
+    SONIOX_API_KEY: 'real-speech-key',
     GOOGLE_SERVICE_ACCOUNT: JSON.stringify({ client_email: 'a@b', private_key: privateKey }),
     RTDN_SECRET: 'rtdn',
     HUB_OWNER_TOKEN: 'owner-key',
@@ -127,8 +137,11 @@ beforeEach(async () => {
   play = {};
   calls = [];
   consumeStatus = 200;
+  speechStatus = 201;
+  speechLog = [];
+  delete env.SONIOX_REGION;
   aiAnswer = () => new Response(sse(), { headers: { 'content-type': 'text/event-stream' } });
-  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports', 'habits', 'packs']) {
+  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports', 'habits', 'packs', 'shared_words', 'word_fixes', 'ideas', 'listens', 'overruns']) {
     await env.DB.prepare(`DELETE FROM ${t}`).run();
   }
 });
@@ -178,7 +191,7 @@ describe('AI gateway', () => {
     expect([next.status, next.data.error]).toEqual([402, 'quota_reached']);
     now += 8 * 864e5;
     play.tok1234567 = sub();
-    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_limit: 450, minutes_used: 0 });
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_limit: 600, minutes_used: 0 });
     expect((await call('POST', '/v1/ai', t, ask({ meeting: 'b'.repeat(32) }))).status).toBe(200);
   });
   it('keeps the trial limit while the first payment is failing', async () => {
@@ -375,7 +388,7 @@ describe('purchases', () => {
     const t = await join();
     play.tok1234567 = sub();
     const { data } = await buy(t, 'tok1234567');
-    expect(data).toMatchObject({ plan: 'pro', minutes_limit: 450, subscription: { state: 'active', auto_renew: true } });
+    expect(data).toMatchObject({ plan: 'pro', minutes_limit: 600, subscription: { state: 'active', auto_renew: true } });
     expect(data.resets_at).toBe(Date.UTC(2027, 1, 1));
     expect(calls.some((c) => c.url.includes(':acknowledge'))).toBe(true);
   });
@@ -437,6 +450,61 @@ describe('purchases', () => {
     play.tok7654321 = sub({ linkedPurchaseToken: 'tok1234567' });
     expect((await buy(t, 'tok7654321')).data.minutes_used).toBe(30);
   });
+  it('sells plus with the short report, written by the light model', async () => {
+    const t = await join();
+    play.tok1234567 = sub({}, { productId: 'meetnote_plus' });
+    const { data } = await buy(t, 'tok1234567');
+    expect(data).toMatchObject({
+      plan: 'plus',
+      minutes_limit: DEFAULTS.plus_minutes,
+      subscription: { product: 'meetnote_plus' },
+      flags: { live_notes: false },
+    });
+    for (const part of ['exec', 'logic', 'timeline']) {
+      const r = await call('POST', '/v1/ai', t, ask({ part }));
+      expect([r.status, r.data.error]).toEqual([402, 'premium_required']);
+    }
+    expect(calls.some((c) => c.url.includes('anthropic'))).toBe(false);
+    for (const over of [{ part: 'summary' }, { part: 'details', redo: true }]) {
+      expect((await call('POST', '/v1/ai', t, ask(over))).status).toBe(200);
+    }
+    const models = calls.filter((c) => c.url.includes('anthropic')).map((c) => JSON.parse(String(c.init!.body)).model);
+    expect(models).toEqual([DEFAULTS.model_mix, DEFAULTS.model_mix]);
+    await set({ plus_minutes: 30 });
+    const over = await call('POST', '/v1/ai', t, ask({ meeting: 'b'.repeat(32) }));
+    expect([over.status, over.data.error]).toEqual([402, 'quota_reached']);
+  });
+  it('opens the whole report at once on an upgrade, and keeps the usage', async () => {
+    const t = await join();
+    play.tok1234567 = sub({}, { productId: 'meetnote_plus' });
+    await buy(t, 'tok1234567');
+    await call('POST', '/v1/ai', t, ask());
+    play.tok7654321 = sub({ linkedPurchaseToken: 'tok1234567' });
+    expect((await buy(t, 'tok7654321')).data).toMatchObject({ plan: 'pro', minutes_used: 30 });
+    expect((await call('POST', '/v1/ai', t, ask({ part: 'exec' }))).status).toBe(200);
+  });
+  it('ends the launch price at its date or its last customer, by itself', async () => {
+    const t = await join();
+    const launch = async () => (await call('GET', '/v1/me', t)).data.launch;
+    expect(await launch()).toBeNull();
+    const until = now + 30 * 864e5;
+    // Only the Owner starts it.
+    expect((await set({ launch_until: until, launch_customers: 2 }, 'auto-key')).status).toBe(403);
+    await set({ launch_until: until, launch_customers: 2 });
+    expect(await launch()).toEqual({ until, customers: 2 });
+    play.tok1111111 = sub();
+    play.tok2222222 = sub({ testPurchase: {} });
+    await buy(await join(), 'tok1111111');
+    await buy(await join(), 'tok2222222');
+    expect(await launch()).not.toBeNull();
+    play.tok3333333 = sub({}, { productId: 'meetnote_plus' });
+    await buy(await join(), 'tok3333333');
+    expect(await launch()).toBeNull();
+    await set({ launch_customers: 9 });
+    expect(await launch()).not.toBeNull();
+    now = until;
+    expect(await launch()).toBeNull();
+  });
   it('refuses notifications without the secret', async () => {
     expect((await call('POST', '/v1/rtdn?key=no', undefined, {})).status).toBe(401);
   });
@@ -468,7 +536,7 @@ describe('T-HUB', () => {
     expect(data.days['2027-01-10']).toMatchObject({ installs: 1, active: 1, 'ai_requests.ok': 1, 'ai_minutes.pro': 30, 'gss_paywall_view.quota': 1 });
     expect(data.days['2027-01-10']).not.toHaveProperty('evil');
     expect(data.renewing).toEqual([{ period: 'monthly', currency: 'USD', n: 1, price_micros: 9990000 }]);
-    expect(data.health).toEqual({ ai_key: true, play_access: true, play_notifications: true });
+    expect(data.health).toEqual({ ai_key: true, speech_key: true, play_access: true, play_notifications: true });
     const text = JSON.stringify(data);
     for (const s of ['tok1234567', t.split('.')[0]!, 'secret meeting', 'owner-key']) expect(text).not.toContain(s);
   });
@@ -704,7 +772,7 @@ describe('extra minutes', () => {
     const t = await member();
     play['pack-token-1'] = pack();
     const { data } = await buyPack(t);
-    expect(data).toMatchObject({ minutes_limit: 450, minutes_used: 0, extra_minutes: 300, flags: { packs: true } });
+    expect(data).toMatchObject({ minutes_limit: 600, minutes_used: 0, extra_minutes: 300, flags: { packs: true } });
     expect(data.extra_expires_at).toBe(now + 180 * DAY);
     expect((await buyPack(t)).data.extra_minutes).toBe(300);
     expect(consumed()).toBe(1);
@@ -746,13 +814,13 @@ describe('extra minutes', () => {
     play['pack-token-2'] = pack({ at: now - 5 * DAY });
     await buyPack(t);
     await buyPack(t, 'pack-token-2');
-    await call('POST', '/v1/ai', t, meeting('a', 450));
-    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_used: 450, extra_minutes: 600 });
+    await call('POST', '/v1/ai', t, meeting('a', 600));
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_used: 600, extra_minutes: 600 });
     await call('POST', '/v1/ai', t, meeting('b', 100));
     // Redoing a report costs no minutes.
     await call('POST', '/v1/ai', t, meeting('b', 100));
     const { data } = await call('GET', '/v1/me', t);
-    expect(data).toMatchObject({ minutes_used: 450, extra_minutes: 500, extra_expires_at: now + 175 * DAY });
+    expect(data).toMatchObject({ minutes_used: 600, extra_minutes: 500, extra_expires_at: now + 175 * DAY });
     await call('POST', '/v1/ai', t, meeting('c', 200));
     await call('POST', '/v1/ai', t, meeting('d', 300));
     expect((await call('GET', '/v1/me', t)).data.extra_minutes).toBe(0);
@@ -762,7 +830,7 @@ describe('extra minutes', () => {
     const t = await member();
     play['pack-token-1'] = pack();
     await buyPack(t);
-    await call('POST', '/v1/ai', t, meeting('a', 450));
+    await call('POST', '/v1/ai', t, meeting('a', 600));
     await call('POST', '/v1/ai', t, meeting('b', 10));
     const u = await env.DB.prepare("SELECT cost_micros FROM usage WHERE period='pack'").first<{ cost_micros: number }>();
     expect(u!.cost_micros).toBe(costMicros('claude-sonnet-5-6', { input: 10, write: 2000, read: 0, output: 1000 }));
@@ -777,7 +845,7 @@ describe('extra minutes', () => {
     await call('POST', '/v1/ai', t, meeting('a', 100));
     await env.DB.prepare("UPDATE usage SET cost_micros=3000000 WHERE period<>'pack'").run();
     expect((await call('POST', '/v1/ai', t, meeting('b', 40))).status).toBe(200);
-    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_used: 450, extra_minutes: 260 });
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_used: 600, extra_minutes: 260 });
     // Not counted against the month as well.
     const m = await env.DB.prepare("SELECT minutes FROM usage WHERE period<>'pack'").first<{ minutes: number }>();
     expect(m!.minutes).toBe(100);
@@ -790,13 +858,13 @@ describe('extra minutes', () => {
       return (await call('GET', '/v1/me', t)).data.minutes_used;
     };
     expect(await at(2.8)).toBe(100);
-    expect(await at(2.9)).toBe(450);
+    expect(await at(2.9)).toBe(600);
   });
   it('gives the minutes back when the AI fails', async () => {
     const t = await member();
     play['pack-token-1'] = pack();
     await buyPack(t);
-    await call('POST', '/v1/ai', t, meeting('a', 450));
+    await call('POST', '/v1/ai', t, meeting('a', 600));
     aiAnswer = () => Response.json({ type: 'error', error: { type: 'invalid_request_error', message: 'x' } }, { status: 400 });
     expect((await call('POST', '/v1/ai', t, meeting('b', 50))).status).toBe(502);
     expect((await call('GET', '/v1/me', t)).data.extra_minutes).toBe(300);
@@ -872,5 +940,329 @@ describe('extra minutes', () => {
     await nightly(env, http, now);
     await nightly(env, http, now);
     expect(consumed()).toBe(2);
+  });
+});
+
+describe('sharing to improve the app', () => {
+  const id = (c: string) => c.repeat(32);
+  const share = (t: string, over: Record<string, unknown> = {}) =>
+    call('POST', '/v1/improve', t, {
+      sharer: id('a'),
+      agreed_on: '2027-01-09',
+      terms: 1,
+      words: [{ lang: 'vi', wrong: 'hộp đồng', right: 'hợp đồng' }],
+      ratings: [],
+      ...over,
+    });
+  const owner = () => call('GET', '/v1/hub/improve', 'owner-key');
+
+  it('shows a correction once three people made it, and sends it to all when accepted', async () => {
+    const t = await join();
+    for (const c of ['a', 'a', 'b']) expect((await share(t, { sharer: id(c) })).status).toBe(200);
+    expect((await owner()).data.proposed).toEqual([]);
+    await share(t, { sharer: id('c') });
+    expect((await owner()).data.proposed).toEqual([{ lang: 'vi', wrong: 'hộp đồng', right: 'hợp đồng', people: 3 }]);
+    expect((await call('GET', '/v1/words', t)).data).toEqual({ fixes: {} });
+
+    const word = { lang: 'vi', wrong: 'hộp đồng', right: 'hợp đồng' };
+    expect((await call('PATCH', '/v1/hub/words', 'auto-key', { ...word, active: true })).status).toBe(403);
+    await call('PATCH', '/v1/hub/words', 'owner-key', { ...word, active: true });
+    expect((await call('GET', '/v1/words', t)).data).toEqual({ fixes: { vi: { 'hộp đồng': 'hợp đồng' } } });
+    expect((await owner()).data.proposed).toEqual([]);
+    await call('PATCH', '/v1/hub/words', 'owner-key', { ...word, active: false });
+    expect((await call('GET', '/v1/words', t)).data).toEqual({ fixes: {} });
+    expect((await call('GET', '/v1/hub/audit', 'owner-key')).data.entries).toHaveLength(2);
+  });
+  it('keeps when and to what they agreed, not the install or the number the app sent', async () => {
+    const t = await join();
+    await share(t);
+    const row = await env.DB.prepare('SELECT * FROM shared_words').first<Record<string, unknown>>();
+    expect(row).toMatchObject({ agreed_on: '2027-01-09', terms: 1, day: '2027-01-10' });
+    for (const s of [t.split('.')[0]!, id('a')]) expect(JSON.stringify(row)).not.toContain(s);
+  });
+  it('refuses a request without the consent, and drops what may identify somebody', async () => {
+    const t = await join();
+    for (const over of [{ agreed_on: undefined }, { terms: undefined }, { sharer: 'me' }, { words: 'x' }, { words: Array(51).fill({}) }]) {
+      expect((await share(t, over)).status).toBe(400);
+    }
+    const right = 'hợp đồng';
+    const bad = [
+      { lang: 'vi', wrong: 'số 0901', right },
+      { lang: 'vi', wrong: 'a@b', right },
+      { lang: 'vi', wrong: 'x'.repeat(60), right },
+      { lang: 'vi', wrong: 'một câu dài hơn sáu từ rồi', right },
+      { lang: '../', wrong: 'hộp', right },
+      null,
+    ];
+    expect((await share(t, { words: bad })).data.words).toBe(0);
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM shared_words').first<any>()).n).toBe(0);
+  });
+  it('counts ratings as totals only', async () => {
+    const t = await join();
+    await share(t, { words: [], ratings: [{ lang: 'ja', result: 'missed' }, { lang: 'ja', result: 'evil' }] });
+    const { data } = await call('GET', '/v1/hub/metrics', 'auto-key');
+    expect(data.days['2027-01-10']['transcript_rating.ja.missed']).toBe(1);
+    expect(JSON.stringify(data)).not.toContain('evil');
+  });
+  it('takes everything back on request, and deletes it after a year', async () => {
+    const t = await join();
+    await share(t);
+    await share(t, { sharer: id('b') });
+    await call('POST', '/v1/improve/forget', t, { sharer: id('a') });
+    const left = async () => (await env.DB.prepare('SELECT COUNT(*) AS n FROM shared_words').first<any>()).n;
+    expect(await left()).toBe(1);
+    await call('POST', '/v1/ideas', t, { topic: 'other', text: 'x' });
+    now += 366 * 864e5;
+    await nightly(env, http, now);
+    expect(await left()).toBe(0);
+    expect((await owner()).data.ideas).toEqual([]);
+  });
+  it('takes suggestions, for the Owner only', async () => {
+    const t = await join();
+    const r = await call('POST', '/v1/ideas', t, { topic: 'report', text: ' Thêm mẫu biên bản ' });
+    expect((await owner()).data.ideas).toEqual([{ id: r.data.id, day: '2027-01-10', topic: 'report', text: 'Thêm mẫu biên bản' }]);
+    expect((await call('GET', '/v1/hub/improve', 'auto-key')).status).toBe(403);
+    for (const b of [{ topic: 'x', text: 'y' }, { topic: 'other', text: ' ' }]) {
+      expect((await call('POST', '/v1/ideas', t, b)).status).toBe(400);
+    }
+  });
+});
+
+describe('online transcription', () => {
+  const M = 'b'.repeat(32);
+  const open = (t: string, over: Record<string, unknown> = {}) =>
+    call('POST', '/v1/listen', t, { meeting: M, seconds: 0, translate: true, ...over });
+  const tick = (t: string, id: string, over: Record<string, unknown> = {}) =>
+    call('POST', '/v1/listen/tick', t, { id, ...over });
+  const used = async (t: string) => (await call('GET', '/v1/me', t)).data.minutes_used;
+  const plus = async () => {
+    const t = await join();
+    play.plus123456 = sub({}, { productId: 'meetnote_plus' });
+    await call('POST', '/v1/purchases/google', t, { token: 'plus123456' });
+    return t;
+  };
+
+  it('gives a key for one connection of limited length, never the real one', async () => {
+    const t = await member();
+    const r = await open(t);
+    expect(r.status).toBe(200);
+    expect(r.data).toMatchObject({ key: 'temp-key', host: 'stt-rt.soniox.com', max_seconds: 240 * 60 });
+    expect(JSON.stringify(r.data)).not.toContain('real-speech-key');
+    const c = calls.find((x) => x.url.includes('temporary-api-key'))!;
+    expect(c.url).toBe('https://api.soniox.com/v1/auth/temporary-api-key');
+    expect(JSON.parse(String(c.init!.body))).toEqual({
+      usage_type: 'transcribe_websocket',
+      expires_in_seconds: 60,
+      single_use: true,
+      max_session_duration_seconds: 240 * 60,
+      client_reference_id: r.data.id,
+    });
+  });
+  it('is the same for Plus and Premium, and not there without a plan', async () => {
+    const p = await plus();
+    const q = await member();
+    expect((await call('GET', '/v1/me', p)).data.listen).toEqual((await call('GET', '/v1/me', q)).data.listen);
+    expect((await open(p)).status).toBe(200);
+    const free = await join();
+    expect((await call('GET', '/v1/me', free)).data.listen.on).toBe(false);
+    expect(await open(free)).toMatchObject({ status: 402, data: { error: 'subscription_required' } });
+  });
+  it('uses the region of the project', async () => {
+    const t = await member();
+    env.SONIOX_REGION = 'jp';
+    expect((await open(t)).data.host).toBe('stt-rt.jp.soniox.com');
+    expect(calls.at(-1)!.url).toContain('https://api.jp.soniox.com/');
+  });
+  it('counts every minute of a meeting once, with the report', async () => {
+    const t = await member();
+    const { id } = (await open(t)).data;
+    await tick(t, id, { heard: 600, seconds: 600 });
+    expect(await used(t)).toBe(10);
+    // The connection was lost; the device heard a part.
+    const next = (await open(t, { seconds: 900 })).data;
+    await tick(t, next.id, { heard: 900, seconds: 1800, done: true });
+    await tick(t, next.id, { heard: 900, seconds: 1800, done: true });
+    expect(await used(t)).toBe(30);
+    await call('POST', '/v1/ai', t, ask({ meeting: M, minutes: 30 }));
+    expect(await used(t)).toBe(30);
+  });
+  it('lets a meeting go 60 minutes past the allowance, and starts no new one', async () => {
+    const t = await member();
+    await set({ pro_minutes: 30 });
+    const r = await open(t);
+    expect(r.data.max_seconds).toBe(90 * 60);
+    expect((await tick(t, r.data.id, { heard: 3600, seconds: 3600 })).data).toEqual({ left: 0, over: 30 });
+    expect((await open(t, { seconds: 3600 })).data.max_seconds).toBe(30 * 60);
+    expect(await open(t, { meeting: 'c'.repeat(32) })).toMatchObject({ status: 402, data: { error: 'quota_reached' } });
+    // Past the end it is refused, and what the device hears then is not counted.
+    expect(await open(t, { seconds: 5 * 3600 })).toMatchObject({ status: 402, data: { error: 'quota_reached' } });
+    const u = await env.DB.prepare("SELECT minutes FROM usage WHERE owner LIKE 'p:%'").first<{ minutes: number }>();
+    expect(u!.minutes).toBe(90);
+    // The report of that meeting is still written.
+    expect((await call('POST', '/v1/ai', t, ask({ meeting: M, minutes: 300 }))).status).toBe(200);
+  });
+  it('takes the minutes past the allowance off the next month, once', async () => {
+    const t = await member();
+    await set({ pro_minutes: 100 });
+    const month = async () => {
+      const { data } = await call('GET', '/v1/me', t);
+      return [data.minutes_limit, data.minutes_used, data.debt_minutes, data.owed_minutes, data.listen.left];
+    };
+    play.tok1234567 = sub({}, { expiryTime: new Date(now + 90 * 864e5).toISOString() });
+    await call('POST', '/v1/purchases/google', t, { token: 'tok1234567' });
+    const { id } = (await open(t)).data;
+    await tick(t, id, { heard: 7800, seconds: 7800 });
+    expect(await month()).toEqual([100, 100, 0, 30, 0]);
+    // A longer meeting owes no more than the minutes it was allowed.
+    await tick(t, id, { heard: 14_400, seconds: 14_400, done: true });
+    expect(await month()).toEqual([100, 100, 0, 60, 0]);
+
+    now = Date.UTC(2027, 1, 3, 12);
+    expect(await month()).toEqual([40, 0, 60, 0, 40]);
+    const feb = (await open(t, { meeting: 'c'.repeat(32) })).data;
+    expect(feb.max_seconds).toBe(100 * 60);
+    await tick(t, feb.id, { heard: 3000, seconds: 3000, done: true });
+    expect(await month()).toEqual([40, 40, 60, 10, 0]);
+    // Reports keep to the same shorter month.
+    expect((await call('POST', '/v1/ai', t, ask({ meeting: 'd'.repeat(32), minutes: 5 }))).data.error).toBe('quota_reached');
+
+    now = Date.UTC(2027, 2, 3, 12);
+    expect(await month()).toEqual([90, 0, 10, 0, 90]);
+  });
+  it('takes what the trial went over off the first paid month', async () => {
+    const t = await member({ trial: true });
+    await set({ trial_minutes: 30 });
+    const { id } = (await open(t)).data;
+    await tick(t, id, { heard: 3000, seconds: 3000, done: true });
+    const me = async () => (await call('GET', '/v1/me', t)).data;
+    expect(await me()).toMatchObject({ minutes_limit: 30, debt_minutes: 0, owed_minutes: 20 });
+    play.tok1234567 = sub();
+    await call('POST', '/v1/purchases/google', t, { token: 'tok1234567' });
+    expect(await me()).toMatchObject({ minutes_limit: DEFAULTS.pro_minutes - 20, debt_minutes: 20, owed_minutes: 0 });
+  });
+  it('takes what is owed along to a new subscription, and asks nothing without one', async () => {
+    const t = await member();
+    await set({ pro_minutes: 30 });
+    const { id } = (await open(t)).data;
+    await tick(t, id, { heard: 2400, seconds: 2400, done: true });
+    now += 40 * 864e5;
+    play.tok1234567 = sub({ subscriptionState: 'SUBSCRIPTION_STATE_EXPIRED' }, { expiryTime: new Date(now - 1000).toISOString() });
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ plan: 'free', debt_minutes: 0, owed_minutes: 0 });
+    play.tok7654321 = sub();
+    await call('POST', '/v1/purchases/google', t, { token: 'tok7654321' });
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ plan: 'pro', minutes_limit: 20, debt_minutes: 10 });
+  });
+  it('does not take a report of an imported recording for a debt', async () => {
+    const t = await member();
+    await set({ pro_minutes: 30 });
+    expect((await call('POST', '/v1/ai', t, ask({ minutes: 50 }))).status).toBe(200);
+    expect((await call('GET', '/v1/me', t)).data.owed_minutes).toBe(0);
+  });
+  it('keeps the plan a meeting began with until its end', async () => {
+    const t = await member();
+    const { id } = (await open(t)).data;
+    now += 60_000;
+    play.tok1234567 = sub({ subscriptionState: 'SUBSCRIPTION_STATE_EXPIRED' }, { expiryTime: new Date(now - 1000).toISOString() });
+    await env.DB.prepare('UPDATE purchases SET expires_at=?').bind(now - 1000).run();
+    expect((await call('GET', '/v1/me', t)).data.plan).toBe('free');
+    expect((await tick(t, id, { heard: 60, seconds: 60 })).status).toBe(200);
+    expect((await open(t, { seconds: 60 })).status).toBe(200);
+    expect((await open(t, { meeting: 'c'.repeat(32) })).status).toBe(402);
+    now += 25 * 3_600_000;
+    expect((await open(t)).status).toBe(402);
+  });
+  it('hears a part again once, free of minutes', async () => {
+    const t = await member();
+    const { id } = (await open(t)).data;
+    await tick(t, id, { heard: 300, seconds: 1200, done: true });
+    const again = { from: 300, to: 900 };
+    const a = await open(t, { seconds: 1200, again });
+    expect(a.data.max_seconds).toBe(780);
+    // It failed: another try is fine.
+    await tick(t, a.data.id, { heard: 20, done: true });
+    const b = await open(t, { seconds: 1200, again });
+    await tick(t, b.data.id, { heard: 610, done: true, ok: true });
+    expect(await open(t, { seconds: 1200, again })).toMatchObject({ status: 409, data: { error: 'heard_again_before' } });
+    expect((await open(t, { seconds: 1200, again: { from: 850, to: 1000 } })).status).toBe(409);
+    expect((await open(t, { seconds: 1200, again: { from: 900, to: 1000 } })).status).toBe(200);
+    expect(await used(t)).toBe(20);
+    // Not a part of a meeting it never heard, nor past its end.
+    expect((await open(t, { meeting: 'c'.repeat(32), again })).status).toBe(400);
+    expect((await open(t, { seconds: 1200, again: { from: 0, to: 9000 } })).status).toBe(400);
+  });
+  it('uses the month first, then the extra minutes', async () => {
+    const t = await member();
+    await set({ pro_minutes: 10 });
+    const p = await env.DB.prepare('SELECT id FROM purchases').first<{ id: string }>();
+    await env.DB
+      .prepare("INSERT INTO packs VALUES('k1','tk','meetnote_minutes_60',?,60,1,?,?,1,0,0,NULL)")
+      .bind(p!.id, now, now + 864e5)
+      .run();
+    const r = await open(t);
+    expect(r.data.max_seconds).toBe(130 * 60);
+    await tick(t, r.data.id, { heard: 1800, seconds: 1800 });
+    const me = (await call('GET', '/v1/me', t)).data;
+    expect([me.minutes_used, me.extra_minutes]).toEqual([10, 40]);
+  });
+  it('stops at the switch and at the daily cap, apart from the AI', async () => {
+    const t = await member();
+    const { id } = (await open(t)).data;
+    await set({ daily_listen_cost_usd: 0.1 });
+    await tick(t, id, { heard: 3600, seconds: 3600 });
+    expect(await open(t, { seconds: 3600 })).toMatchObject({ status: 503, data: { error: 'daily_cap' } });
+    const { today } = (await call('GET', '/v1/hub/metrics', 'owner-key')).data;
+    expect(today).toMatchObject({ ai_cost_usd: 0, listen_cost_usd: 0.18, listen_cost_cap_usd: 0.1 });
+    await set({ daily_cost_usd: 0.17 });
+    expect((await call('POST', '/v1/ai', t, ask({ meeting: M, minutes: 60, max_tokens: 100 }))).status).toBe(200);
+    await set({ daily_listen_cost_usd: 20, listen_enabled: false });
+    expect((await call('GET', '/v1/me', t)).data.listen.on).toBe(false);
+    expect(await open(t)).toMatchObject({ status: 503, data: { error: 'listen_paused' } });
+  });
+  it('says so while no key is set, or when the service refuses', async () => {
+    const t = await member();
+    speechStatus = 401;
+    expect(await open(t)).toMatchObject({ status: 503, data: { error: 'listen_unavailable' } });
+    const key = env.SONIOX_API_KEY;
+    delete env.SONIOX_API_KEY;
+    expect((await call('GET', '/v1/me', t)).data.listen.on).toBe(false);
+    expect(await open(t)).toMatchObject({ status: 503, data: { error: 'listen_not_configured' } });
+    env.SONIOX_API_KEY = key;
+  });
+  it('limits how many meetings run at once', async () => {
+    const t = await member();
+    for (const x of 'cdef') expect((await open(t, { meeting: x.repeat(32) })).status).toBe(200);
+    expect((await open(t)).status).toBe(429);
+    now += 13 * 60_000;
+    expect((await open(t)).status).toBe(200);
+  });
+  it('does not let one install report for another', async () => {
+    const t = await member();
+    const { id } = (await open(t)).data;
+    expect((await tick(await join(), id, { heard: 5 })).status).toBe(404);
+  });
+  it('checks at night what was really heard', async () => {
+    const t = await member();
+    const { id } = (await open(t)).data;
+    await tick(t, id, { heard: 60, seconds: 60, done: true });
+    const honest = (await open(t, { meeting: 'c'.repeat(32) })).data.id;
+    await tick(t, honest, { heard: 1800, seconds: 1800, done: true });
+    speechLog = [
+      { client_reference_id: id, input_audio_duration_ms: 7_200_000, cost_usd: '0.36' },
+      { client_reference_id: honest, input_audio_duration_ms: 1_980_000, cost_usd: '0.099' },
+      { client_reference_id: null, input_audio_duration_ms: 1000 },
+    ];
+    await nightly(env, http, now);
+    expect(await used(t)).toBe(150);
+    await nightly(env, http, now);
+    expect(await used(t)).toBe(150);
+    const { days } = (await call('GET', '/v1/hub/metrics', 'owner-key')).data;
+    expect(days['2027-01-10']).toMatchObject({ listen_cost_micros: 459_000, listen_unreported: 1 });
+  });
+  it('refuses malformed requests', async () => {
+    const t = await member();
+    for (const b of [{ meeting: 'x' }, { seconds: -1 }, { seconds: 1e9 }, { again: { from: 5, to: 5 } }]) {
+      expect((await open(t, b)).status).toBe(400);
+    }
+    expect((await tick(t, 'nope')).status).toBe(404);
   });
 });
