@@ -16,6 +16,7 @@ APK, ASR = sys.argv[1], sys.argv[2]
 PKG = 'com.gsslabs.meetnote'
 HOME = f'/data/data/{PKG}'
 VI = 'sherpa-onnx-zipformer-vi-int8-2025-04-20'
+MIX = 'sherpa-onnx-dolphin-base-ctc-multi-lang-int8-2025-04-02'
 JA = 'sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17'
 PREFS = {
     'legalAccepted': 1, 'batteryGuideShown': True, 'askBeforeRecord': False,
@@ -45,9 +46,9 @@ def install():
     uid = sh('stat', '-c', '%u', HOME)
     asr = f'{HOME}/files/asr'
     sh('mkdir', '-p', asr, f'{HOME}/shared_prefs', check=True)
-    for f in ('silero_vad.onnx', VI, JA):
+    for f in ('silero_vad.onnx', MIX, VI, JA):
         subprocess.run(['adb', 'push', f'{ASR}/{f}', f'{asr}/'], check=True, stdout=subprocess.DEVNULL)
-    for p in (VI, JA):
+    for p in (MIX, VI, JA):
         sh(f'echo -n {p} > {asr}/{p}/.ready')
     lines = []
     for k, v in PREFS.items():
@@ -82,7 +83,7 @@ def page(name, picture=True):
         print(f'    {b} {s}')
     if picture:
         im = d.screenshot().convert('RGB')
-        im.thumbnail((420, 900))
+        im.thumbnail((400, 900))
         b = io.BytesIO()
         im.save(b, 'JPEG', quality=50)
         print(f'PICTURE {name} {base64.b64encode(b.getvalue()).decode()}', flush=True)
@@ -110,7 +111,8 @@ def shows(part):
 
 
 def record():
-    d.app_start(PKG, wait=True)
+    # Something may have woken the app before its settings were there.
+    d.app_start(PKG, stop=True, wait=True)
     time.sleep(6)
     page('home')
     for _ in range(4):
@@ -135,7 +137,7 @@ def talk(stop):
 
 def app_log(name):
     out = subprocess.run(['adb', 'logcat', '-d', '-v', 'time'], capture_output=True, text=True, errors='replace').stdout
-    keep = [l for l in out.splitlines() if any(k in l for k in ('flutter', 'MlKit', 'mlkit', 'Translat', 'translate', 'AndroidRuntime', 'DownloadManager'))]
+    keep = [l for l in out.splitlines() if any(k in l for k in ('flutter', 'MlKit', 'nl.translate', 'AndroidRuntime', 'D/DownloadManager'))]
     log(f'=== log: {name}')
     print('\n'.join(l[:300] for l in keep[-60:]), flush=True)
     subprocess.run(['adb', 'logcat', '-c'])
@@ -154,6 +156,7 @@ def translate():
     threading.Thread(target=talk, args=(stop,), daemon=True).start()
     try:
         time.sleep(25)
+        print(subprocess.run(['pactl', 'list', 'short', 'source-outputs'], capture_output=True, text=True).stdout)
         page('speech, no translation pack yet')
         tap('Cài đặt')
         seen = page('the sheet behind the gear')
