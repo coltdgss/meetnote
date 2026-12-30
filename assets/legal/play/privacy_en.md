@@ -1,6 +1,6 @@
 # Meet Note Privacy Policy
 
-Version 1 · Last updated 29 December 2026
+Version 1 · Last updated 30 December 2026
 
 Meet Note ("the app") records meetings, turns speech into text and writes reports with AI. It is published by GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), "we" below. This policy covers the edition of the app sold on Google Play and the server behind it.
 
@@ -15,7 +15,7 @@ Meet Note ("the app") records meetings, turns speech into text and writes report
 
 ## 2. Who is responsible for what
 
-- **You** decide who and what is recorded. For the people you record, you are the one collecting their personal data (the "controller" under laws such as the GDPR). You need a lawful basis, usually their consent, before you record.
+- **You** decide who and what is recorded. For the people you record, you are the one collecting their personal data (the "controller" under laws such as the GDPR and Vietnam's Law on Personal Data Protection). You need a lawful basis, usually their consent, before you record.
 - **We** act on your instructions ("processor") when the app sends meeting sound to Soniox and our server passes meeting text to the AI provider. We are the controller for the small set of server data in section 5 and for messages you send us.
 - **Google** handles your payment and your Google Play account under its own policy.
 
@@ -23,7 +23,8 @@ Meet Note ("the app") records meetings, turns speech into text and writes report
 
 - Audio recordings, transcripts, reports, summaries, memos, translations and notes.
 - Meeting preparation: names, roles and organisations, agenda, goals and documents you add.
-- People you save: name, and the role or organisation you add. The app does not make voice prints and does not recognise people by their voice.
+- People you save: name, and the role or organisation you add. The app keeps no voice prints and does not recognise who a person is by their voice.
+- Speaker labels: after a meeting transcribed on your device, the app compares the voices in that recording to mark who speaks as "Speaker A", "Speaker B". This runs on your device. What it works out about each voice is held in memory for this only and is deleted when it is done: it is not saved, not sent to anyone and not compared with other meetings. The labels, and the names you give them, stay in the transcript.
 - Sentences you choose to read aloud so that the app learns how your own words are misheard. They are checked on your device, never sent to us or to anyone, and left out of Android's backup. You can delete them at any time under "Read aloud for better transcripts". Only the corrected words made from them, as text, join your dictionary.
 - When you confirmed that participants agreed to be recorded, and when you accepted the terms.
 - Meetings you schedule and their reminders.
@@ -37,7 +38,7 @@ You can delete any of this in the app. A deleted meeting stays in the app's tras
 
 **Online transcription and translation (paid plans and their free trial).** While you record, the app sends over an encrypted connection straight to **Soniox, Inc.** (United States):
 
-- the sound of the meeting. After a break in the network, up to 30 seconds from just before it are sent again;
+- the sound of the meeting. After a break in the network, up to 30 seconds from just before it are sent again. When a new connection is opened during a meeting, a few seconds of each speaker heard so far (up to 6 speakers) are sent again too, so that the speaker labels stay the same. The app holds these seconds in memory only and deletes them when the recording ends;
 - the languages of the meeting, its topic, and words to listen for, so that they are written correctly: terms from your meeting preparation, glossary and dictionary, and names of participants and of people the app knows from the project or that you saved;
 - a random number for the connection. We do not send it who you are or anything about your purchase.
 
@@ -79,7 +80,7 @@ To stop abuse we use your IP address for a moment to limit how many installation
 - **Android's own backup:** if backup is on in your phone's settings, Android copies the app's data, which can include meetings and recordings, to your Google account, up to 25 MB, and to a new phone when you move to one. The installation key is left out. Google stores this copy under your account and we cannot see it. You can turn it off, or delete the copy, in your phone's backup settings.
 - **Live translation (optional, off until you turn it on):** the app asks once before your first recording, and you can change your answer at any time. Google ML Kit, a part of the app made by Google, translates on your device. What is said and its translation are not sent to Google. ML Kit does send Google technical data for diagnostics and usage analytics: device maker, model and Android version, app name and version, an identifier of this installation, speed, size of the input and output, errors, the source and target languages, and the languages it recognised. Google processes it under its own privacy policy: https://policies.google.com/privacy. We do not receive it. Details: https://developers.google.com/ml-kit/android-data-disclosure
 - **Calendar (optional):** the app reads events on your device to show them in the meeting calendar, name a meeting and list its attendees. The title and invitees are included in the text of section 4 when you make a report.
-- **Downloads:** speech language packs are downloaded from GitHub and translation languages from Google. When you make a PDF, the fonts it needs are downloaded from Google Fonts; the content of the PDF is not sent. Each receives your IP address and standard request data.
+- **Downloads:** speech language packs, and the model that tells speakers apart, are downloaded from GitHub and translation languages from Google. When you make a PDF, the fonts it needs are downloaded from Google Fonts; the content of the PDF is not sent. Each receives your IP address and standard request data.
 - **Google user data:** Meet Note's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements (https://developers.google.com/terms/api-services-user-data-policy). It is not used for advertising, not sold and not used to train AI models.
 - **Reports with another AI app (optional):** you can send a meeting to an AI app on your phone, such as ChatGPT, Claude or Gemini. Only when you tap "Send to AI" the app you chose receives the transcript, the meeting details (title, participants, agenda and notes), the entries of "My context" and the instructions for the report. If you tick "Always open this app, don't ask again", later meetings go to the same app each time you tap the button; you can change this next to the button or in Settings. The instructions, not the transcript, are also copied to your clipboard. This does not go through our server and we do not receive it. The company behind that app handles it under its own terms and privacy policy, and may use it to train its models unless you turn that off there. Make sure the people you recorded agreed to this. To list the apps, Meet Note checks on your device which of a few known AI apps are installed; the result stays on the device.
 - **Sharing and bug reports:** go only to the app or person you choose, when you choose. A bug report contains no audio, transcript or meeting title unless you add them.
@@ -109,6 +110,8 @@ For the people recorded in your meetings, you choose the legal basis.
 
 We are in Vietnam, and Soniox, Anthropic, Cloudflare and Google are based in the United States, so data in sections 4 to 6 may be processed outside your country. Where the law requires, transfers rely on safeguards such as the European Commission's standard contractual clauses.
 
+If you use the app in Vietnam, online transcription and the AI features therefore send personal data abroad. The Law on Personal Data Protection No. 91/2025/QH15 and Decree 356/2025/ND-CP apply to this. If you do not want it, use only the features that run on your device (section 4).
+
 ## 10. How long data is kept
 
 - On your device: until you delete it, your automatic deletion removes it, or you uninstall the app.
@@ -126,6 +129,8 @@ In the app, open Settings, then "Plan & AI minutes", then "Delete my data on the
 ## 12. Your rights
 
 Depending on where you live (for example the EU/EEA and UK under the GDPR, Japan under the APPI, California under the CCPA/CPRA), you may have the right to access, correct, delete or export your data, to object to or restrict processing, to withdraw consent, and to complain to a data protection authority. We do not sell or share personal information for advertising. Most data is on your device, where you can do this yourself. For the rest, contact us.
+
+In Vietnam, you have the rights set out in the Law on Personal Data Protection No. 91/2025/QH15: to know, to agree or withdraw consent, to see and correct, to ask for a copy, deletion or restriction, to object, to complain, sue and claim damages, and to ask for protection. Write to info@wtemple.app. We answer within 2 working days and carry out the request within the time Decree 356/2025/ND-CP sets. You may also complain to the personal data protection authority of the Ministry of Public Security.
 
 People who were recorded should contact the person who recorded them.
 

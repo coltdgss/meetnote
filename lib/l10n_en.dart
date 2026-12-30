@@ -1414,7 +1414,7 @@ const Map<String, String> enStrings = {
   'plan_offline': 'Can\'t reach Meet Note right now. Recording and transcription still work on this device.',
   'plan_row_ai': 'AI reports, translations and questions',
   'plan_row_live': 'AI notes during the meeting',
-  'plan_free_now': 'Recording, transcripts and live translation on the device. AI reports, translations and questions are not included.',
+  'plan_free_now': 'Recording, transcripts, speaker labels and live translation on the device. AI reports, translations and questions are not included.',
   'plan_trial_min': 'The free trial includes up to {n} AI minutes.',
   'plan_wait_pro':
       'Read it in the Transcript tab. The AI report comes with a paid plan.',
@@ -1778,7 +1778,7 @@ const Map<String, String> enStrings = {
   'rehear_wait': 'Transcribing again. It takes as long as the part itself. You can leave this page, but keep the app open.',
   'rehear_done': 'This part was already transcribed again. Each part can be redone online once.',
   'plan_f_online':
-      'Online transcription and two-language translation in the meeting',
+      'Online transcription, speaker labels and two-language translation in the meeting',
   'heard_offline_play': 'Transcribed on the device: {n} parts ({time})',
   'live_back_online': 'The network is steady again and {p} goes on. Parts transcribed on the device are marked in the transcript.',
   'live_minutes_over': 'Your plan\'s minutes are used up. This meeting is transcribed online for up to {n} more minutes, then the device takes over.',
@@ -1789,4 +1789,10 @@ const Map<String, String> enStrings = {
   'plan_now_running':
       'The meeting being recorded keeps the transcription it began with.',
   'rehear_failed': 'This part of the recording could not be cut out. The text from the device stays as it was.',
+  'spk_live_note': 'Speaker labels come after the meeting. {plan} shows them while recording.',
+  'spk_offer_title': 'Speaker labels while recording',
+  'spk_plan_free': 'Transcription on the device, speaker labels after the meeting',
+  'spk_plan_plus': 'Online transcription and translation, speaker labels while recording, meeting summary',
+  'spk_plan_pro': 'Everything in {plan} and an in-depth analysis report',
+  'spk_offer_fix': '{plan} labels speakers with the online transcription service, while recording. Results depend on the sound quality.',
 };

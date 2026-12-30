@@ -12,7 +12,8 @@
 /// everyone to accept again before going on.
 ///
 /// The commercial edition has its own texts in assets/legal/play/ (a
-/// server, a subscription), in English only, published by its server.
+/// server, a subscription), in English and Vietnamese, published by its
+/// server. Customers in Vietnam need the Vietnamese one: keep both the same.
 library;
 
 import 'edition.dart';
@@ -36,17 +37,17 @@ enum LegalDoc {
   /// The asset in [lang] (an interface language code), English when that
   /// language has no translation.
   String asset(String lang) {
-    if (isPlayEdition) return 'assets/legal/play/${name}_en.md';
     final code = switch (lang) {
       'vi' || 'both' => 'vi',
-      'ja' => 'ja',
+      'ja' when !isPlayEdition => 'ja',
       _ => 'en',
     };
-    return 'assets/legal/${name}_$code.md';
+    final folder = isPlayEdition ? 'assets/legal/play' : 'assets/legal';
+    return '$folder/${name}_$code.md';
   }
 
-  /// Public web page of the text in [lang] (English, the version that
-  /// prevails, unless [lang] is 'vi'/'both' or 'ja').
+  /// Public web page of the text in [lang], English when that language has
+  /// no translation.
   String url([String lang = 'en']) {
     final code = asset(lang).split('_').last.split('.').first;
     return '$legalSite/${code == 'en' ? name : '$name-$code'}.html';

@@ -30,12 +30,12 @@ Draft of 26 December 2026 for `com.gsslabs.meetnote`, matching this code. It rep
 | App activity > Other user-generated content (a suggestion the user writes) | Yes | No | Yes | App functionality | No: 365 days |
 | Location, contacts, messages, photos, health, browsing | No | No | – | – | – |
 
-Audio never reaches our server. On the free plan it is transcribed on the device. With a paid plan or its trial it goes from the device straight to Soniox (`lib/services/managed_listen.dart`) with a key that works once and for a limited time; the real key stays on our server. The app says so on the first screen, in the question before such a recording (skipped when the user already confirmed consent in the meeting's preparation) and in Settings, where it can be switched off. The app makes no voice prints: Soniox only tells the speakers of one meeting apart. There is no guide to recording calls.
+Audio never reaches our server. On the free plan it is transcribed on the device. With a paid plan or its trial it goes from the device straight to Soniox (`lib/services/managed_listen.dart`) with a key that works once and for a limited time; the real key stays on our server. The app says so on the first screen, in the question before such a recording (skipped when the user already confirmed consent in the meeting's preparation) and in Settings, where it can be switched off. The app keeps no voice prints and recognises nobody. The speakers of one meeting are told apart by Soniox or, on the device, by `lib/services/speaker_turns.dart`, which holds what describes a voice in memory only while it works. There is no guide to recording calls.
 
 Before submitting, for Soniox:
 
 - Accept its data processing terms, and confirm in writing what its pages say: real-time sound and text are not stored, and customer data trains no model. "Ephemeral" and "service provider" in the table rest on this. Pages: https://soniox.com/policies/privacy-policy and https://soniox.com/policies/terms-of-service
-- The lawyer confirms whether sound with speakers told apart counts as voice or biometric data in the countries of sale, and whether the consent text (`playOnlineAnnouncements`) is enough.
+- The lawyer confirms whether sound with speakers told apart counts as voice or biometric data in the countries of sale, and whether the consent text (`playAnnouncements`, `playOnlineAnnouncements`) is enough. This covers the device too: comparing voices within one recording, with nothing kept (section 3 of the privacy policy).
 - Choose the region of the Soniox project (`SONIOX_REGION` in `server/wrangler.toml`). If it is not the United States, change section 4 and 9 of the privacy policy.
 
 **Sharing to improve the app** (`lib/services/improve.dart`, `server/src/improve.ts`): off until the user turns it on, on the first screen (apart from the terms they must accept) or in Settings. Before sales open, the lawyer confirms:
@@ -67,9 +67,15 @@ Google asks to declare data that carries no name but still belongs to one instal
 - **AI-generated content:** the app writes reports and answers questions with AI. Customers report offensive or wrong content without leaving the app: "Report AI content" under every report tab written as text (report, summary, logic), under every answer of Ask, and in the meeting's menu. Google's policy asks for this and expects the reports to be used for filtering and moderation, so somebody reads `GET /v1/hub/reports` regularly. Checked on 24 December 2026: https://support.google.com/googleplay/android-developer/answer/13985936 and https://support.google.com/googleplay/android-developer/answer/14094294. The second page leaves out apps that only summarise documents, but Ask is close to a chatbot, so the button is there.
 - **Foreground service** types `microphone`, `mediaProjection`, `dataSync`: attach a short video for each.
 - **Exact alarms:** the app asks for `SCHEDULE_EXACT_ALARM`, which the user grants, for reminders of meetings they scheduled. It does not use `USE_EXACT_ALARM`, the one Google reviews with a declaration. Checked on 26 December 2026: https://support.google.com/googleplay/android-developer/answer/16558241
-- **Countries:** exclude Vietnam.
+- **Countries:** Vietnam included (the Owner's decision of 29 December 2026). Turn Vietnam on only when "Before sales open in Vietnam" below is done. For customers there, section 17 of the terms applies and the Vietnamese texts bind us.
 - **One-time products** `meetnote_minutes_60` ("60 AI minutes", USD 1.49), `meetnote_minutes_120` ("120 AI minutes", USD 2.79) and `meetnote_minutes_300` ("300 AI minutes", USD 5.99), multi-quantity off (the server adds one pack per purchase, whatever the quantity). The app offers them only to paying subscribers, and hides those that do not exist and all of them while `pack_sales_enabled` is off, as it is at first. The listing must say that the app has in-app purchases.
 - **Subscriptions** `meetnote_plus` (name it Plus) and `meetnote_pro` (name it Premium): base plan ids must be exactly `monthly` and `yearly`. The app shows a free trial, an introductory price for the first year (12 months on `monthly`, one year on `yearly`) and the price after it; offers of another shape are ignored, and introductory prices are used only while the server has a launch price on ("Launch price" in `server/README.md`). AI works only with a subscription, so the listing must say that AI reports need a paid plan (7-day free trial, up to 120 AI minutes, then the price), and set the trial offer's eligibility to new customers, once per subscription.
+
+## Before sales open in Vietnam
+
+- Fill in `[CẦN ĐIỀN]` and `[TO FILL IN]` in section 17 of `assets/legal/play/terms_{vi,en}.md`, then run `python3 tool/legal_pages.py --play server/public`. `npm run deploy` in `server/` stops while one is left.
+- The company completes its filings and the lawyer's check. The Owner keeps that list outside this repository.
+- Keep `assets/legal/play/*_vi.md` and `*_en.md` the same, paragraph by paragraph: a test compares them.
 
 ## 3. Store text that must be true
 

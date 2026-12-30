@@ -7,7 +7,7 @@ App ghi âm cuộc họp cho điện thoại Android và máy tính Windows. App
 ## Hai bản
 
 - **Bản đầy đủ** (`com.meetnote.app`, Windows): dùng API key của chính bạn, không có máy chủ. Phần dưới đây mô tả bản này.
-- **Bản thương mại** (`com.gsslabs.meetnote`, chưa phát hành, không bán ở Việt Nam): không cần API key, có máy chủ và gói thuê bao. Xem [server/README.md](server/README.md) và [docs/PLAY_STORE_COMMERCIAL.md](docs/PLAY_STORE_COMMERCIAL.md). Phép thử riêng: `flutter test --dart-define=MEETNOTE_PLAY=true test/play`.
+- **Bản thương mại** (`com.gsslabs.meetnote`, chưa phát hành, có bán ở Việt Nam): không cần API key, có máy chủ và gói thuê bao. Xem [server/README.md](server/README.md) và [docs/PLAY_STORE_COMMERCIAL.md](docs/PLAY_STORE_COMMERCIAL.md). Phép thử riêng: `flutter test --dart-define=MEETNOTE_PLAY=true test/play`.
 
 ## Tính năng
 

@@ -573,6 +573,62 @@ List<({int start, int end})> breakLines(
   return out;
 }
 
+/// Whether a line may end after [text], as long as it is, when [next] is
+/// said after it: at the end of a sentence or a clause once it is long
+/// enough for [language], and anywhere between two words when it is too long.
+bool lineIsFull(String text, String next, String? language) {
+  final rule = lineRules[language] ?? _plain;
+  final places = rule.letters
+      ? _letterPlaces('$text$next', rule, language ?? '')
+      : _wordPlaces('$text$next', rule, language ?? '');
+  final here = places
+      .where((p) => p.at >= text.trimRight().length && p.at <= text.length + 1)
+      .firstOrNull;
+  // Null: inside a word, or where the language gives no hint.
+  if (here == null || here.at >= '$text$next'.length) return false;
+  if (here.size < (rule.from * .7).round()) return false;
+  if (here.full) return true;
+  if (here.size < rule.from) return false;
+  return here.worth >= (here.size > rule.to * 1.12 ? -1 : 1.5);
+}
+
+/// Where [text] is best parted near [share] (0-1) of its length, for two
+/// people who speak one after the other in it: at most a few words away, and
+/// rather where a sentence or a clause ends. Null when there is no place.
+int? placeNear(String text, double share, String language) {
+  final rule = lineRules[language] ?? _plain;
+  final places = rule.letters
+      ? _letterPlaces(text, rule, language)
+      : _wordPlaces(text, rule, language);
+  final size = places.last.size;
+  final aim = share * size;
+  // About a second and a half of speech.
+  final reach = rule.from / 4;
+  int? best;
+  var bestWorth = double.negativeInfinity;
+  for (final p in places) {
+    final off = (p.size - aim).abs();
+    if (p.at >= text.length || p.size == 0 || off > reach) continue;
+    final worth = p.worth - 6 * off / reach;
+    if (worth > bestWorth) (best, bestWorth) = (p.at, worth);
+  }
+  return best;
+}
+
+/// How much [text] says, in words: East Asian writing, which has no spaces,
+/// counts two signs as one.
+int spokenSize(String text) {
+  final signs =
+      _han.allMatches(text).length +
+      _kana.allMatches(text).length +
+      _hangul.allMatches(text).length;
+  final words = _token
+      .allMatches(text)
+      .where((m) => _latin.hasMatch(m[0]!))
+      .length;
+  return words + signs ~/ 2;
+}
+
 /// The lines of [text] as they are shown.
 List<String> linesOf(String text, List<String> langs) => [
   for (final r in breakLines(text, lineLanguage(text, langs)))

@@ -2778,8 +2778,8 @@ const Map<String, List<String>> _strings = {
   'plan_row_ai': ['Báo cáo, dịch và hỏi đáp AI', 'AI レポート・翻訳・質問'],
   'plan_row_live': ['Ghi chú AI trong cuộc họp', '会議中の AI メモ'],
   'plan_free_now': [
-    'Ghi âm, chép lời và dịch trực tiếp trên máy. Không gồm báo cáo, dịch và hỏi đáp AI.',
-    '録音、端末内の文字起こしとリアルタイム翻訳。AI のレポート・翻訳・質問は含まれません。',
+    'Ghi âm, chép lời, tách người nói và dịch trực tiếp trên máy. Không gồm báo cáo, dịch và hỏi đáp AI.',
+    '録音、端末内の文字起こし・話者の区別・リアルタイム翻訳。AI のレポート・翻訳・質問は含まれません。',
   ],
   'plan_trial_min': [
     'Thời gian dùng thử có tối đa {n} phút AI.',
@@ -3496,9 +3496,33 @@ const Map<String, List<String>> _strings = {
     'Đoạn này đã được chép lại một lần. Mỗi đoạn chép lại trực tuyến được một lần.',
     'この区間はすでにやり直しています。オンラインでのやり直しは 1 区間につき 1 回です。',
   ],
+  'spk_live_note': [
+    'Nhãn người nói có sau cuộc họp. Gói {plan} hiển thị ngay khi ghi.',
+    '話者ラベルは会議後に付きます。{plan}プランでは録音中に表示されます。',
+  ],
+  'spk_offer_title': [
+    'Nhãn người nói ngay khi ghi',
+    '録音中に話者ラベルを表示',
+  ],
+  'spk_plan_free': [
+    'Chép lời trên máy, nhãn người nói sau cuộc họp',
+    '端末内の文字起こし、話者ラベルは会議後',
+  ],
+  'spk_plan_plus': [
+    'Chép lời và dịch trực tuyến, nhãn người nói khi đang ghi, tóm tắt cuộc họp',
+    'オンラインの文字起こしと翻訳、録音中の話者ラベル、会議の要約',
+  ],
+  'spk_plan_pro': [
+    'Toàn bộ gói {plan} và báo cáo phân tích chuyên sâu',
+    '{plan}の全機能と詳細な分析レポート',
+  ],
+  'spk_offer_fix': [
+    'Gói {plan} gắn nhãn người nói bằng dịch vụ chép lời trực tuyến, ngay khi đang ghi. Kết quả tùy chất lượng âm thanh.',
+    '{plan}プランでは、オンラインの文字起こしサービスが録音中に話者ラベルを付けます。結果は音質によって異なります。',
+  ],
   'plan_f_online': [
-    'Chép lời trực tuyến và dịch song ngữ trong cuộc họp',
-    '会議中のオンライン文字起こしと対訳',
+    'Chép lời trực tuyến, nhãn người nói và dịch song ngữ trong cuộc họp',
+    '会議中のオンライン文字起こし・話者ラベル・対訳',
   ],
   'heard_offline_play': [
     'Chép trên máy: {n} đoạn ({time})',

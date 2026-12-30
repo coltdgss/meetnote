@@ -81,7 +81,6 @@ void main() {
     raf.closeSync();
     expect(await VoiceEngine.instance.ready(), isFalse);
     final lines = [Segment(speaker: 'A', text: 'Hi', start: 0, end: 5)];
-    expect(await groupByVoice(lines, 'none.wav'), same(lines));
     final m = Meeting(
       id: 'm',
       title: 'T',
@@ -164,7 +163,8 @@ void main() {
 
   test('the legal texts promise no voice recognition', () {
     final privacy = File(LegalDoc.privacy.asset('en')).readAsStringSync();
-    expect(privacy, contains('does not make voice prints'));
+    expect(privacy, contains('keeps no voice prints'));
+    expect(privacy, contains('does not recognise who a person is'));
     expect(privacy, isNot(contains('voice sample')));
     expect(legalGuidePoints, isNot(contains(6)));
   });

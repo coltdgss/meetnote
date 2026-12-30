@@ -99,15 +99,18 @@ class VoiceEngine extends ChangeNotifier {
     return File('${dir.path}/$voiceModelId.onnx');
   }
 
-  Future<bool> ready() async {
-    if (!voicePrintsAllowed) return false;
+  /// Whether people may be recognised with the model.
+  Future<bool> ready() async => voicePrintsAllowed && await modelPresent();
+
+  /// Whether the model is on this device, for any use.
+  Future<bool> modelPresent() async {
     final f = await modelFile();
     return await f.exists() && await f.length() == voiceModelBytes;
   }
 
   /// Downloads the model (about 28 MB) once.
   Future<void> download() async {
-    if (!voicePrintsAllowed || downloading != null) return;
+    if (downloading != null) return;
     downloading = 0;
     notifyListeners();
     final f = await modelFile();
@@ -131,13 +134,6 @@ class VoiceEngine extends ChangeNotifier {
   Future<List<double>> embed(Float32List samples) async {
     final path = (await modelFile()).path;
     return _runEmbed(path, samples);
-  }
-
-  /// Embeddings of many pieces at once, in one background task that loads
-  /// the model once (a long meeting has well over a thousand lines).
-  Future<List<List<double>?>> embedMany(List<Float32List> pieces) async {
-    final path = (await modelFile()).path;
-    return _runEmbedMany(path, pieces);
   }
 
   /// Embedding of a 16-bit WAV file (voice samples recorded in the app).
@@ -194,8 +190,3 @@ Float32List resampleLinear(Float32List x, int from, int to) {
 // ChangeNotifier with widget listeners) into Isolate.run.
 Future<List<double>> _runEmbed(String path, Float32List samples) =>
     Isolate.run(() => computeEmbedding(path, samples));
-
-Future<List<List<double>?>> _runEmbedMany(
-  String path,
-  List<Float32List> pieces,
-) => Isolate.run(() => computeEmbeddings(path, pieces));

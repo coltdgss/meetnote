@@ -15,8 +15,14 @@ import 'package:flutter/services.dart' show appFlavor;
 const bool isPlayEdition =
     appFlavor == 'play' || bool.fromEnvironment('MEETNOTE_PLAY');
 
-/// Whether the app may tell people apart or recognise them by voice. A voice
+/// Whether the app may recognise people by voice. A voice
 /// print is biometric data that several laws let nobody make without the
 /// person's written consent, so the commercial edition makes none
 /// (Owner, 24/12/2026).
+///
+/// Telling the speakers of one meeting apart (Speaker A, B, C) is something
+/// else, and every edition does it (Owner, 30/12/2026): what describes a
+/// voice is only in memory while `speaker_turns.dart` works, nothing of it
+/// is kept or sent, and nobody is recognised in another meeting. The privacy
+/// policy says so; keep the two the same.
 const bool voicePrintsAllowed = !isPlayEdition;

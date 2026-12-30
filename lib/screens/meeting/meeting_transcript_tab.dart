@@ -235,8 +235,10 @@ class _TranscriptTabState extends State<_TranscriptTab> {
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(8, 8, 12, 24),
-              itemCount: lines.length + 1,
-              itemBuilder: (_, k) {
+              itemCount: lines.length + 2,
+              itemBuilder: (_, n) {
+                if (n == 0) return SpeakerPlansCard(m: m);
+                final k = n - 1;
                 if (k == lines.length) {
                   return Column(
                     children: [
