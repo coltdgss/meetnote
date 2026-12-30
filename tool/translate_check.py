@@ -116,11 +116,9 @@ def record():
     d.app_start(PKG, stop=True, wait=True)
     time.sleep(6)
     page('home')
-    for _ in range(4):
-        tap('Ghi âm', 'Mọi người đã đồng ý')
-        if d(descriptionStartsWith='Mọi người đã đồng ý').exists:
-            tap('Mọi người đã đồng ý')
-            break
+    tap('Ghi âm')
+    # "Did everyone agree?" is asked before every recording.
+    tap('Mọi người đã đồng ý')
     time.sleep(6)
     page('recording')
 
@@ -157,6 +155,7 @@ def talk(stop):
             n += 1
             time.sleep(max(0, t0 + n * .02 - time.time()))
 
+    log('microphone: speaks,', len(sound) // RATE // 2, 's of sound')
     while not stop.is_set():
         try:
             rpc.EmulatorControllerStub(grpc.insecure_channel('localhost:8554')).injectAudio(packets())
