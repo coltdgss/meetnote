@@ -4,6 +4,9 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Điện thoại: lời nhắc khi không nghe thấy tiếng
+- Khi ghi cả micro và âm thanh máy mà không có tiếng, bản Android nhắc kiểm tra công tắc micro và âm lượng của điện thoại, không còn nhắc cài đặt của Windows.
+
 ### Phần dịch không bao giờ để trống
 - Khi ghi âm mà chưa có bản dịch, ngay chỗ của bản dịch hiện rõ đang thiếu gì và nút để dùng được: tải gói dịch, thử lại, chọn ngôn ngữ dịch. Ai không cần thì bấm "Tắt phần dịch" ngay tại đó.
 - Mất mạng giữa lúc tải gói dịch: app báo đang chờ mạng và tự tải tiếp. Gói tải lỗi được tự tải lại khi có Wi-Fi.
