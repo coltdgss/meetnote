@@ -91,11 +91,26 @@ We may update the app and these terms. When the terms change in a way that matte
 
 These terms are governed by the laws of Vietnam. Disputes will first be discussed in good faith; if not settled within 30 days, they go to a competent court in Hanoi, Vietnam. If you are a consumer, you keep the protection of the mandatory laws of the country where you live and may also bring a claim there.
 
-## 17. Other
+## 17. Customers in Vietnam
 
-If part of these terms is invalid, the rest stays in force. These terms and the Privacy Policy are the whole agreement about the app. They are written in English. Google Play's own terms also apply to your purchase.
+This section applies if you buy or use the app in Vietnam. Where it differs from the other sections, it comes first.
 
-## 18. Contact
+- **Seller:** GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD). Legal representative: [TO FILL IN]. Enterprise registration certificate no. [TO FILL IN], issued on [TO FILL IN] by [TO FILL IN]. The address and email are in section 19.
+- **Language:** the contract with you is in Vietnamese. If the Vietnamese text and a text in another language differ, the one more favourable to you applies.
+- **Price:** the plans page and Google Play show the full amount you pay before you confirm. We announce a price change at least 20 days before it applies.
+- **Payment:** through Google Play, with the methods Google Play offers in Vietnam. Refunds go back to the method you paid with.
+- **How the service is provided:** you can use the plan as soon as Google Play confirms the purchase. You need an Android phone that the app supports, and an internet connection for the online features. The plans page shows the AI minutes and how long they last; section 7 has the limits.
+- **Renewal and ending:** the page about your plan shows the next renewal date. You can end the contract at any time by cancelling in Google Play or by writing to us. You keep the right under the law to pay only for the part of the service you have used.
+- **Wrong or missing information:** if we did not give you the information the law requires, or it was wrong, you may end the contract within 30 days of the purchase. We refund you within 30 days of your notice.
+- **Complaints:** write to info@wtemple.app with the order number that starts with GPA, if there is one. We answer first within 3 working days and give you a result within 15 working days. If we need longer, we tell you why and until when.
+- **Liability:** sections 11, 12 and 13 do not exclude or limit any liability that the Law on Protection of Consumer Rights No. 19/2023/QH15 places on us, and do not make you answer for anything that was not your fault.
+- **Disputes:** you may choose negotiation, mediation, arbitration or a court. You may ask an authority or an organisation that protects consumers for help, and bring a claim to the court that has jurisdiction where you live.
+
+## 18. Other
+
+If part of these terms is invalid, the rest stays in force. These terms and the Privacy Policy are the whole agreement about the app. They are available in English and Vietnamese. Outside Vietnam, the English text applies if the two differ. Google Play's own terms also apply to your purchase.
+
+## 19. Contact
 
 **GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD)**
 

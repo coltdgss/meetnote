@@ -9,6 +9,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - **Giữ đúng Người A, B sau khi Soniox nối lại** hoặc sau khi đổi ngôn ngữ giữa cuộc họp. Đoạn máy chép trong lúc mất mạng cũng được gán đúng người.
 - **Soniox kèm dịch:** người nói dài không nghỉ được xuống dòng theo quy tắc của từng ngôn ngữ, bản dịch đi theo đúng dòng. Đổi sang ngôn ngữ khác thì xuống dòng mới; từ mượn vẫn nằm trong câu.
 
+### Bản thương mại: chuẩn bị bán ở Việt Nam
+- Điều khoản, chính sách quyền riêng tư và trang hỗ trợ có bản tiếng Việt, trong app và trên trang web. Bản tiếng Việt là bản áp dụng cho khách ở Việt Nam.
+- Điều khoản có mục riêng cho khách tại Việt Nam: bên bán, giá, thanh toán, chấm dứt, hoàn tiền, khiếu nại.
+- `docs/PLAY_STORE_COMMERCIAL.md` có danh sách việc phải xong trước khi mở bán ở Việt Nam. Còn thiếu thông tin đăng ký doanh nghiệp thì lệnh `npm run deploy` dừng lại.
+
 ### Bản thương mại: chép lời và dịch song ngữ trực tuyến
 - **Gói Nâng cao và Premium** chép lời, tách người nói và dịch song ngữ bằng Soniox ngay trong cuộc họp, giống nhau ở hai gói. Khách không cần nhập key. Gói Miễn phí chép lời và dịch trên máy.
 - **Mất mạng hoặc hết phút** thì máy tự chép tiếp, các đoạn này được đánh dấu; có mạng lại thì tự quay về chép trực tuyến. Mỗi đoạn chép trên máy chép lại trực tuyến được một lần.
