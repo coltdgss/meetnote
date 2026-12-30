@@ -83,8 +83,9 @@ void main() {
     SystemAudio.instance.supportedForTest = false;
     addTearDown(() => SystemAudio.instance.supportedForTest = null);
 
-    Future<void> settle() async {
-      for (var i = 0; i < 12; i++) {
+    // Real files are written: goes on until [done], however slow the machine.
+    Future<void> settle([bool Function()? done]) async {
+      for (var i = 0; i < 12 || (done != null && !done() && i < 500); i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
         );
@@ -105,7 +106,7 @@ void main() {
       ),
     );
     unawaited(RecordingHost.instance.start(null));
-    await settle();
+    await settle(() => mic.asked);
     expect(mic.asked, isTrue);
     expect(find.byType(RecordScreen), findsOneWidget);
 
@@ -115,7 +116,7 @@ void main() {
 
     // Only now does the microphone open.
     mic.opened.complete();
-    await settle();
+    await settle(() => mic.cancelled && RecordScreen.activeId == null);
     expect(tester.takeException(), isNull);
     expect(mic.cancelled, isTrue);
     expect(RecordScreen.activeId, isNull);

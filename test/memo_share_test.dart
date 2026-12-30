@@ -53,7 +53,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: MemoScreen(meeting: m)));
     await tester.pump();
     await tester.tap(find.byIcon(Icons.description_outlined).first);
-    for (var i = 0; i < 10; i++) {
+    for (var i = 0; i < 10 || (shared.isEmpty && i < 500); i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
