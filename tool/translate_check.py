@@ -8,7 +8,7 @@ and Japanese into the microphone. The packs are asked for without a network
 first, then with one; the split view has to show both languages and their
 translations. Every page is written to the log.
 """
-import base64, io, os, subprocess, sys, tempfile, threading, time
+import base64, io, os, re, subprocess, sys, tempfile, threading, time
 
 import uiautomator2 as u2
 
@@ -202,7 +202,12 @@ def translate():
         for n in range(4):
             page(f'no network, {n * 25} s after asking for the pack', picture=n in (0, 3))
             time.sleep(25)
-        expect(not shows('Đang tải'), 'without a network the download gives up')
+        expect(shows('không có mạng'), 'without a network the sheet says so')
+        d.press('back')
+        time.sleep(3)
+        page('no network, side by side')
+        expect(shows('không có mạng'), 'without a network the empty half says so')
+        tap('Cài đặt')
         sh('svc', 'wifi', 'enable')
         sh('svc', 'data', 'enable')
         t0 = time.time()
@@ -217,9 +222,11 @@ def translate():
         d.press('back')
         time.sleep(45)
         page('side by side')
-        wide, tall = d.window_size()
-        right = [s for s, b in texts() if b[0] >= wide // 2 - 20 and tall * .28 < b[1] < tall * .75]
-        expect(bool(right), f'translations in the right half: {right[:6]}')
+        # A line and its translation are one label: "line / translation / …".
+        rows = [t.split(' / ') for t, _ in texts() if ' / ' in t]
+        kana = lambda t: re.search('[ぁ-ヿ]', t) is not None
+        expect(any(kana(r[0]) and not kana(r[1]) and len(r[1]) > 3 for r in rows), 'a Japanese line is translated')
+        expect(any(not kana(r[0]) and kana(r[1]) for r in rows), 'a Vietnamese line is translated')
         app_log('translation')
         tap('Chia đôi trên')
         time.sleep(20)
