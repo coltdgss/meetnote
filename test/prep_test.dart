@@ -289,6 +289,8 @@ Công ty A:
     await tester.tap(find.text('Hoàn tác'));
     await tester.pumpAndSettle();
     expect(find.text('Lê Hoa'), findsOneWidget);
+    // The dialog's text boxes are let go a second after it closes.
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('Save & add next keeps adding people', (tester) async {
@@ -305,6 +307,8 @@ Công ty A:
     await tester.pumpAndSettle();
     expect(find.text('Trần Bình'), findsOneWidget);
     expect(find.text('Phạm Cường'), findsOneWidget);
+    // The dialog's text boxes are let go a second after it closes.
+    await tester.pump(const Duration(seconds: 1));
   });
 
   /// Lets real file reads and writes started in the test zone finish.

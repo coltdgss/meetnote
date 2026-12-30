@@ -16,7 +16,7 @@ import '../services/prep_store.dart';
 import '../services/upcoming.dart';
 import '../storage.dart';
 import 'prep_docs.dart';
-import 'widgets.dart' show fmtDate;
+import 'widgets.dart' show disposeAfterDialog, fmtDate;
 
 /// Opens the preparation popup on a copy of [initial]. Returns the edited
 /// preparation when closed with Done, null when closed with ✕. [previous]
@@ -326,7 +326,7 @@ class _PrepScreenState extends State<PrepScreen> with WidgetsBindingObserver {
       ),
     );
     final typed = name.text.trim();
-    name.dispose();
+    disposeAfterDialog(name);
     if (ok != true || !mounted) return;
     final saved = await PrepStore.instance.save(_collect()..name = typed);
     if (!mounted) return;
@@ -872,7 +872,7 @@ class _PrepScreenState extends State<PrepScreen> with WidgetsBindingObserver {
       ),
     );
     final text = box.text;
-    box.dispose();
+    disposeAfterDialog(box);
     if (ok != true || !mounted) return;
     final into = party == null ? null : PrepParty(name: party.name);
     final parsed = parseRoster(
@@ -958,7 +958,7 @@ class _PrepScreenState extends State<PrepScreen> with WidgetsBindingObserver {
               ),
               subtitle: Row(
                 children: [
-                  Text(t('side_${party.side}')),
+                  Flexible(child: Text(t('side_${party.side}'))),
                   const SizedBox(width: 10),
                   Icon(
                     Icons.person_outline,
@@ -1171,7 +1171,7 @@ class _PrepScreenState extends State<PrepScreen> with WidgetsBindingObserver {
         ..name = name.text.trim()
         ..side = side;
     }
-    name.dispose();
+    disposeAfterDialog(name);
     return ok == true;
   }
 
@@ -1299,8 +1299,8 @@ class _PrepScreenState extends State<PrepScreen> with WidgetsBindingObserver {
     p
       ..name = p.name.trim()
       ..title = title.text.trim();
-    title.dispose();
-    titleFocus.dispose();
+    disposeAfterDialog(title);
+    disposeAfterDialog(titleFocus);
     if (!mounted) return null;
     if (result == 'delete' && existing != null) {
       final at = party.people.indexOf(existing);
@@ -1544,8 +1544,8 @@ class _PrepScreenState extends State<PrepScreen> with WidgetsBindingObserver {
       ..title = title.text.trim()
       ..owner = a.owner.trim()
       ..minutes = int.tryParse(minutes.text.trim()) ?? 0;
-    title.dispose();
-    minutes.dispose();
+    disposeAfterDialog(title);
+    disposeAfterDialog(minutes);
     if (!mounted) return;
     setState(() {
       if (result == 'delete' && existing != null) {
@@ -1874,7 +1874,8 @@ class RosterPicker extends StatefulWidget {
   State<RosterPicker> createState() => _RosterPickerState();
 }
 
-class _RosterPickerState extends State<RosterPicker> {
+class _RosterPickerState extends State<RosterPicker>
+    with AutomaticKeepAliveClientMixin {
   final _text = TextEditingController();
 
   @override
@@ -1882,6 +1883,11 @@ class _RosterPickerState extends State<RosterPicker> {
     _text.dispose();
     super.dispose();
   }
+
+  /// On a small phone the page may scroll while the list is open: the box
+  /// must still be there when a name is picked.
+  @override
+  bool get wantKeepAlive => true;
 
   static String _label(PastRoster r) {
     final name = r.label.startsWith('#')
@@ -1896,43 +1902,47 @@ class _RosterPickerState extends State<RosterPicker> {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) => DropdownMenu<PastRoster>(
-      controller: _text,
-      width: box.maxWidth,
-      enableFilter: true,
-      requestFocusOnTap: true,
-      menuHeight: 320,
-      leadingIcon: const Icon(Icons.history),
-      label: Text(t('roster_reuse')),
-      helperText: t('roster_reuse_hint'),
-      dropdownMenuEntries: [
-        for (final r in widget.rosters)
-          DropdownMenuEntry(
-            value: r,
-            label: _label(r),
-            labelWidget: ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                _label(r),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Text(
-                r.names.take(6).join(', '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+  Widget build(BuildContext context) {
+    super.build(context);
+    return LayoutBuilder(
+      builder: (context, box) => DropdownMenu<PastRoster>(
+        controller: _text,
+        width: box.maxWidth,
+        enableFilter: true,
+        requestFocusOnTap: true,
+        menuHeight: 320,
+        leadingIcon: const Icon(Icons.history),
+        label: Text(t('roster_reuse')),
+        helperText: t('roster_reuse_hint'),
+        dropdownMenuEntries: [
+          for (final r in widget.rosters)
+            DropdownMenuEntry(
+              value: r,
+              label: _label(r),
+              labelWidget: ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  _label(r),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  r.names.take(6).join(', '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
-          ),
-      ],
-      onSelected: (r) {
-        if (r == null) return;
-        widget.onPicked(r);
-        _text.clear();
-        FocusScope.of(context).unfocus();
-      },
-    ),
-  );
+        ],
+        onSelected: (r) {
+          if (r == null) return;
+          widget.onPicked(r);
+          if (!mounted) return;
+          _text.clear();
+          FocusScope.of(context).unfocus();
+        },
+      ),
+    );
+  }
 }

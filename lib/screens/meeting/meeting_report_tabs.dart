@@ -7,25 +7,27 @@ Widget _empty([Meeting? m]) {
   return Padding(
     padding: const EdgeInsets.all(24),
     child: Center(
-      child: writing
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const CircularProgressIndicator(),
-                const SizedBox(height: 12),
-                Text(t('part_pending')),
-              ],
-            )
-          : Text(
-              // Transcribed with no AI key: the transcript is the result.
-              m != null &&
-                      m.analysis == null &&
-                      m.segments.isNotEmpty &&
-                      Settings.instance.llmChain.isEmpty
-                  ? t('no_ai_report')
-                  : t('not_analyzed'),
-              textAlign: TextAlign.center,
-            ),
+      child: SingleChildScrollView(
+        child: writing
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 12),
+                  Text(t('part_pending')),
+                ],
+              )
+            : Text(
+                // Transcribed with no AI key: the transcript is the result.
+                m != null &&
+                        m.analysis == null &&
+                        m.segments.isNotEmpty &&
+                        Settings.instance.llmChain.isEmpty
+                    ? t('no_ai_report')
+                    : t('not_analyzed'),
+                textAlign: TextAlign.center,
+              ),
+      ),
     ),
   );
 }

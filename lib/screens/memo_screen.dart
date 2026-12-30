@@ -169,11 +169,13 @@ class _MemoScreenState extends State<MemoScreen> {
       markdownToDocx(_markdown, title: _s(_memo!['title']), compact: true),
       flush: true,
     );
+    // Sharing refuses empty words: a record without a conclusion goes alone.
+    final conclusion = _s(_memo!['conclusion']);
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile(f.path)],
         subject: _s(_memo!['title']),
-        text: _s(_memo!['conclusion']),
+        text: conclusion.isEmpty ? null : conclusion,
       ),
     );
   }
