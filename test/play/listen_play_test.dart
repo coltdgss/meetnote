@@ -22,6 +22,7 @@ import 'package:meetnote/services/record_habits.dart' show RecordSetup;
 import 'package:meetnote/screens/consent_check.dart';
 import 'package:meetnote/screens/plan_notice.dart';
 import 'package:meetnote/screens/plans_screen.dart';
+import 'package:meetnote/screens/usage_ring.dart';
 import 'package:meetnote/services/account.dart';
 import 'package:meetnote/services/ai_translator.dart';
 import 'package:meetnote/services/billing.dart';
@@ -539,6 +540,73 @@ void main() {
     await pumpEventQueue();
     expect(told, hasLength(1));
     c.close();
+  });
+
+  testWidgets('the ring shows how much is used, and what is owed', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320 * 3, 640 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    Future<void> have(Map<String, dynamic> plan) async {
+      _server.plan = plan;
+      await tester.runAsync(Account.instance.refresh);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.runAsync(() => start(me('free')));
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (c, child) => MediaQuery(
+          data: MediaQuery.of(c)
+              .copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+        home: Scaffold(appBar: AppBar(actions: const [UsageRing()])),
+      ),
+    );
+    final ring = find.byKey(const ValueKey('usage_ring'));
+    expect(ring, findsNothing, reason: 'Free has no allowance');
+
+    await have({
+      ...me('plus'),
+      'minutes_limit': 540,
+      'minutes_used': 270,
+      'debt_minutes': 60,
+      'owed_minutes': 0,
+      'resets_at': DateTime(2027, 2).millisecondsSinceEpoch,
+    });
+    expect(find.byTooltip('Usage limit: 50% used'), findsOneWidget);
+    await tester.tap(ring);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('usage_sheet')), findsOneWidget);
+    expect(find.text('270 of 540 AI minutes left'), findsOneWidget);
+    expect(find.textContaining('60 minutes taken off'), findsOneWidget);
+    expect(find.textContaining('accuracy may be lower'), findsOneWidget);
+
+    // It follows while it is open: used up, and 25 minutes past the end.
+    await have({
+      ...me('plus', left: 0),
+      'minutes_used': 600,
+      'owed_minutes': 25,
+    });
+    expect(find.text('100% used'), findsOneWidget);
+    expect(find.textContaining('25 minutes past the limit'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('no whole ring while something is left', () {
+    PlanState s(int used, {int extra = 0}) => PlanState.fromJson({
+      ...me('plus'),
+      'minutes_used': used,
+      'extra_minutes': extra,
+    });
+    expect(usedText(s(0)), '0% used');
+    expect(usedText(s(1)), '1% used');
+    expect(usedText(s(599)), '99% used');
+    expect(usedText(s(600)), '100% used');
+    // Extra minutes bought on top count.
+    expect(usedText(s(600, extra: 200)), '75% used');
   });
 
   testWidgets('a plan that changed is said once, with what it brings', (

@@ -45,6 +45,7 @@ import 'upcoming_card.dart';
 import 'ready_tips.dart';
 import 'settings_screen.dart';
 import 'translate_ui.dart';
+import 'usage_ring.dart';
 import 'widgets.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -871,6 +872,7 @@ class _HomeScreenState extends State<HomeScreen> {
               titleSpacing: narrow ? 0 : null,
               title: const BrandTitle(),
               actions: [
+                const UsageRing(),
                 IconButton(
                   tooltip: _tip(t('search'), 'F'),
                   icon: const Icon(Icons.search),

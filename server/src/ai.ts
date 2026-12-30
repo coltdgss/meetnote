@@ -1,7 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { type Account, limits } from './account';
+import type { Account } from './account';
 import { type Env, FALLBACK_MODELS, LONG_PRICES, PARTS, PRICES, PRO_PARTS, type Settings } from './config';
 import type { Fetch } from './google';
+import { allowance } from './debt';
 import { packSpans, type Span } from './packs';
 import { count, dayOf, HttpError } from './util';
 
@@ -293,14 +294,14 @@ export async function handleAi(
     throw new HttpError(402, 'premium_required');
   }
   if (!s.ai_enabled || (a.trial && !s.ai_trial_enabled)) throw new HttpError(503, 'ai_paused');
-  const limit = limits(s, a);
+  const { minutes, cost } = await allowance(db, s, a);
   const who = pool(a);
   const day = dayOf(now);
   const light = s.report_mix || (s.report_translate && r.part === 'second_language');
   const model = a.plan === 'plus' ? s.model_mix : !r.fast ? s.model_report : light ? s.model_mix : s.model_fast;
 
   const held = Math.ceil(estimate(model, r));
-  const spans = [{ owner: a.owner, period: a.period, ...limit }, ...(await packSpans(db, now, a))];
+  const spans = [{ owner: a.owner, period: a.period, minutes, cost }, ...(await packSpans(db, now, a))];
   const from = await hold(db, now, a, r, spans, held);
   if (!from) {
     await count(db, now, 'quota_reached', who).run();

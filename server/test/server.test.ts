@@ -115,7 +115,7 @@ beforeAll(async () => {
   const proxy = await getPlatformProxy<Env>({ persist: false });
   platform = proxy;
   const { DB } = proxy.env;
-  const sql = ['0001_init', '0002_improve', '0003_listen']
+  const sql = ['0001_init', '0002_improve', '0003_listen', '0004_debt']
     .map((f) => readFileSync(`migrations/${f}.sql`, 'utf8').replace(/--.*$/gm, ''))
     .join('\n');
   for (const q of sql.split(';')) if (q.trim()) await DB.prepare(q).run();
@@ -141,7 +141,7 @@ beforeEach(async () => {
   speechLog = [];
   delete env.SONIOX_REGION;
   aiAnswer = () => new Response(sse(), { headers: { 'content-type': 'text/event-stream' } });
-  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports', 'habits', 'packs', 'shared_words', 'word_fixes', 'ideas', 'listens']) {
+  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports', 'habits', 'packs', 'shared_words', 'word_fixes', 'ideas', 'listens', 'overruns']) {
     await env.DB.prepare(`DELETE FROM ${t}`).run();
   }
 });
@@ -1100,6 +1100,63 @@ describe('online transcription', () => {
     expect(u!.minutes).toBe(90);
     // The report of that meeting is still written.
     expect((await call('POST', '/v1/ai', t, ask({ meeting: M, minutes: 300 }))).status).toBe(200);
+  });
+  it('takes the minutes past the allowance off the next month, once', async () => {
+    const t = await member();
+    await set({ pro_minutes: 100 });
+    const month = async () => {
+      const { data } = await call('GET', '/v1/me', t);
+      return [data.minutes_limit, data.minutes_used, data.debt_minutes, data.owed_minutes, data.listen.left];
+    };
+    play.tok1234567 = sub({}, { expiryTime: new Date(now + 90 * 864e5).toISOString() });
+    await call('POST', '/v1/purchases/google', t, { token: 'tok1234567' });
+    const { id } = (await open(t)).data;
+    await tick(t, id, { heard: 7800, seconds: 7800 });
+    expect(await month()).toEqual([100, 100, 0, 30, 0]);
+    // A longer meeting owes no more than the minutes it was allowed.
+    await tick(t, id, { heard: 14_400, seconds: 14_400, done: true });
+    expect(await month()).toEqual([100, 100, 0, 60, 0]);
+
+    now = Date.UTC(2027, 1, 3, 12);
+    expect(await month()).toEqual([40, 0, 60, 0, 40]);
+    const feb = (await open(t, { meeting: 'c'.repeat(32) })).data;
+    expect(feb.max_seconds).toBe(100 * 60);
+    await tick(t, feb.id, { heard: 3000, seconds: 3000, done: true });
+    expect(await month()).toEqual([40, 40, 60, 10, 0]);
+    // Reports keep to the same shorter month.
+    expect((await call('POST', '/v1/ai', t, ask({ meeting: 'd'.repeat(32), minutes: 5 }))).data.error).toBe('quota_reached');
+
+    now = Date.UTC(2027, 2, 3, 12);
+    expect(await month()).toEqual([90, 0, 10, 0, 90]);
+  });
+  it('takes what the trial went over off the first paid month', async () => {
+    const t = await member({ trial: true });
+    await set({ trial_minutes: 30 });
+    const { id } = (await open(t)).data;
+    await tick(t, id, { heard: 3000, seconds: 3000, done: true });
+    const me = async () => (await call('GET', '/v1/me', t)).data;
+    expect(await me()).toMatchObject({ minutes_limit: 30, debt_minutes: 0, owed_minutes: 20 });
+    play.tok1234567 = sub();
+    await call('POST', '/v1/purchases/google', t, { token: 'tok1234567' });
+    expect(await me()).toMatchObject({ minutes_limit: DEFAULTS.pro_minutes - 20, debt_minutes: 20, owed_minutes: 0 });
+  });
+  it('takes what is owed along to a new subscription, and asks nothing without one', async () => {
+    const t = await member();
+    await set({ pro_minutes: 30 });
+    const { id } = (await open(t)).data;
+    await tick(t, id, { heard: 2400, seconds: 2400, done: true });
+    now += 40 * 864e5;
+    play.tok1234567 = sub({ subscriptionState: 'SUBSCRIPTION_STATE_EXPIRED' }, { expiryTime: new Date(now - 1000).toISOString() });
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ plan: 'free', debt_minutes: 0, owed_minutes: 0 });
+    play.tok7654321 = sub();
+    await call('POST', '/v1/purchases/google', t, { token: 'tok7654321' });
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ plan: 'pro', minutes_limit: 20, debt_minutes: 10 });
+  });
+  it('does not take a report of an imported recording for a debt', async () => {
+    const t = await member();
+    await set({ pro_minutes: 30 });
+    expect((await call('POST', '/v1/ai', t, ask({ minutes: 50 }))).status).toBe(200);
+    expect((await call('GET', '/v1/me', t)).data.owed_minutes).toBe(0);
   });
   it('keeps the plan a meeting began with until its end', async () => {
     const t = await member();

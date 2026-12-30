@@ -79,7 +79,7 @@ All are settings, changed without a new app version (`src/config.ts` has the sta
 | `pack_cost_per_hour_usd` | $0.60 | one pack of extra minutes, as bought: $0.60, $1.20 or $3 for 60, 120 or 300 minutes |
 | `daily_trial_cost_usd` | $5 | everyone in the free trial together, per day |
 | `daily_cost_usd` | $20 | everyone together, per day |
-| `listen_over_minutes` | 60 | online transcription of a meeting whose minutes ran out, before the device takes over |
+| `listen_over_minutes` | 60 | online transcription of a meeting whose minutes ran out, before the device takes over; taken off the next period (`src/debt.ts`) |
 | `listen_again_times` | 1 | how often a part the device transcribed can be redone online |
 | `listen_session_minutes` | 240 | the longest single connection |
 | `daily_listen_cost_usd` | see `src/config.ts` | online transcription for everyone together, per day |

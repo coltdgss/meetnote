@@ -1,5 +1,6 @@
-import { type Account, limits } from './account';
+import type { Account } from './account';
 import { type Env, LISTEN_PRICES, type Plan, type Settings } from './config';
+import { allowance, owe } from './debt';
 import type { Fetch } from './google';
 import { packSpans, type Span } from './packs';
 import { allow, count, dayOf, HttpError, monthOf, randomHex } from './util';
@@ -49,7 +50,7 @@ function asBegan(a: Account, plan: Plan, trial: boolean, now: number): Account {
 }
 
 const spansOf = async (db: D1Database, s: Settings, now: number, a: Account): Promise<Span[]> => [
-  { owner: a.owner, period: a.period, ...limits(s, a) },
+  { owner: a.owner, period: a.period, ...(await allowance(db, s, a)) },
   ...(await packSpans(db, now, a)),
 ];
 
@@ -75,7 +76,8 @@ async function leftOf(db: D1Database, spans: Span[]): Promise<{ left: number; ov
 
 /** Counts [seconds] of [meeting], only what is new since the last time. A
  *  meeting that began within the allowance may pass it by a set number of
- *  minutes; what the device hears after that is not counted. */
+ *  minutes, taken off the next period (debt.ts); what the device hears after
+ *  that is not counted. */
 async function countMeeting(
   db: D1Database,
   s: Settings,
@@ -122,7 +124,9 @@ async function countMeeting(
   const month = spans[0]!;
   const most = month.minutes + s.listen_over_minutes;
   const n = Math.min(rest, most - (await usedOf(db, month)));
-  if (n > 0) await add(month, n, most);
+  if (n <= 0) return;
+  await add(month, n, most);
+  await owe(db, a, n).run();
 }
 
 const number = (v: unknown, name: string, max: number): number => {
