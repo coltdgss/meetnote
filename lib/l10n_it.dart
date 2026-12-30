@@ -25,6 +25,7 @@ const Map<String, String> itStrings = {
   'quiet_mic_only_win': 'Non si sente nulla. Viene registrato solo il microfono, quindi mancano le altre persone di una riunione online (che parlano dagli altoparlanti o dalle cuffie). Tocca "Registra di nuovo con entrambi" per registrare anche l\'audio del computer.',
   'quiet_mic': 'Il microfono non sente quasi nulla. Controlla il microfono predefinito nelle impostazioni audio di Windows.',
   'quiet_both': 'Non si sente nulla né dal microfono né dal computer. Controlla che la riunione usi gli altoparlanti o le cuffie predefiniti di Windows (icona dell\'altoparlante sulla barra delle applicazioni) e il microfono predefinito.',
+  'quiet_both_android': 'Nessun suono, né dal microfono né dal dispositivo. Controlla l\'interruttore "Accesso al microfono" nelle impostazioni rapide e il volume dei contenuti multimediali. Durante una chiamata, attiva il vivavoce.',
   'quiet_system_win': 'L\'audio del computer non viene registrato. Controlla che la riunione usi gli altoparlanti o le cuffie predefiniti di Windows (icona dell\'altoparlante sulla barra delle applicazioni).',
   'quiet_system_android': 'L\'audio del dispositivo non viene registrato. Android non permette di registrare le chiamate Zoom, Teams o Meet; per una chiamata usa il vivavoce con "Entrambi" o "Solo microfono".',
   'quiet_restart': 'Registra di nuovo con entrambi',
@@ -1511,8 +1512,14 @@ const Map<String, String> itStrings = {
   'translate_google_text': 'Avviso di Google',
   'dont_show_again': 'Non mostrare più',
   'translate_getting': 'Download di {x} per la traduzione, circa {mb} MB',
-  'translate_no_model':
-      'Impossibile scaricare {x} per la traduzione. Controlla la rete.',
+  'translate_no_model': 'Impossibile scaricare {x} per la traduzione. Controlla la rete e lo spazio libero sul telefono, poi riprova.',
+  'translate_looking': 'Controllo dei pacchetti di traduzione…',
+  'translate_wait_net': 'Nessuna rete. Attiva il Wi-Fi o i dati mobili e il download del pacchetto di traduzione {x} riprenderà da solo.',
+  'translate_same': 'La riunione si tiene solo in {x}, che è anche la lingua che leggi: non c\'è nulla da tradurre. Scegli una lingua in cui tradurre.',
+  'translate_pick': 'Scegli la lingua',
+  'translate_line_failed': 'Non tradotto. Tocca per riprovare',
+  'translate_line_unknown': 'Non tradotto: questa frase non sembra in nessuna delle lingue scelte per la riunione.',
+  'translate_ready': 'Pronto a tradurre: {x}',
   'translate_doubt': 'Può essere impreciso, controlla l\'originale',
   'translate_machine': 'Traduzione automatica, solo come riferimento',
   'term_pairs': 'Glossario',
@@ -1553,8 +1560,6 @@ const Map<String, String> itStrings = {
       'Non dividere più',
   'translate_here':
       'La traduzione comparirà qui.',
-  'translate_here_pack':
-      'Ancora nessuna traduzione: manca il pacchetto di traduzione. Scaricalo qui sopra.',
   'translate_packs_unknown':
       'Traduzione ferma: impossibile controllare i pacchetti di traduzione.',
   'translate_failing':

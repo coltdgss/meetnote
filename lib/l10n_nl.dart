@@ -25,6 +25,7 @@ const Map<String, String> nlStrings = {
   'quiet_mic_only_win': 'Er is niets te horen. Alleen de microfoon wordt opgenomen, dus de andere deelnemers van een onlinevergadering (via luidsprekers of koptelefoon) ontbreken. Tik op \'Opnieuw opnemen met beide\' om ook het geluid van de computer op te nemen.',
   'quiet_mic': 'De microfoon hoort bijna niets. Controleer de standaardmicrofoon in de geluidsinstellingen van Windows.',
   'quiet_both': 'Er is niets te horen van de microfoon of de computer. Controleer of de vergadering via de standaardluidsprekers of -koptelefoon van Windows klinkt (luidsprekerpictogram op de taakbalk) en controleer de standaardmicrofoon.',
+  'quiet_both_android': 'Er is niets te horen, niet via de microfoon en niet via het apparaat. Controleer de schakelaar \'Microfoontoegang\' in de snelle instellingen en het mediavolume. Zet bij een gesprek de luidspreker aan.',
   'quiet_system_win': 'Er wordt geen computergeluid opgenomen. Controleer of de vergadering via de standaardluidsprekers of -koptelefoon van Windows klinkt (luidsprekerpictogram op de taakbalk).',
   'quiet_system_android': 'Er wordt geen apparaatgeluid opgenomen. Android staat het opnemen van Zoom-, Teams- of Meet-gesprekken niet toe; gebruik voor een gesprek de luidspreker met \'Beide\' of \'Alleen microfoon\'.',
   'quiet_restart': 'Opnieuw opnemen met beide',
@@ -1507,8 +1508,14 @@ const Map<String, String> nlStrings = {
   'translate_google_text': 'Kennisgeving van Google',
   'dont_show_again': 'Niet meer tonen',
   'translate_getting': '{x} downloaden voor vertaling, ongeveer {mb} MB',
-  'translate_no_model':
-      '{x} kon niet worden gedownload voor vertaling. Controleer het netwerk.',
+  'translate_no_model': '{x} kon niet worden gedownload voor vertaling. Controleer het netwerk en de vrije ruimte op de telefoon en probeer het opnieuw.',
+  'translate_looking': 'Vertaalpakketten controleren…',
+  'translate_wait_net': 'Geen netwerk. Zet wifi of mobiele data aan, dan het vertaalpakket {x} wordt vanzelf verder gedownload.',
+  'translate_same': 'De vergadering is alleen in het {x}, en dat is ook de taal die je leest. Er valt dus niets te vertalen. Kies een taal om naar te vertalen.',
+  'translate_pick': 'Taal kiezen',
+  'translate_line_failed': 'Niet vertaald. Tik om het opnieuw te proberen',
+  'translate_line_unknown': 'Niet vertaald: deze zin lijkt in geen van de gekozen talen van de vergadering te zijn.',
+  'translate_ready': 'Klaar om te vertalen: {x}',
   'translate_doubt': 'Kan afwijken, controleer het origineel',
   'translate_machine': 'Machinevertaling, alleen ter informatie',
   'term_pairs': 'Woordenlijst',
@@ -1551,8 +1558,6 @@ const Map<String, String> nlStrings = {
       'Niet meer splitsen',
   'translate_here':
       'De vertaling verschijnt hier.',
-  'translate_here_pack':
-      'Nog geen vertaling: het vertaalpakket ontbreekt. Download het hierboven.',
   'translate_packs_unknown':
       'Er wordt niet vertaald: de vertaalpakketten konden niet worden gecontroleerd.',
   'translate_failing':

@@ -26,6 +26,7 @@ const Map<String, String> plStrings = {
   'quiet_mic_only_win': 'Nic nie słychać. Nagrywany jest tylko mikrofon, więc brakuje innych uczestników spotkania online (słychać ich z głośników lub słuchawek). Dotknij „Nagraj ponownie z obu źródeł”, aby nagrywać też dźwięk komputera.',
   'quiet_mic': 'Mikrofon prawie nic nie słyszy. Sprawdź mikrofon domyślny w ustawieniach dźwięku systemu Windows.',
   'quiet_both': 'Nic nie słychać ani z mikrofonu, ani z komputera. Sprawdź, czy spotkanie jest odtwarzane przez domyślne głośniki lub słuchawki systemu Windows (ikona głośnika na pasku zadań), oraz mikrofon domyślny.',
+  'quiet_both_android': 'Nie słychać nic ani z mikrofonu, ani z urządzenia. Sprawdź przełącznik „Dostęp do mikrofonu” w szybkich ustawieniach i głośność multimediów. Podczas rozmowy włącz głośnik.',
   'quiet_system_win': 'Dźwięk komputera nie jest nagrywany. Sprawdź, czy spotkanie jest odtwarzane przez domyślne głośniki lub słuchawki systemu Windows (ikona głośnika na pasku zadań).',
   'quiet_system_android': 'Dźwięk urządzenia nie jest nagrywany. Android nie pozwala nagrywać rozmów w Zoom, Teams ani Meet; podczas rozmowy użyj głośnika z opcją „Oba” lub „Tylko mikrofon”.',
   'quiet_restart': 'Nagraj ponownie z obu źródeł',
@@ -1515,8 +1516,14 @@ const Map<String, String> plStrings = {
   'translate_google_text': 'Informacja od Google',
   'dont_show_again': 'Nie pokazuj więcej',
   'translate_getting': 'Pobieranie języka do tłumaczenia: {x}, około {mb} MB',
-  'translate_no_model':
-      'Nie udało się pobrać języka do tłumaczenia: {x}. Sprawdź sieć.',
+  'translate_no_model': 'Nie udało się pobrać języka do tłumaczenia: {x}. Sprawdź sieć i wolne miejsce w telefonie, a potem spróbuj ponownie.',
+  'translate_looking': 'Sprawdzanie pakietów tłumaczenia…',
+  'translate_wait_net': 'Brak sieci. Włącz Wi-Fi lub dane komórkowe, a pobieranie pakietu tłumaczenia ({x}) samo się wznowi.',
+  'translate_same': 'Jedyny język spotkania to {x} i w tym samym języku czytasz, więc nie ma czego tłumaczyć. Wybierz język, na który chcesz tłumaczyć.',
+  'translate_pick': 'Wybierz język',
+  'translate_line_failed': 'Nie przetłumaczono. Dotknij, aby spróbować ponownie',
+  'translate_line_unknown': 'Nie przetłumaczono: to zdanie chyba nie jest w żadnym z języków wybranych dla spotkania.',
+  'translate_ready': 'Gotowe do tłumaczenia: {x}',
   'translate_doubt': 'Może być niedokładne, sprawdź oryginał',
   'translate_machine': 'Tłumaczenie maszynowe, tylko orientacyjne',
   'term_pairs': 'Słowniczek',
@@ -1558,8 +1565,6 @@ const Map<String, String> plStrings = {
       'Nie dziel ekranu',
   'translate_here':
       'Tłumaczenie pojawi się tutaj.',
-  'translate_here_pack':
-      'Nie ma jeszcze tłumaczenia: brakuje pakietu tłumaczenia. Pobierz go powyżej.',
   'translate_packs_unknown':
       'Brak tłumaczenia: nie udało się sprawdzić pakietów tłumaczenia.',
   'translate_failing':

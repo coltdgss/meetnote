@@ -24,6 +24,7 @@ const Map<String, String> idStrings = {
   'quiet_mic_only_win': 'Tidak ada suara. Hanya mikrofon yang direkam, jadi suara peserta lain dalam rapat online (dari pengeras suara atau headphone) tidak ikut. Ketuk "Rekam ulang dengan keduanya" untuk merekam suara komputer juga.',
   'quiet_mic': 'Mikrofon hampir tidak menangkap suara. Periksa mikrofon default di pengaturan suara Windows.',
   'quiet_both': 'Tidak ada suara dari mikrofon maupun komputer. Pastikan rapat diputar melalui pengeras suara atau headphone default Windows (ikon pengeras suara di bilah tugas), dan periksa mikrofon default.',
+  'quiet_both_android': 'Tidak ada suara dari mikrofon maupun perangkat. Periksa tombol "Akses mikrofon" di setelan cepat dan volume media. Saat menelepon, nyalakan pengeras suara.',
   'quiet_system_win': 'Suara komputer tidak terekam. Pastikan rapat diputar melalui pengeras suara atau headphone default Windows (ikon pengeras suara di bilah tugas).',
   'quiet_system_android': 'Suara perangkat tidak terekam. Android tidak mengizinkan perekaman panggilan Zoom, Teams, atau Meet; untuk panggilan, gunakan pengeras suara dengan "Keduanya" atau "Hanya mikrofon".',
   'quiet_restart': 'Rekam ulang dengan keduanya',
@@ -1511,8 +1512,14 @@ const Map<String, String> idStrings = {
   'translate_google_text': 'Pemberitahuan dari Google',
   'dont_show_again': 'Jangan tampilkan lagi',
   'translate_getting': 'Mengunduh {x} untuk terjemahan, sekitar {mb} MB',
-  'translate_no_model':
-      'Tidak dapat mengunduh {x} untuk terjemahan. Periksa jaringan.',
+  'translate_no_model': 'Tidak dapat mengunduh {x} untuk terjemahan. Periksa jaringan dan ruang kosong di ponsel, lalu coba lagi.',
+  'translate_looking': 'Memeriksa paket terjemahan…',
+  'translate_wait_net': 'Tidak ada jaringan. Nyalakan Wi-Fi atau data seluler, lalu paket terjemahan {x} akan lanjut diunduh sendiri.',
+  'translate_same': 'Rapat hanya memakai {x}, yang juga bahasa yang Anda baca, jadi tidak ada yang perlu diterjemahkan. Pilih bahasa tujuan terjemahan.',
+  'translate_pick': 'Pilih bahasa',
+  'translate_line_failed': 'Belum diterjemahkan. Ketuk untuk mencoba lagi',
+  'translate_line_unknown': 'Tidak diterjemahkan: kalimat ini tampaknya bukan dalam bahasa yang dipilih untuk rapat.',
+  'translate_ready': 'Siap menerjemahkan: {x}',
   'translate_doubt': 'Mungkin kurang tepat, periksa aslinya',
   'translate_machine': 'Terjemahan mesin, hanya untuk referensi',
   'term_pairs': 'Glosarium',
@@ -1553,8 +1560,6 @@ const Map<String, String> idStrings = {
       'Berhenti membagi',
   'translate_here':
       'Terjemahan akan tampil di sini.',
-  'translate_here_pack':
-      'Belum ada terjemahan: paket terjemahan belum ada. Unduh di atas.',
   'translate_packs_unknown':
       'Belum menerjemahkan: paket terjemahan tidak bisa diperiksa.',
   'translate_failing':

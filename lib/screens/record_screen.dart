@@ -32,6 +32,7 @@ import '../services/second_language.dart';
 import '../services/storage_guard.dart';
 import '../services/system_audio.dart';
 import '../services/term_pairs.dart';
+import '../services/translate_packs.dart';
 import '../services/translator.dart';
 import '../services/wav_writer.dart';
 import '../settings.dart';
@@ -187,6 +188,7 @@ class _RecordScreenState extends State<RecordScreen> {
     super.initState();
     RecordingHost.instance.onStop = _stop;
     Settings.instance.addListener(_onSettings);
+    TranslatePacks.instance.addListener(_onTranslated);
     _start();
   }
 
@@ -1130,33 +1132,33 @@ class _RecordScreenState extends State<RecordScreen> {
     },
   );
 
-  /// Says that no translation comes, instead of leaving its place empty.
-  Widget _translateTrouble(LiveTranslator tr, TranslateTrouble trouble) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      key: const ValueKey('translate_trouble'),
-      padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
-      child: Row(
-        children: [
-          Icon(Icons.error_outline, size: 18, color: scheme.error),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              t(switch (trouble) {
-                TranslateTrouble.packsUnknown => 'translate_packs_unknown',
-                TranslateTrouble.failing => 'translate_failing',
-              }),
-            ),
-          ),
-          TextButton(
-            key: const ValueKey('translate_retry'),
-            onPressed: tr.retry,
-            child: Text(t('retry')),
-          ),
-        ],
-      ),
+  /// Fills the empty half of a split screen: what is missing and what to tap,
+  /// or that translations will come here. Null once there is something else
+  /// to see: a translation, or lines saying themselves what they wait for.
+  Widget? _translateGuide(LiveTranscriber live, String split) {
+    if (split == 'off' || _anyTranslated(live)) return null;
+    if (translateGap(_lang) != null) {
+      return _translateCard(narrow: split == 'columns');
+    }
+    if (live.lines.isNotEmpty) return null;
+    return Text(
+      t('translate_here'),
+      key: const ValueKey('translate_here'),
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.bodyMedium,
     );
   }
+
+  bool _anyTranslated(LiveTranscriber live) =>
+      live.lines.any((l) => l.translation != null);
+
+  Widget _translateCard({bool narrow = false}) => TranslatePackCard(
+    key: ValueKey(_lang),
+    lang: _lang,
+    full: true,
+    narrow: narrow,
+    onOff: () => Settings.instance.setBool('liveTranslate', false),
+  );
 
   /// Settings changed: the split is one of them.
   void _onSettings() {
@@ -1570,7 +1572,7 @@ class _RecordScreenState extends State<RecordScreen> {
         // A meeting in the room has no device sound: warn only when
         // nothing at all is heard.
         if (!_quiet.quiet || !_quiet.systemQuiet) return null;
-        return t('quiet_both');
+        return t(isAndroid ? 'quiet_both_android' : 'quiet_both');
       case SoundSource.system:
         if (!_quiet.systemQuiet) return null;
         return t(isAndroid ? 'quiet_system_android' : 'quiet_system_win');
@@ -1588,6 +1590,7 @@ class _RecordScreenState extends State<RecordScreen> {
     _notes?.close();
     _live?.removeListener(_onLive);
     Settings.instance.removeListener(_onSettings);
+    TranslatePacks.instance.removeListener(_onTranslated);
     final finishing = _finishing;
     if (finishing != null) {
       // Stopped: the recording is still being closed and saved.
@@ -1928,6 +1931,7 @@ class _RecordScreenState extends State<RecordScreen> {
     final tr = _translator;
     // Without translations there is nothing to put in the other half.
     final split = tr == null ? 'off' : Settings.instance.liveSplit;
+    final guide = tr == null ? null : _translateGuide(live, split);
     final notices = [
       ?_notice(),
       ?_deviceNotice(),
@@ -1965,6 +1969,7 @@ class _RecordScreenState extends State<RecordScreen> {
       keepControls: _paused || _stopping,
       still: _paused || _stopping,
       controlsHeight: controlsHeight,
+      guide: guide,
       onControls: (on) {
         if (mounted && _controlsShown != on) {
           setState(() => _controlsShown = on);
@@ -1994,12 +1999,12 @@ class _RecordScreenState extends State<RecordScreen> {
             ),
           if (_translator != null) ...[
             _translateStrip(),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: TranslatePackCard(key: ValueKey(_lang), lang: _lang),
-            ),
-            if (tr?.trouble case final trouble?)
-              _translateTrouble(tr!, trouble),
+            // In a split screen it stands where the translations would be.
+            if (guide == null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: _translateCard(),
+              ),
           ],
           Expanded(
             child: Stack(

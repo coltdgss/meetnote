@@ -25,6 +25,7 @@ const Map<String, String> trStrings = {
   'quiet_mic_only_win': 'Hiç ses duyulmuyor. Yalnızca mikrofon kaydediliyor; çevrimiçi toplantıdaki diğer kişilerin sesi (hoparlörden veya kulaklıktan gelen) eksik. Bilgisayarın sesini de kaydetmek için "İkisiyle yeniden kaydet" düğmesine dokunun.',
   'quiet_mic': 'Mikrofon neredeyse hiçbir şey duymuyor. Windows ses ayarlarında varsayılan mikrofonu kontrol edin.',
   'quiet_both': 'Ne mikrofondan ne de bilgisayardan ses geliyor. Toplantının Windows\'un varsayılan hoparlöründen veya kulaklığından çalındığını (görev çubuğundaki hoparlör simgesi) ve varsayılan mikrofonu kontrol edin.',
+  'quiet_both_android': 'Ne mikrofondan ne de cihazdan ses geliyor. Hızlı ayarlardaki "Mikrofon erişimi" anahtarını ve medya sesini kontrol edin. Aramada hoparlörü açın.',
   'quiet_system_win': 'Bilgisayar sesi kaydedilmiyor. Toplantının Windows\'un varsayılan hoparlöründen veya kulaklığından çalındığını kontrol edin (görev çubuğundaki hoparlör simgesi).',
   'quiet_system_android': 'Cihaz sesi kaydedilmiyor. Android; Zoom, Teams veya Meet aramalarının kaydedilmesine izin vermez. Aramalarda hoparlörü açıp "Her ikisi" veya "Yalnızca mikrofon" seçeneğini kullanın.',
   'quiet_restart': 'İkisiyle yeniden kaydet',
@@ -1517,7 +1518,14 @@ const Map<String, String> trStrings = {
   'translate_google_text': 'Google\'ın bildirimi',
   'dont_show_again': 'Bir daha gösterme',
   'translate_getting': 'Çeviri için {x} indiriliyor, yaklaşık {mb} MB',
-  'translate_no_model': 'Çeviri için {x} indirilemedi. Ağı kontrol edin.',
+  'translate_no_model': 'Çeviri için {x} indirilemedi. Ağı ve telefondaki boş alanı kontrol edip yeniden deneyin.',
+  'translate_looking': 'Çeviri paketleri kontrol ediliyor…',
+  'translate_wait_net': 'Ağ yok. Wi-Fi veya mobil veriyi açın, {x} çeviri paketinin indirilmesi kendiliğinden devam eder.',
+  'translate_same': 'Toplantının tek dili {x} ve siz de bu dilde okuyorsunuz, bu yüzden çevrilecek bir şey yok. Çevrilecek dili seçin.',
+  'translate_pick': 'Dil seçin',
+  'translate_line_failed': 'Çevrilmedi. Yeniden denemek için dokunun',
+  'translate_line_unknown': 'Çevrilmedi: bu cümle toplantı için seçilen dillerden birinde görünmüyor.',
+  'translate_ready': 'Çeviriye hazır: {x}',
   'translate_doubt': 'Hatalı olabilir, özgün metni kontrol edin',
   'translate_machine': 'Makine çevirisi, yalnızca bilgi amaçlıdır',
   'term_pairs': 'Sözlükçe',
@@ -1558,8 +1566,6 @@ const Map<String, String> trStrings = {
       'Bölmeyi kapat',
   'translate_here':
       'Çeviri burada görünecek.',
-  'translate_here_pack':
-      'Henüz çeviri yok: çeviri paketi eksik. Yukarıdan indirin.',
   'translate_packs_unknown':
       'Çevrilmiyor: çeviri paketleri kontrol edilemedi.',
   'translate_failing':

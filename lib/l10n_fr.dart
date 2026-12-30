@@ -24,6 +24,7 @@ const Map<String, String> frStrings = {
   'quiet_mic_only_win': 'Aucun son. Seul le micro est enregistré : les autres participants d\'une réunion en ligne (haut-parleurs ou casque) manquent. Touchez « Réenregistrer avec les deux » pour enregistrer aussi le son de l\'ordinateur.',
   'quiet_mic': 'Le micro n\'entend presque rien. Vérifiez le micro par défaut dans les paramètres de son de Windows.',
   'quiet_both': 'Aucun son, ni du micro ni de l\'ordinateur. Vérifiez que la réunion passe par les haut-parleurs ou le casque par défaut de Windows (icône du haut-parleur dans la barre des tâches), ainsi que le micro par défaut.',
+  'quiet_both_android': 'Aucun son, ni du micro ni de l\'appareil. Vérifiez l\'interrupteur « Accès au micro » dans les réglages rapides et le volume multimédia. Pendant un appel, activez le haut-parleur.',
   'quiet_system_win': 'Le son de l\'ordinateur n\'est pas enregistré. Vérifiez que la réunion passe par les haut-parleurs ou le casque par défaut de Windows (icône du haut-parleur dans la barre des tâches).',
   'quiet_system_android': 'Le son de l\'appareil n\'est pas enregistré. Android ne permet pas d\'enregistrer les appels Zoom, Teams ou Meet ; pour un appel, utilisez le haut-parleur avec « Les deux » ou « Micro seul ».',
   'quiet_restart': 'Réenregistrer avec les deux',
@@ -1499,8 +1500,14 @@ const Map<String, String> frStrings = {
   'dont_show_again': 'Ne plus afficher',
   'translate_getting':
       'Téléchargement de {x} pour la traduction, environ {mb} Mo',
-  'translate_no_model':
-      'Impossible de télécharger {x} pour la traduction. Vérifiez le réseau.',
+  'translate_no_model': 'Impossible de télécharger {x} pour la traduction. Vérifiez le réseau et l\'espace libre du téléphone, puis réessayez.',
+  'translate_looking': 'Vérification des packs de traduction…',
+  'translate_wait_net': 'Pas de réseau. Activez le Wi-Fi ou les données mobiles et le téléchargement du pack de traduction {x} reprendra tout seul.',
+  'translate_same': 'La réunion se tient seulement en {x}, qui est aussi la langue que vous lisez : il n\'y a rien à traduire. Choisissez une langue de traduction.',
+  'translate_pick': 'Choisir la langue',
+  'translate_line_failed': 'Non traduit. Touchez pour réessayer',
+  'translate_line_unknown': 'Non traduit : cette phrase ne semble être dans aucune des langues choisies pour la réunion.',
+  'translate_ready': 'Prêt à traduire : {x}',
   'translate_doubt': 'Peut être inexact, vérifiez l\'original',
   'translate_machine': 'Traduction automatique, à titre indicatif seulement',
   'term_pairs': 'Glossaire',
@@ -1540,8 +1547,6 @@ const Map<String, String> frStrings = {
       'Ne plus partager',
   'translate_here':
       'La traduction apparaîtra ici.',
-  'translate_here_pack':
-      'Pas encore de traduction : le pack de traduction manque. Téléchargez-le ci-dessus.',
   'translate_packs_unknown':
       'Pas de traduction : impossible de vérifier les packs de traduction.',
   'translate_failing':

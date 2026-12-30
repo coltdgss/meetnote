@@ -24,6 +24,7 @@ const Map<String, String> svStrings = {
   'quiet_mic_only_win': 'Inget hörs. Bara mikrofonen spelas in, så de andra i ett onlinemöte (som hörs i högtalare eller hörlurar) saknas. Tryck på ”Spela in igen med båda” för att även spela in datorns ljud.',
   'quiet_mic': 'Mikrofonen hör nästan ingenting. Kontrollera standardmikrofonen i Windows ljudinställningar.',
   'quiet_both': 'Inget hörs från mikrofonen eller datorn. Kontrollera att mötet spelas upp i Windows standardhögtalare eller standardhörlurar (högtalarikonen i aktivitetsfältet) och kontrollera standardmikrofonen.',
+  'quiet_both_android': 'Inget hörs, varken från mikrofonen eller enheten. Kontrollera reglaget ”Mikrofonåtkomst” i snabbinställningarna och medievolymen. Slå på högtalaren vid samtal.',
   'quiet_system_win': 'Inget datorljud spelas in. Kontrollera att mötet spelas upp i Windows standardhögtalare eller standardhörlurar (högtalarikonen i aktivitetsfältet).',
   'quiet_system_android': 'Inget enhetsljud spelas in. Android tillåter inte inspelning av samtal i Zoom, Teams eller Meet; använd högtalaren med ”Båda” eller ”Bara mikrofonen” vid samtal.',
   'quiet_restart': 'Spela in igen med båda',
@@ -1515,7 +1516,14 @@ const Map<String, String> svStrings = {
   'translate_google_text': 'Meddelande från Google',
   'dont_show_again': 'Visa inte igen',
   'translate_getting': 'Laddar ner {x} för översättning, cirka {mb} MB',
-  'translate_no_model': 'Det gick inte att ladda ner {x} för översättning. Kontrollera nätverket.',
+  'translate_no_model': 'Det gick inte att ladda ner {x} för översättning. Kontrollera nätverket och ledigt utrymme på telefonen och försök igen.',
+  'translate_looking': 'Kontrollerar översättningspaketen…',
+  'translate_wait_net': 'Inget nätverk. Slå på wifi eller mobildata så fortsätter nedladdningen av översättningspaketet {x} av sig själv.',
+  'translate_same': 'Mötet hålls bara på {x}, som också är språket du läser, så det finns inget att översätta. Välj ett språk att översätta till.',
+  'translate_pick': 'Välj språk',
+  'translate_line_failed': 'Inte översatt. Tryck för att försöka igen',
+  'translate_line_unknown': 'Inte översatt: meningen verkar inte vara på något av språken som valts för mötet.',
+  'translate_ready': 'Redo att översätta: {x}',
   'translate_doubt': 'Kan vara fel, kontrollera originalet',
   'translate_machine': 'Maskinöversättning, endast som vägledning',
   'term_pairs': 'Ordlista',
@@ -1557,8 +1565,6 @@ const Map<String, String> svStrings = {
       'Sluta dela',
   'translate_here':
       'Översättningen visas här.',
-  'translate_here_pack':
-      'Ingen översättning än: översättningspaketet saknas. Ladda ner det ovan.',
   'translate_packs_unknown':
       'Översätter inte: översättningspaketen kunde inte kontrolleras.',
   'translate_failing':
