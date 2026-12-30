@@ -2654,8 +2654,12 @@ const Map<String, List<String>> _strings = {
     '{x}の翻訳データをダウンロード中（約{mb} MB）',
   ],
   'translate_no_model': [
-    'Chưa tải được gói dịch {x}. Hãy kiểm tra mạng.',
-    '{x}の翻訳データを取得できません。ネットワークを確認してください。',
+    'Chưa tải được gói dịch {x}. Hãy kiểm tra mạng và bộ nhớ trống của máy rồi thử lại.',
+    '{x}の翻訳データを取得できません。ネットワークと空き容量を確認して、もう一度お試しください。',
+  ],
+  'translate_line_unknown': [
+    'Chưa dịch: câu này có vẻ không thuộc ngôn ngữ đã chọn cho cuộc họp.',
+    '未翻訳：会議で選んだ言語ではないようです。',
   ],
   'translate_doubt': [
     'Có thể lệch ý, hãy xem câu gốc',
@@ -2765,9 +2769,29 @@ const Map<String, List<String>> _strings = {
     'Bản dịch sẽ hiện ở đây.',
     '翻訳はここに表示されます。',
   ],
-  'translate_here_pack': [
-    'Chưa có gói dịch nên chưa có bản dịch. Hãy tải gói dịch ở phía trên.',
-    '翻訳データがないため、翻訳を表示できません。上のボタンからダウンロードしてください。',
+  'translate_looking': [
+    'Đang kiểm tra gói dịch…',
+    '翻訳データを確認しています…',
+  ],
+  'translate_wait_net': [
+    'Máy đang không có mạng. Hãy bật Wi-Fi hoặc dữ liệu di động, gói dịch {x} sẽ tự tải tiếp.',
+    'ネットワークに接続されていません。Wi-Fi かモバイルデータをオンにすると、{x} の翻訳データのダウンロードが自動で続きます。',
+  ],
+  'translate_same': [
+    'Cuộc họp chỉ dùng {x}, cũng là ngôn ngữ bạn đọc nên chưa có gì để dịch. Hãy chọn ngôn ngữ muốn dịch sang.',
+    '会議の言語も読む言語も {x} のため、翻訳するものがありません。翻訳先の言語を選んでください。',
+  ],
+  'translate_pick': [
+    'Chọn ngôn ngữ dịch',
+    '翻訳先を選ぶ',
+  ],
+  'translate_line_failed': [
+    'Chưa dịch được. Chạm để thử lại',
+    '翻訳できませんでした。タップで再試行',
+  ],
+  'translate_ready': [
+    'Sẵn sàng dịch: {x}',
+    '翻訳の準備ができています：{x}',
   ],
   'translate_packs_unknown': [
     'Chưa dịch được: máy chưa kiểm tra được gói dịch.',
