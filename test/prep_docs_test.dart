@@ -180,7 +180,16 @@ void main() {
           'An, Giám đốc\nHoa',
         );
         await tester.tap(find.byKey(const ValueKey('sched_save')));
-        await settle(tester);
+        // The form closes once the file is written, which can take a busy
+        // machine longer than one settle.
+        for (
+          var i = 0;
+          i < 20 && find.byType(ScheduleScreen).evaluate().isNotEmpty;
+          i++
+        ) {
+          await settle(tester);
+        }
+        expect(find.byType(ScheduleScreen), findsNothing);
         final p = PrepStore.instance.preps.single;
         expect(p.name, 'Họp giá');
         expect(p.docs.single.text, 'Quy trình họp');

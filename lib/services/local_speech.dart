@@ -20,6 +20,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
+import '../edition.dart';
 import '../languages.dart';
 import '../models.dart';
 import 'app_log.dart';
@@ -778,6 +779,15 @@ class LocalPacks extends ChangeNotifier {
       }
       await File('${dir.path}/.ready').writeAsString(p.id);
       _installed = {..._installed, p.id};
+      // What tells the speakers apart comes along (28 MB). Without it the
+      // pack works all the same.
+      if (speakersApartAllowed && !await VoiceEngine.instance.modelPresent()) {
+        unawaited(
+          VoiceEngine.instance.download().catchError(
+            (Object e) => debugPrint('voice model not downloaded: $e'),
+          ),
+        );
+      }
     } catch (e) {
       if (!_cancel.contains(p.id)) {
         errors[p.id] = redactSecrets('$e');

@@ -30,10 +30,23 @@ class _Live extends SonioxLive {
   _Live() : super('k', language: 'vi+ja');
   final _over = Completer<void>();
   int frames = 0;
+
+  /// Frames of voices sent before the meeting went on.
+  int intro = 0;
+  final texts = <String>[];
   @override
   Future<void> open() async {}
   @override
   void send(Uint8List pcm) => frames++;
+  @override
+  void introduce(List<(String, Uint8List)> voices, Set<String> taken) {
+    super.introduce(voices, taken);
+    intro = frames;
+    frames = 0;
+  }
+
+  @override
+  void sendText(String s) => texts.add(s);
   @override
   Future<void> end() async => close();
   @override
@@ -357,6 +370,131 @@ void main() {
         });
       }, (_, _) {});
       expect(SonioxLive.translateRefused, isFalse);
+    });
+
+    test('someone who talks on gets lines of the usual length', () {
+      // Heard and translated piece by piece, with no pause.
+      const pieces = [
+        ('Tuần này chúng ta cần chốt báo giá cho khách hàng', '今週は見積もりを'),
+        (' ở Tokyo và gửi hợp đồng cho phòng pháp chế xem,', '確定し、契約書を'),
+        (' còn phần thiết kế thì anh Nam sẽ gửi lại vào thứ sáu', '設計は金曜日に'),
+        (' để bên sản xuất kịp đặt linh kiện trước cuối tháng.', '月末までに'),
+      ];
+      var ms = 0;
+      for (final (said, translated) in pieces) {
+        c.handle({
+          'tokens': [
+            for (final w in RegExp(r'\s*\S+').allMatches(said))
+              _said(w[0]!, ms, ms += 200, lang: 'vi'),
+            _tr(translated, lang: 'ja'),
+          ],
+        });
+      }
+      c.handle({
+        'tokens': [_end],
+      });
+      expect(live.lines, hasLength(2));
+      expect(live.lines.first.text, endsWith('xem,'));
+      expect(live.lines.first.translation, '今週は見積もりを確定し、契約書を');
+      expect(live.lines.last.translation, '設計は金曜日に月末までに');
+      expect(live.lines.last.start, closeTo(live.lines.first.end, .01));
+      expect(live.lines.every((l) => l.speaker == 'A'), isTrue);
+    });
+
+    test('going over to the other language begins a line', () {
+      c.handle({
+        'tokens': [
+          _said('Tôi xin phép', 0, 400, lang: 'vi'),
+          _said(' trình bày', 400, 800, lang: 'vi'),
+          _said('本日は', 900, 1200),
+          _said('どうぞよろしく', 1200, 1500),
+        ],
+      });
+      expect(live.lines.single.text, 'Tôi xin phép trình bày');
+      // Its translation comes late, and is told by its language.
+      c.handle({
+        'tokens': [_tr('説明いたします', lang: 'ja')],
+      });
+      expect(live.lines.single.translation, '説明いたします');
+      c.handle({
+        'tokens': [
+          _said('お願いします', 1500, 1900),
+          _tr('Hôm nay mong được giúp đỡ'),
+          _end,
+        ],
+      });
+      expect(live.lines, hasLength(2));
+      expect(live.lines.last.text, '本日はどうぞよろしくお願いします');
+      expect(live.lines.last.lang, 'ja');
+      expect(live.lines.last.translation, 'Hôm nay mong được giúp đỡ');
+      expect(live.lines.last.start, closeTo(.9, .01));
+    });
+
+    test('a borrowed word stays in its line', () {
+      c.handle({
+        'tokens': [
+          _said('Anh gửi', 0, 300, lang: 'vi'),
+          _said('稟議書', 300, 600),
+          _said(' cho sếp nhé', 600, 900, lang: 'vi'),
+          _tr('稟議書を上司に送って', lang: 'ja'),
+          _end,
+        ],
+      });
+      expect(live.lines.single.text, 'Anh gửi稟議書 cho sếp nhé');
+      expect(live.lines.single.lang, 'vi');
+      expect(live.lines.single.translation, '稟議書を上司に送って');
+    });
+
+    test('the same people keep their labels after a new connection', () async {
+      c.handle({
+        'tokens': [
+          _said('はい', 0, 1900),
+          _end,
+          _said('Vâng', 2000, 3000, speaker: '2', lang: 'vi'),
+          _end,
+        ],
+      });
+      // B spoke too little to be known again.
+      expect(live.lines.map((l) => l.speaker), ['A', 'B']);
+      for (var i = 0; i < 25; i++) {
+        live.add(voice);
+      }
+      c.handle({
+        'tokens': [_said('Đồng ý', 3000, 5200, speaker: '2', lang: 'vi'), _end],
+      });
+      c.close();
+      await Future<void>.delayed(const Duration(milliseconds: 2100));
+      live.add(voice);
+      await Future<void>.delayed(Duration.zero);
+      final d = made.last;
+      expect(d, isNot(c));
+      // B first (spoke last): 2.0 s and a pause; then A: 1.7 s and a pause.
+      expect(d.intro, inInclusiveRange(46, 49));
+      expect(d.texts.single, '{"type":"finalize"}');
+      d.handle({
+        'tokens': [
+          _said('Đồng ý', 0, 1900, lang: 'vi', speaker: '1'),
+          _tr('はい', lang: 'ja', speaker: '1'),
+          _end,
+          _said('はい', 2700, 4200, speaker: '2'),
+          {'text': '<fin>', 'is_final': true},
+        ],
+      });
+      expect(live.lines, hasLength(3));
+      expect(live.interim, isEmpty);
+      final at = live.lines.last.end;
+      d.handle({
+        'tokens': [
+          _said('では', 5000, 5400, speaker: '2'),
+          _end,
+          _said('Vâng', 5500, 5900, speaker: '1', lang: 'vi'),
+          _end,
+          _said('Chào', 6000, 6400, speaker: '3', lang: 'vi'),
+          _end,
+        ],
+      });
+      expect(live.lines.skip(3).map((l) => l.speaker), ['A', 'B', 'C']);
+      expect(live.lines[3].start, inInclusiveRange(at, at + 1));
     });
 
     test('what the meeting is about goes along', () {

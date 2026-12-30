@@ -168,6 +168,16 @@ abstract class LiveConnection {
   /// to the next connection. Needs a service that gives exact times.
   bool get canReplay => false;
 
+  /// Tells the service who has spoken so far: [voices] are short pieces of
+  /// sound with the label of who speaks in them, sent before anything else
+  /// so that the same people keep their labels in this connection. [taken]
+  /// are all labels used so far: nobody new gets one of them. A service that
+  /// labels nobody, or gives no exact times, does nothing.
+  void introduce(List<(String, Uint8List)> voices, Set<String> taken) {}
+
+  /// Whether [introduce] works, and voices are worth keeping for it.
+  bool get knowsVoices => false;
+
   /// Whether [translation] of a line in [lang] lost something it must have.
   bool doubtful(String text, String? lang, String translation) => false;
 
@@ -597,6 +607,17 @@ class LiveTranscriber extends ChangeNotifier {
       if (info.abandoned) return;
       final off = info.start ?? _clock;
       for (final s in list) {
+        if (c.knowsVoices) {
+          _keepVoice(
+            info,
+            Segment(
+              speaker: s.speaker,
+              text: '',
+              start: s.start + off,
+              end: s.end + off,
+            ),
+          );
+        }
         info.heardTo = math.max(info.heardTo, s.end + off);
         info.lastLine = null;
         if (s.text.trim().isEmpty) continue;
@@ -742,8 +763,53 @@ class LiveTranscriber extends ChangeNotifier {
     }
   }
 
+  /// A few seconds of each speaker so far, by label: only in memory, and
+  /// only for the service that hears the meeting anyway, so that somebody
+  /// keeps the same label after the connection was opened again.
+  final Map<String, Uint8List> _voices = {};
+
+  static const _voiceMinSec = 1.5;
+  static const _voiceMaxSec = 4.0;
+
+  /// Keeps the sound of [line], just heard, if it tells more about the voice
+  /// than what there is.
+  void _keepVoice(_ConnInfo info, Segment line) {
+    final had = _voices[line.speaker]?.length ?? 0;
+    final most = (_voiceMaxSec * 10).round();
+    if (had >= most * _frameBytes) return;
+    // The edges may hold the neighbours' words.
+    final frames = [
+      for (final f in info.sent)
+        if (f.$1 >= line.start + .1 && f.$1 + .1 <= line.end - .1) f.$2,
+    ].take(most).toList();
+    if (frames.length < _voiceMinSec * 10 ||
+        frames.length * _frameBytes <= had) {
+      return;
+    }
+    final all = BytesBuilder(copy: false);
+    frames.forEach(all.add);
+    _voices[line.speaker] = all.takeBytes();
+  }
+
   /// Makes [c] the connection that hears.
   void _use(LiveConnection c, _ConnInfo info) {
+    if (c.knowsVoices) {
+      final taken = {
+        for (final l in lines)
+          if (l.speaker != '?') l.speaker,
+      };
+      // Whoever spoke last is the likeliest to go on.
+      final recent = <String>{for (final l in lines.reversed) l.speaker};
+      if (taken.isNotEmpty) {
+        c.introduce(
+          [
+            for (final who in recent)
+              if (_voices[who] case final v?) (who, v),
+          ].take(6).toList(),
+          taken,
+        );
+      }
+    }
     _conn = c;
     translates = c.translates;
     connected = true;
@@ -1380,6 +1446,14 @@ class AssemblyAiLive extends _SocketConnection {
   void sayEnd() => sendText(jsonEncode({'type': 'Terminate'}));
 }
 
+/// The first of A, B, C... that is not in [used].
+String nextLabel(Set<String> used) {
+  for (var i = 0; ; i++) {
+    final l = i < 26 ? String.fromCharCode(65 + i) : 'S${i - 25}';
+    if (!used.contains(l)) return l;
+  }
+}
+
 /// Soniox real-time (stt-rt-v6): words with speakers, several languages
 /// mixed in one sentence.
 class SonioxLive extends _SocketConnection {
@@ -1415,9 +1489,21 @@ class SonioxLive extends _SocketConnection {
   String _saidNext = ''; // the part of it that may still change
   String? _lang; // language [_line] began in
   String _lastSpeaker = ''; // of the line given last
+  String? _lastLang;
+
+  /// Words of [_line]'s speaker in another language: a borrowed word, or
+  /// the beginning of a line of their own. See [_ownLine].
+  final StringBuffer _turn = StringBuffer();
+  final StringBuffer _turnSaid = StringBuffer();
+  String? _turnLang;
+  double _turnStart = 0;
+  double _turnEnd = 0;
+
+  /// Whether a translation came since the last word that was said.
+  bool _translated = false;
 
   @override
-  String get interimTranslation => '$_said$_saidNext';
+  String get interimTranslation => '$_said$_turnSaid$_saidNext';
 
   String _speakerNext = ''; // of the words that may still change
 
@@ -1467,6 +1553,61 @@ class SonioxLive extends _SocketConnection {
   double _start = 0;
   double _end = 0;
   final Map<String, String> _labels = {};
+
+  /// Labels of the meeting so far, which nobody new may get.
+  Set<String> _taken = {};
+
+  /// Which part of the sound sent first belongs to whom, in milliseconds.
+  final List<(String, int, int)> _intro = [];
+  int _introMs = 0;
+
+  /// How long each voice of this connection was heard in each part.
+  final Map<String, Map<String, int>> _introVotes = {};
+
+  /// Words of the introduction may still come.
+  bool _introducing = false;
+
+  @override
+  bool get knowsVoices => true;
+
+  @override
+  void introduce(List<(String, Uint8List)> voices, Set<String> taken) {
+    _taken = {...taken};
+    if (voices.isEmpty) return;
+    const perMs = liveSampleRate * 2 ~/ 1000;
+    // Silence between two voices, so that neither runs over.
+    final hush = Uint8List(600 * perMs);
+    for (final (who, pcm) in voices) {
+      final ms = pcm.length ~/ perMs;
+      _intro.add((who, _introMs, _introMs + ms));
+      for (final part in [pcm, hush]) {
+        for (var i = 0; i < part.length; i += 100 * perMs) {
+          send(
+            Uint8List.sublistView(
+              part,
+              i,
+              math.min(i + 100 * perMs, part.length),
+            ),
+          );
+        }
+      }
+      _introMs += ms + 600;
+    }
+    _introducing = true;
+    // Its words are settled before the meeting goes on.
+    sendText(jsonEncode({'type': 'finalize'}));
+  }
+
+  /// Notes which voice of this connection speaks from [from] to [to] ms of
+  /// the introduction.
+  void _heardIntro(String raw, int from, int to) {
+    for (final (who, a, b) in _intro) {
+      final int ms = math.min(to, b) - math.max(from, a);
+      if (ms <= 0) continue;
+      final votes = _introVotes.putIfAbsent(raw, () => {});
+      votes[who] = (votes[who] ?? 0) + ms;
+    }
+  }
 
   /// A stream lasts at most 300 minutes.
   @override
@@ -1527,12 +1668,67 @@ class SonioxLive extends _SocketConnection {
   @override
   void send(Uint8List pcm) => sendBytes(pcm);
 
-  String _label(String raw) => _labels.putIfAbsent(
-    raw,
-    () => String.fromCharCode(65 + _labels.length % 26),
-  );
+  String _label(String raw) => _labels.putIfAbsent(raw, () {
+    if (_introVotes[raw] case final votes?) {
+      return votes.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+    }
+    final used = {..._taken, ..._labels.values};
+    return nextLabel(used);
+  });
+
+  /// Whether the words in [_turn] are a line of their own rather than a word
+  /// borrowed from another language.
+  bool get _ownLine {
+    final n = spokenSize('$_turn');
+    return n >= 4 || (n >= 2 && _sentenceDone.hasMatch('$_line'));
+  }
+
+  /// Whether the translated line is long enough to end before [next]. Only
+  /// where the words so far and their translation belong together: once the
+  /// translation has come. Lines without one are broken when they are final.
+  bool _full(String next) =>
+      translates &&
+      _translated &&
+      _turnLang == null &&
+      lineIsFull('$_line', next, _lang ?? spokenParts(language).firstOrNull);
+
+  static final _sentenceDone = RegExp(r'[.!?。！？…]\s*$');
+
+  /// Ends the line before [_turn], which goes on as the next one.
+  void _split() {
+    final turn = '$_turn', said = '$_turnSaid', lang = _turnLang;
+    final (from, to) = (_turnStart, _turnEnd);
+    _dropTurn();
+    _flush();
+    _line.write(turn);
+    _said.write(said);
+    _lang = lang;
+    _start = from;
+    _end = to;
+  }
+
+  /// [_turn] belongs to [_line] after all.
+  void _joinTurn() {
+    if (_turnLang == null) return;
+    _line.write('$_turn');
+    _said.write('$_turnSaid');
+    _end = _turnEnd;
+    _dropTurn();
+  }
+
+  void _dropTurn() {
+    _turn.clear();
+    _turnSaid.clear();
+    _turnLang = null;
+  }
 
   void _flush() {
+    if (_turnLang != null) {
+      if (_ownLine || _sentenceDone.hasMatch('$_line')) {
+        return _splitAndFlush();
+      }
+      _joinTurn();
+    }
     final text = _line.toString().trim();
     final said = _said.toString().trim();
     final lang = _lang;
@@ -1540,8 +1736,10 @@ class SonioxLive extends _SocketConnection {
     _said.clear();
     _saidNext = '';
     _lang = null;
+    _translated = false;
     if (text.isEmpty) return;
     _lastSpeaker = _speaker;
+    _lastLang = lang;
     onFinal?.call([
       Segment(
         speaker: _speaker.isEmpty ? 'A' : _speaker,
@@ -1552,6 +1750,11 @@ class SonioxLive extends _SocketConnection {
         translation: said.isEmpty ? null : said,
       ),
     ]);
+  }
+
+  void _splitAndFlush() {
+    _split();
+    _flush();
   }
 
   @override
@@ -1572,19 +1775,48 @@ class SonioxLive extends _SocketConnection {
     for (final t in (msg['tokens'] as List?) ?? const []) {
       if (t is! Map) continue;
       final text = '${t['text'] ?? ''}';
+      final lang = t['language'] as String?;
       if (t['translation_status'] == 'translation') {
+        if (_introducing) continue;
         if (t['is_final'] != true) {
           next.write(text);
           continue;
         }
         // Translated words carry no times. They follow what was said, and
-        // may come once its line has ended.
+        // may come once its line has ended: then by another speaker, or in
+        // the language that is spoken now.
         final who = t['speaker'] == null ? null : _label('${t['speaker']}');
         if (_line.isEmpty ||
-            (who != null && who != _speaker && who == _lastSpeaker)) {
+            (who != null && who != _speaker && who == _lastSpeaker) ||
+            (_turnLang == null &&
+                lang != null &&
+                lang == _lang &&
+                _lastLang != null &&
+                lang != _lastLang &&
+                (who == null || who == _lastSpeaker))) {
           onLateTranslation?.call(text);
+        } else if (_turnLang != null && lang != null && lang != _turnLang) {
+          _turnSaid.write(text);
         } else {
           _said.write(text);
+          _translated = true;
+        }
+        continue;
+      }
+      if (text == '<end>' || text == '<fin>') {
+        if (_introducing) {
+          // The end of a voice in it, or of all of it.
+          if (text == '<fin>') _introducing = false;
+          continue;
+        }
+        _flush();
+        continue;
+      }
+      final from = (t['start_ms'] as num?)?.toInt() ?? 0;
+      final to = (t['end_ms'] as num?)?.toInt() ?? 0;
+      if (_introMs > 0 && (from + to) / 2 < _introMs) {
+        if (t['is_final'] == true && t['speaker'] != null) {
+          _heardIntro('${t['speaker']}', from, to);
         }
         continue;
       }
@@ -1595,24 +1827,49 @@ class SonioxLive extends _SocketConnection {
         interim.write(text);
         continue;
       }
-      if (text == '<end>' || text == '<fin>') {
-        _flush();
-        continue;
-      }
+      _introducing = false;
       final spk = t['speaker'] == null ? 'A' : _label('${t['speaker']}');
-      final s = ((t['start_ms'] as num?) ?? 0) / 1000;
-      final e = ((t['end_ms'] as num?) ?? 0) / 1000;
-      if (_line.isNotEmpty && (spk != _speaker || s - _end > 1.5)) _flush();
+      final s = math.max(0, from - _introMs) / 1000;
+      final e = math.max(0, to - _introMs) / 1000;
+      final before = _turnLang == null ? _end : _turnEnd;
+      if (_line.isNotEmpty &&
+          (spk != _speaker || s - before > 1.5 || _full(text))) {
+        _flush();
+      }
       if (_line.isEmpty) {
         _speaker = spk;
-        _start = s.toDouble();
-        _lang = t['language'] as String?;
+        _start = s;
+        _lang = lang;
       }
-      _line.write(text);
-      _end = e.toDouble();
+      _translated = false;
+      if (lang != null && _lang != null && lang != _lang) {
+        // Words of a third language stay where they are.
+        if (_line.isNotEmpty && (_turnLang == null || lang == _turnLang)) {
+          if (_turnLang == null) {
+            _turnLang = lang;
+            _turnStart = s;
+          }
+          _turn.write(text);
+          _turnEnd = e;
+          if (spokenSize('$_line') < 2 &&
+              spokenSize('$_turn') >= 4 &&
+              !_sentenceDone.hasMatch('$_line')) {
+            // It was the first word that was borrowed.
+            _joinTurn();
+            _lang = lang;
+          } else if (_ownLine) {
+            _split();
+          }
+          continue;
+        }
+      } else if (_turnLang != null) {
+        _joinTurn();
+      }
+      (_turnLang == null ? _line : _turn).write(text);
+      _turnLang == null ? _end = e : _turnEnd = e;
     }
     _saidNext = '$next';
-    onInterim?.call('$_line$interim');
+    onInterim?.call('$_line$_turn$interim');
     if (msg['finished'] == true) {
       _flush();
       close();
