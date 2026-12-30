@@ -1,4 +1,5 @@
 import { type Env, MAX_DEVICES, PACK_DAYS, PACKS, type Plan, type Settings } from './config';
+import { allowance, owed } from './debt';
 import { acknowledge, type Fetch, fetchSubscription, type PlaySub } from './google';
 import { checkDue } from './appcheck';
 import { listenState } from './listen';
@@ -243,8 +244,15 @@ export async function claimPurchase(
   }
   await env.DB.batch([
     ...(linking ? [env.DB.prepare('INSERT INTO links(purchase_id,at) VALUES(?,?)').bind(p.id, now)] : []),
-    // Subscribed anew after the old subscription ended: its extra minutes
-    // come along.
+    // Subscribed anew after the old subscription ended: what it owes and its
+    // extra minutes come along.
+    env.DB
+      .prepare(
+        `UPDATE OR IGNORE overruns SET owner='p:'||?1 WHERE owner='p:'||(SELECT purchase_id FROM devices WHERE id=?2)
+         AND due IS NULL AND substr(owner,3) NOT IN (SELECT id FROM purchases
+           WHERE state IN ('active','in_grace_period','canceled') AND expires_at>?3)`,
+      )
+      .bind(p.id, device, now),
     env.DB
       .prepare(
         `UPDATE packs SET purchase_id=?1 WHERE purchase_id=(SELECT purchase_id FROM devices WHERE id=?2)
@@ -291,7 +299,7 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
     .first<{ minutes: number; cost_micros: number }>();
   const pro = a.plan === 'pro';
   const paid = a.plan !== 'free';
-  const { minutes, cost } = limits(s, a);
+  const { minutes, cost, debt } = await allowance(env.DB, s, a);
   const used = Math.min(u?.minutes ?? 0, minutes);
   // The last few cents are not enough for a report, so nothing is left then:
   // the app must not show minutes that would be refused.
@@ -302,6 +310,9 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
     plan: a.plan,
     minutes_limit: minutes,
     minutes_used: spent ? minutes : used,
+    /** Taken off this period, and to be taken off the next one. */
+    debt_minutes: debt,
+    owed_minutes: await owed(env.DB, a),
     resets_at: paid && !a.trial ? nextMonth(now) : null,
     pro_minutes: s.pro_minutes,
     plus_minutes: s.plus_minutes,

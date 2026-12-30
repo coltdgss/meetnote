@@ -16,6 +16,8 @@ Viết tới info@wtemple.app. Vui lòng cho biết kiểu điện thoại và p
 - **Hình mờ:** tệp Word và PDF có hình mờ "Meet Note" và liên kết nhỏ tới wtemple.app trong gói Miễn phí và thời gian dùng thử. Với gói trả phí, bạn tắt được trong Cài đặt, Biên bản. Khi hết gói trả phí, tệp mới lại có hình mờ; tệp đã tạo trước đó không đổi.
 - **Phút mua thêm:** khi có gói trả phí, bạn mua thêm được ở trang "Gói & phút AI". Bạn trả một lần và không có gì tự gia hạn. Phút này được dùng sau số phút hằng tháng và hết hạn sau 180 ngày kể từ khi mua.
 - **Phút mua thêm chưa hiển thị:** mở lại ứng dụng khi có mạng; ứng dụng tự kiểm tra giao dịch. Nếu vẫn chưa có, viết cho chúng tôi kèm mã đơn hàng bắt đầu bằng GPA.
+- **Hạn mức sử dụng:** vòng tròn nhỏ ở đầu màn hình chính và màn hình ghi âm cho biết bạn đã dùng bao nhiêu phần số phút. Chạm vào để xem con số cụ thể.
+- **Hết phút giữa cuộc họp:** cuộc họp được chép trực tuyến thêm tối đa 60 phút. Số phút này được trừ vào kỳ tiếp theo, không thu thêm tiền. Sau đó thiết bị chép phần còn lại, chất lượng chép có thể thấp hơn.
 - Khi hết phút, ghi âm và chép lời trên máy vẫn hoạt động. Báo cáo đang chờ được viết khi có phút trở lại.
 
 ## Nội dung AI sai hoặc phản cảm

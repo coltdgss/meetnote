@@ -118,6 +118,8 @@ class PlanState {
     this.listenLeft = 0,
     this.listenOver = 0,
     this.code = '',
+    this.debt = 0,
+    this.owed = 0,
   });
 
   /// 'free', 'plus' (the short report) or 'pro' (Premium, the whole one).
@@ -179,6 +181,17 @@ class PlanState {
   final int listenLeft;
   final int listenOver;
 
+  /// Online minutes past the allowance: those of the period before, already
+  /// taken off [limit], and those that the next period will be shorter by.
+  final int debt;
+  final int owed;
+
+  /// How much of all the minutes that can be used now is used, 0 to 1.
+  double get usedShare {
+    final all = limit + (extraUsable ? extra : 0);
+    return all <= 0 ? 1 : (1 - left / all).clamp(0.0, 1.0);
+  }
+
   int get monthLeft => (limit - used).clamp(0, limit);
   bool get extraUsable => subscribed && subscription?.trial != true;
 
@@ -235,6 +248,8 @@ class PlanState {
       listenOver:
           ((j['listen'] as Map?)?['over_minutes'] as num?)?.toInt() ?? 0,
       code: '${j['code'] ?? ''}',
+      debt: (j['debt_minutes'] as num?)?.toInt() ?? 0,
+      owed: (j['owed_minutes'] as num?)?.toInt() ?? 0,
     );
   }
 }

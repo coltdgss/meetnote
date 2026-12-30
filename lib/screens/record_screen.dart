@@ -52,6 +52,7 @@ import 'recording_host.dart';
 import 'term_pairs_screen.dart';
 import 'speaker_offers.dart';
 import 'translate_ui.dart';
+import 'usage_ring.dart';
 import 'widgets.dart';
 
 /// Records a meeting. Pops with the new meeting id once stopped.
@@ -2321,6 +2322,7 @@ class _RecordScreenState extends State<RecordScreen> {
                   ],
                 ),
           actions: [
+            const UsageRing(),
             if (live != null && TranslateEngine.instance.available) ...[
               IconButton(
                 key: const ValueKey('rec_translate'),
