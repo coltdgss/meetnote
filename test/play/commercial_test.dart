@@ -487,6 +487,33 @@ void main() {
     }
   });
 
+  test('the Vietnamese legal texts say the same as the English ones', () {
+    for (final name in ['terms', 'privacy', 'support']) {
+      List<Type> shape(String lang) => parseLegal(
+        File('assets/legal/play/${name}_$lang.md').readAsStringSync(),
+      ).map((b) => b.runtimeType).toList();
+      expect(shape('vi'), shape('en'), reason: name);
+    }
+    for (final doc in LegalDoc.values) {
+      final path = 'assets/legal/play/${doc.name}_vi.md';
+      expect(doc.asset('vi'), path);
+      expect(doc.asset('both'), path);
+      expect(doc.url('vi'), '$accountServer/${doc.name}-vi.html');
+      final md = File(path).readAsStringSync();
+      expect(md, contains('Phiên bản $legalVersion '));
+      for (final s in ['Soniox', 'Anthropic', 'info@wtemple.app']) {
+        expect(md, contains(s), reason: '${doc.name}: $s');
+      }
+      final page = File('server/public/${doc.name}-vi.html').readAsStringSync();
+      for (final b in parseLegal(md).whereType<LegalHeading>()) {
+        expect(page, contains(b.text.replaceAll('&', '&amp;')));
+      }
+    }
+    final terms = File(LegalDoc.terms.asset('vi')).readAsStringSync();
+    expect(terms, contains('hợp đồng với bạn được lập bằng tiếng Việt'));
+    expect(terms, contains('19/2023/QH15'));
+  });
+
   testWidgets('prices, first charge and a free way on are on one screen', (
     tester,
   ) async {
