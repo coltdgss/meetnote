@@ -1,6 +1,6 @@
 # Chính sách quyền riêng tư Meet Note
 
-Phiên bản 1 · Cập nhật ngày 29/12/2026
+Phiên bản 1 · Cập nhật ngày 30/12/2026
 
 Meet Note ("ứng dụng") ghi âm cuộc họp, chuyển lời nói thành văn bản và dùng AI viết báo cáo. Ứng dụng do GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD) phát hành, sau đây gọi là "chúng tôi". Chính sách này áp dụng cho bản ứng dụng bán trên Google Play và máy chủ của bản đó.
 
@@ -23,7 +23,8 @@ Meet Note ("ứng dụng") ghi âm cuộc họp, chuyển lời nói thành văn
 
 - Bản ghi âm, bản chép lời, báo cáo, tóm tắt, biên bản, bản dịch và ghi chú.
 - Nội dung chuẩn bị cuộc họp: tên, vai trò và đơn vị, chương trình, mục tiêu và tài liệu bạn thêm.
-- Người bạn lưu: tên, và vai trò hoặc đơn vị bạn thêm. Ứng dụng không tạo dấu vân giọng và không nhận diện người qua giọng nói.
+- Người bạn lưu: tên, và vai trò hoặc đơn vị bạn thêm. Ứng dụng không lưu dấu vân giọng và không nhận diện một người là ai qua giọng nói.
+- Nhãn người nói: sau cuộc họp được chép lời trên thiết bị, ứng dụng so sánh các giọng trong bản ghi đó để đánh dấu ai đang nói là "Người nói A", "Người nói B". Việc này chạy trên thiết bị của bạn. Đặc trưng của từng giọng chỉ nằm trong bộ nhớ tạm cho việc này và bị xóa ngay khi xong: không được lưu, không gửi cho ai và không so với cuộc họp khác. Các nhãn, và tên bạn đặt cho nhãn, được giữ trong bản chép lời.
 - Các câu bạn chọn đọc to để ứng dụng học các từ riêng của bạn thường bị nghe nhầm thế nào. Chúng được kiểm tra trên thiết bị, không gửi cho chúng tôi hay bất kỳ ai và không nằm trong sao lưu của Android. Bạn có thể xóa bất kỳ lúc nào tại "Đọc mẫu để chép đúng hơn". Chỉ các từ đã sửa, dưới dạng chữ, được đưa vào từ điển của bạn.
 - Thời điểm bạn xác nhận người tham dự đồng ý được ghi âm, và thời điểm bạn chấp nhận điều khoản.
 - Các cuộc họp bạn hẹn giờ và lời nhắc.
@@ -37,7 +38,7 @@ Bạn có thể xóa mọi dữ liệu này trong ứng dụng. Cuộc họp đ�
 
 **Chép lời và dịch trực tuyến (gói trả phí và thời gian dùng thử).** Trong khi bạn ghi âm, ứng dụng gửi qua kết nối mã hóa thẳng tới **Soniox, Inc.** (Hoa Kỳ):
 
-- âm thanh của cuộc họp. Sau khi mất mạng, tối đa 30 giây ngay trước đó được gửi lại;
+- âm thanh của cuộc họp. Sau khi mất mạng, tối đa 30 giây ngay trước đó được gửi lại. Khi mở kết nối mới trong cuộc họp, vài giây giọng của mỗi người đã nói (tối đa 6 người) cũng được gửi lại để nhãn người nói không đổi. Ứng dụng chỉ giữ các đoạn này trong bộ nhớ tạm và xóa khi kết thúc ghi âm;
 - ngôn ngữ, chủ đề của cuộc họp và các từ cần chú ý nghe để viết đúng: thuật ngữ từ phần chuẩn bị cuộc họp, bảng thuật ngữ và từ điển, tên người tham dự và tên những người ứng dụng biết từ dự án hoặc do bạn lưu;
 - một số ngẫu nhiên cho kết nối. Chúng tôi không gửi thông tin bạn là ai hay thông tin về giao dịch mua của bạn.
 
@@ -79,7 +80,7 @@ Nếu không muốn bất kỳ nội dung nào rời thiết bị, bạn chỉ d
 - **Sao lưu của Android:** nếu tính năng sao lưu đang bật trong cài đặt điện thoại, Android chép dữ liệu của ứng dụng, có thể gồm cuộc họp và bản ghi âm, vào tài khoản Google của bạn, tối đa 25 MB, và sang điện thoại mới khi bạn chuyển máy. Khóa cài đặt không nằm trong bản sao này. Google lưu bản sao trong tài khoản của bạn và chúng tôi không xem được. Bạn có thể tắt hoặc xóa bản sao trong cài đặt sao lưu của điện thoại.
 - **Dịch trực tiếp (tùy chọn, tắt cho tới khi bạn bật):** ứng dụng hỏi một lần trước lần ghi âm đầu tiên và bạn có thể đổi lựa chọn bất kỳ lúc nào. Google ML Kit, một thành phần của ứng dụng do Google làm, dịch ngay trên thiết bị. Lời nói và bản dịch không gửi cho Google. ML Kit có gửi cho Google dữ liệu kỹ thuật để chẩn đoán và phân tích sử dụng: hãng sản xuất, kiểu máy và phiên bản Android, tên và phiên bản ứng dụng, mã định danh của lần cài đặt này, tốc độ, kích thước dữ liệu vào và ra, lỗi, ngôn ngữ nguồn và đích, và các ngôn ngữ đã nhận ra. Google xử lý theo chính sách riêng: https://policies.google.com/privacy. Chúng tôi không nhận dữ liệu này. Chi tiết: https://developers.google.com/ml-kit/android-data-disclosure
 - **Lịch (tùy chọn):** ứng dụng đọc sự kiện trên thiết bị để hiển thị trong lịch họp, đặt tên cuộc họp và liệt kê người tham dự. Tiêu đề và người được mời nằm trong văn bản nêu tại mục 4 khi bạn tạo báo cáo.
-- **Tải về:** gói ngôn ngữ chép lời được tải từ GitHub và ngôn ngữ dịch được tải từ Google. Khi bạn tạo PDF, phông chữ cần thiết được tải từ Google Fonts; nội dung PDF không được gửi đi. Mỗi bên nhận địa chỉ IP và dữ liệu yêu cầu thông thường của bạn.
+- **Tải về:** gói ngôn ngữ chép lời và mô hình tách người nói được tải từ GitHub và ngôn ngữ dịch được tải từ Google. Khi bạn tạo PDF, phông chữ cần thiết được tải từ Google Fonts; nội dung PDF không được gửi đi. Mỗi bên nhận địa chỉ IP và dữ liệu yêu cầu thông thường của bạn.
 - **Dữ liệu người dùng Google:** việc Meet Note sử dụng và chuyển thông tin nhận từ các API của Google tuân thủ Chính sách dữ liệu người dùng của Dịch vụ API Google, gồm cả các yêu cầu về Sử dụng hạn chế (https://developers.google.com/terms/api-services-user-data-policy). Dữ liệu này không dùng cho quảng cáo, không bán và không dùng để huấn luyện mô hình AI.
 - **Báo cáo bằng ứng dụng AI khác (tùy chọn):** bạn có thể gửi cuộc họp tới một ứng dụng AI trên điện thoại, như ChatGPT, Claude hoặc Gemini. Chỉ khi bạn bấm "Gửi sang AI", ứng dụng bạn chọn mới nhận bản chép lời, thông tin cuộc họp (tiêu đề, người tham dự, chương trình và ghi chú), các mục trong "Bối cảnh của tôi" và chỉ dẫn viết báo cáo. Nếu bạn chọn "Luôn mở app này, không hỏi lại", các cuộc họp sau được gửi tới cùng ứng dụng đó mỗi khi bạn bấm nút; bạn có thể đổi ở cạnh nút hoặc trong Cài đặt. Phần chỉ dẫn, không gồm bản chép lời, cũng được chép vào bộ nhớ tạm. Việc này không đi qua máy chủ của chúng tôi và chúng tôi không nhận được. Công ty đứng sau ứng dụng đó xử lý dữ liệu theo điều khoản và chính sách riêng, và có thể dùng để huấn luyện mô hình trừ khi bạn tắt trong ứng dụng đó. Hãy bảo đảm những người bạn ghi âm đã đồng ý. Để liệt kê các ứng dụng, Meet Note kiểm tra trên thiết bị xem một số ứng dụng AI đã biết có được cài không; kết quả nằm lại trên thiết bị.
 - **Chia sẻ và báo lỗi:** chỉ gửi tới ứng dụng hoặc người bạn chọn, khi bạn chọn. Báo lỗi không có âm thanh, bản chép lời hay tiêu đề cuộc họp trừ khi bạn thêm vào.

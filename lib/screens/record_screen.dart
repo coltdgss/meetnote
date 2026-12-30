@@ -50,6 +50,7 @@ import 'mic_picker.dart';
 import 'ready_tips.dart';
 import 'recording_host.dart';
 import 'term_pairs_screen.dart';
+import 'speaker_offers.dart';
 import 'translate_ui.dart';
 import 'widgets.dart';
 
@@ -2135,6 +2136,7 @@ class _RecordScreenState extends State<RecordScreen> {
             if (tr?.trouble case final trouble?)
               _translateTrouble(tr!, trouble),
           ],
+          const SpeakersLiveNote(),
           Expanded(
             child: Stack(
               children: [

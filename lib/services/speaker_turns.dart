@@ -16,7 +16,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
-import '../edition.dart';
 import '../models.dart';
 import 'line_breaks.dart';
 import 'live_stt.dart' show nextLabel;
@@ -51,7 +50,6 @@ const unknownSpeaker = '?';
 /// The turns of the recording at [path], [total] seconds long; null when the
 /// models are not on this device. Lines need not be known.
 Future<List<SpeakerTurn>?> speakerTurns(String path, double total) async {
-  if (!speakersApartAllowed) return null;
   final engine = VoiceEngine.instance;
   if (!await engine.modelPresent()) return null;
   final split = await _segmentationFile();
@@ -237,7 +235,7 @@ Segment _cut(Segment s, int a, int b, double from, double to) {
 /// installed a language pack before it came along has none.
 Future<void> fetchVoiceModel() async {
   final engine = VoiceEngine.instance;
-  if (!speakersApartAllowed || await engine.modelPresent()) return;
+  if (await engine.modelPresent()) return;
   try {
     final net = await Connectivity().checkConnectivity();
     if (!net.contains(ConnectivityResult.wifi) &&

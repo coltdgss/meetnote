@@ -54,43 +54,43 @@ const announcements = {
 /// Draft, to be checked by a lawyer with the legal documents.
 const playAnnouncements = {
   'vi':
-      'Xin phép mọi người: cuộc họp này sẽ được ghi âm và chép thành chữ ngay '
-      'trên máy của tôi. Phần chữ được gửi tới một dịch vụ AI trực tuyến để '
+      'Xin phép mọi người: cuộc họp này sẽ được ghi âm, chép thành chữ và '
+      'phân biệt người nói ngay trên máy của tôi. Phần chữ được gửi tới một dịch vụ AI trực tuyến để '
       'viết báo cáo. Bản ghi âm chỉ chia sẻ với người có liên quan. Nếu ai '
       'không đồng ý, xin cho biết để tôi không ghi âm.',
   'ja':
-      '皆さま、本日の会議は録音し、私の端末で文字に起こします。'
+      '皆さま、本日の会議は録音し、私の端末で文字に起こして話者を区別します。'
       '議事録と報告書を作成するため、その文字データをオンラインのAIサービスに送信します。'
       '録音は関係者以外には共有しません。'
       'ご都合の悪い方がいらっしゃれば、録音はいたしませんのでお知らせください。',
   'en':
       'Before we start: this meeting will be recorded and turned into text on '
-      'my device. The text is sent to an online AI service that writes the '
+      'my device, which also tells the speakers apart. The text is sent to an online AI service that writes the '
       'report. The recording is only shared with the people concerned. If '
       'anyone does not agree, please say so and I will not record.',
   'ko':
-      '시작하기 전에 알려 드립니다. 이 회의를 녹음하고 제 기기에서 글로 옮깁니다. '
+      '시작하기 전에 알려 드립니다. 이 회의를 녹음하고 제 기기에서 글로 옮기며 화자를 구분합니다. '
       '보고서를 작성하기 위해 그 글을 온라인 AI 서비스로 보냅니다. '
       '녹음은 관련된 사람에게만 공유합니다. '
       '동의하지 않으시는 분은 말씀해 주시면 녹음하지 않겠습니다.',
   'zh':
-      '開始前說明一下：本次會議將錄音，並在我的裝置上轉寫成文字。'
+      '開始前說明一下：本次會議將錄音，並在我的裝置上轉寫成文字、區分說話者。'
       '文字會傳送到線上AI服務，用來撰寫報告。錄音只分享給相關人員。'
       '如有人不同意，請告訴我，我就不錄音。',
   'de':
       'Bevor wir beginnen: Dieses Meeting wird aufgenommen und auf meinem '
-      'Gerät in Text umgewandelt. Der Text wird an einen Online-KI-Dienst '
+      'Gerät in Text umgewandelt, der die Sprecher unterscheidet. Der Text wird an einen Online-KI-Dienst '
       'gesendet, der den Bericht schreibt. Die Aufnahme wird nur mit den '
       'Beteiligten geteilt. Wenn jemand nicht einverstanden ist, sagen Sie '
       'es bitte, dann nehme ich nicht auf.',
   'es':
       'Antes de empezar: esta reunión se grabará y se convertirá en texto en '
-      'mi dispositivo. El texto se envía a un servicio de IA en línea que '
+      'mi dispositivo, que también distingue a los hablantes. El texto se envía a un servicio de IA en línea que '
       'redacta el informe. La grabación solo se comparte con las personas '
       'implicadas. Si alguien no está de acuerdo, dígalo y no grabaré.',
   'pt':
       'Antes de começarmos: esta reunião será gravada e convertida em texto no '
-      'meu dispositivo. O texto é enviado a um serviço de IA online que '
+      'meu dispositivo, que também distingue os falantes. O texto é enviado a um serviço de IA online que '
       'escreve o relatório. A gravação só será partilhada com as '
       'pessoas envolvidas. Se alguém não concordar, diga e eu não gravo.',
 };
@@ -99,44 +99,46 @@ const playAnnouncements = {
 const playOnlineAnnouncements = {
   'vi':
       'Xin phép mọi người: cuộc họp này sẽ được ghi âm. Âm thanh được gửi tới '
-      'dịch vụ trực tuyến để chép lời và dịch, sau đó phần chữ được gửi tới '
+      'dịch vụ trực tuyến để chép lời, phân biệt người nói và dịch, sau đó phần chữ được gửi tới '
       'dịch vụ AI để viết báo cáo. Bản ghi âm chỉ chia sẻ với người có liên '
       'quan. Nếu ai không đồng ý, xin cho biết để tôi không ghi âm.',
   'ja':
-      '皆さま、本日の会議は録音します。文字起こしと翻訳のため音声をオンラインサービスに送信し、'
+      '皆さま、本日の会議は録音します。文字起こし・話者の区別・翻訳のため音声をオンラインサービスに送信し、'
       '議事録と報告書を作成するため、その文字データをAIサービスに送信します。'
       '録音は関係者以外には共有しません。'
       'ご都合の悪い方がいらっしゃれば、録音はいたしませんのでお知らせください。',
   'en':
       'Before we start: this meeting will be recorded. The sound is sent to '
-      'an online service that turns it into text and translates it, and the '
+      'an online service that turns it into text, tells the speakers apart '
+      'and translates it, and the '
       'text is sent to an AI service that writes the report. The recording is '
       'only shared with the people concerned. If anyone does not agree, '
       'please say so and I will not record.',
   'ko':
-      '시작하기 전에 알려 드립니다. 이 회의를 녹음합니다. 글로 옮기고 번역하기 위해 음성을 '
+      '시작하기 전에 알려 드립니다. 이 회의를 녹음합니다. 글로 옮기고 화자를 구분하고 번역하기 위해 음성을 '
       '온라인 서비스로 보내고, 보고서를 작성하기 위해 그 글을 AI 서비스로 보냅니다. '
       '녹음은 관련된 사람에게만 공유합니다. '
       '동의하지 않으시는 분은 말씀해 주시면 녹음하지 않겠습니다.',
   'zh':
-      '開始前說明一下：本次會議將錄音。聲音會傳送到線上服務，用來轉寫成文字並翻譯；'
+      '開始前說明一下：本次會議將錄音。聲音會傳送到線上服務，用來轉寫成文字、區分說話者並翻譯；'
       '文字再傳送到AI服務，用來撰寫報告。錄音只分享給相關人員。'
       '如有人不同意，請告訴我，我就不錄音。',
   'de':
       'Bevor wir beginnen: Dieses Meeting wird aufgenommen. Der Ton wird an '
-      'einen Online-Dienst gesendet, der ihn in Text umwandelt und übersetzt, '
+      'einen Online-Dienst gesendet, der ihn in Text umwandelt, die Sprecher '
+      'unterscheidet und übersetzt, '
       'und der Text an einen KI-Dienst, der den Bericht schreibt. Die '
       'Aufnahme wird nur mit den Beteiligten geteilt. Wenn jemand nicht '
       'einverstanden ist, sagen Sie es bitte, dann nehme ich nicht auf.',
   'es':
       'Antes de empezar: esta reunión se grabará. El sonido se envía a un '
-      'servicio en línea que lo convierte en texto y lo traduce, y el texto a '
+      'servicio en línea que lo convierte en texto, distingue a los hablantes y lo traduce, y el texto a '
       'un servicio de IA que redacta el informe. La grabación solo se '
       'comparte con las personas implicadas. Si alguien no está de acuerdo, '
       'dígalo y no grabaré.',
   'pt':
       'Antes de começarmos: esta reunião será gravada. O som é enviado a um '
-      'serviço online que o converte em texto e o traduz, e o texto a um '
+      'serviço online que o converte em texto, distingue os falantes e o traduz, e o texto a um '
       'serviço de IA que escreve o relatório. A gravação só será partilhada '
       'com as pessoas envolvidas. Se alguém não concordar, diga e eu não '
       'gravo.',

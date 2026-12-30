@@ -820,7 +820,7 @@ class LocalPacks extends ChangeNotifier {
       _installed = {..._installed, p.id};
       // What tells the speakers apart comes along (28 MB). Without it the
       // pack works all the same.
-      if (speakersApartAllowed && !await VoiceEngine.instance.modelPresent()) {
+      if (!await VoiceEngine.instance.modelPresent()) {
         unawaited(
           VoiceEngine.instance.download().catchError(
             (Object e) => debugPrint('voice model not downloaded: $e'),

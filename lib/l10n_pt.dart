@@ -1406,7 +1406,7 @@ const Map<String, String> ptStrings = {
   'plan_offline': 'Não foi possível conectar ao Meet Note agora. A gravação e a transcrição no aparelho continuam funcionando.',
   'plan_row_ai': 'Relatórios, traduções e perguntas com IA',
   'plan_row_live': 'Notas de IA durante a reunião',
-  'plan_free_now': 'Gravação, transcrição e tradução ao vivo no aparelho. Não inclui relatórios, traduções nem perguntas com IA.',
+  'plan_free_now': 'Gravação, transcrição, identificação dos falantes e tradução ao vivo no aparelho. Não inclui relatórios, traduções nem perguntas com IA.',
   'plan_trial_min': 'O teste grátis inclui até {n} minutos de IA.',
   'plan_wait_pro':
       'Leia na aba Transcrição. O relatório de IA vem com um plano pago.',
@@ -1764,7 +1764,7 @@ const Map<String, String> ptStrings = {
   'translate_privacy_live_play': 'O Soniox traduz a partir do mesmo som que recebe para transcrever, com os seus termos e o tema da reunião. As frases que ele omite são traduzidas no celular com a ferramenta do Google: o que é dito não é enviado ao Google, só dados técnicos.',
   'rehear_wait': 'Transcrevendo de novo. Leva o mesmo tempo que o trecho dura. Você pode sair desta página, mas deixe o app aberto.',
   'rehear_done': 'Este trecho já foi refeito. Cada trecho pode ser refeito online uma vez.',
-  'plan_f_online': 'Transcrição online e tradução bilíngue durante a reunião',
+  'plan_f_online': 'Transcrição online, identificação dos falantes e tradução bilíngue durante a reunião',
   'heard_offline_play': 'Transcrito no aparelho: {n} partes ({time})',
   'live_back_online': 'A rede está estável de novo e o {p} continua. Os trechos transcritos no aparelho ficam marcados.',
   'live_minutes_over': 'Os minutos do seu plano acabaram. Esta reunião é transcrita online por até {n} minutos a mais; depois o aparelho continua.',
@@ -1775,4 +1775,10 @@ const Map<String, String> ptStrings = {
   'plan_now_running':
       'A reunião em gravação mantém a transcrição com que começou.',
   'rehear_failed': 'Não foi possível recortar esta parte da gravação. O texto do aparelho continua como estava.',
+  'spk_live_note': 'A identificação dos falantes vem após a reunião. O {plan} mostra durante a gravação.',
+  'spk_offer_title': 'Falantes identificados durante a gravação',
+  'spk_plan_free': 'Transcrição no aparelho, falantes após a reunião',
+  'spk_plan_plus': 'Transcrição e tradução online, falantes durante a gravação, resumo da reunião',
+  'spk_plan_pro': 'Tudo do {plan} e um relatório de análise detalhado',
+  'spk_offer_fix': 'O {plan} identifica os falantes com o serviço de transcrição online, durante a gravação. O resultado depende da qualidade do som.',
 };

@@ -8,6 +8,8 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - **Chép lời trên máy tách người chính xác hơn:** sau cuộc họp, app tìm chỗ đổi người ngay cả khi hai người nói sát nhau trong cùng một dòng, rồi tách dòng đó theo ngôn ngữ đang nói. Chạy trên máy, giọng không gửi đi và không lưu lại. Gói tách người (28 MB) được tải kèm khi tải gói ngôn ngữ.
 - **Giữ đúng Người A, B sau khi Soniox nối lại** hoặc sau khi đổi ngôn ngữ giữa cuộc họp. Đoạn máy chép trong lúc mất mạng cũng được gán đúng người.
 - **Soniox kèm dịch:** người nói dài không nghỉ được xuống dòng theo quy tắc của từng ngôn ngữ, bản dịch đi theo đúng dòng. Đổi sang ngôn ngữ khác thì xuống dòng mới; từ mượn vẫn nằm trong câu.
+- **Bản thương mại, gói Miễn phí** cũng tách người nói trên máy sau cuộc họp (Người A, B, C). Đặc trưng giọng chỉ dùng tạm trong bộ nhớ rồi xóa; nhãn và tên đã đặt được giữ trong bản chép. Chính sách quyền riêng tư và lời xin phép ghi âm đã nêu việc này.
+- Gói Miễn phí có giới thiệu gói trả phí ở ba chỗ: một dòng khi đang ghi, một thẻ so sánh trong bản chép có nút "Để sau" (ẩn 30 ngày), và một lần sau 5 dòng sửa người nói.
 
 ### Bản thương mại: chuẩn bị bán ở Việt Nam
 - Điều khoản, chính sách quyền riêng tư và trang hỗ trợ có bản tiếng Việt, trong app và trên trang web. Bản tiếng Việt là bản áp dụng cho khách ở Việt Nam.

@@ -1406,7 +1406,7 @@ const Map<String, String> deStrings = {
   'plan_offline': 'Meet Note ist gerade nicht erreichbar. Aufnahme und Transkription auf dem Gerät funktionieren weiter.',
   'plan_row_ai': 'KI-Berichte, Übersetzungen und Fragen',
   'plan_row_live': 'KI-Notizen während des Meetings',
-  'plan_free_now': 'Aufnahme, Transkript und Live-Übersetzung auf dem Gerät. KI-Berichte, Übersetzungen und Fragen sind nicht enthalten.',
+  'plan_free_now': 'Aufnahme, Transkript, Sprecherkennzeichnung und Live-Übersetzung auf dem Gerät. KI-Berichte, Übersetzungen und Fragen sind nicht enthalten.',
   'plan_trial_min': 'Der kostenlose Test enthält bis zu {n} KI-Minuten.',
   'plan_wait_pro': 'Lies es im Tab „Transkript“. Der KI-Bericht gehört zu den bezahlten Tarifen.',
   'limit_pro': 'KI-Berichte, Übersetzungen und Fragen gehören zu den bezahlten Tarifen. Aufnahme und Transkript sind sicher auf diesem Gerät.',
@@ -1767,7 +1767,7 @@ const Map<String, String> deStrings = {
   'rehear_wait': 'Wird neu transkribiert. Das dauert so lange wie der Abschnitt selbst. Du kannst die Seite verlassen, lass die App aber geöffnet.',
   'rehear_done': 'Dieser Abschnitt wurde schon wiederholt. Jeder Abschnitt lässt sich online einmal wiederholen.',
   'plan_f_online':
-      'Online-Transkription und zweisprachige Übersetzung in der Besprechung',
+      'Online-Transkription, Sprecherkennzeichnung und zweisprachige Übersetzung in der Besprechung',
   'heard_offline_play': 'Auf dem Gerät transkribiert: {n} Abschnitte ({time})',
   'live_back_online': 'Das Netz ist wieder stabil, {p} macht weiter. Auf dem Gerät transkribierte Abschnitte sind im Transkript markiert.',
   'live_minutes_over': 'Die Minuten deines Tarifs sind aufgebraucht. Diese Besprechung wird noch höchstens {n} Minuten online transkribiert, danach übernimmt das Gerät.',
@@ -1778,4 +1778,10 @@ const Map<String, String> deStrings = {
   'plan_now_running':
       'Die laufende Besprechung behält die Transkription, mit der sie begann.',
   'rehear_failed': 'Dieser Abschnitt der Aufnahme konnte nicht ausgeschnitten werden. Der Text des Geräts bleibt unverändert.',
+  'spk_live_note': 'Sprecherkennzeichnung nach der Besprechung. {plan} zeigt sie schon während der Aufnahme.',
+  'spk_offer_title': 'Sprecherkennzeichnung während der Aufnahme',
+  'spk_plan_free': 'Transkription auf dem Gerät, Sprecher nach der Besprechung',
+  'spk_plan_plus': 'Online-Transkription und -Übersetzung, Sprecher während der Aufnahme, Zusammenfassung',
+  'spk_plan_pro': 'Alles aus {plan} und ein ausführlicher Analysebericht',
+  'spk_offer_fix': '{plan} kennzeichnet Sprecher mit dem Online-Transkriptionsdienst, schon während der Aufnahme. Das Ergebnis hängt von der Tonqualität ab.',
 };

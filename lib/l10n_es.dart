@@ -1396,7 +1396,7 @@ const Map<String, String> esStrings = {
   'plan_offline': 'No se puede conectar con Meet Note ahora. La grabación y la transcripción en el dispositivo siguen funcionando.',
   'plan_row_ai': 'Informes, traducciones y preguntas con IA',
   'plan_row_live': 'Notas de IA durante la reunión',
-  'plan_free_now': 'Grabación, transcripción y traducción en directo en el dispositivo. No incluye informes, traducciones ni preguntas con IA.',
+  'plan_free_now': 'Grabación, transcripción, etiquetas de hablante y traducción en directo en el dispositivo. No incluye informes, traducciones ni preguntas con IA.',
   'plan_trial_min': 'La prueba gratis incluye hasta {n} minutos de IA.',
   'plan_wait_pro': 'Léela en la pestaña Transcripción. El informe de IA viene con un plan de pago.',
   'limit_pro': 'Los informes, traducciones y preguntas con IA vienen con un plan de pago. La grabación y la transcripción están a salvo en este dispositivo.',
@@ -1754,7 +1754,7 @@ const Map<String, String> esStrings = {
   'rehear_done':
       'Esta parte ya se repitió. Cada parte puede repetirse en línea una vez.',
   'plan_f_online':
-      'Transcripción en línea y traducción bilingüe durante la reunión',
+      'Transcripción en línea, etiquetas de hablante y traducción bilingüe durante la reunión',
   'heard_offline_play': 'Transcrito en el dispositivo: {n} partes ({time})',
   'live_back_online': 'La red vuelve a ser estable y {p} continúa. Las partes transcritas en el dispositivo quedan marcadas.',
   'live_minutes_over': 'Se agotaron los minutos de tu plan. Esta reunión se transcribe en línea hasta {n} minutos más; después sigue el dispositivo.',
@@ -1765,4 +1765,10 @@ const Map<String, String> esStrings = {
   'plan_now_running':
       'La reunión en curso conserva la transcripción con la que empezó.',
   'rehear_failed': 'No se pudo recortar esta parte de la grabación. El texto del dispositivo no cambia.',
+  'spk_live_note': 'Las etiquetas de hablante llegan tras la reunión. {plan} las muestra durante la grabación.',
+  'spk_offer_title': 'Etiquetas de hablante durante la grabación',
+  'spk_plan_free': 'Transcripción en el dispositivo, hablantes tras la reunión',
+  'spk_plan_plus': 'Transcripción y traducción en línea, hablantes durante la grabación, resumen de la reunión',
+  'spk_plan_pro': 'Todo lo de {plan} y un informe de análisis detallado',
+  'spk_offer_fix': '{plan} etiqueta a los hablantes con el servicio de transcripción en línea, durante la grabación. El resultado depende de la calidad del sonido.',
 };

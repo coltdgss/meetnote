@@ -110,7 +110,6 @@ class VoiceEngine extends ChangeNotifier {
 
   /// Downloads the model (about 28 MB) once.
   Future<void> download() async {
-    if (!voicePrintsAllowed && !speakersApartAllowed) return;
     if (downloading != null) return;
     downloading = 0;
     notifyListeners();

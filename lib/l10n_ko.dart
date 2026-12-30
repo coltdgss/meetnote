@@ -1399,7 +1399,7 @@ const Map<String, String> koStrings = {
   'plan_offline': '지금 Meet Note에 연결할 수 없습니다. 녹음과 기기 내 받아쓰기는 계속 됩니다.',
   'plan_row_ai': 'AI 보고서, 번역, 질문',
   'plan_row_live': '회의 중 AI 메모',
-  'plan_free_now': '녹음, 기기 내 받아쓰기와 실시간 번역. AI 보고서, 번역, 질문은 포함되지 않습니다.',
+  'plan_free_now': '녹음, 기기 내 받아쓰기, 화자 표시와 실시간 번역. AI 보고서, 번역, 질문은 포함되지 않습니다.',
   'plan_trial_min': '무료 체험에는 AI 시간이 최대 {n}분 포함됩니다.',
   'plan_wait_pro': '녹취록 탭에서 읽을 수 있습니다. AI 보고서는 유료 요금제에 포함됩니다.',
   'limit_pro': 'AI 보고서, 번역, 질문은 유료 요금제에 포함됩니다. 녹음과 녹취록은 이 기기에 안전하게 있습니다.',
@@ -1761,7 +1761,7 @@ const Map<String, String> koStrings = {
   'translate_privacy_live_play': 'Soniox는 받아쓰기를 위해 받은 같은 소리, 용어, 회의 주제로 번역합니다. 빠뜨린 문장은 Google 도구로 휴대폰에서 번역합니다. 말한 내용은 Google로 보내지 않고 기술 데이터만 보냅니다.',
   'rehear_wait': '다시 받아쓰는 중입니다. 해당 부분의 길이만큼 걸립니다. 이 화면을 나가도 되지만 앱은 열어 두세요.',
   'rehear_done': '이 부분은 이미 다시 받아썼습니다. 온라인으로는 부분마다 한 번만 다시 받아쓸 수 있습니다.',
-  'plan_f_online': '회의 중 온라인 받아쓰기와 두 언어 번역',
+  'plan_f_online': '회의 중 온라인 받아쓰기, 화자 표시와 두 언어 번역',
   'heard_offline_play': '기기에서 받아쓴 부분: {n}개({time})',
   'live_back_online': '네트워크가 안정되어 {p}가 이어서 받아씁니다. 기기에서 받아쓴 부분은 대화록에 표시됩니다.',
   'live_minutes_over':
@@ -1773,4 +1773,10 @@ const Map<String, String> koStrings = {
       '다음 회의부터 기기에서 받아쓰고 번역합니다. 새 AI 보고서는 만들지 않습니다. 기존 녹음, 대화록, 보고서는 그대로 남습니다.',
   'plan_now_running': '녹음 중인 회의는 시작할 때의 받아쓰기 방식을 유지합니다.',
   'rehear_failed': '이 부분의 음성을 잘라낼 수 없습니다. 기기에서 받아쓴 내용은 그대로입니다.',
+  'spk_live_note': '화자 표시는 회의 후에 나옵니다. {plan}에서는 녹음 중에 표시됩니다.',
+  'spk_offer_title': '녹음 중 화자 표시',
+  'spk_plan_free': '기기 내 받아쓰기, 회의 후 화자 표시',
+  'spk_plan_plus': '온라인 받아쓰기와 번역, 녹음 중 화자 표시, 회의 요약',
+  'spk_plan_pro': '{plan}의 모든 기능과 심층 분석 보고서',
+  'spk_offer_fix': '{plan}에서는 온라인 받아쓰기 서비스가 녹음 중에 화자를 표시합니다. 결과는 음질에 따라 달라집니다.',
 };

@@ -30,12 +30,12 @@ Draft of 26 December 2026 for `com.gsslabs.meetnote`, matching this code. It rep
 | App activity > Other user-generated content (a suggestion the user writes) | Yes | No | Yes | App functionality | No: 365 days |
 | Location, contacts, messages, photos, health, browsing | No | No | – | – | – |
 
-Audio never reaches our server. On the free plan it is transcribed on the device. With a paid plan or its trial it goes from the device straight to Soniox (`lib/services/managed_listen.dart`) with a key that works once and for a limited time; the real key stays on our server. The app says so on the first screen, in the question before such a recording (skipped when the user already confirmed consent in the meeting's preparation) and in Settings, where it can be switched off. The app makes no voice prints: Soniox only tells the speakers of one meeting apart. There is no guide to recording calls.
+Audio never reaches our server. On the free plan it is transcribed on the device. With a paid plan or its trial it goes from the device straight to Soniox (`lib/services/managed_listen.dart`) with a key that works once and for a limited time; the real key stays on our server. The app says so on the first screen, in the question before such a recording (skipped when the user already confirmed consent in the meeting's preparation) and in Settings, where it can be switched off. The app keeps no voice prints and recognises nobody. The speakers of one meeting are told apart by Soniox or, on the device, by `lib/services/speaker_turns.dart`, which holds what describes a voice in memory only while it works. There is no guide to recording calls.
 
 Before submitting, for Soniox:
 
 - Accept its data processing terms, and confirm in writing what its pages say: real-time sound and text are not stored, and customer data trains no model. "Ephemeral" and "service provider" in the table rest on this. Pages: https://soniox.com/policies/privacy-policy and https://soniox.com/policies/terms-of-service
-- The lawyer confirms whether sound with speakers told apart counts as voice or biometric data in the countries of sale, and whether the consent text (`playOnlineAnnouncements`) is enough.
+- The lawyer confirms whether sound with speakers told apart counts as voice or biometric data in the countries of sale, and whether the consent text (`playAnnouncements`, `playOnlineAnnouncements`) is enough. This covers the device too: comparing voices within one recording, with nothing kept (section 3 of the privacy policy).
 - Choose the region of the Soniox project (`SONIOX_REGION` in `server/wrangler.toml`). If it is not the United States, change section 4 and 9 of the privacy policy.
 
 **Sharing to improve the app** (`lib/services/improve.dart`, `server/src/improve.ts`): off until the user turns it on, on the first screen (apart from the terms they must accept) or in Settings. Before sales open, the lawyer confirms:

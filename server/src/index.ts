@@ -17,7 +17,7 @@ const EVENTS: Record<string, RegExp> = {
   gss_onboarding_done: /^$/,
   gss_core_action: /^meeting_processed$/,
   gss_feature_use: /^A001-FN-\d{3}$/,
-  gss_paywall_view: /^(quota|settings|report|ready)$/,
+  gss_paywall_view: /^(quota|settings|report|ready|speakers)$/,
 };
 
 export interface Deps {

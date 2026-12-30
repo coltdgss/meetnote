@@ -19,13 +19,10 @@ const bool isPlayEdition =
 /// print is biometric data that several laws let nobody make without the
 /// person's written consent, so the commercial edition makes none
 /// (Owner, 24/12/2026).
+///
+/// Telling the speakers of one meeting apart (Speaker A, B, C) is something
+/// else, and every edition does it (Owner, 30/12/2026): what describes a
+/// voice is only in memory while `speaker_turns.dart` works, nothing of it
+/// is kept or sent, and nobody is recognised in another meeting. The privacy
+/// policy says so; keep the two the same.
 const bool voicePrintsAllowed = !isPlayEdition;
-
-/// Whether the device tells the speakers of one meeting apart (Speaker A, B,
-/// C) after the meeting. What describes a voice is only in memory while it
-/// works: nothing is kept and nobody is recognised. The decision of
-/// 24/12/2026 above covered this too, so the commercial edition does it only
-/// when built with `--dart-define=MEETNOTE_PLAY_SPEAKERS=true`. Its privacy
-/// policy must say so first.
-const bool speakersApartAllowed =
-    !isPlayEdition || bool.fromEnvironment('MEETNOTE_PLAY_SPEAKERS');

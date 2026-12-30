@@ -29,7 +29,7 @@ import 'legal_screen.dart';
 import 'widgets.dart';
 
 /// Opens the plans; [from] says where the customer was (quota, settings,
-/// report or ready), for the anonymous counts.
+/// report, ready or speakers), for the anonymous counts.
 Future<void> openPlans(BuildContext context, String from) {
   Account.instance.count('gss_paywall_view', from);
   return Navigator.of(context)

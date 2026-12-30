@@ -62,6 +62,7 @@ import 'lang_board.dart';
 import 'live_transcript_view.dart' show TranslationLine;
 import 'out_lang_picker.dart';
 import 'record_setup.dart' show meetingLangName, pickMeetingLang;
+import 'speaker_offers.dart';
 import 'speakers_screen.dart';
 import 'transcript_feedback.dart';
 import 'translate_ui.dart';
@@ -760,6 +761,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     if (label.isEmpty && mounted) {
       _renameSpeakers();
     } else {
+      if (mounted) await SpeakerOffers.corrected(context, m);
+      if (!mounted) return;
       _showUndo(t('edit_saved'));
     }
   }
