@@ -1568,7 +1568,7 @@ class _RecordScreenState extends State<RecordScreen> {
         // A meeting in the room has no device sound: warn only when
         // nothing at all is heard.
         if (!_quiet.quiet || !_quiet.systemQuiet) return null;
-        return t('quiet_both');
+        return t(isAndroid ? 'quiet_both_android' : 'quiet_both');
       case SoundSource.system:
         if (!_quiet.systemQuiet) return null;
         return t(isAndroid ? 'quiet_system_android' : 'quiet_system_win');

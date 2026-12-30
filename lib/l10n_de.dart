@@ -25,6 +25,7 @@ const Map<String, String> deStrings = {
   'quiet_mic_only_win': 'Es ist nichts zu hören. Nur das Mikrofon wird aufgenommen, daher fehlen die anderen Personen einer Online-Besprechung (über Lautsprecher oder Kopfhörer). Tippe auf „Mit beidem neu aufnehmen“, um auch den Computerton aufzunehmen.',
   'quiet_mic': 'Das Mikrofon hört fast nichts. Prüfe das Standardmikrofon in den Windows-Soundeinstellungen.',
   'quiet_both': 'Weder Mikrofon noch Computer liefern Ton. Prüfe, ob die Besprechung über die Windows-Standardlautsprecher oder -kopfhörer läuft (Lautsprechersymbol in der Taskleiste), und das Standardmikrofon.',
+  'quiet_both_android': 'Weder Mikrofon noch Gerät liefern Ton. Prüfe den Schalter „Mikrofonzugriff“ in den Schnelleinstellungen und die Medienlautstärke. Schalte bei Anrufen den Lautsprecher ein.',
   'quiet_system_win': 'Es wird kein Computerton aufgenommen. Prüfe, ob die Besprechung über die Windows-Standardlautsprecher oder -kopfhörer läuft (Lautsprechersymbol in der Taskleiste).',
   'quiet_system_android': 'Es wird kein Geräteton aufgenommen. Android erlaubt keine Aufnahme von Zoom-, Teams- oder Meet-Anrufen; nutze bei Anrufen den Lautsprecher mit „Beides“ oder „Nur Mikrofon“.',
   'quiet_restart': 'Mit beidem neu aufnehmen',
