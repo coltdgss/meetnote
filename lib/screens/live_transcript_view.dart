@@ -530,15 +530,23 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
           Positioned.fill(
             bottom: widget.controlsHeight,
             child: IgnorePointer(
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                    hint,
-                    textAlign: TextAlign.center,
-                    style: text.bodyMedium,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(
+                          hint,
+                          textAlign: TextAlign.center,
+                          style: text.bodyMedium,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  // The other half has the guide.
+                  if (widget.show == LiveShow.columns) const Spacer(),
+                ],
               ),
             ),
           ),
