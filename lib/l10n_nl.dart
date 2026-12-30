@@ -1510,7 +1510,7 @@ const Map<String, String> nlStrings = {
   'translate_getting': '{x} downloaden voor vertaling, ongeveer {mb} MB',
   'translate_no_model': '{x} kon niet worden gedownload voor vertaling. Controleer het netwerk en de vrije ruimte op de telefoon en probeer het opnieuw.',
   'translate_looking': 'Vertaalpakketten controleren…',
-  'translate_wait_net': 'Geen netwerk. Zet wifi of mobiele data aan, dan het vertaalpakket {x} wordt vanzelf verder gedownload.',
+  'translate_wait_net': 'Geen netwerk. Zet wifi of mobiele data aan, dan wordt het vertaalpakket {x} vanzelf verder gedownload.',
   'translate_same': 'De vergadering is alleen in het {x}, en dat is ook de taal die je leest. Er valt dus niets te vertalen. Kies een taal om naar te vertalen.',
   'translate_pick': 'Taal kiezen',
   'translate_line_failed': 'Niet vertaald. Tik om het opnieuw te proberen',
