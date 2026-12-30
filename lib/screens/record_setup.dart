@@ -332,13 +332,13 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     final pack = localPackFor(_setup.meetingLang, packs.installed);
     final packReady = pack != null && packs.installed.contains(pack.id);
     final live = chooseLive(
-      chosen: s.liveStt,
+      chosen: s.liveChoice,
       packReady: packReady,
       cloud: s.cloudLive,
       overLimit: s.liveOverLimit,
     );
     final standIn =
-        s.liveStt == 'local' &&
+        s.liveChoice == 'local' &&
         live.provider != null &&
         live.provider != 'local';
     if (live.off == null && !standIn) return const SizedBox.shrink();

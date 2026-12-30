@@ -278,7 +278,8 @@ mixin _MeetingExport on State<MeetingScreen> {
     // The kept app, unless it was removed from the phone meanwhile.
     final kept = keptAiApp()?.id;
     var app = apps.where((a) => a.id == kept).firstOrNull;
-    if (app == null && apps.isNotEmpty) {
+    // The commercial edition always says where the text goes first.
+    if (app == null && (apps.isNotEmpty || isPlayEdition)) {
       app = await pickAiApp(context, apps);
       if (app == null || !mounted) return;
     }

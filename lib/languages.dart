@@ -1,5 +1,7 @@
 import 'dart:ui';
 
+import 'edition.dart';
+
 /// One language MeetNote supports for the interface, meetings and reports.
 class AppLanguage {
   const AppLanguage({
@@ -324,6 +326,12 @@ String reportCode(Iterable<String> codes) {
 bool isReportLang(String? code) =>
     code == 'meeting' || reportLangs(code).isNotEmpty;
 
+/// Whether a report may be written in [a] and [b] together. The commercial
+/// edition keeps to Vietnamese + Japanese until the cost of a second
+/// language has been measured.
+bool canPair(String a, String b) =>
+    !isPlayEdition || (a != b && {'vi', 'ja'}.containsAll([a, b]));
+
 /// The two written languages of a bilingual report, in the order they are
 /// written, or null when [outputLang] is not bilingual.
 (String, String)? writtenPair(String outputLang) {
@@ -348,4 +356,8 @@ String reportLangFor(String outputLang, String? meetingLang) =>
         meetingLang != null &&
         languageOf(meetingLang) != null
     ? meetingLang
-    : outputLang;
+    : switch (reportLangs(outputLang)) {
+        // A pair kept from the other edition.
+        [final a, final b] when !canPair(a, b) => a,
+        _ => outputLang,
+      };

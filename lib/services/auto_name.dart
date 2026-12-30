@@ -354,7 +354,7 @@ void setAutoName(Meeting m, String name) {
 
 /// Terms the user taught the app or prepared for [m].
 List<String> autoNameTerms(Meeting m) => [
-  ...Settings.instance.glossary.split(RegExp(r'[,;\n、]')),
+  ...Settings.instance.hearingText.split(RegExp(r'[,;\n、]')),
   ...?m.prep?.terms,
 ];
 

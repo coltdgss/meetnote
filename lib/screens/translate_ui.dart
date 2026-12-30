@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../edition.dart';
 import '../l10n.dart';
 import '../languages.dart';
 import '../legal.dart';
@@ -205,6 +206,93 @@ Future<void> setLiveTranslate(
   }
 }
 
+/// Asks once, before the first recording of the commercial edition, whether
+/// to translate live. It stays off unless the user turns it on here: from
+/// then on Google ML Kit sends Google technical data, and in some countries
+/// that needs a real choice. Leaving the question counts as "off".
+Future<void> askLiveTranslate(BuildContext context) async {
+  final s = Settings.instance;
+  if (!isPlayEdition || s.translateAsked) return;
+  if (!TranslateEngine.instance.available) return;
+  final on = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => const _TranslateQuestion(),
+  );
+  // The question says what the notice does.
+  if (on == true) await s.setBool('translateNoticeSeen', true);
+  await s.setBool('liveTranslate', on == true);
+}
+
+class _TranslateQuestion extends StatelessWidget {
+  const _TranslateQuestion();
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    // The same look for both answers: neither is the expected one.
+    Widget answer(String key, bool on) => FilledButton.tonal(
+      key: ValueKey(key),
+      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+      onPressed: () => Navigator.pop(context, on),
+      child: Text(t(key), textAlign: TextAlign.center),
+    );
+    return AlertDialog(
+      scrollable: true,
+      title: Text(
+        t(
+          TranslateEngine.instance.streams
+              ? 'translate_ask_title_live'
+              : 'translate_ask_title',
+        ),
+        style: text.titleLarge,
+      ),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _t('translate_live_desc').replaceAll('{mb}', '$translateModelMb'),
+          ),
+          const SizedBox(height: 12),
+          Text(_t('translate_privacy')),
+          const SizedBox(height: 12),
+          Text(t('translate_notice'), style: text.bodySmall),
+          const _GoogleDisclaimer(),
+          const GoogleAttribution(),
+          const SizedBox(height: 8),
+          Text(t('translate_ask_later'), style: text.bodySmall),
+        ],
+      ),
+      // Outside the text that scrolls: both answers are always in sight.
+      actions: [
+        Row(
+          children: [
+            Expanded(child: answer('translate_ask_off', false)),
+            const SizedBox(width: 12),
+            Expanded(child: answer('translate_ask_on', true)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Google's disclaimer, folded away.
+class _GoogleDisclaimer extends StatelessWidget {
+  const _GoogleDisclaimer();
+
+  @override
+  Widget build(BuildContext context) {
+    final small = Theme.of(context).textTheme.bodySmall;
+    return ExpansionTile(
+      shape: const Border(),
+      tilePadding: EdgeInsets.zero,
+      title: Text(t('translate_google_text'), style: small),
+      children: [Text(googleDisclaimer, style: small)],
+    );
+  }
+}
+
 /// The notification button of live translation: opens its notice again.
 class TranslateNoticeButton extends StatelessWidget {
   const TranslateNoticeButton({super.key, this.lang});
@@ -287,17 +375,7 @@ class _TranslateNoticeState extends State<_TranslateNotice> {
                     const SizedBox(height: 8),
                     Text(_t('translate_privacy'), style: text.bodySmall),
                     if (TranslateEngine.instance.byGoogle) ...[
-                      ExpansionTile(
-                        shape: const Border(),
-                        tilePadding: EdgeInsets.zero,
-                        title: Text(
-                          t('translate_google_text'),
-                          style: text.bodySmall,
-                        ),
-                        children: [
-                          Text(googleDisclaimer, style: text.bodySmall),
-                        ],
-                      ),
+                      const _GoogleDisclaimer(),
                       const GoogleAttribution(),
                     ],
                   ],
@@ -672,7 +750,8 @@ class _TranslateBy extends StatelessWidget {
 
   Widget _choices() {
     final s = Settings.instance;
-    if (s.isFree) return const SizedBox.shrink();
+    // The plan decides who translates.
+    if (s.isFree || isPlayEdition) return const SizedBox.shrink();
     final canStream = s.liveStt == 'soniox' && s.hasKey(ApiKey.soniox);
     final canAsk = s.llmChain.isNotEmpty;
     if (!canStream && !canAsk) return const SizedBox.shrink();

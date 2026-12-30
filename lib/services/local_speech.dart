@@ -154,7 +154,7 @@ const hugePackRamMb = 7000;
 /// 8/15, Dolphin 18/28, Parakeet for Japanese 5/9. Sizes checked 20/12/2026 (download =
 /// archive, disk = the files kept). SenseVoice stays on the 2024-07-17
 /// build: the 2025-09-09 one wrote Japanese test speech as kanji only.
-const localPacks = [
+const _everyPack = [
   // The user's own choice (heavy), so the best there is once installed.
   // Measured 24/12/2026 as above: Vietnamese 4/9, Japanese 3/5, English
   // 5/11. 0.1 s of work a second of speech on 4 cores, 1.2 GB of memory.
@@ -301,6 +301,40 @@ const localPacks = [
   ),
 ];
 
+/// SenseVoice in the commercial edition (Owner, 26/12/2026). Its makers
+/// state that paid and subscription apps may use it when they credit the
+/// source and the authors and keep the model's name (read on 26/12/2026:
+/// https://github.com/FunAudioLLM/SenseVoice/blob/main/MODEL_LICENSE.md);
+/// model_credits.dart does. `--dart-define=MEETNOTE_SENSEVOICE=false`
+/// leaves it out again.
+const senseVoiceCleared = bool.fromEnvironment(
+  'MEETNOTE_SENSEVOICE',
+  defaultValue: true,
+);
+
+/// The Vietnamese Zipformer in the commercial edition (Owner, 26/12/2026).
+/// The pack names its source, zzasdf/viet_iter3_pseudo_label, which is
+/// under Apache 2.0 (read on 26/12/2026). Its author does not say where the
+/// 70,000 hours of training speech come from: a lawyer looks at that before
+/// sales open. `--dart-define=MEETNOTE_ZIPFORMER_VI=false` leaves it out
+/// again, and Dolphin transcribes Vietnamese.
+const zipformerViCleared = bool.fromEnvironment(
+  'MEETNOTE_ZIPFORMER_VI',
+  defaultValue: true,
+);
+
+/// The packs of this edition.
+final List<LocalPack> localPacks = [
+  for (final p in _everyPack)
+    if (!isPlayEdition ||
+        switch (p.kind) {
+          LocalModelKind.senseVoice => senseVoiceCleared,
+          LocalModelKind.transducer => zipformerViCleared,
+          _ => true,
+        })
+      p,
+];
+
 /// The packs offered on this device, in the order of [localPacks].
 List<LocalPack> get offeredPacks => [
   for (final p in localPacks)
@@ -337,16 +371,19 @@ List<LocalPack> localPacksFor(String lang) {
 List<LocalPack> pairFor(String lang) {
   final mix = mixParts(lang);
   final ram = LocalPacks.ramMb;
-  LocalPack of(LocalModelKind kind) =>
-      localPacks.firstWhere((p) => p.kind == kind);
+  LocalPack? of(LocalModelKind kind) =>
+      localPacks.where((p) => p.kind == kind).firstOrNull;
+  final vi = of(LocalModelKind.transducer);
   final others = of(LocalModelKind.senseVoice);
-  if (!mix.contains('vi') ||
+  if (vi == null ||
+      others == null ||
+      !mix.contains('vi') ||
       !mix.contains('en') ||
       !mix.every((l) => l == 'vi' || others.languages.contains(l)) ||
       (ram != null && ram < bigPackRamMb)) {
     return const [];
   }
-  return [of(LocalModelKind.transducer), others];
+  return [vi, others];
 }
 
 bool _hasPair(String lang, Set<String> installed) {
@@ -395,9 +432,11 @@ Map<SpokenScript, LocalPack> expertPacksFor(
   Set<String> installed = const {},
 ]) => {
   for (final e in _expertChoices(lang).entries)
-    e.key:
-        e.value.where((p) => installed.contains(p.id)).firstOrNull ??
-        e.value.first,
+    // An edition may leave out the packs for one side.
+    if (e.value.isNotEmpty)
+      e.key:
+          e.value.where((p) => installed.contains(p.id)).firstOrNull ??
+          e.value.first,
 };
 
 Map<SpokenScript, List<LocalPack>> _expertChoices(String lang) {
@@ -410,21 +449,21 @@ Map<SpokenScript, List<LocalPack>> _expertChoices(String lang) {
       (ram != null && ram < bigPackRamMb)) {
     return const {};
   }
-  LocalPack of(LocalModelKind kind) =>
-      localPacks.firstWhere((p) => p.kind == kind);
+  LocalPack? of(LocalModelKind kind) =>
+      localPacks.where((p) => p.kind == kind).firstOrNull;
   return {
     // Indonesian, Malay and Filipino use the same letters: with one of
     // them in the mix the writing does not give Vietnamese away.
     if (mix.contains('vi') && !mix.any(const {'id', 'ms', 'tl'}.contains))
-      SpokenScript.latin: [of(LocalModelKind.transducer)],
+      SpokenScript.latin: [?of(LocalModelKind.transducer)],
     if (mix.any(const {'ja', 'ko', 'zh'}.contains))
       SpokenScript.eastAsian: [
         // Knows Japanese only: Korean or Chinese next to it need SenseVoice.
         if (!mix.contains('ko') &&
             !mix.contains('zh') &&
             (ram == null || ram >= hugePackRamMb))
-          of(LocalModelKind.nemoCtc),
-        of(LocalModelKind.senseVoice),
+          ?of(LocalModelKind.nemoCtc),
+        ?of(LocalModelKind.senseVoice),
       ],
   };
 }

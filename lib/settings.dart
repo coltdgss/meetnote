@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'edition.dart';
+import 'services/account.dart';
 import 'services/my_context.dart';
 import 'services/record_presets.dart';
 import 'services/usage.dart';
@@ -48,16 +50,20 @@ class Settings extends ChangeNotifier {
   final Map<ApiKey, String> _keys = {};
 
   /// Interface language chosen in Settings: system or a code in [uiLangs].
-  String uiLang = 'vi';
+  String uiLang = isPlayEdition ? 'system' : 'vi';
 
   /// Languages the interface is translated into.
   static final uiLangs = languageCodes;
+
+  /// The phone's language in tests, which cannot set the real one.
+  @visibleForTesting
+  static String? phoneLang;
 
   /// The interface language in use: the phone's language when uiLang is
   /// system (English if the phone uses a language the app does not have).
   String get effectiveUiLang {
     if (uiLang != 'system') return uiLang;
-    final code = PlatformDispatcher.instance.locale.languageCode;
+    final code = phoneLang ?? PlatformDispatcher.instance.locale.languageCode;
     return uiLangs.contains(code) ? code : 'en';
   }
 
@@ -68,22 +74,51 @@ class Settings extends ChangeNotifier {
   /// The mix of languages last chosen, offered first in the pickers.
   String mixLang = 'vi+ja';
 
+  /// The languages a new install of the commercial edition starts with: the
+  /// interface language [ui] and the next one set on the phone ([phone],
+  /// best first). When these are only one, English is the other (Spanish
+  /// beside English). The first is ticked, both are the mix offered first.
+  static List<String> firstLangs(String ui, List<String> phone) {
+    final own = {
+      // An interface that follows the phone may lack the phone's language;
+      // the meetings are held in it all the same.
+      if (ui != 'system') ui,
+      ...phone,
+    }.where((l) => languageOf(l) != null).toList();
+    if (own.isEmpty) own.add('en');
+    return [...own, own.first == 'en' ? 'es' : 'en'].take(2).toList();
+  }
+
+  /// Until the customer picks languages, they follow the interface.
+  void _startLangs() {
+    final first = firstLangs(uiLang, [
+      for (final l in PlatformDispatcher.instance.locales) l.languageCode,
+    ]);
+    if (!_prefs.containsKey('mixLang')) mixLang = mixCode(first);
+    if (_prefs.containsKey('quickLang')) return;
+    quickLang = first.first;
+    if (!_prefs.containsKey('meetingLang')) meetingLang = quickLang;
+  }
+
   /// Spoken language the next recording starts in: the one, or the mix,
   /// ticked last on the language board (home or recording screen).
   String quickLang = 'vi';
 
   /// Keeps the languages ticked on the board for the next recordings. A mix
-  /// is also offered first in the other pickers.
+  /// is also offered first in the other pickers. Settings shows the same
+  /// language, unless a saved set of choices is in use: the set's own
+  /// language then leaves the usual one alone.
   Future<void> setQuickLang(String lang) async {
     // Settings shows the same language as the home screen.
     await set('meetingLang', lang);
     await set('quickLang', lang);
+    if (!presets.any((p) => p.id == lastPreset)) await set('meetingLang', lang);
     if (isMixLang(lang)) await set('mixLang', lang);
   }
 
   /// Language of the report: `meeting`, one language or two (see
   /// [reportLangs]).
-  String outputLang = 'vi';
+  String outputLang = isPlayEdition ? 'meeting' : 'vi';
 
   /// free: only Gemini on a free AI Studio key. paid: any provider, with
   /// spending limits. Until the user picks one, it follows the keys: a key
@@ -140,6 +175,10 @@ class Settings extends ChangeNotifier {
   /// reached, when it has the language's pack.
   bool offlineLocal = true;
 
+  /// Commercial edition: whether meetings are transcribed and translated
+  /// online where the plan includes it. Off: everything stays on the device.
+  bool onlineListen = true;
+
   /// When the choices that habits can also suggest (see
   /// services/record_habits.dart) were last picked by the user: only
   /// meetings recorded after that count as a habit.
@@ -192,7 +231,7 @@ class Settings extends ChangeNotifier {
   DateTime? legalAcceptedAt;
 
   /// Recognise saved people by their voice after transcription.
-  bool voiceMatch = true;
+  bool voiceMatch = voicePrintsAllowed;
 
   /// Microphone mode: far (the default), auto (chosen for each recording
   /// from what it hears),
@@ -252,7 +291,7 @@ class Settings extends ChangeNotifier {
 
   /// Live translation while recording: on from the start, and kept as the
   /// user last left it.
-  bool liveTranslate = true;
+  bool liveTranslate = !isPlayEdition;
 
   /// Who translates live: device (the default: free, nothing said leaves it)
   /// ai, the analysis AI over the network, or live, Soniox while it
@@ -263,19 +302,36 @@ class Settings extends ChangeNotifier {
   /// plan (a request for each line would use up a free key at once) and with
   /// a key.
   bool get translatesByAi =>
-      translateBy == 'ai' && !isFree && llmChain.isNotEmpty;
+      !isPlayEdition && translateBy == 'ai' && !isFree && llmChain.isNotEmpty;
 
   /// Whether Soniox translates while it transcribes: chosen, and Soniox is
   /// the live service, with a key.
-  bool get translatesWhileHearing =>
-      translateBy == 'live' &&
-      !isFree &&
-      liveStt == 'soniox' &&
-      hasKey(ApiKey.soniox);
+  /// In the commercial edition it always does where the plan has it.
+  bool get translatesWhileHearing => isPlayEdition
+      ? listensOnline
+      : translateBy == 'live' &&
+            !isFree &&
+            liveStt == 'soniox' &&
+            hasKey(ApiKey.soniox);
+
+  /// Commercial edition: whether a meeting that starts now is heard online.
+  bool get listensOnline =>
+      isPlayEdition &&
+      onlineListen &&
+      liveStt != 'off' &&
+      Account.instance.canListen;
+
+  /// The live service asked for: the choice in Settings, or in the
+  /// commercial edition what the plan gives.
+  String get liveChoice => listensOnline ? 'soniox' : liveStt;
 
   /// The notice about it has been read. Nothing is translated, and no pack
   /// is looked for or downloaded, before.
   bool translateNoticeSeen = false;
+
+  /// Whether the user has decided about it, in the question before the first
+  /// recording (commercial edition) or with the switch.
+  bool translateAsked = false;
 
   /// The language the user reads: lines in other languages are translated
   /// into it, and lines in it into the meeting's other language. Empty: the
@@ -306,9 +362,13 @@ class Settings extends ChangeNotifier {
       contextWeekly ??
       (autoGlossary && (myContext.trialEnd?.isAfter(now) ?? false));
 
+  static const playContextChars = 2000;
+
   /// Background for the AI: the user's context, then their own note.
+  /// Our server counts long texts as more AI minutes and pays for them, so
+  /// the commercial edition sends the latest [playContextChars] of it.
   String get contextText => [
-    myContext.promptNote(),
+    myContext.promptNote(maxChars: isPlayEdition ? playContextChars : null),
     glossary.trim(),
   ].where((x) => x.isNotEmpty).join('\n\n');
 
@@ -350,7 +410,7 @@ class Settings extends ChangeNotifier {
     final mix = _prefs.getString('mixLang');
     if (mix != null && isMixLang(mix)) {
       mixLang = mix;
-    } else {
+    } else if (!isPlayEdition) {
       if (_prefs.getKeys().isNotEmpty && meetingLang == 'auto') {
         meetingLang = mixLang;
         await _prefs.setString('meetingLang', meetingLang);
@@ -359,6 +419,7 @@ class Settings extends ChangeNotifier {
       await _prefs.setString('mixLang', mixLang);
     }
     quickLang = _prefs.getString('quickLang') ?? quickLang;
+    if (isPlayEdition) _startLangs();
     outputLang = _prefs.getString('outputLang') ?? outputLang;
     _plan = _prefs.getString('plan');
     sttProvider = _prefs.getString('sttProvider') ?? sttProvider;
@@ -387,7 +448,9 @@ class Settings extends ChangeNotifier {
     llmAutoSwitch = _prefs.getBool('llmAutoSwitch') ?? llmAutoSwitch;
     readyTips = _prefs.getBool('readyTips') ?? readyTips;
     offlineLocal = _prefs.getBool('offlineLocal') ?? offlineLocal;
+    onlineListen = _prefs.getBool('onlineListen') ?? onlineListen;
     glossary = _prefs.getString('glossary') ?? glossary;
+    translateAsked = _prefs.containsKey('liveTranslate');
     liveTranslate = _prefs.getBool('liveTranslate') ?? liveTranslate;
     translateTo = _prefs.getString('translateTo') ?? translateTo;
     translateBy = _prefs.getString('translateBy') ?? translateBy;
@@ -470,7 +533,8 @@ class Settings extends ChangeNotifier {
       _prefs.getString('legalAcceptedAt') ?? '',
     );
     calendarLink = _prefs.getBool('calendarLink') ?? calendarLink;
-    voiceMatch = _prefs.getBool('voiceMatch') ?? voiceMatch;
+    voiceMatch =
+        voicePrintsAllowed && (_prefs.getBool('voiceMatch') ?? voiceMatch);
     micMode = _prefs.getString('micMode') ?? micMode;
     audioQuality = _prefs.getString('audioQuality') ?? audioQuality;
     micDevice = _prefs.getString('micDevice') ?? '';
@@ -497,8 +561,9 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
-  String? key(ApiKey k) => _keys[k];
-  bool hasKey(ApiKey k) => (_keys[k] ?? '').isNotEmpty;
+  /// The commercial edition uses no keys of the user's.
+  String? key(ApiKey k) => isPlayEdition ? null : _keys[k];
+  bool hasKey(ApiKey k) => (key(k) ?? '').isNotEmpty;
 
   Future<void> setKey(ApiKey k, String value) async {
     final v = value.trim();
@@ -516,6 +581,7 @@ class Settings extends ChangeNotifier {
     switch (name) {
       case 'uiLang':
         uiLang = value;
+        if (isPlayEdition) _startLangs();
       case 'meetingLang':
         meetingLang = value;
       case 'mixLang':
@@ -775,10 +841,13 @@ class Settings extends ChangeNotifier {
         readyTips = v;
       case 'offlineLocal':
         offlineLocal = v;
+      case 'onlineListen':
+        onlineListen = v;
       case 'exportMark':
         exportMark = v;
       case 'liveTranslate':
         liveTranslate = v;
+        translateAsked = true;
       case 'translateNotice':
         translateNotice = v;
       case 'contextWeekly':
@@ -792,11 +861,14 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool get isFree => plan == 'free';
+  /// Whether the user's own free Gemini key does everything (never in the
+  /// commercial edition, where [Account] holds the plan).
+  bool get isFree => !isPlayEdition && plan == 'free';
 
   /// Speech-to-text provider actually used: Gemini in free mode; otherwise
   /// the chosen one, or the other one when only its key was entered.
   String get effectiveStt {
+    if (isPlayEdition) return 'local';
     if (isFree) return 'gemini';
     if (hasKey(keyFor(sttProvider))) return sttProvider;
     for (final p in const ['assemblyai', 'soniox', 'gemini']) {
@@ -812,6 +884,7 @@ class Settings extends ChangeNotifier {
   /// is installed is checked when recording starts.
   String? get effectiveLive {
     if (liveStt == 'off') return null;
+    if (isPlayEdition) return listensOnline ? 'soniox' : 'local';
     if (liveStt == 'local') return 'local';
     return cloudLive;
   }
@@ -820,6 +893,7 @@ class Settings extends ChangeNotifier {
   /// Also the stand-in when on-device is chosen but the meeting language
   /// has no pack on the phone, so the transcript still shows live.
   String? get cloudLive {
+    if (isPlayEdition) return listensOnline ? 'soniox' : null;
     if (isFree) return hasKey(ApiKey.gemini) ? 'gemini' : null;
     const cloud = {'soniox', 'assemblyai', 'gemini'};
     if (cloud.contains(liveStt) && hasKey(keyFor(liveStt))) return liveStt;
@@ -851,6 +925,7 @@ class Settings extends ChangeNotifier {
   /// [llmAutoSwitch]) every other one that has a key. Free mode only has
   /// Gemini.
   List<String> get llmChain {
+    if (isPlayEdition) return const [managedProvider];
     if (isFree) return [if (hasKey(ApiKey.gemini)) 'gemini'];
     final withKey = <String>{
       for (final p in [llmProvider, ...llmOrder])
@@ -897,7 +972,13 @@ class Settings extends ChangeNotifier {
 
   /// Whether notes are made while recording: on the paid plan only, since
   /// they take about 6 requests an hour, and only with an analysis key.
-  bool get liveNotesOn => liveNotes && !isFree && llmChain.isNotEmpty;
+  bool get liveNotesOn =>
+      liveNotes &&
+      !isFree &&
+      llmChain.isNotEmpty &&
+      (!isPlayEdition ||
+          ((Account.instance.state?.liveNotes ?? false) &&
+              !Account.instance.outOfMinutes));
 
   /// Whether the report is written in parts (big picture, parts, final
   /// pass). On the free plan the parts run one by one (see Pipeline).

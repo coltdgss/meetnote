@@ -47,6 +47,10 @@ abstract class TranslateEngine {
   /// engine then only does what is left.
   bool get streams => false;
 
+  /// Whether it translates only while it hears: what is left is for the
+  /// device's own engine, and nothing for an AI.
+  bool get onlyStreams => false;
+
   /// Whether the model on a PC translates.
   bool get onThisPc => !byGoogle && !byAi;
 

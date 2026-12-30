@@ -219,8 +219,27 @@ class MyContext {
       if (!x.kind.isChoice) x.text,
   ].join('\n');
 
-  /// Background for the AI; '' when there is nothing.
-  String promptNote() {
+  /// Background for the AI; '' when there is nothing. With [maxChars] the
+  /// names and words confirmed longest ago are left out until it fits.
+  String promptNote({int? maxChars}) {
+    final note = _promptNote();
+    if (maxChars == null || note.length <= maxChars) return note;
+    final names = [
+      for (final x in items)
+        if (!x.kind.isChoice && x.kind != ContextKind.name) x,
+    ]..sort((a, b) => a.at.compareTo(b.at));
+    final left = [...items];
+    var over = note.length - maxChars;
+    for (final x in names) {
+      if (over <= 0) break;
+      left.remove(x);
+      // The entry and the comma before it.
+      over -= x.text.length + 2;
+    }
+    return MyContext(items: left)._promptNote();
+  }
+
+  String _promptNote() {
     String list(ContextKind k) =>
         of(k)
             .map((x) => k.isChoice ? _english[x.text] ?? x.text : x.text)

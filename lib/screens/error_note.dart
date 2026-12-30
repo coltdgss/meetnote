@@ -5,6 +5,7 @@ library;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../edition.dart';
 import '../l10n.dart';
 import '../services/app_log.dart';
 import '../services/fetch_file.dart';
@@ -28,6 +29,10 @@ String? _known(String e) {
   final pack = RegExp(r'(stt_pack_wifi|stt_pack_failed)\|(.+)').firstMatch(e);
   if (pack != null) return t(pack[1]!).replaceAll('{x}', pack[2]!.trim());
   for (final k in [
+    'limit_plan',
+    'limit_premium',
+    'limit_pro',
+    'limit_service',
     'missing_stt_key',
     'missing_llm_key',
     'no_speech',
@@ -47,7 +52,11 @@ String friendlyError(String? e, {String? lead}) {
   if (e == null || e.isEmpty) return '';
   final known = _known(e);
   if (known != null) return known;
-  final kind = errorKind(e);
+  var kind = errorKind(e);
+  // The user has no key, account or model of their own to look after there.
+  if (isPlayEdition && const ['bad_key', 'quota', 'model'].contains(kind)) {
+    kind = 'server';
+  }
   if (kind == null) return '${lead ?? t('err_unknown')} ${t('err_next')}';
   final why = t(kind == 'signin' ? 'drive_signin_needed' : 'err_$kind');
   return lead == null ? why : '$lead $why';

@@ -68,7 +68,7 @@ class SystemAudioService : Service() {
         )
         val n = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("MeetNote")
+            .setContentTitle(applicationInfo.loadLabel(packageManager))
             .setContentText(text ?: "Recording device sound")
             .setOngoing(true)
             .build()

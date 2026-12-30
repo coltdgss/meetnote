@@ -16,9 +16,12 @@ import 'meeting_type_picker.dart';
 import '../services/ai_translator.dart';
 import '../services/auto_name.dart';
 import '../services/channel_split.dart';
+import '../services/account.dart' show Account, meetingKey;
 import '../services/live_stt.dart';
+import '../services/managed_listen.dart';
 import '../services/live_translate.dart';
 import '../services/local_speech.dart';
+import '../services/my_context.dart';
 import '../services/rolling.dart';
 import '../services/speech_gate.dart';
 import '../services/mic_devices.dart';
@@ -28,6 +31,7 @@ import '../services/notify.dart';
 import '../services/project_memory.dart';
 import '../services/recorder.dart';
 import '../services/record_habits.dart';
+import '../services/second_language.dart';
 import '../services/storage_guard.dart';
 import '../services/system_audio.dart';
 import '../services/term_pairs.dart';
@@ -77,6 +81,9 @@ class _RecordScreenState extends State<RecordScreen> {
   final _rec = MeetingRecorder();
   Meeting? _meeting;
   bool _paused = false;
+
+  /// Ends the online connection when a pause gets long.
+  Timer? _rest;
   bool _stopping = false;
   String? _error;
 
@@ -143,7 +150,14 @@ class _RecordScreenState extends State<RecordScreen> {
   ChannelLevels? _levelsOut;
   StreamSubscription<Uint8List>? _sysSub;
   Timer? _clock;
-  bool _liveWasConnected = true;
+  String _liveMode = 'online';
+
+  /// The minutes of the plan ran out in this meeting, and that was said.
+  bool _overSaid = false;
+
+  /// The plan includes online transcription but has no minutes left, so this
+  /// meeting is heard on the device.
+  bool _startedOut = false;
 
   /// Whether the recording details above the live text are open. They fold
   /// back into their button by themselves, or on a touch anywhere else.
@@ -211,9 +225,9 @@ class _RecordScreenState extends State<RecordScreen> {
     // online service with a key stands in, else the meeting is
     // transcribed after recording and the screen says why.
     final live = chooseLive(
-      chosen: s.liveStt,
+      chosen: s.liveChoice,
       packReady:
-          (s.liveStt == 'local' || s.liveOverLimit) &&
+          (s.liveChoice == 'local' || s.liveOverLimit) &&
           await LocalPacks.instance.readyFor(_lang),
       cloud: s.cloudLive,
       overLimit: s.liveOverLimit,
@@ -221,7 +235,9 @@ class _RecordScreenState extends State<RecordScreen> {
     final liveProvider = live.provider;
     _liveOff = live.off;
     _liveStandIn =
-        s.liveStt == 'local' && liveProvider != null && liveProvider != 'local';
+        s.liveChoice == 'local' &&
+        liveProvider != null &&
+        liveProvider != 'local';
     _systemOk = await SystemAudio.instance.supported();
     var source = SoundSource.parse(setup?.source ?? startSource(_systemOk));
     if (source.usesSystem && !_systemOk) {
@@ -404,13 +420,24 @@ class _RecordScreenState extends State<RecordScreen> {
       live = LiveTranscriber(
         provider,
         () {
-          final c = (RecordScreen.connectForTest ?? liveConnectionFor)(
-            provider,
-            provider == 'local' ? '' : s.key(Settings.keyFor(provider))!,
-            // Read at each new session, so a switch takes effect.
-            language: _lang,
-            terms: hearingTerms(s, m, memory),
-          );
+          final terms = hearingTerms(s, m, memory);
+          final c =
+              isPlayEdition &&
+                  provider == 'soniox' &&
+                  RecordScreen.connectForTest == null
+              ? (ManagedSonioxLive(
+                  meeting: meetingKey(m.id),
+                  position: () => _live?.seconds ?? 0,
+                  language: _lang,
+                  terms: terms,
+                )..onOver = _onOver)
+              : (RecordScreen.connectForTest ?? liveConnectionFor)(
+                  provider,
+                  s.key(Settings.keyFor(provider)) ?? '',
+                  // Read at each new session, so a switch takes effect.
+                  language: _lang,
+                  terms: terms,
+                );
           // Only while translation is on and its notice was read.
           if (_translator != null) {
             streamTranslation(
@@ -438,18 +465,26 @@ class _RecordScreenState extends State<RecordScreen> {
               ),
       );
       live.addListener(_onLive);
+      _startedOut =
+          isPlayEdition &&
+          s.onlineListen &&
+          s.liveStt != 'off' &&
+          Account.instance.hasOnline &&
+          !Account.instance.canListen;
       _live = live;
       _names = {
         for (final a in m.attendees) a.name,
         for (final p in memory.people) p.name,
         ...s.knownPeople,
+        for (final x in s.myContext.items)
+          if (x.kind == ContextKind.name ||
+              x.kind == ContextKind.person ||
+              x.kind == ContextKind.company ||
+              x.kind == ContextKind.partner)
+            x.text,
       }.where((n) => n.trim().isNotEmpty).toList();
       _syncTranslator();
-      _notes = RollingNotes.forLive(
-        live,
-        s,
-        outputLang: reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
-      );
+      _notes = RollingNotes.forLive(live, s, outputLang: writeLangFor(m, s));
     }
     final title = t('recording');
     final text = t(provider != null ? 'live_notif_text' : 'notif_text');
@@ -520,7 +555,7 @@ class _RecordScreenState extends State<RecordScreen> {
         final mic = _mic;
         if (mic == null) rethrow;
         // That microphone does not open: record with the device's own.
-        debugPrint('microphone ${mic.label} failed to start: $e');
+        debugPrint('microphone (${mic.type.name}) failed to start: $e');
         _micsFailed.add(mic.id);
         _mic = null;
         stream = await open();
@@ -785,11 +820,16 @@ class _RecordScreenState extends State<RecordScreen> {
     _say(t('mic_dev_failed').replaceAll('{x}', micName(mic)));
   }
 
-  void _say(String text) {
+  void _say(String text, {int seconds = 4}) {
     if (!mounted || _stopping) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          duration: Duration(seconds: seconds),
+        ),
+      );
   }
 
   /// The microphone in use; a tap picks another, also while recording. A
@@ -1201,15 +1241,39 @@ class _RecordScreenState extends State<RecordScreen> {
     if (live == null || !mounted) return;
     // Warn in the notification when live transcription drops: the screen
     // is often off during a meeting. Recording itself goes on.
-    final ok = live.connected || !live.failing;
-    if (ok != _liveWasConnected && !_alerting) {
-      _liveWasConnected = ok;
-      _rec.notify(
-        title: t('recording'),
-        text: ok ? t('live_notif_text') : t('live_offline'),
-      );
+    final mode = live.onDevice
+        ? (live.refused != null ? 'ended' : 'device')
+        : live.connected || !live.failing
+        ? 'online'
+        : 'offline';
+    if (mode != _liveMode && !_alerting) {
+      final before = _liveMode;
+      _liveMode = mode;
+      final p = liveLabel(live.provider);
+      final text = switch (mode) {
+        'ended' => t('live_plan_ended'),
+        'device' => t('live_on_device').replaceAll('{p}', p),
+        'offline' => t('live_offline'),
+        _ => t('live_notif_text'),
+      };
+      _rec.notify(title: t('recording'), text: text);
+      // Who transcribes changed: said wherever the user is in the app, also
+      // when the recording screen is hidden. No sound: people are talking.
+      if (live.onDevice) {
+        _say(text, seconds: 8);
+      } else if (mode == 'online' && before == 'device') {
+        _say(t('live_back_online').replaceAll('{p}', p), seconds: 8);
+      }
     }
     setState(() {});
+  }
+
+  void _onOver(int minutes) {
+    if (_overSaid || !mounted) return;
+    _overSaid = true;
+    final text = t('live_minutes_over').replaceAll('{n}', '$minutes');
+    if (!_alerting) _rec.notify(title: t('recording'), text: text);
+    _say(text, seconds: 8);
   }
 
   /// Shows the sound level [db]. The "microphone lost" warning watches
@@ -1295,8 +1359,13 @@ class _RecordScreenState extends State<RecordScreen> {
     } else {
       if (_source.usesMic) await _rec.pause();
       _watch.stop();
+      // The service charges for as long as it is connected.
+      if (isPlayEdition) {
+        _rest = Timer(const Duration(seconds: 30), () => _live?.rest());
+      }
     }
     setState(() => _paused = !_paused);
+    if (!_paused) _rest?.cancel();
     RecordingHost.instance.paused.value = _paused;
   }
 
@@ -1619,8 +1688,8 @@ class _RecordScreenState extends State<RecordScreen> {
 
   @override
   void dispose() {
-    _lister.dispose();
     _detailsHide?.cancel();
+    _lister.dispose();
     _ticker?.cancel();
     _micPoll?.cancel();
     _storageTimer?.cancel();
@@ -1971,6 +2040,15 @@ class _RecordScreenState extends State<RecordScreen> {
     final notices = [
       ?_notice(),
       ?_deviceNotice(),
+      if (_startedOut && !live.onDevice)
+        Row(
+          key: const ValueKey('live_start_device'),
+          children: [
+            Icon(Icons.smartphone, size: 18, color: scheme.primary),
+            const SizedBox(width: 8),
+            Expanded(child: Text(t('live_start_device'))),
+          ],
+        ),
       if (live.onDevice)
         Row(
           key: const ValueKey('live_on_device'),
@@ -1979,7 +2057,10 @@ class _RecordScreenState extends State<RecordScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                t('live_on_device').replaceAll('{p}', liveLabel(live.provider)),
+                live.refused != null
+                    ? t('live_plan_ended')
+                    : t('live_on_device')
+                          .replaceAll('{p}', liveLabel(live.provider)),
               ),
             ),
           ],

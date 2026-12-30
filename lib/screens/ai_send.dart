@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../edition.dart';
 import '../l10n.dart';
 import '../platform.dart';
 import '../services/ai_prompts.dart';
@@ -27,6 +28,7 @@ class AiSendBar extends StatelessWidget {
     super.key,
     required this.report,
     required this.sent,
+    this.quiet = false,
     required this.onPick,
     required this.onSend,
     required this.onChangeApp,
@@ -38,6 +40,9 @@ class AiSendBar extends StatelessWidget {
 
   /// Already sent as it is: nothing more to point at.
   final bool sent;
+
+  /// Do not point at the first step: the meeting has a report already.
+  final bool quiet;
 
   /// The kind comes from "don't ask again": ready to send, no guiding.
   final bool kept;
@@ -71,7 +76,7 @@ class AiSendBar extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (!sent) ...[
+                  if (!sent && !(quiet && r == null)) ...[
                     Semantics(
                       liveRegion: true,
                       child: Text(
@@ -111,10 +116,10 @@ class AiSendBar extends StatelessWidget {
                         child: Spotlight(
                           id: 'ai_pick',
                           text: t('spot_ai_pick'),
-                          when: r == null,
+                          when: r == null && !quiet,
                           onTap: onPick,
                           child: GuidePulse(
-                            active: r == null,
+                            active: r == null && !quiet,
                             child: OutlinedButton.icon(
                               key: const ValueKey('ai_pick'),
                               style: style.copyWith(
@@ -416,6 +421,15 @@ Future<AiApp?> pickAiApp(
                       : Icons.auto_awesome_outlined,
                 ),
                 title: Text(a.name),
+              ),
+            ),
+          if (isPlayEdition)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+              child: Text(
+                t('ai_send_note'),
+                key: const ValueKey('ai_send_note'),
+                style: Theme.of(c).textTheme.bodySmall,
               ),
             ),
           _KeepTick(

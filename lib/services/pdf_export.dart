@@ -141,7 +141,7 @@ Future<Uint8List> markdownToPdf(
     boldItalic: bold,
     fontFallback: [for (final f in fonts.fallback) ttf(f)],
   );
-  final doc = pw.Document(title: title, creator: 'MeetNote', theme: theme);
+  final doc = pw.Document(title: title, creator: Brand.name, theme: theme);
   final blocks = <pw.Widget>[];
   final lines = const LineSplitter().convert(markdown);
   for (var i = 0; i < lines.length; i++) {

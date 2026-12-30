@@ -3,6 +3,9 @@
 /// to it. It is told the glossary and what was said just before.
 library;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
+
+import '../edition.dart';
 import '../languages.dart';
 import '../settings.dart';
 import 'live_stt.dart';
@@ -135,6 +138,44 @@ class SonioxTranslator extends AiTranslator {
       : super.translateIn(text, from, to, words: words, before: before);
 }
 
+/// The same in the commercial edition, where no AI translates single lines:
+/// what Soniox leaves is translated on the device, with its packs.
+class ManagedTranslator extends SonioxTranslator {
+  TranslateEngine get _own => TranslateEngine.device;
+  @override
+  bool get onlyStreams => true;
+  @override
+  bool get needsPacks => _own.available && _own.needsPacks;
+  @override
+  bool get onePack => _own.onePack;
+  @override
+  int packMb(int langs) => _own.packMb(langs);
+  @override
+  ValueListenable<double?>? get progress => _own.progress;
+  @override
+  void cancelDownload() => _own.cancelDownload();
+  @override
+  Future<Set<String>> models() =>
+      _own.available ? _own.models() : super.models();
+  @override
+  Future<void> download(String lang) => _own.download(lang);
+  @override
+  Future<void> delete(String lang) => _own.delete(lang);
+  @override
+  Future<void> close() => _own.close();
+
+  @override
+  Future<String> translateIn(
+    String text,
+    String from,
+    String to, {
+    List<(String, String)> words = const [],
+    List<String> before = const [],
+  }) async => _own.available
+      ? _own.translateIn(text, from, to, words: words, before: before)
+      : '';
+}
+
 /// The two languages of a meeting in [spoken] to translate between, for
 /// someone who reads [reader]; null when there are more than two.
 (String, String)? streamPair(
@@ -169,7 +210,7 @@ void streamTranslation(
 }
 
 final _ai = AiTranslator();
-final _soniox = SonioxTranslator();
+final _soniox = isPlayEdition ? ManagedTranslator() : SonioxTranslator();
 bool _waiting = false;
 
 /// Takes the translator the settings ask for. While a recording is being

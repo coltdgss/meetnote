@@ -340,4 +340,12 @@ void main() {
       expect(shown(tester), isTrue);
     });
   });
+
+  test('at first the interface language and another of the phone', () {
+    expect(Settings.firstLangs('system', ['ja', 'de', 'fr']), ['ja', 'de']);
+    expect(Settings.firstLangs('de', ['ja']), ['de', 'ja']);
+    expect(Settings.firstLangs('system', ['ko']), ['ko', 'en']);
+    expect(Settings.firstLangs('system', ['en', 'en']), ['en', 'es']);
+    expect(Settings.firstLangs('system', ['xx']), ['en', 'es']);
+  });
 }

@@ -9,6 +9,19 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - **Giữ đúng Người A, B sau khi Soniox nối lại** hoặc sau khi đổi ngôn ngữ giữa cuộc họp. Đoạn máy chép trong lúc mất mạng cũng được gán đúng người.
 - **Soniox kèm dịch:** người nói dài không nghỉ được xuống dòng theo quy tắc của từng ngôn ngữ, bản dịch đi theo đúng dòng. Đổi sang ngôn ngữ khác thì xuống dòng mới; từ mượn vẫn nằm trong câu.
 
+### Bản thương mại: chép lời và dịch song ngữ trực tuyến
+- **Gói Nâng cao và Premium** chép lời, tách người nói và dịch song ngữ bằng Soniox ngay trong cuộc họp, giống nhau ở hai gói. Khách không cần nhập key. Gói Miễn phí chép lời và dịch trên máy.
+- **Mất mạng hoặc hết phút** thì máy tự chép tiếp, các đoạn này được đánh dấu; có mạng lại thì tự quay về chép trực tuyến. Mỗi đoạn chép trên máy chép lại trực tuyến được một lần.
+- Gói được giữ nguyên từ lúc bắt đầu tới hết cuộc họp. Mỗi cuộc họp tính phút một lần cho cả chép lời và báo cáo.
+- Cài đặt → Ghi âm có lựa chọn giữ chép lời trên máy. App báo trước mỗi lần ghi có gửi âm thanh đi.
+- Chính sách quyền riêng tư, điều khoản, màn hình đồng ý và khai báo Google Play ghi rõ âm thanh được gửi tới Soniox.
+- File nhập vào vẫn được chép trên máy.
+- **Báo cho khách khi có chuyển đổi:** đang họp mà chuyển sang chép trên máy, quay lại chép trực tuyến hoặc sắp hết phút thì hiện thông báo trong app và trên thanh thông báo, không kêu. Khi gói thay đổi, app báo gói mới gồm những gì từ cuộc họp tiếp theo.
+
+### Đọc mẫu để chép đúng hơn
+- Cài đặt → Người & từ ngữ → **Đọc mẫu để chép đúng hơn**: đọc câu chứa từ riêng, chọn từ bị nghe sai để lưu vào từ điển riêng. Từ đã lưu được tự động sửa trong mọi cuộc họp sau, với mọi dịch vụ chép lời.
+- Giọng đọc chỉ lưu trên máy: không gửi đi, không đồng bộ Drive, không có trong bản sao lưu. Xóa được bất kỳ lúc nào.
+
 ### Chép lời bằng Soniox sau cuộc họp, dịch trực tiếp bằng AI
 - **Soniox chép lại cả cuộc họp** sau khi ghi hoặc khi nhập file, không chỉ chép trực tiếp. Có tách người nói, giữ đúng các ngôn ngữ đã chọn, khoảng $0.10/giờ. App xoá âm thanh và bản chép trên Soniox ngay khi lấy xong. Bộ mới "Soniox + Claude" ở Cài đặt → AI & tài khoản bật Soniox cho cả lúc họp lẫn sau họp.
 - **Dịch ngay khi đang nói (Soniox):** bản dịch chạy theo lời nói, không chờ hết câu, dùng Bảng thuật ngữ. Dịch giữa hai thứ tiếng, khoảng $0.18/giờ gồm cả chép lời. Bộ "Soniox + Claude" bật sẵn cách dịch này.
@@ -62,6 +75,74 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Khi có người nói mà chữ chưa ra, chỗ câu tiếp theo sẽ hiện có ba chấm nhảy lần lượt, kèm chữ "Đang nghe…" rồi "Đang chép lời…". Trước đây chỉ có dấu "…" đứng yên, và dấu này tắt đúng lúc máy đang chép nên trông như bị dừng.
 - Ba chấm theo đúng việc máy đang làm: tạm dừng thì đứng yên; im lặng, tắt mic hoặc mất kết nối thì không hiện.
 
+### Báo cáo song ngữ với hai ngôn ngữ bất kỳ, mọi nơi chọn ngôn ngữ dùng chung bảng ô tích
+- Ngôn ngữ báo cáo chọn trên bảng ô tích như ở màn hình chính: tích 1 ngôn ngữ, tích 2 để viết song ngữ (ví dụ Nhật + Anh), hoặc "Theo ngôn ngữ cuộc họp". Trước đây chỉ có sẵn cặp Việt + Nhật. Áp dụng ở Cài đặt, bảng trước khi ghi, cài đặt cho cuộc họp, chuẩn bị cuộc họp, phân tích lại, biên bản và lúc gửi báo cáo bằng ngôn ngữ khác.
+- Ngôn ngữ nói trong cuộc họp cũng dùng bảng này ở mọi nơi, có thêm "Tự động nhận diện". Mục "Ngôn ngữ trộn" riêng trong Cài đặt được bỏ, vì tích từ 2 ô trên bảng là trộn.
+- Báo cáo song ngữ dài hơn nên tốn thêm AI. Báo cáo và lựa chọn Việt + Nhật cũ vẫn dùng như trước. Máy chưa cập nhật app sẽ không hiểu các cặp mới và viết bằng tiếng Việt.
+
+### Sửa lỗi: số viết bằng chữ không còn bị báo nhầm
+- Khi bản chép lời ghi số bằng chữ ("one thousand and twenty", "một nghìn không trăm hai mươi", "二千"), app hiểu đúng con số nên không còn báo nhầm là số đó không có trong cuộc họp. Có tiếng Anh, Việt, Nhật và Trung.
+
+### Bản thương mại Meet Note (`com.gsslabs.meetnote`, chưa phát hành)
+- **Cùng cải thiện Meet Note (không bắt buộc):** màn hình đồng ý lần đầu có thêm phần xin phép riêng, hai công tắc đều tắt sẵn: chia sẻ từ đã sửa và đánh giá bản chép lời, gửi số đếm sử dụng ẩn danh. Không bật thì app vẫn dùng như nhau. Chỉ gửi từng từ, không gửi âm thanh, cả câu, tên app biết hay cuộc họp bảo mật; chỉ lấy từ bản chép làm trên máy. Từ đã sửa chờ một ngày để khách xem và bỏ ra; tắt chia sẻ thì máy chủ xóa.
+- Từ nào có từ 3 người sửa giống nhau thì Owner thấy ở `/v1/hub/improve`; duyệt rồi thì mọi app tự sửa từ đó.
+- Nút **"Đề xuất cải tiến"** ở Cài đặt → Giới thiệu: khách viết ý kiến gửi về máy chủ.
+- Cài đặt → Ngôn ngữ có thêm lối vào **Gói ngôn ngữ trên máy** để tải gói chép lời và gói dịch. Lối vào ở trang Ghi âm vẫn còn.
+- Cài đặt → Giới thiệu có nút **Kiểm tra bản mới**, hỏi Google Play (không hỏi GitHub). Có bản mới thì có nút mở trang của app trên Google Play để cập nhật. Bản cài bằng file tải tay thì app nói rõ là không kiểm tra được, không báo là mới nhất.
+- Khách không phải nhập API key. Phần AI chạy qua máy chủ riêng (`server/`), tính bằng phút AI: phải đăng ký gói Pro mới dùng được AI; 7 ngày thử có tối đa 120 phút AI, sau đó có phút mới mỗi tháng. Ghi âm và chép lời chạy trên máy, không giới hạn.
+- Màn "Plan & AI minutes": phút còn lại, so sánh hai gói, giá theo năm hoặc tháng, ngày và số tiền bị trừ lần đầu, khôi phục gói đã mua, hủy qua Google Play. Hết phút thì bản chép lời vẫn xem được, báo cáo viết sau khi có phút.
+- Mở cuộc họp là thấy **báo cáo trình giám đốc**: kết luận chính, bảng việc cần quyết định (vấn đề, tình trạng, đề xuất), nội dung đã thống nhất, rủi ro và hướng xử lý, bảng việc tiếp theo, điểm cần nghe lại (chạm giờ để nghe). Xuất được Word và PDF có bảng, 1–2 trang A4. Cùng mẫu với mục "Trợ lý giám đốc" của bản đầy đủ, nhưng không cần app AI khác. Cuộc họp cũ có nút để viết thêm báo cáo này, không trừ thêm phút.
+- Các phần của một báo cáo dùng chung bản chép lời đã gửi, nên tiền AI mỗi cuộc họp giảm khoảng 40% (ước tính, chưa đo).
+- Có sẵn cách viết báo cáo bằng hai AI cùng lúc, **đang tắt**: Sonnet viết báo cáo trình giám đốc (hiện trước) và tóm tắt, Haiku viết các phần còn lại. Phần nào của Haiku có số hoặc trích dẫn không khớp bản chép thì Sonnet viết lại. Bật ở máy chủ (`report_mix`), chỉ bằng khóa Owner, sau khi so mù (`server/compare/`).
+- Báo cáo trình giám đốc cũng được kiểm số: con số không có trong bản chép lời được đánh dấu ngay dưới kết luận.
+- Logo riêng: giữ hình và nền tím đỏ, bốn vạch đổi sang màu G-SS (vàng, xanh dương, đỏ, xanh lá). Bản đầy đủ giữ logo cũ.
+- **Màn chép lời trực tiếp mới, chữ phủ cả màn hình:** đồng hồ thu nhỏ trên thanh tiêu đề; sóng âm, nguồn ghi, loại cuộc họp và ngôn ngữ nằm trong một nút luôn đóng; thanh nút tự ẩn sau 6 giây, kéo xuống cùng (hoặc chạm nút nhỏ) thì hiện lại, khi tạm dừng thì giữ nguyên. Kéo lên đọc lại được từ câu đầu tiên và câu mới không làm trôi chỗ đang đọc. Cảnh báo mất mic, hết chỗ, mất kết nối vẫn luôn hiện.
+- Khi có khoảng lặng từ 1,5 giây, đoạn mới bắt đầu bằng dòng thụt vào.
+- Mới cài thì ngôn ngữ nói là ngôn ngữ hiển thị; chọn trên bảng ô tích rồi thì app nhớ và tự tải gói nhận diện còn thiếu.
+- Bỏ khỏi bản này, để tránh rủi ro pháp lý và chính sách cửa hàng: nhận ra hoặc tách người nói theo giọng, trang hướng dẫn ghi âm cuộc gọi. Khách tự đặt tên người nói. Bản đầy đủ giữ nguyên cả hai.
+- Nút **"Báo cáo nội dung AI"** dưới báo cáo, dưới câu trả lời của AI và trong menu cuộc họp, theo chính sách nội dung AI của Google Play. Khách chọn lý do, tự quyết định có gửi kèm đoạn AI viết hay không. Báo cáo không gắn với bản cài và tự xóa sau 180 ngày; Owner đọc qua `/v1/hub/reports`.
+- Luôn hỏi mọi người đã đồng ý ghi âm chưa trước mỗi lần ghi. Câu mẫu để đọc nói rõ: chép thành chữ trên máy, phần chữ được gửi tới dịch vụ AI trực tuyến để viết báo cáo (bản nháp, chờ luật sư). Có trang ghi nguồn các mô hình giọng nói. Báo cáo họp 1-1 và phỏng vấn không chấm điểm hay nhận xét con người.
+- Điều khoản, Chính sách quyền riêng tư và trang Hỗ trợ riêng bằng tiếng Anh (`assets/legal/play`), là bản nháp cần luật sư đọc.
+- Có đủ các mô hình giọng nói như bản đầy đủ, gồm Zipformer cho tiếng Việt và SenseVoice cho tiếng Nhật, Hàn, Trung (Owner duyệt 26/12). Nguồn và giấy phép của từng mô hình nằm trong trang giấy phép. Trước khi mở bán, luật sư cần xem dữ liệu huấn luyện của Zipformer.
+- Máy chủ ghi thêm ngày bắt đầu thử, ngày trả tiền đầu tiên, ngày và lý do hủy, nước thanh toán (từ Google Play), và mỗi đêm đếm số khách theo nhóm thói quen cho T-HUB. Chỉ lưu số đếm của nhóm từ 10 người, không lưu nhóm của từng người.
+- Gói Pro có 450 phút AI mỗi tháng (trước ghi 600).
+- **Nhắc theo thói quen:** tới giờ họp quen thuộc mà chưa ghi thì nhắc sau 15 phút; lâu không dùng (quá 14 ngày và quá 2 lần khoảng nghỉ thường ngày) thì nhắc, 30 ngày sau nhắc lần cuối. Nhiều nhất mỗi tuần một lần, ba lần rồi thôi; mở app là xếp lại từ đầu, dùng nhiều lên thì không nhắc giờ họp. Tính trên máy, không gửi đi đâu; tắt được trong Cài đặt hoặc ở kênh thông báo riêng của Android.
+- **Thanh toán hỏng thì báo ngay ở màn chính:** nói Pro còn dùng tới ngày nào (hoặc đã tạm dừng), kèm nút mở Google Play để sửa thẻ. "Để sau" thì ẩn một ngày; sửa xong quay lại app là lời báo tự mất. Vẫn hiện khi khách đã tắt các gợi ý khác.
+- **Mua thêm phút AI:** khách Pro trả phí mua thêm 60, 120 hoặc 300 phút bằng một lần trả tiền (dự kiến 1,49, 2,79 và 5,99 USD), không tự gia hạn. Việc bán đang tắt cho tới khi đo được tiền AI thật. Phút mua thêm dùng sau phút hằng tháng, hạn 180 ngày, theo gói nên mọi máy của khách đều dùng được. Còn từ 60 phút trở xuống thì app báo một lần mỗi tháng; hết phút thì nói rõ ngày có phút mới và cách mua thêm.
+- Sửa lỗi: đóng bảng thanh toán của Google Play giữa chừng thì nút mua không còn bị khóa.
+- T-HUB đọc số liệu và đổi giới hạn qua `/v1/hub`; khai báo app ở `gss-app.yaml`.
+- Tên app ở màn chính không còn bị cắt trên điện thoại hẹp.
+- Có thêm bốn phần của bản đầy đủ: gói Cohere Nano cho máy từ 8 GB RAM, tên cuộc họp tự đặt, lịch họp có nhắc giờ và dịch song ngữ trực tiếp (miễn phí, không cần gói Pro). Chính sách, trang Hỗ trợ và bản khai Google Play nháp đã ghi các phần này.
+- Cuộc họp đã hẹn giờ và có nhắc riêng thì lời nhắc theo thói quen không nhắc thêm lần nữa.
+- Có trang **Bối cảnh của tôi** như bản đầy đủ. Gợi ý hằng tuần tính trên máy, không dùng phút AI. Khi viết báo cáo, các mục được gửi kèm phần chép lời qua máy chủ, tối đa 2.000 ký tự (bỏ bớt mục xác nhận lâu nhất). Chính sách, trang Hỗ trợ và bản khai Google Play nháp đã ghi phần này.
+- Bản đầy đủ (APK, Windows) không đổi cách dùng.
+- Chính sách quyền riêng tư nói rõ thêm: sao lưu điện thoại của Android, phông chữ PDF tải từ Google, và những gì app đã học (từ ngữ, "Bối cảnh của tôi") vẫn còn sau khi xoá cuộc họp.
+- Câu mẫu để đọc trước khi ghi không còn hứa chỉ chia sẻ bản ghi với người tham dự.
+- Dịch trực tiếp vẫn tắt sẵn. Trước lần ghi đầu, app hỏi một lần có bật không, hai nút ngang nhau.
+- Ngôn ngữ báo cáo chọn trên bảng ô tích, một ngôn ngữ bất kỳ trong 8. Song ngữ vẫn chỉ có Việt + Nhật.
+- Có sẵn cách viết báo cáo song ngữ rẻ hơn, **đang tắt**: Sonnet viết một ngôn ngữ, Haiku dịch sang ngôn ngữ thứ hai; con số bị đổi khi dịch thì Sonnet dịch lại. Chỉ bật sau khi so chất lượng.
+- Có bộ prompt làm báo cáo bằng app AI khác như bản đầy đủ, gồm 30 loại: bỏ phiếu đánh giá phỏng vấn và bản ghi buổi khám để tránh rủi ro pháp lý. Trước khi gửi, app nói rõ nội dung nào đi tới app đã chọn. Cuộc họp đã có báo cáo của Meet Note thì không nhắc nữa.
+- **Watermark Meet Note** trên file Word và PDF: gói miễn phí và kỳ dùng thử luôn có; đã trả phí Pro thì tắt được ở Cài đặt → Biên bản. Hết gói thì file mới có lại, file cũ không đổi.
+- Gói Nano nghe lại cuộc họp rồi dịch luôn phần chữ mới.
+- Bản dịch đủ 8 ngôn ngữ cũng áp dụng cho bản này: 30 loại prompt, tên app trong prompt là "Meet Note". Nút Nhập file vẫn nằm trên thanh vì bản này không có Từ điển. Điều khoản và chính sách vẫn chỉ có tiếng Anh, chờ luật sư.
+- Sửa, lưu và khoá prompt, "không hỏi lại" và dòng "Meet Note · wtemple.app" bấm được ở cuối trang như bản đầy đủ. Dòng này đi cùng watermark: gói miễn phí và kỳ dùng thử luôn có, đã trả phí Pro thì tắt được.
+
+### Chọn ngôn ngữ ghi âm bằng bảng ô tích
+- Cạnh nút Ghi âm chỉ còn một nút hiện ngôn ngữ đang chọn (ví dụ "VI+JA"). Bấm vào là mở bảng ô tích: tích tùy ý từ 1 đến 5 ngôn ngữ, lưu ngay khi tích. 8 ngôn ngữ chính hiện sẵn, 17 ngôn ngữ còn lại nằm trong "Thêm ngôn ngữ khác".
+- Màn đang ghi cũng chỉ còn một nút như vậy, thay thanh "JA | VI | VI+JA". Tích bao nhiêu ô cũng chỉ đổi một lần, lúc đóng bảng, nên chữ trực tiếp không bị ngắt nhiều lần. Ngôn ngữ đổi khi đang ghi cũng dùng cho lần ghi sau.
+- Bỏ ba mục "Ngôn ngữ chuyển nhanh" trong Cài đặt và nút chọn chúng ở màn đang ghi, vì không còn thanh chuyển nhanh.
+
+### Chỉnh cài đặt cuộc họp khi không ghi âm
+- Cài đặt → Ghi âm có thêm mục "Cài đặt cho cuộc họp": chọn sẵn bộ cài đặt cho lần ghi tới, tạo, sửa, đổi tên hoặc xoá bộ, chỉnh loại cuộc họp, ngôn ngữ, chế độ micro và dự án. Trước đây chỉ mở được sau khi bấm Ghi âm.
+
+### Màn đang ghi: khu thông tin tự ẩn thành một nút
+- Khu có sóng âm, nguồn ghi, loại cuộc họp và ngôn ngữ chỉ hiện khi bấm nút ở góc trên bên phải. Chạm hoặc kéo ở bất kỳ chỗ nào khác thì ẩn ngay; không chạm gì thì tự ẩn sau 6 giây. Đang chọn trong hộp thoại mở từ khu này thì không bị ẩn giữa chừng.
+
+### Thông báo lỗi dễ hiểu, tải gói ngôn ngữ không phải tải lại từ đầu
+- Khi có lỗi, app chỉ hiện một câu dễ hiểu và việc cần làm. Nội dung kỹ thuật nằm sau nút "Chi tiết kỹ thuật" (sao chép được) và trong file "Gửi báo lỗi", đã bỏ key, chữ ký và mã đăng nhập trong đường link.
+- Câu báo đúng việc hơn: hết chỗ trống, Drive đầy, mô hình AI không dùng được, máy không đọc được file âm thanh. Lỗi khi tải gói không còn nhắc tới bản ghi âm hay API key.
+- Tải gói ngôn ngữ và mô hình nhận giọng: mất mạng thì app tự thử lại và tải tiếp từ chỗ đã dừng, kể cả sau khi đóng app. Nếu vẫn chưa được, có nút "Tải tiếp (còn … MB)", và app tự tải tiếp khi vào lại Wi-Fi. Phần tải dở quá 7 ngày được xoá.
+
 ### Bộ prompt làm báo cáo bằng app AI, có dẫn hướng
 - Cuối màn hình cuộc họp có hai nút cạnh nhau: **Chọn loại** và **Gửi sang AI**. Chọn loại xong là prompt được chép sẵn; bấm Gửi sang AI thì chọn ChatGPT, Claude, Gemini… có trên máy, app đó mở ra với file chép lời và prompt. Ô chat trống thì chỉ cần dán.
 - 32 loại báo cáo cho 6 nhóm nghề (dùng chung, kinh doanh, sản xuất, xây dựng – IT, nhân sự – đào tạo, chuyên môn khác), trình bày kiểu báo cáo Nhật: khung thông tin đầu trang, kết luận trước, kẻ bảng, khổ A4 để in, ô ký duyệt cho loại trang trọng. Xem được prompt trước khi dùng; mẫu riêng trong Cài đặt → Biên bản cũng nằm trong danh sách.
@@ -79,11 +160,6 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Xoá dự án thì bảng thuật ngữ của nó chuyển theo cuộc họp lên dự án cha (hoặc dùng chung), không còn bị bỏ rơi.
 - Câu thông báo mẫu trước khi ghi không còn hứa "chỉ chia sẻ với người tham dự", vì biên bản thường còn gửi cho cấp trên.
 - Ghi đúng giấy phép của gói tiếng Việt Zipformer (Apache 2.0), gói tiếng Nhật Parakeet (CC BY 4.0) và SenseVoice.
-
-### Thông báo lỗi dễ hiểu, tải gói ngôn ngữ không phải tải lại từ đầu
-- Khi có lỗi, app chỉ hiện một câu dễ hiểu và việc cần làm. Nội dung kỹ thuật nằm sau nút "Chi tiết kỹ thuật" (sao chép được) và trong file "Gửi báo lỗi", đã bỏ key, chữ ký và mã đăng nhập trong đường link.
-- Câu báo đúng việc hơn: hết chỗ trống, Drive đầy, mô hình AI không dùng được, máy không đọc được file âm thanh. Lỗi khi tải gói không còn nhắc tới bản ghi âm hay API key.
-- Tải gói ngôn ngữ và mô hình nhận giọng: mất mạng thì app tự thử lại và tải tiếp từ chỗ đã dừng, kể cả sau khi đóng app. Nếu vẫn chưa được, có nút "Tải tiếp (còn … MB)", và app tự tải tiếp khi vào lại Wi-Fi. Phần tải dở quá 7 ngày được xoá.
 
 ### Tự đặt tên cuộc họp trên máy, không cần AI
 - Chép lời xong là cuộc họp có tên theo nội dung, ví dụ "Phỏng vấn: đối ngoại, đơn hàng, gọi điện", thay cho "Cuộc họp 2026-12-23 14:13". Gồm loại cuộc họp (khi lời nói cho thấy rõ) và 2–3 chủ đề được nhắc nhiều nhất. Chạy ngay trên máy, không tốn tiền, không cần mạng. Đọc được chủ đề tiếng Việt, Nhật, Anh.
@@ -117,6 +193,9 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 ### Sửa lỗi trên Windows: họp Việt + Nhật chỉ dùng gói Dolphin
 - Từ khi có gói Cohere Nano, app Windows chưa cài gói này lại bỏ qua gói Tiếng Việt và gói tiếng Nhật trong cuộc họp trộn, nên chép kém hẳn. Nay các gói đó được dùng lại như trước.
 
+### Sửa lỗi trên Android: thỉnh thoảng không đọc lại được một đoạn ghi âm
+- Lúc nghe lại cuộc họp để chép kỹ hơn hoặc để nhận người nói, máy chậm có khi báo lỗi giải mã. Nay app chờ bộ giải mã sẵn sàng.
+
 ### Điện thoại Android mạnh cũng dùng được gói Cohere Transcribe 2 Nano
 - Có trong Gói ngôn ngữ trên điện thoại 64-bit từ 8 GB RAM (tải khoảng 516 MB, chiếm 955 MB). App không tự tải.
 - Trong lúc họp vẫn dùng gói nhẹ, nên không tốn thêm pin và không lo thiếu bộ nhớ khi đang ghi. Họp xong, app nghe lại cả cuộc họp bằng gói này và thay phần chữ đã chép.
@@ -128,12 +207,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Ô "Ngữ cảnh / thuật ngữ" thành trang riêng (Cài đặt → Người & từ ngữ → Bối cảnh của tôi): vai trò, lĩnh vực, kiểu báo cáo muốn có, công ty, khách hàng, dự án, người hay họp cùng, từ hay dùng. Phần lớn chỉ cần chạm để chọn; ghi chú cũ được giữ nguyên ở cuối trang.
 - App xem lại các cuộc họp 90 ngày gần đây ngay trên máy (không dùng AI, không tốn lượt) và gợi ý mục nên thêm hoặc nên bỏ. Chỉ khi bạn bấm Đồng ý thì mới đổi, và hoàn tác được. Mục bạn không chọn sẽ không gợi ý lại.
 - Gợi ý mỗi tuần một lần ở màn hình chính, tự bật trong 3 tháng đầu kể từ lần mở đầu tiên có tính năng này. Sau đó tự tắt; bạn bấm "Phân tích ngay" khi cần hoặc bật lại "Tự gợi ý mỗi tuần".
-- Những mục này giúp nghe đúng tên riêng và giúp AI viết báo cáo hiểu bối cảnh; được sao lưu và đồng bộ cùng dữ liệu đã học.
-
-### Báo cáo song ngữ với hai ngôn ngữ bất kỳ, mọi nơi chọn ngôn ngữ dùng chung bảng ô tích
-- Ngôn ngữ báo cáo chọn trên bảng ô tích như ở màn hình chính: tích 1 ngôn ngữ, tích 2 để viết song ngữ (ví dụ Nhật + Anh), hoặc "Theo ngôn ngữ cuộc họp". Trước đây chỉ có sẵn cặp Việt + Nhật. Áp dụng ở Cài đặt, bảng trước khi ghi, cài đặt cho cuộc họp, chuẩn bị cuộc họp, phân tích lại, biên bản và lúc gửi báo cáo bằng ngôn ngữ khác.
-- Ngôn ngữ nói trong cuộc họp cũng dùng bảng này ở mọi nơi, có thêm "Tự động nhận diện". Mục "Ngôn ngữ trộn" riêng trong Cài đặt được bỏ, vì tích từ 2 ô trên bảng là trộn.
-- Báo cáo song ngữ dài hơn nên tốn thêm AI. Báo cáo và lựa chọn Việt + Nhật cũ vẫn dùng như trước. Máy chưa cập nhật app sẽ không hiểu các cặp mới và viết bằng tiếng Việt.
+- Những mục này giúp nghe đúng tên riêng và giúp AI viết báo cáo hiểu bối cảnh; được sao lưu và đồng bộ cùng dữ liệu đã học. Tên trong trang này cũng được giữ nguyên khi dịch trực tiếp và dùng khi app tự đặt tên cuộc họp.
 
 ### Cắm thêm mic ngoài
 - **Android tự dùng mic ngoài khi cắm:** mic cúc áo, mic không dây (cục thu cắm USB), mic chân 3.5 mm. Cắm giữa lúc đang ghi thì app chuyển sang mic đó; rút ra thì ghi tiếp bằng mic của máy.
@@ -149,17 +223,6 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Nghe được cả người nói nhỏ hoặc ngồi xa. Câu app không chắc được đánh dấu; câu rất ngắn mà app gần như chỉ đoán thì bỏ.
 - Danh sách thuật ngữ chưa giúp được gói này lúc nghe.
 
-### Chỉnh cài đặt cuộc họp khi không ghi âm
-- Cài đặt → Ghi âm có thêm mục "Cài đặt cho cuộc họp": chọn sẵn bộ cài đặt cho lần ghi tới, tạo, sửa, đổi tên hoặc xoá bộ, chỉnh loại cuộc họp, ngôn ngữ, chế độ micro và dự án. Trước đây chỉ mở được sau khi bấm Ghi âm.
-
-### Chọn ngôn ngữ ghi âm bằng bảng ô tích
-- Cạnh nút Ghi âm chỉ còn một nút hiện ngôn ngữ đang chọn (ví dụ "VI+JA"). Bấm vào là mở bảng ô tích: tích tùy ý từ 1 đến 5 ngôn ngữ, lưu ngay khi tích. 8 ngôn ngữ chính hiện sẵn, 17 ngôn ngữ còn lại nằm trong "Thêm ngôn ngữ khác".
-- Màn đang ghi cũng chỉ còn một nút như vậy, thay thanh "JA | VI | VI+JA". Tích bao nhiêu ô cũng chỉ đổi một lần, lúc đóng bảng, nên chữ trực tiếp không bị ngắt nhiều lần. Ngôn ngữ đổi khi đang ghi cũng dùng cho lần ghi sau.
-- Bỏ ba mục "Ngôn ngữ chuyển nhanh" trong Cài đặt và nút chọn chúng ở màn đang ghi, vì không còn thanh chuyển nhanh.
-
-### Màn đang ghi: khu thông tin tự ẩn thành một nút
-- Khu có sóng âm, nguồn ghi, loại cuộc họp và ngôn ngữ chỉ hiện khi bấm nút ở góc trên bên phải. Chạm hoặc kéo ở bất kỳ chỗ nào khác thì ẩn ngay; không chạm gì thì tự ẩn sau 6 giây. Đang chọn trong hộp thoại mở từ khu này thì không bị ẩn giữa chừng.
-
 ### Nâng cấp lấy từ bản thương mại
 Vẫn dùng API key của bạn. Không có phần gói cước, máy chủ hay đăng ký.
 - **Báo cáo trình giám đốc ngay trong app:** tab "Báo cáo" của mỗi cuộc họp có kết luận chính, bảng việc cần quyết định, nội dung đã thống nhất, rủi ro và hướng xử lý, bảng việc tiếp theo, điểm cần nghe lại (chạm giờ để nghe). Xuất Word và PDF có bảng thật. Con số không có trong bản chép lời được đánh dấu. Gói trả phí: tự viết cùng lúc với biên bản, thêm 1 lượt gọi AI mỗi cuộc họp. Gói miễn phí: bấm "Viết báo cáo này" khi cần. Cuộc họp cũ cũng viết thêm được.
@@ -170,7 +233,6 @@ Vẫn dùng API key của bạn. Không có phần gói cước, máy chủ hay 
 - Số viết bằng chữ tiếng Anh, Nhật, Trung ("one thousand and twenty", "二千") cũng được hiểu đúng, nên không còn báo nhầm là số không có trong cuộc họp.
 - **Nhắc theo thói quen (Android):** quá giờ họp quen thuộc 15 phút mà chưa ghi thì nhắc; lâu không dùng cũng nhắc. Nhiều nhất mỗi tuần một lần, ba lần rồi thôi. Tính ngay trên máy; tắt được trong Cài đặt → Ghi âm.
 - Cài đặt → Giới thiệu có trang ghi nguồn và giấy phép của các mô hình giọng nói.
-
 
 ### Đang họp vẫn chuyển được sang song ngữ
 - Màn hình đang ghi có thêm lựa chọn song ngữ cạnh hai ngôn ngữ chuyển nhanh, ví dụ "VI | JA | VI+JA". Chạm một lần là từ lúc đó app nghe cả hai ngôn ngữ, kể cả khi đổi giữa câu; chạm lại một ngôn ngữ để quay về.
@@ -263,6 +325,13 @@ Rút ra từ 3 cuộc họp thật, tổng 4 giờ 27 phút.
 - Các mục chi tiết nằm trong nút "Cài đặt chuyên sâu". Chỉnh xong bấm "Lưu thành bộ mới" và đặt tên; bộ đang dùng mà có thay đổi thì có thêm nút "Cập nhật". Nút ⋮ trên thẻ để đổi tên hoặc xoá.
 - Lần sau mở lên, bộ dùng gần nhất được chọn sẵn, kể cả khi ghi ngay không hỏi. Cuộc họp đã chuẩn bị trước vẫn dùng lựa chọn riêng của nó.
 - Bộ cài đặt lưu riêng trên từng máy, vì nguồn ghi và micro mỗi máy mỗi khác.
+### Điều khoản sử dụng, Chính sách quyền riêng tư, đồng ý lần đầu
+- Lần đầu mở app: màn hình chào với Điều khoản sử dụng và Chính sách quyền riêng tư (tiếng Việt, Nhật, Anh; ngôn ngữ khác hiện bản tiếng Anh), đổi ngôn ngữ ngay tại chỗ, và 4 cam kết phải tick từng cái: đủ 16 tuổi + đồng ý điều khoản; xin phép trước khi ghi, không ghi lén; AI có thể sai; dữ liệu gửi tới AI bằng key của mình, tự trả phí. Chỉ khi tick đủ mới bấm được "Đồng ý và tiếp tục". "Không đồng ý" thì thoát app.
+- Điều khoản có số phiên bản. Phiên bản, thời điểm đồng ý và lịch sử các lần đồng ý được lưu trên máy. Khi điều khoản đổi (tăng `legalVersion` trong lib/legal.dart), app hỏi lại mọi người.
+- Cài đặt → Giới thiệu → "Điều khoản & quyền riêng tư": đọc lại 2 văn bản, hướng dẫn ghi âm hợp pháp, và xem đã đồng ý phiên bản nào, lúc nào.
+- Văn bản nằm ở assets/legal/ và cũng là trang công khai cho Google Play (privacy_en.md). Thay cho bản nháp chính sách cũ (có mục quảng cáo AdMob, app không có).
+- Nhà phát hành ghi bằng tiếng Anh trong mọi văn bản: GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), Hanoi, email support@wtemple.app. App hướng tới khách hàng nước ngoài nên bản tiếng Anh là bản gốc (được ưu tiên khi các bản khác nhau) và là trang mặc định trên web. Dẫn đúng Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP.
+- Trang công khai https://coltdgss.github.io/meetnote/ dựng tự động từ assets/legal/ (tool/legal_pages.py, workflow legal-pages), dùng cho Google Play và màn hình xin quyền Google. Bản nháp khai báo Data safety cho Google Play: docs/PLAY_DATA_SAFETY.md.
 
 ### Cài đặt dạng menu, gọn hơn
 - Màn hình Cài đặt giờ là một menu ngắn: thẻ "Sẵn sàng ghi họp" (hoặc "Cần thêm API key", chạm để nhập) và 7 dòng: AI & tài khoản, Ngôn ngữ, Ghi âm, Biên bản, Người & từ ngữ, Sao lưu & khôi phục, Giới thiệu. Mỗi dòng ghi lựa chọn hiện tại.

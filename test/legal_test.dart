@@ -62,6 +62,12 @@ void main() {
     }
     expect(LegalDoc.terms.asset('ko'), 'assets/legal/terms_en.md');
     expect(LegalDoc.privacy.asset('both'), 'assets/legal/privacy_vi.md');
+    // Same page names as tool/legal_pages.py publishes.
+    expect(LegalDoc.privacy.url('vi'), '$legalSite/privacy-vi.html');
+    expect(LegalDoc.terms.url('ja'), '$legalSite/terms-ja.html');
+    expect(LegalDoc.privacy.url('ko'), '$legalSite/privacy.html');
+    final pages = File('tool/legal_pages.py').readAsStringSync();
+    expect(pages.contains("f'{doc}.html' if lang == 'en'"), isTrue);
   });
 
   test('the privacy policy names what the features send', () {

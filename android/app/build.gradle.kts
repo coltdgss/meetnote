@@ -39,16 +39,19 @@ android {
 
     // Two editions. "full" is the APK published on GitHub (same id as before,
     // so it installs over existing copies). "play" is the Google Play build:
-    // its own id, no dictionary, no GitHub update check (see lib/edition.dart)
+    // its own id and a server with a subscription instead of the
+    // user's API keys (lib/services/account.dart), no dictionary, no GitHub update check (see lib/edition.dart)
     // and no REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (src/play/AndroidManifest.xml).
     flavorDimensions += "edition"
     productFlavors {
         create("full") {
             dimension = "edition"
+            manifestPlaceholders["appLabel"] = "MeetNote"
         }
         create("play") {
             dimension = "edition"
-            applicationId = "com.meetnote.play"
+            applicationId = "com.gsslabs.meetnote"
+            manifestPlaceholders["appLabel"] = "Meet Note"
         }
     }
 
@@ -91,4 +94,6 @@ dependencies {
     implementation("com.google.mlkit:translate:17.0.3")
     // Tells which of the meeting's languages a line is in.
     implementation("com.google.mlkit:language-id:17.0.6")
+    // Asks Google Play for a newer version (PlayUpdate.kt, commercial edition).
+    implementation("com.google.android.play:app-update:2.1.0")
 }

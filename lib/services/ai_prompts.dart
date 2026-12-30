@@ -6,6 +6,7 @@
 library;
 
 import '../brand.dart';
+import '../edition.dart';
 import '../languages.dart';
 import 'ai_prompt_texts.dart';
 
@@ -74,18 +75,30 @@ const _again = (
   'Points to listen to again – with timestamps',
 );
 
-const aiReports = <AiReport>[
+/// The kinds of report offered. The commercial edition leaves out the two
+/// that rate a job candidate or write a patient's record: European law
+/// treats the first as high risk, its own terms forbid rating people, and
+/// Google Play asks for a health declaration for the second.
+final List<AiReport> aiReports = [
+  for (final r in _reports)
+    if (!isPlayEdition || !const {'interview', 'health'}.contains(r.id)) r,
+];
+
+const _reports = <AiReport>[
   // Every trade.
   AiReport(
     'exec',
     AiGroup.common,
-    role: ('trợ lý giám đốc', "the director's executive assistant"),
-    doc: ('báo cáo trình giám đốc', 'a report for the director'),
+    role: ('người phân tích cuộc họp', 'a meeting analyst'),
+    doc: (
+      'báo cáo phân tích, kết luận trước',
+      'an analysis report that puts the conclusion first',
+    ),
     sections: [
       ('Kết luận chính – 2–3 câu', 'Main conclusion – 2-3 sentences'),
       (
-        'Việc cần giám đốc quyết định – bảng: Vấn đề | Tình trạng | Đề xuất',
-        'Decisions needed from the director – table: Issue | Status | Recommendation',
+        'Việc cần quyết định – bảng: Vấn đề | Tình trạng | Đề xuất',
+        'Decisions needed – table: Issue | Status | Recommendation',
       ),
       ('Nội dung đã thống nhất – gạch đầu dòng', 'What was agreed – bullets'),
       (
@@ -1041,9 +1054,10 @@ String _markLine(String uiLang) => promptTexts[uiLang] != null
     ? promptTexts[uiLang]!.mark
           .replaceAll('{site}', Brand.site)
           .replaceAll('{url}', Brand.siteUrl)
+          .replaceAll('MeetNote', Brand.name)
     : uiLang == 'vi'
-    ? '- Cuối mỗi trang, bên trái: dòng "MeetNote · ${Brand.site}" 9pt xám, gắn link ${Brand.siteUrl}; số trang bên phải. Watermark: chữ "MeetNote" xám rất nhạt, chéo giữa trang, sau nội dung.'
-    : '- Foot of every page, left: "MeetNote · ${Brand.site}" in 9pt grey, linked to ${Brand.siteUrl}; page number at the right. Watermark: the word "MeetNote" in very pale grey, diagonal, behind the content.';
+    ? '- Cuối mỗi trang, bên trái: dòng "${Brand.name} · ${Brand.site}" 9pt xám, gắn link ${Brand.siteUrl}; số trang bên phải. Watermark: chữ "${Brand.name}" xám rất nhạt, chéo giữa trang, sau nội dung.'
+    : '- Foot of every page, left: "${Brand.name} · ${Brand.site}" in 9pt grey, linked to ${Brand.siteUrl}; page number at the right. Watermark: the word "${Brand.name}" in very pale grey, diagonal, behind the content.';
 
 /// The report language as the instructions name it.
 String aiReportLang(String outputLang, String uiLang) {

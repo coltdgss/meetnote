@@ -1,8 +1,39 @@
 part of '../meeting_screen.dart';
 
+/// A finished report of a customer without Premium: the parts it lacks come
+/// with that plan.
+bool _needsPremium(Meeting m) =>
+    isPlayEdition &&
+    Account.instance.state?.premium == false &&
+    m.analysis != null &&
+    !Pipeline.instance.isRunning(m.id);
+
 /// What a report tab shows before it has content: a progress note while a
 /// fast report is still writing this part, otherwise "no summary yet".
-Widget _empty([Meeting? m]) {
+///
+/// [premium]: a part only Premium includes; a finished report without it
+/// says so.
+Widget _empty(Meeting? m, {bool premium = false}) {
+  if (premium && m != null && _needsPremium(m)) {
+    return const SingleChildScrollView(
+      padding: EdgeInsets.all(16),
+      child: PremiumPartCard(),
+    );
+  }
+  if (isPlayEdition &&
+      m != null &&
+      m.analysis == null &&
+      m.segments.isNotEmpty &&
+      m.status == MeetingStatus.done &&
+      !Pipeline.instance.isRunning(m.id)) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ReportWaitsCard(onWrite: () => Pipeline.instance.process(m.id)),
+      ),
+    );
+  }
   final writing = m != null && Pipeline.instance.running[m.id] == 'analyze';
   return Padding(
     padding: const EdgeInsets.all(24),
@@ -412,15 +443,25 @@ class _SummaryTab extends StatelessWidget {
             runSpacing: 6,
             children: [
               for (final term in m.terms)
-                ActionChip(
-                  visualDensity: VisualDensity.compact,
-                  label: Text(term),
-                  tooltip: t('dict_lookup'),
-                  onPressed: () => showTermLookup(context, term),
-                ),
+                // Without the dictionary only the AI's meaning can open.
+                if (isPlayEdition &&
+                    Settings.instance.termMeanings[term] == null)
+                  Chip(visualDensity: VisualDensity.compact, label: Text(term))
+                else
+                  ActionChip(
+                    visualDensity: VisualDensity.compact,
+                    label: Text(term),
+                    tooltip: isPlayEdition ? null : t('dict_lookup'),
+                    onPressed: () => showTermLookup(context, term),
+                  ),
             ],
           ),
         ],
+        const SizedBox(height: 16),
+        ReportAiButton(
+          place: 'report',
+          text: () => plainAiText([a['overview'], a['summary']]),
+        ),
         const SizedBox(height: 24),
         const Center(child: Watermark()),
         const SizedBox(height: 16),
@@ -521,7 +562,7 @@ class _LogicTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final logic = m.analysis?['logic'];
-    if (logic is! Map) return _empty(m);
+    if (logic is! Map) return _empty(m, premium: true);
     final speakers = meetingSpeakers(m);
     final scheme = Theme.of(context).colorScheme;
     final score = (num.tryParse(_s(logic['score'])) ?? 0).clamp(0, 10);
@@ -556,6 +597,13 @@ class _LogicTab extends StatelessWidget {
                 LinearProgressIndicator(value: score / 10, minHeight: 8),
                 const SizedBox(height: 12),
                 SelectableText(_s(logic['overall'])),
+                if (isPlayEdition) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    t('score_note'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
                 if (m.analysis?['verification'] is Map) ...[
                   const SizedBox(height: 8),
                   _VerificationLine(m.analysis!['verification'] as Map),
@@ -659,6 +707,8 @@ class _LogicTab extends StatelessWidget {
         _bullets(_list(logic['gaps']).map(_s)),
         SectionTitle(t('open_questions'), icon: Icons.help_outline),
         _bullets(_list(logic['open_questions']).map(_s)),
+        const SizedBox(height: 16),
+        ReportAiButton(place: 'report', text: () => plainAiText(logic)),
         const SizedBox(height: 24),
       ],
     );
@@ -815,7 +865,7 @@ class _TimelineTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = _list(m.analysis?['timeline']);
-    if (items.isEmpty) return _empty(m);
+    if (items.isEmpty) return _empty(m, premium: true);
     final scheme = Theme.of(context).colorScheme;
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -1087,8 +1137,10 @@ class _ExecTabState extends State<_ExecTab> {
     final m = widget.m;
     final x = execOf(m);
     if (x == null) {
-      if (m.analysis == null || Pipeline.instance.isRunning(m.id)) {
-        return _empty(m);
+      if (m.analysis == null ||
+          Pipeline.instance.isRunning(m.id) ||
+          _needsPremium(m)) {
+        return _empty(m, premium: true);
       }
       return Center(
         child: Padding(
@@ -1216,6 +1268,8 @@ class _ExecTabState extends State<_ExecTab> {
               ),
             ),
         ],
+        const SizedBox(height: 16),
+        ReportAiButton(place: 'report', text: () => plainAiText(x)),
         const SizedBox(height: 24),
         const Center(child: Watermark()),
         const SizedBox(height: 16),

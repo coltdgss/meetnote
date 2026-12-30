@@ -6,8 +6,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
+import '../edition.dart';
 import '../models.dart';
 import '../settings.dart';
+import 'account.dart' show Account;
 import 'live_gain.dart';
 import 'speech_gate.dart';
 import 'wav_writer.dart';
@@ -100,6 +102,15 @@ LiveConnection liveConnectionFor(
   _ => GeminiLive(key, language: language, terms: terms),
 };
 
+/// The service will not hear this meeting (any longer): no minutes left, no
+/// plan. Trying again would not help, so the device goes on at once.
+class LiveRefused implements Exception {
+  const LiveRefused(this.why);
+  final String why;
+  @override
+  String toString() => why;
+}
+
 /// What live transcription is doing with the words not shown yet.
 enum LiveWork {
   /// Nobody speaks and nothing waits.
@@ -114,19 +125,22 @@ enum LiveWork {
 
 /// Whether the device takes over while [provider] cannot be reached, in a
 /// meeting that began with it. The one place that decides this: a meeting
-/// that began on the device never goes online by itself. An edition with
-/// plans asks its plan here.
+/// that began on the device never goes online by itself. The commercial
+/// edition always does it, the same way in every plan that hears online.
 bool deviceStandsIn(Settings s, String provider) =>
-    provider != 'local' && s.offlineLocal;
+    provider != 'local' && (isPlayEdition || s.offlineLocal);
 
 /// Whether the user may have a part the device heard in [m] transcribed by
-/// the service the meeting began with. Also for the plan to decide.
+/// the service the meeting began with. In the commercial edition the plan of
+/// today decides.
 bool canHearOnline(Settings s, Meeting m) {
   final p = m.liveStt;
   return p != null &&
       p != 'local' &&
       m.deviceSpans.isNotEmpty &&
-      s.hasKey(Settings.keyFor(p));
+      (isPlayEdition
+          ? Account.instance.hasOnline
+          : s.hasKey(Settings.keyFor(p)));
 }
 
 /// Whether the middle of [line] lies in one of [spans].
@@ -270,6 +284,10 @@ class LiveTranscriber extends ChangeNotifier {
   /// Seconds the service must have been there again before it takes back
   /// over, so that a network that comes and goes does not switch each time.
   static const stableSec = 10.0;
+
+  /// Why the service will not hear the rest of the meeting; null: it does.
+  String? get refused => _refused;
+  String? _refused;
 
   /// Whether the device hears now, in place of the service.
   bool get onDevice => _info[_conn]?.device ?? false;
@@ -502,7 +520,10 @@ class LiveTranscriber extends ChangeNotifier {
     }
     _pending.add((at, chunk, db));
     _downSince ??= at;
-    if (standIn != null && at - _downSince! >= standInSec) _openDevice();
+    if (standIn != null &&
+        (_refused != null || at - _downSince! >= standInSec)) {
+      _openDevice();
+    }
     // Too much waiting: give up on the oldest audio and remember the gap.
     while (_pending.isNotEmpty && at - _pending.first.$1 > _waitSec) {
       final (t, b, _) = _pending.removeAt(0);
@@ -750,6 +771,12 @@ class LiveTranscriber extends ChangeNotifier {
       c.close();
       _info.remove(c);
       _failed('$e');
+      if (e is LiveRefused) {
+        _refused = e.why;
+        // Not asked again, unless the language changes.
+        _retryAt = DateTime.now().add(const Duration(days: 1));
+        if (standIn != null && !onDevice) unawaited(_openDevice());
+      }
     } finally {
       _connecting = false;
     }
@@ -1012,6 +1039,19 @@ class LiveTranscriber extends ChangeNotifier {
     interim = '';
     unawaited(old.end());
     if (!_connecting) _open();
+  }
+
+  /// Ends the connection for a long pause: the service charges for as long
+  /// as it is open. The next sound opens a new one.
+  void rest() {
+    final c = _conn;
+    if (_finished || c == null || !connected || onDevice) return;
+    _of(c).ending = true;
+    _conn = null;
+    connected = false;
+    interim = '';
+    unawaited(c.end());
+    notifyListeners();
   }
 
   /// Set when [renew] is asked while a connection is being opened.

@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
+import '../edition.dart';
 import 'fetch_file.dart';
 import 'voice_match.dart';
 
@@ -98,7 +99,8 @@ class VoiceEngine extends ChangeNotifier {
     return File('${dir.path}/$voiceModelId.onnx');
   }
 
-  Future<bool> ready() => modelPresent();
+  /// Whether people may be recognised with the model.
+  Future<bool> ready() async => voicePrintsAllowed && await modelPresent();
 
   /// Whether the model is on this device, for any use.
   Future<bool> modelPresent() async {
@@ -108,6 +110,7 @@ class VoiceEngine extends ChangeNotifier {
 
   /// Downloads the model (about 28 MB) once.
   Future<void> download() async {
+    if (!voicePrintsAllowed && !speakersApartAllowed) return;
     if (downloading != null) return;
     downloading = 0;
     notifyListeners();

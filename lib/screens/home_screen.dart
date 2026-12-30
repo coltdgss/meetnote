@@ -688,6 +688,8 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       if (!mounted) return;
     }
+    await askLiveTranslate(context);
+    if (!mounted) return;
     // Recording people without their agreement can be against the law:
     // ask before every recording (unless the preparation already says so).
     if (!await confirmRecordingConsent(context, setup) || !mounted) return;

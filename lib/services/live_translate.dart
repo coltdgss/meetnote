@@ -256,11 +256,13 @@ class LiveTranslator extends ChangeNotifier {
     // Without a pack the line waits for [_onPacks].
     if (!_packs.has(from) || !_packs.has(to)) return;
     // Heard on the device as there is no network: translated there too.
-    if (engine.byAi && live.heardOnDevice(line)) {
+    if (engine.byAi && (live.heardOnDevice(line) || engine.onlyStreams)) {
       if (await _deviceCan(from, to)) {
         engine = TranslateEngine.device;
       } else if (live.onDevice) {
         _held.add(line);
+        return;
+      } else if (engine.onlyStreams) {
         return;
       }
     }

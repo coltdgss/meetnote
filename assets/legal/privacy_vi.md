@@ -24,6 +24,7 @@ MeetNote ("ứng dụng") ghi âm cuộc họp, chuyển lời nói thành văn 
 - Chuẩn bị cuộc họp: các bên, tên, chức vụ và đơn vị của người tham dự, chương trình, mục tiêu và tài liệu bạn thêm. Các cuộc họp bạn hẹn giờ và lời nhắc.
 - "Bối cảnh của tôi": những điều bạn xác nhận về công việc của mình, như tên, vai trò, lĩnh vực, công ty, khách hàng, dự án, người hay gặp và từ hay dùng. Mỗi tuần một lần, trong ba tháng đầu hoặc lâu hơn nếu bạn chọn, ứng dụng so trang này với các cuộc họp trong 90 ngày gần nhất ngay trên thiết bị và gợi ý thay đổi. Việc này không dùng AI, và không mục nào được thêm khi bạn chưa đồng ý.
 - Người bạn lưu, mẫu giọng, và dấu vân giọng do ứng dụng tính ngay trên thiết bị để nhận ra người nói. Dấu vân giọng là dữ liệu sinh trắc học; ứng dụng hỏi bạn xác nhận người đó đã đồng ý trước khi lưu.
+- Các câu bạn chọn đọc to để ứng dụng học cách nghe từ riêng của bạn. Chúng được kiểm tra ngay trên thiết bị, không gửi đi đâu, không đồng bộ và không sao lưu. Bạn có thể xóa bất cứ lúc nào. Chỉ các từ đã sửa, dưới dạng chữ, được đưa vào từ điển của bạn.
 - Thời điểm bạn xác nhận người tham dự đã đồng ý ghi âm, và thời điểm, phiên bản điều khoản bạn đã chấp nhận.
 - Thuật ngữ, thuật ngữ có bản dịch cố định, các sửa lỗi ứng dụng đã học, dự án, lịch sử tìm kiếm và cài đặt.
 - API key của bạn, lưu trong kho mã hóa của hệ thống.

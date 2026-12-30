@@ -208,6 +208,9 @@ Future<Map<String, dynamic>> postJsonStreamed(
   Object body, {
   required Map<String, dynamic> Function(List<Map<String, dynamic>> events)
   assemble,
+
+  /// Called once when the first piece of the answer is here.
+  void Function()? onStart,
 }) async {
   final req = http.Request('POST', url)
     ..headers.addAll({'content-type': 'application/json', ...headers})
@@ -228,7 +231,10 @@ Future<Map<String, dynamic>> postJsonStreamed(
     if (d.isEmpty || d == '[DONE]') return;
     try {
       final j = jsonDecode(d);
-      if (j is Map<String, dynamic>) events.add(j);
+      if (j is Map<String, dynamic>) {
+        if (events.isEmpty) onStart?.call();
+        events.add(j);
+      }
     } catch (_) {
       throw ApiException(provider, 'Invalid streamed response');
     }

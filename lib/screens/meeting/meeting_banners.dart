@@ -22,7 +22,13 @@ class _ErrorBanner extends StatelessWidget {
               recordingKept: true,
             ),
           ),
-          TextButton(onPressed: onRetry, child: Text(t('retry'))),
+          if (isPlayEdition && Account.instance.outOfMinutes)
+            TextButton(
+              onPressed: () => openPlans(context, 'quota'),
+              child: Text(t('plan_see')),
+            )
+          else
+            TextButton(onPressed: onRetry, child: Text(t('retry'))),
         ],
       ),
     );
@@ -228,6 +234,14 @@ class _DeviceSpansBanner extends StatelessWidget {
             ),
           ),
           if (busy) const LinearProgressIndicator(),
+          if (busy && isPlayEdition)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                t('rehear_wait'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
         ],
       ),
     );

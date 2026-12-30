@@ -1,0 +1,85 @@
+name: Live translation, release build
+
+# Runs the release build of the commercial edition on an emulator and lets it
+# translate real speech with the real Google ML Kit packs: what the tests
+# with a stand-in engine cannot show (R8, the download, the channel).
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/translate-check.yml
+      - tool/translate_check.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost /usr/share/swift /usr/local/share/powershell
+
+      - uses: actions/checkout@v7
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - run: flutter pub get
+
+      # As the trial build, for the processor of the emulator.
+      - run: flutter build apk --release --flavor play --dart-define=MEETNOTE_PLAY=true --target-platform android-x64 --split-per-abi
+
+      - name: Speech packs and test speech
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq pulseaudio pulseaudio-utils ffmpeg
+          pip install -q uiautomator2 pillow
+          mkdir -p "$RUNNER_TEMP/asr" && cd "$RUNNER_TEMP/asr"
+          from=https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models
+          curl -sSfLO $from/silero_vad.onnx
+          for p in sherpa-onnx-zipformer-vi-int8-2025-04-20 sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17; do
+            curl -sSfL $from/$p.tar.bz2 | tar xj
+          done
+
+      # A sound card of its own for the emulator's microphone to listen to.
+      - name: Microphone
+        run: |
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=talk
+          pactl set-default-sink talk
+          pactl set-default-source talk.monitor
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          QEMU_AUDIO_DRV: pa
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          cores: 4
+          ram-size: 4096M
+          disk-size: 8G
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -allow-host-audio
+          script: python3 tool/translate_check.py build/app/outputs/flutter-apk/app-x86_64-play-release.apk "$RUNNER_TEMP/asr"

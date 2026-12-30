@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../edition.dart';
 import '../l10n.dart';
 import '../languages.dart';
 
@@ -138,6 +139,9 @@ class _LangBoardState extends State<LangBoard> {
     ...(widget.report ? reportLangs : spokenParts)(widget.current),
   };
 
+  /// A report of the commercial edition: one language, or its only pair.
+  bool get _onePair => widget.report && isPlayEdition;
+
   int get _max => widget.report ? maxReportLangs : maxBoardLangs;
 
   /// The code of the choice without ticks.
@@ -155,7 +159,11 @@ class _LangBoardState extends State<LangBoard> {
 
   void _toggle(String code) {
     setState(() {
-      if (!_picked.remove(code)) _picked.add(code);
+      if (_picked.remove(code)) return;
+      // Where few pairs are offered, another language takes the place of
+      // the ticked one.
+      if (_onePair && !_picked.every((x) => canPair(x, code))) _picked.clear();
+      _picked.add(code);
     });
     // With nothing ticked (on the way to another language) the last choice
     // stays in use.
@@ -176,7 +184,7 @@ class _LangBoardState extends State<LangBoard> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final full = _picked.length >= _max;
+    final full = !_onePair && _picked.length >= _max;
     final auto = _picked.isEmpty && _auto;
     final hint = auto
         ? t(widget.report ? 'report_board_meeting' : 'lang_board_auto')
@@ -230,13 +238,15 @@ class _LangBoardState extends State<LangBoard> {
                       style: theme.textTheme.titleLarge,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Text(
-                    '${_picked.length}/$_max',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: scheme.primary,
+                  if (!_onePair) ...[
+                    const SizedBox(width: 12),
+                    Text(
+                      '${_picked.length}/$_max',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: scheme.primary,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
               const SizedBox(height: 4),

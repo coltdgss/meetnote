@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../edition.dart';
 import '../l10n.dart';
 import '../languages.dart';
 import 'lang_board.dart';
@@ -15,7 +16,8 @@ Future<String?> pickOutLang(
   required Set<String> saved,
   bool original = true,
 }) async {
-  const bilingual = '+';
+  // The commercial edition has one pair, offered as it is.
+  const bilingual = isPlayEdition ? 'both' : '+';
   final pick = await showDialog<String>(
     context: context,
     builder: (c) {
@@ -40,13 +42,18 @@ Future<String?> pickOutLang(
               reportLangName(from),
               t('out_lang_original'),
             ),
-          option(
-            bilingual,
-            Icons.checklist,
-            t('lang_bilingual_pick'),
-            t('out_lang_translate'),
-          ),
-          for (final l in {...languageCodes, ...saved})
+          if (!isPlayEdition)
+            option(
+              bilingual,
+              Icons.checklist,
+              t('lang_bilingual_pick'),
+              t('out_lang_translate'),
+            ),
+          for (final l in {
+            if (isPlayEdition) bilingual,
+            ...languageCodes,
+            ...saved,
+          })
             if (l != from)
               saved.contains(l)
                   ? option(
@@ -65,6 +72,6 @@ Future<String?> pickOutLang(
       );
     },
   );
-  if (pick != bilingual || !context.mounted) return pick;
+  if (isPlayEdition || pick != bilingual || !context.mounted) return pick;
   return pickReportLang(context, from, title: title, meeting: false);
 }

@@ -10,10 +10,12 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../brand.dart';
+import '../edition.dart';
 import '../l10n.dart';
 import '../languages.dart';
 import '../models.dart';
 import '../platform.dart';
+import '../services/account.dart';
 import '../services/docx.dart';
 import '../services/edit_history.dart';
 import '../services/sync.dart';
@@ -28,6 +30,7 @@ import 'meeting_type_picker.dart';
 import 'memo_screen.dart';
 import 'prep_screen.dart';
 import '../services/export.dart';
+import '../services/improve.dart';
 import '../services/ics.dart';
 import '../services/vietnamese.dart';
 import '../services/confirm.dart';
@@ -52,6 +55,7 @@ import '../storage.dart';
 import 'ai_send.dart';
 import 'dictionary_screen.dart';
 import 'pack_dialog.dart';
+import 'plans_screen.dart';
 import 'projects_ui.dart';
 import 'quick_confirm.dart';
 import 'lang_board.dart';
@@ -62,6 +66,7 @@ import 'speakers_screen.dart';
 import 'transcript_feedback.dart';
 import 'translate_ui.dart';
 import 'record_screen.dart' show DraftSummary;
+import 'report_ai.dart';
 import 'widgets.dart';
 
 part 'meeting/meeting_banners.dart';
@@ -345,6 +350,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       final r = applyLearnedFixes(m.segments, {fix.wrong: fix.right});
       m.segments = r.segments;
       more = r.applied;
+      await Improve.instance.corrected(m, seg, fix.wrong, fix.right);
     }
     transcriptChanged(m);
     await MeetingStore.instance.save(m);
@@ -360,7 +366,10 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       msg,
       alsoUndo: fix == null
           ? null
-          : () => s.setLearnedFixes(Map.of(s.learnedFixes)..remove(fix.wrong)),
+          : () {
+              s.setLearnedFixes(Map.of(s.learnedFixes)..remove(fix.wrong));
+              Improve.instance.drop(fix.wrong, fix.right);
+            },
     );
   }
 
@@ -386,8 +395,16 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     if (_hearingAgain) return;
     setState(() => _hearingAgain = true);
     try {
-      final lines = await hearSpanOnline(_m!, span);
-      if (!mounted) return;
+      final heard = _m!;
+      final lines = await hearSpanOnline(heard, span);
+      if (!mounted) {
+        // The user went on to another page: kept all the same.
+        final m = await MeetingStore.instance.load(heard.id);
+        if (m == null || Pipeline.instance.isRunning(m.id)) return;
+        replaceSpan(m, span, lines);
+        await MeetingStore.instance.save(m);
+        return;
+      }
       await _changeLines(
         t('rehear_online').replaceAll('{p}', providerLabel(_m!.liveStt!)),
         (m) => replaceSpan(m, span, lines),
@@ -397,6 +414,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       if (!mounted) return;
       final why = '$e'.contains('rehear_failed')
           ? t('rehear_failed')
+          : '$e'.contains('heard_again_before')
+          ? t('rehear_done')
           : friendlyError('$e');
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -1036,6 +1055,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
         _email();
       case 'share_ics':
         _shareIcs();
+      case 'exec_report':
+        _sendExec(pdf: false);
       case 'chat_app':
         _pickAiReport();
       case 'meeting_type':
@@ -1052,6 +1073,12 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
         _chooseModeAndRun(transcribe: false);
       case 'feedback':
         _feedback();
+      case 'report_ai':
+        reportAi(
+          context,
+          place: 'report',
+          text: plainAiText([m.analysis?['overview'], m.analysis?['summary']]),
+        );
       case 'retranscribe':
         // Asks the spoken language too, and says that the
         // transcript is replaced; runs on the button only.
@@ -1135,6 +1162,13 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       t('share_ics'),
       enabled: m.analysis != null,
     ),
+    if (isPlayEdition)
+      _menuItem(
+        'exec_report',
+        Icons.assignment_ind_outlined,
+        t('exec_report'),
+        enabled: execOf(m) != null,
+      ),
     _menuItem(
       'chat_app',
       Icons.forum_outlined,
@@ -1165,6 +1199,13 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
         t('feedback'),
         enabled: m.analysis != null,
       ),
+      if (isPlayEdition)
+        _menuItem(
+          'report_ai',
+          Icons.flag_outlined,
+          t('air_button'),
+          enabled: m.analysis != null,
+        ),
     ];
   }
 
@@ -1226,8 +1267,9 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
           // empty summary.
           initialIndex: m.analysis == null && m.segments.isNotEmpty
               ? 4
-              // The report for the director first, once there is one.
-              : execOf(m) != null
+              // The report for the director first, once there is one; the
+              // commercial edition also offers there to write it.
+              : execOf(m) != null || (isPlayEdition && !_needsPremium(m))
               ? 0
               : 1,
           child: Scaffold(
@@ -1317,6 +1359,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                 : AiSendBar(
                     report: _aiReport,
                     sent: _aiSent,
+                    // Its own report is there: nothing left to do.
+                    quiet: isPlayEdition && m.analysis != null,
                     onPick: _pickAiReport,
                     onSend: _sendToAi,
                     onChangeApp: _changeAiApp,

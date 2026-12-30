@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../l10n.dart';
+
 /// Providers whose use is counted: assemblyai, gemini, claude, openai.
 const usageProviders = [
   'assemblyai',
@@ -20,6 +22,8 @@ String providerLabel(String p) => switch (p) {
   'openai' => 'OpenAI',
   'soniox' => 'Soniox',
   'openrouter' => 'OpenRouter',
+  'meetnote' => 'Meet Note AI',
+  'local' => t('on_device'),
   _ => p,
 };
 

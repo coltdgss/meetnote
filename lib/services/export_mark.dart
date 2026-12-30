@@ -6,12 +6,14 @@ library;
 import '../brand.dart';
 import '../edition.dart';
 import '../settings.dart';
+import 'account.dart';
 
 /// Whether this user may turn the mark off. The personal edition has no
 /// plans to buy, so everybody may; the commercial edition prints it on the
-/// free plan and points this at its subscription, for example
-/// `mayHideExportMark = () => Account.instance.subscribed`.
-bool Function() mayHideExportMark = () => !isPlayEdition;
+/// free plan and during the free trial (Owner, 26/12/2026: only a paid
+/// version may turn it off).
+bool Function() mayHideExportMark = () =>
+    !isPlayEdition || Account.instance.paid;
 
 /// Whether documents carry the mark now. It comes back by itself when a
 /// subscription ends.
