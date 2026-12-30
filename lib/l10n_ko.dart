@@ -1452,6 +1452,7 @@ const Map<String, String> koStrings = {
   'plan_ok': '{plan} 요금제가 켜졌습니다. 감사합니다!',
   'plan_pending': '결제를 기다리는 중입니다. Google Play가 확인하면 {plan} 요금제가 자동으로 켜집니다.',
   'plan_nothing': '이 Google 계정에 Meet Note 구독이 없습니다.',
+  'plan_devices': '최근 30일 동안 너무 많은 기기에서 요금제를 사용했습니다. 나중에 다시 시도하거나 info@wtemple.app 으로 문의하세요.',
   'plan_unchecked': '아직 구매를 확인하지 못했습니다. 다음에 앱을 열 때 다시 시도합니다.',
   'plan_failed': '구매가 완료되지 않았습니다. 결제 여부는 Google Play에서 확인할 수 있습니다.',
   'plan_no_prices': '지금은 Google Play 가격을 불러올 수 없습니다.',
@@ -1753,6 +1754,8 @@ const Map<String, String> koStrings = {
   'rehear_online': '{p}로 다시 받아쓰기',
   'live_online': '온라인(요금제에 포함)',
   'live_online_desc': '회의 중에 Soniox가 받아쓰기, 화자 구분, 번역을 합니다. 녹음하는 동안 소리가 Soniox로 전송됩니다. 네트워크나 남은 시간이 없으면 기기가 이어서 받아쓰므로 언어 팩을 미리 내려받으세요.',
+  'live_other_device': '같은 요금제를 쓰는 다른 기기가 온라인으로 받아쓰는 중입니다. 이 회의는 기기에서 받아쓰며 품질이 다를 수 있습니다.',
+  'rehear_other_device': '같은 요금제를 쓰는 다른 기기가 온라인으로 받아쓰는 중입니다. 끝난 뒤 다시 시도하세요.',
   'live_plan_ended': '요금제의 온라인 시간이 없습니다. 나머지는 기기에서 받아씁니다.',
   'consent_online':
       '이 회의의 소리는 받아쓰기와 번역을 위해 Soniox로 전송됩니다. 기기에만 두려면 설정 > 녹음에서 "기기에서"를 선택하세요.',
@@ -1779,4 +1782,6 @@ const Map<String, String> koStrings = {
   'spk_plan_plus': '온라인 받아쓰기와 번역, 녹음 중 화자 표시, 회의 요약',
   'spk_plan_pro': '{plan}의 모든 기능과 심층 분석 보고서',
   'spk_offer_fix': '{plan}에서는 온라인 받아쓰기 서비스가 녹음 중에 화자를 표시합니다. 결과는 음질에 따라 달라집니다.',
+  'no_scraping': '모든 권리 보유. 스크래핑, 자동화된 접근, AI를 이용한 이 앱의 분석 또는 복제를 금지합니다.',
+  'install_code': '설치 코드: {code}',
 };

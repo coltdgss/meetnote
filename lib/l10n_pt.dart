@@ -1455,6 +1455,7 @@ const Map<String, String> ptStrings = {
   'plan_ok': 'O {plan} está ativo. Obrigado!',
   'plan_pending': 'Aguardando o pagamento. O {plan} abre sozinho quando o Google Play confirmar.',
   'plan_nothing': 'Não há assinatura do Meet Note nesta conta do Google.',
+  'plan_devices': 'Seu plano foi ativado em aparelhos demais nos últimos 30 dias. Tente mais tarde ou escreva para info@wtemple.app.',
   'plan_unchecked': 'Ainda não foi possível verificar a compra. Tentaremos de novo quando você abrir o app.',
   'plan_failed':
       'A compra não foi concluída. O Google Play mostra se houve cobrança.',
@@ -1756,6 +1757,8 @@ const Map<String, String> ptStrings = {
   'rehear_online': 'Refazer com {p}',
   'live_online': 'Online (incluída no plano)',
   'live_online_desc': 'O Soniox transcreve, separa quem fala e traduz durante a reunião. O som é enviado ao Soniox enquanto você grava. Sem rede ou sem minutos, o aparelho continua; por isso, baixe antes o pacote de idioma.',
+  'live_other_device': 'Outro aparelho com seu plano está transcrevendo online. Esta reunião é transcrita no aparelho; a qualidade pode variar.',
+  'rehear_other_device': 'Outro aparelho com seu plano está transcrevendo online. Tente de novo quando ele terminar.',
   'live_plan_ended':
       'Não há mais minutos online no plano. O aparelho transcreve o restante.',
   'consent_online': 'O som desta reunião é enviado ao Soniox para transcrição e tradução. Para mantê-lo no aparelho: Configurações > Gravação > No dispositivo.',
@@ -1781,4 +1784,6 @@ const Map<String, String> ptStrings = {
   'spk_plan_plus': 'Transcrição e tradução online, falantes durante a gravação, resumo da reunião',
   'spk_plan_pro': 'Tudo do {plan} e um relatório de análise detalhado',
   'spk_offer_fix': 'O {plan} identifica os falantes com o serviço de transcrição online, durante a gravação. O resultado depende da qualidade do som.',
+  'no_scraping': 'Todos os direitos reservados. Não são permitidos scraping, acesso automatizado nem o uso de IA para analisar ou copiar esta aplicação.',
+  'install_code': 'Código de instalação: {code}',
 };

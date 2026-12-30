@@ -1,7 +1,9 @@
-import { authenticate, claimPurchase, forget, me, register, savePurchase } from './account';
+import { authenticate, claimPurchase, entitled, expire, forget, me, register, savePurchase } from './account';
 import { handleAi } from './ai';
 import { type Env, loadSettings, PACKS } from './config';
-import type { Fetch } from './google';
+import { checkApp, proveApp, requireApp } from './appcheck';
+import { type Fetch, fetchVoided } from './google';
+import { blockCode, guardAccount, refuseBot, withRules } from './guard';
 import { saveHabits } from './habits';
 import { auditLog, changeSettings, hubRole, metrics } from './hub';
 import { decideWord, forgetShared, IMPROVE_DAYS, improvements, saveIdea, saveShared, wordFixes } from './improve';
@@ -28,6 +30,10 @@ export interface Deps {
 
 export async function handle(req: Request, env: Env, deps: Deps): Promise<Response> {
   const url = new URL(req.url);
+  return withRules((await refuseBot(req, env, url)) ?? (await answer(req, env, deps, url)), url);
+}
+
+async function answer(req: Request, env: Env, deps: Deps, url: URL): Promise<Response> {
   const now = deps.now();
   const { http } = deps;
   const route = `${req.method} ${url.pathname}`;
@@ -38,7 +44,8 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
       case 'POST /v1/register': {
         const ip = req.headers.get('cf-connecting-ip') ?? 'unknown';
         const s = await loadSettings(env.DB);
-        return json({ token: await register(env, s, now, ip) });
+        const appOk = await checkApp(env, http, now, req.body ? await readJson(req, 30_000) : {});
+        return json({ token: await register(env, s, now, ip, appOk) });
       }
       case 'POST /v1/rtdn':
         return await notified(req, env, http, now, url);
@@ -58,6 +65,9 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
       case 'PATCH /v1/hub/words':
         if ((await hubRole(env, req)) !== 'owner') throw new HttpError(403, 'owner_only');
         return json(await decideWord(env, now, await readJson(req, 10_000)));
+      case 'POST /v1/hub/block':
+        if ((await hubRole(env, req)) !== 'owner') throw new HttpError(403, 'owner_only');
+        return json(await blockCode(env, now, await readJson(req, 1000)));
       case 'PATCH /v1/hub/settings': {
         const role = await hubRole(env, req);
         return json(await changeSettings(env, now, role, await readJson(req, 10_000)));
@@ -68,6 +78,8 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
     }
 
     const a = await authenticate(env, http, now, req);
+    // Deleting one's own data always works.
+    if (route !== 'DELETE /v1/me') await guardAccount(env, now, a);
     const s = await loadSettings(env.DB);
     switch (route) {
       case 'GET /v1/me':
@@ -80,12 +92,17 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
         const { token, product } = await readJson(req, 10_000);
         if (typeof token !== 'string' || token.length < 10) throw new HttpError(400, 'bad_request');
         if (typeof product === 'string' && Object.hasOwn(PACKS, product)) await claimPack(env, http, s, now, a, token);
-        else await claimPurchase(env, http, now, a.device, token);
+        else await claimPurchase(env, http, s, now, a.device, token);
         return json(await me(env, s, now, await authenticate(env, http, now, req)));
       }
+      case 'POST /v1/check':
+        if (!(await allow(env.DB, now, `chkapp:${a.device}`, 10))) throw new HttpError(429, 'slow_down');
+        return json(await proveApp(env, http, now, a, await readJson(req, 30_000)));
       case 'POST /v1/ai':
+        requireApp(env, now, a);
         return await handleAi(env, http, s, now, a, await readJson(req, 6_000_000), deps.waitUntil);
       case 'POST /v1/listen':
+        requireApp(env, now, a);
         if (!(await allowListen(env, now, a))) throw new HttpError(429, 'slow_down');
         return json(await openListen(env, http, s, now, a, await readJson(req, 2000)));
       case 'POST /v1/listen/tick':
@@ -155,6 +172,28 @@ async function notified(req: Request, env: Env, http: Fetch, now: number, url: U
   return json({ ok: true });
 }
 
+/** Ends what was paid back. The notice of it can get lost, and a plan bought
+ *  for a year would run on to its end. */
+async function takeBack(env: Env, http: Fetch, now: number): Promise<void> {
+  if (!env.GOOGLE_SERVICE_ACCOUNT) return;
+  for (const token of await fetchVoided(env, http, now, now - 7 * 86_400_000)) {
+    if (await refundPack(env, now, token)) continue;
+    const known = await env.DB
+      .prepare("SELECT id FROM purchases WHERE token=? AND state<>'expired' AND checked_at<?")
+      .bind(token, now - 3_600_000)
+      .first();
+    if (!known) continue;
+    try {
+      const p = await savePurchase(env, http, now, token);
+      // One payment given back and the plan left running, on purpose or not.
+      if (entitled(p, now)) await count(env.DB, now, 'refund_still_active').run();
+    } catch (e) {
+      if (!(e instanceof HttpError)) throw e;
+      if (e.status === 402) await expire(env.DB, token).run();
+    }
+  }
+}
+
 /** Once a day: drop what is no longer needed, re-check what should have renewed. */
 export async function nightly(env: Env, http: Fetch, now: number): Promise<void> {
   // Before the meetings it counts are deleted, which happens in any case.
@@ -168,9 +207,30 @@ export async function nightly(env: Env, http: Fetch, now: number): Promise<void>
   } catch (e) {
     console.error('listens', e instanceof Error ? e.message : 'error');
   }
+  try {
+    await takeBack(env, http, now);
+  } catch (e) {
+    // Seen again tomorrow: each night looks back some days.
+    console.error('voided', e instanceof Error ? e.message : 'error');
+  }
+  // Customers who deleted their data: the lengths are known now, or no log
+  // will tell them any more.
+  await env.DB.batch([
+    env.DB
+      .prepare(
+        `DELETE FROM meetings WHERE EXISTS (SELECT 1 FROM listens l WHERE l.owner=meetings.owner
+           AND l.meeting=meetings.meeting AND l.forget=1 AND (l.settled=1 OR l.opened_at<?1))
+         AND NOT EXISTS (SELECT 1 FROM listens l WHERE l.owner=meetings.owner
+           AND l.meeting=meetings.meeting AND (l.forget=0 OR (l.settled=0 AND l.opened_at>=?1)))`,
+      )
+      .bind(now - 2 * 86_400_000),
+    env.DB.prepare('DELETE FROM listens WHERE forget=1 AND (settled=1 OR opened_at<?)').bind(now - 2 * 86_400_000),
+    env.DB.prepare('DELETE FROM links WHERE at<?').bind(now - 30 * 86_400_000),
+  ]);
   const ago = (days: number) => dayOf(now - days * 86_400_000);
   await env.DB.batch([
     env.DB.prepare('DELETE FROM rate WHERE day<?').bind(dayOf(now)),
+    env.DB.prepare('DELETE FROM blocks WHERE until<?').bind(now),
     env.DB.prepare('DELETE FROM meetings WHERE day<?').bind(ago(90)),
     env.DB.prepare('DELETE FROM listens WHERE day<?').bind(ago(90)),
     env.DB.prepare('DELETE FROM reports WHERE day<?').bind(ago(REPORT_DAYS)),
@@ -192,9 +252,7 @@ export async function nightly(env: Env, http: Fetch, now: number): Promise<void>
     } catch (e) {
       if (!(e instanceof HttpError)) throw e;
       if (e.status === 402) {
-        await env.DB.prepare(
-          "UPDATE purchases SET state='expired', cancel_at=COALESCE(cancel_at,expires_at) WHERE token=?",
-        ).bind(token).run();
+        await expire(env.DB, token).run();
       }
     }
   }

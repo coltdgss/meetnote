@@ -2902,6 +2902,10 @@ const Map<String, List<String>> _strings = {
     'Tài khoản Google này chưa có gói Meet Note.',
     'この Google アカウントに Meet Note の定期購入はありません。',
   ],
+  'plan_devices': [
+    'Gói đã được kích hoạt trên quá nhiều máy trong 30 ngày qua. Hãy thử lại sau hoặc viết tới info@wtemple.app.',
+    '過去30日間に、このプランを有効にした端末が多すぎます。しばらくしてからやり直すか、info@wtemple.app までご連絡ください。',
+  ],
   'plan_unchecked': [
     'Chưa kiểm tra được giao dịch. App tự thử lại ở lần mở sau.',
     '購入をまだ確認できていません。次にアプリを開いたときに再確認します。',
@@ -3471,6 +3475,14 @@ const Map<String, List<String>> _strings = {
     'Soniox chép lời, tách người nói và dịch song ngữ ngay khi họp. Âm thanh được gửi tới Soniox trong lúc ghi. Mất mạng hoặc hết phút thì máy tự chép tiếp, nên hãy tải sẵn gói ngôn ngữ.',
     '会議中に Soniox が文字起こし、話者分離、翻訳を行います。録音中の音声は Soniox に送信されます。接続が切れたときや分数がなくなったときは端末が続けるため、言語パックを事前にダウンロードしてください。',
   ],
+  'live_other_device': [
+    'Một máy khác dùng chung gói đang chép trực tuyến. Cuộc họp này được chép trên máy, chất lượng có thể khác.',
+    '同じプランの別の端末がオンラインで文字起こし中です。この会議は端末内で文字起こしするため、品質が異なる場合があります。',
+  ],
+  'rehear_other_device': [
+    'Một máy khác dùng chung gói đang chép trực tuyến. Hãy thử lại khi máy đó chép xong.',
+    '同じプランの別の端末がオンラインで文字起こし中です。終了後にもう一度お試しください。',
+  ],
   'live_plan_ended': [
     'Gói không còn phút chép trực tuyến. Máy đang chép tiếp phần còn lại.',
     'オンライン文字起こしの分数がなくなりました。残りは端末で文字起こししています。',
@@ -3554,4 +3566,9 @@ const Map<String, List<String>> _strings = {
     'Không cắt được đoạn âm thanh này để chép lại. Bản chép trên máy vẫn giữ nguyên.',
     'この区間の音声を切り出せませんでした。端末の文字起こしはそのまま残ります。',
   ],
+  'no_scraping': [
+    'Bảo lưu mọi quyền. Nghiêm cấm cào dữ liệu, truy cập tự động và dùng AI để phân tích hoặc sao chép ứng dụng này.',
+    '無断複製を禁じます。スクレイピング、自動アクセス、AIによる本アプリの分析・複製を固く禁止します。',
+  ],
+  'install_code': ['Mã cài đặt: {code}', 'インストールコード：{code}'],
 };

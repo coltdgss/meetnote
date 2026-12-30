@@ -1,6 +1,8 @@
 import { type Env, MAX_DEVICES, PACK_DAYS, PACKS, type Plan, type Settings } from './config';
 import { acknowledge, type Fetch, fetchSubscription, type PlaySub } from './google';
+import { checkDue } from './appcheck';
 import { listenState } from './listen';
+import { installCode } from './guard';
 import { packsLeft } from './packs';
 import { allow, count, dayOf, HttpError, monthOf, nextMonth, randomHex, sha256 } from './util';
 
@@ -13,10 +15,14 @@ export interface Purchase {
   expires_at: number;
   auto_renew: number;
   trial: number;
+  /** When Play was last asked. */
+  checked_at?: number;
 }
 
 export interface Account {
   device: string;
+  /** When Google Play last confirmed the app of this install. */
+  appOkAt: number;
   plan: Plan;
   /** Subscribed, but nothing has been paid yet: smaller limits. */
   trial: boolean;
@@ -27,7 +33,7 @@ export interface Account {
 }
 
 /** An anonymous key for one install: no email, no name, no phone id. */
-export async function register(env: Env, s: Settings, now: number, ip: string): Promise<string> {
+export async function register(env: Env, s: Settings, now: number, ip: string, appOk = false): Promise<string> {
   const who = await sha256(`${dayOf(now)}|${ip}|${env.HUB_OWNER_TOKEN ?? ''}`);
   if (!(await allow(env.DB, now, `reg:${who}`, s.register_per_ip))) {
     throw new HttpError(429, 'too_many_installs');
@@ -36,13 +42,20 @@ export async function register(env: Env, s: Settings, now: number, ip: string): 
   const secret = randomHex(24);
   await env.DB.batch([
     env.DB
-      .prepare('INSERT INTO devices(id,secret_hash,created_day,last_day) VALUES(?,?,?,?)')
-      .bind(id, await sha256(secret), dayOf(now), dayOf(now)),
+      .prepare('INSERT INTO devices(id,secret_hash,created_day,last_day,app_ok_at) VALUES(?,?,?,?,?)')
+      .bind(id, await sha256(secret), dayOf(now), dayOf(now), appOk ? now : null),
     count(env.DB, now, 'installs'),
     count(env.DB, now, 'active'),
   ]);
   return `${id}.${secret}`;
 }
+
+const DAY = 86_400_000;
+
+export const expire = (db: D1Database, token: string) =>
+  db
+    .prepare("UPDATE purchases SET state='expired', cancel_at=COALESCE(cancel_at,expires_at) WHERE token=?")
+    .bind(token);
 
 /** States in which Play says the customer keeps access. */
 const ENTITLED = new Set(['active', 'in_grace_period', 'canceled']);
@@ -60,9 +73,9 @@ export async function authenticate(
   if (!m) throw new HttpError(401, 'unauthorized');
   const [, id, secret] = m as unknown as [string, string, string];
   const d = await env.DB
-    .prepare('SELECT secret_hash, last_day, purchase_id FROM devices WHERE id=?')
+    .prepare('SELECT secret_hash, last_day, purchase_id, app_ok_at FROM devices WHERE id=?')
     .bind(id)
-    .first<{ secret_hash: string; last_day: string; purchase_id: string | null }>();
+    .first<{ secret_hash: string; last_day: string; purchase_id: string | null; app_ok_at: number | null }>();
   if (!d || d.secret_hash !== (await sha256(secret))) throw new HttpError(401, 'unauthorized');
   const today = dayOf(now);
   if (d.last_day !== today) {
@@ -76,8 +89,10 @@ export async function authenticate(
     : null;
   // Past its end by our copy: it may have renewed since. In the grace period:
   // the customer may have put the payment right. So ask Play, at most a few
-  // times an hour.
-  const unsure = p && (p.state === 'in_grace_period' || !entitled(p, now));
+  // times an hour. And once a day for every plan in use: its money may have
+  // been given back without a notice reaching us.
+  const unsure =
+    p && (p.state === 'in_grace_period' || !entitled(p, now) || now - (p.checked_at ?? 0) > DAY);
   if (p && unsure && !['expired', 'pending_purchase_canceled'].includes(p.state)) {
     const hour = Math.floor(now / 3.6e6);
     if (await allow(env.DB, now, `chk:${hour}:${p.id}`, 6)) {
@@ -85,6 +100,11 @@ export async function authenticate(
         p = await savePurchase(env, http, now, p.token);
       } catch (e) {
         if (!(e instanceof HttpError)) throw e;
+        // Play no longer knows it. Any other trouble is not the customer's.
+        if (e.code === 'purchase_not_found') {
+          await expire(env.DB, p.token).run();
+          p = { ...p, state: 'expired' };
+        }
       }
     }
   }
@@ -92,6 +112,7 @@ export async function authenticate(
   const trial = paid && p!.trial === 1;
   return {
     device: id,
+    appOkAt: d.app_ok_at ?? 0,
     plan: paid ? p!.plan : 'free',
     trial,
     owner: paid ? `p:${p!.id}` : `d:${id}`,
@@ -198,13 +219,30 @@ export async function savePurchase(
 export async function claimPurchase(
   env: Env,
   http: Fetch,
+  s: Settings,
   now: number,
   device: string,
   token: string,
 ): Promise<Purchase> {
   const p = await savePurchase(env, http, now, token);
   if (!entitled(p, now)) throw new HttpError(402, 'purchase_not_active', { state: p.state });
+  const was = await env.DB
+    .prepare('SELECT purchase_id FROM devices WHERE id=?')
+    .bind(device)
+    .first<{ purchase_id: string | null }>();
+  const linking = was?.purchase_id !== p.id;
+  if (linking) {
+    const month = await env.DB
+      .prepare('SELECT COUNT(*) AS n FROM links WHERE purchase_id=? AND at>?')
+      .bind(p.id, now - 30 * DAY)
+      .first<{ n: number }>();
+    if ((month?.n ?? 0) >= s.device_links) {
+      await count(env.DB, now, 'device_limit').run();
+      throw new HttpError(409, 'too_many_devices');
+    }
+  }
   await env.DB.batch([
+    ...(linking ? [env.DB.prepare('INSERT INTO links(purchase_id,at) VALUES(?,?)').bind(p.id, now)] : []),
     // Subscribed anew after the old subscription ended: its extra minutes
     // come along.
     env.DB
@@ -260,6 +298,7 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
   const spent = (u?.cost_micros ?? 0) >= cost * 0.95 * 1e6;
   const extra = await packsLeft(env.DB, now, a);
   return {
+    code: installCode(a.device),
     plan: a.plan,
     minutes_limit: minutes,
     minutes_used: spent ? minutes : used,
@@ -274,6 +313,8 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
     pack_days: PACK_DAYS,
     launch: await launch(env, s, now),
     listen: await listenState(env, s, now, a),
+    /** The app should show again that it is the real one. */
+    app_check: checkDue(env, now, a),
     subscription: a.purchase
       ? {
           product: a.purchase.product,
@@ -295,12 +336,23 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
 }
 
 /** Everything kept about this install goes, with the list of its meetings.
+ *  Only a connection whose length is not known yet stays until it is, without
+ *  the install, or its minutes would never be counted (nightly deletes it).
  *  The purchase record and its totals stay, as the proof of payment and of
  *  use, but no longer point to any install. */
 export async function forget(env: Env, a: Account): Promise<void> {
+  const owners = [a.owner, a.purchase ? `p:${a.purchase.id}` : a.owner];
   await env.DB.batch([
-    env.DB.prepare('DELETE FROM meetings WHERE owner=?').bind(a.owner),
-    env.DB.prepare('DELETE FROM listens WHERE owner=?').bind(a.owner),
+    env.DB
+      .prepare("UPDATE listens SET forget=1, closed=1, device='' WHERE owner IN (?,?) AND settled=0")
+      .bind(...owners),
+    env.DB.prepare('DELETE FROM listens WHERE owner IN (?,?) AND forget=0').bind(...owners),
+    env.DB
+      .prepare(
+        `DELETE FROM meetings WHERE owner IN (?,?) AND NOT EXISTS
+         (SELECT 1 FROM listens l WHERE l.owner=meetings.owner AND l.meeting=meetings.meeting)`,
+      )
+      .bind(...owners),
     env.DB.prepare('DELETE FROM devices WHERE id=?').bind(a.device),
   ]);
 }

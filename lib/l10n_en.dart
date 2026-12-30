@@ -1464,6 +1464,7 @@ const Map<String, String> enStrings = {
   'plan_ok': '{plan} is on. Thank you!',
   'plan_pending': 'Waiting for your payment. {plan} opens by itself once Google Play confirms it.',
   'plan_nothing': 'No Meet Note subscription in this Google account.',
+  'plan_devices': 'Your plan was turned on for too many devices in the last 30 days. Try again later or write to info@wtemple.app.',
   'plan_unchecked': 'We could not check the purchase yet. It is tried again when you next open the app.',
   'plan_failed': 'The purchase was not completed. Google Play shows whether anything was charged.',
   'plan_no_prices': 'Google Play is not showing prices right now.',
@@ -1769,6 +1770,8 @@ const Map<String, String> enStrings = {
   'rehear_online': 'Redo with {p}',
   'live_online': 'Online (in your plan)',
   'live_online_desc': 'Soniox transcribes, tells speakers apart and translates during the meeting. The sound is sent to Soniox while you record. Without network or minutes the device takes over, so download the language pack beforehand.',
+  'live_other_device': 'Another device with your plan is transcribing online. This meeting is transcribed on the device; the quality may differ.',
+  'rehear_other_device': 'Another device with your plan is transcribing online. Try again when it has finished.',
   'live_plan_ended':
       'No online minutes left in your plan. The device transcribes the rest.',
   'consent_online': 'The sound of this meeting is sent to Soniox to be transcribed and translated. To keep it on the device: Settings > Recording > On device.',
@@ -1795,4 +1798,6 @@ const Map<String, String> enStrings = {
   'spk_plan_plus': 'Online transcription and translation, speaker labels while recording, meeting summary',
   'spk_plan_pro': 'Everything in {plan} and an in-depth analysis report',
   'spk_offer_fix': '{plan} labels speakers with the online transcription service, while recording. Results depend on the sound quality.',
+  'no_scraping': 'All rights reserved. Scraping, automated access and using AI to analyse or copy this app are not permitted.',
+  'install_code': 'Installation code: {code}',
 };

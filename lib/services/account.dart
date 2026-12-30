@@ -14,6 +14,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'app_check.dart';
 import 'http_util.dart';
 import 'llm.dart' show assembleClaudeStream;
 import 'usage.dart';
@@ -116,6 +117,7 @@ class PlanState {
     this.listenOn = false,
     this.listenLeft = 0,
     this.listenOver = 0,
+    this.code = '',
   });
 
   /// 'free', 'plus' (the short report) or 'pro' (Premium, the whole one).
@@ -162,6 +164,10 @@ class PlanState {
   /// sooner. Null when there is none (any more): the server decides.
   final DateTime? launchUntil;
   final int launchCustomers;
+
+  /// Stands on the plan page and in About (never in what is exported), so a
+  /// published picture of them tells which install it came from.
+  final String code;
   bool get launch => launchUntil?.isAfter(DateTime.now()) ?? false;
 
   /// The paid plans have online transcription now.
@@ -228,6 +234,7 @@ class PlanState {
       listenLeft: ((j['listen'] as Map?)?['left'] as num?)?.toInt() ?? 0,
       listenOver:
           ((j['listen'] as Map?)?['over_minutes'] as num?)?.toInt() ?? 0,
+      code: '${j['code'] ?? ''}',
     );
   }
 }
@@ -307,7 +314,13 @@ class Account extends ChangeNotifier {
   }
 
   Future<String> _register() async {
-    final r = await httpClient.post(_url('register')).timeout(_wait);
+    final r = await httpClient
+        .post(
+          _url('register'),
+          headers: {'content-type': 'application/json'},
+          body: jsonEncode(await appProof()),
+        )
+        .timeout(_wait);
     final token = decodeJson(_label, r)['token'] as String;
     await _secure.write(key: _tokenKey, value: token);
     return _token = token;
@@ -330,6 +343,26 @@ class Account extends ChangeNotifier {
     }
   }
 
+  DateTime? _proved;
+
+  /// Shows the server again that this is the real app.
+  Future<void> _prove() async {
+    _proved = DateTime.now();
+    await postJson('check', await appProof());
+  }
+
+  /// Runs [call]; when the server first wants to know whether this is the
+  /// real app, tells it and tries once more.
+  Future<T> _proven<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on ApiException catch (e) {
+      if (e.status != 403 || !e.message.contains('check_app')) rethrow;
+      await _prove();
+      return call();
+    }
+  }
+
   Future<PlanState> _keep(http.Response r) async {
     final j = decodeJson(_label, r);
     final s = PlanState.fromJson(j);
@@ -337,6 +370,14 @@ class Account extends ChangeNotifier {
     _asked = DateTime.now();
     await _prefs?.setString(_stateKey, jsonEncode(j));
     notifyListeners();
+    // Ahead of time, so that no meeting waits for it; once a day at most.
+    final at = _proved;
+    if (j['app_check'] == true &&
+        (at == null || DateTime.now().difference(at).inHours >= 24)) {
+      unawaited(
+        _prove().catchError((Object e) => debugPrint('app not checked: $e')),
+      );
+    }
     return s;
   }
 
@@ -395,14 +436,16 @@ class Account extends ChangeNotifier {
     void Function()? onStart,
   }) async {
     try {
-      final r = await _authed(
-        (auth) => postJsonStreamed(
-          _label,
-          _url('ai'),
-          auth,
-          body,
-          assemble: assembleClaudeStream,
-          onStart: onStart,
+      final r = await _proven(
+        () => _authed(
+          (auth) => postJsonStreamed(
+            _label,
+            _url('ai'),
+            auth,
+            body,
+            assemble: assembleClaudeStream,
+            onStart: onStart,
+          ),
         ),
       );
       _asked = null; // Minutes were used: the next look asks again.
@@ -437,12 +480,14 @@ class Account extends ChangeNotifier {
     final ListenGrant g;
     try {
       g = ListenGrant.fromJson(
-        await postJson('listen', {
-          'meeting': meeting,
-          'seconds': seconds,
-          'translate': translate,
-          if (part != null) 'again': {'from': part.$1, 'to': part.$2},
-        }),
+        await _proven(
+          () => postJson('listen', {
+            'meeting': meeting,
+            'seconds': seconds,
+            'translate': translate,
+            if (part != null) 'again': {'from': part.$1, 'to': part.$2},
+          }),
+        ),
       );
     } on ApiException catch (e) {
       // What the app knows of the plan is out of date.
@@ -562,6 +607,7 @@ class Account extends ChangeNotifier {
   void reset([PlanState? s]) {
     _token = null;
     _asked = null;
+    _proved = null;
     state = s;
     notifyListeners();
   }

@@ -51,6 +51,15 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Không có file thì bấm "Dán nội dung": dán email, tin nhắn, ghi chú; app lấy sẵn phần vừa sao chép. Chạm vào để sửa.
 - Bấm Ghi âm là thấy lại thẻ "Chuẩn bị cuộc họp" cùng nút tải tài liệu, không còn nằm trong "Cài đặt chuyên sâu".
 - Thoát form khi chưa lưu thì app hỏi lại.
+### Bản thương mại: dùng đúng gói
+- Một gói dùng được trên 5 máy, chung số phút. Mỗi lúc một máy chép lời trực tuyến; máy khác chép trên máy và có thông báo.
+- Số phút chép trực tuyến được đối chiếu và tính chính xác hơn. Gói đã hoàn tiền kết thúc muộn nhất vào đêm hôm sau.
+- Điều khoản và chính sách quyền riêng tư (tiếng Anh, tiếng Việt) cập nhật theo các quy định trên.
+
+### Bản thương mại: bảo vệ ứng dụng trước AI và công cụ cào dữ liệu
+- Điều khoản sử dụng cấm cào dữ liệu, truy cập tự động và dùng AI để phân tích hoặc sao chép ứng dụng. Nội dung cấm cũng hiện ở trang Giới thiệu, trang Điều khoản và trên trang web.
+- Trang gói dịch vụ và trang Giới thiệu hiện mã cài đặt. Mã này không được đưa vào bản ghi, báo cáo hay file xuất ra.
+- Chính sách quyền riêng tư bổ sung phần mã cài đặt, tạm dừng khi truy cập bất thường và Google Play Integrity.
 
 ### Sửa ô xám che trang Gói ngôn ngữ, và dịch không ra chữ khi app theo ngôn ngữ của máy
 - Khi Ngôn ngữ giao diện là "Theo ngôn ngữ của máy", phần dịch trực tiếp bị lỗi: ô xám che kín trang Gói ngôn ngữ, và lúc ghi âm không câu nào được dịch. Nay app dịch sang đúng ngôn ngữ đang hiển thị.

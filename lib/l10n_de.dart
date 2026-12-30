@@ -1453,6 +1453,7 @@ const Map<String, String> deStrings = {
   'plan_ok': '{plan} ist aktiv. Danke!',
   'plan_pending': 'Warten auf die Zahlung. {plan} startet von selbst, sobald Google Play sie bestätigt.',
   'plan_nothing': 'Kein Meet Note-Abo in diesem Google-Konto.',
+  'plan_devices': 'Dein Tarif wurde in den letzten 30 Tagen auf zu vielen Geräten aktiviert. Versuche es später erneut oder schreibe an info@wtemple.app.',
   'plan_unchecked': 'Der Kauf konnte noch nicht geprüft werden. Beim nächsten Start wird es erneut versucht.',
   'plan_failed': 'Der Kauf wurde nicht abgeschlossen. Bei Google Play siehst du, ob etwas berechnet wurde.',
   'plan_no_prices': 'Google Play zeigt gerade keine Preise an.',
@@ -1758,6 +1759,8 @@ const Map<String, String> deStrings = {
   'rehear_online': 'Mit {p} wiederholen',
   'live_online': 'Online (in deinem Tarif)',
   'live_online_desc': 'Soniox transkribiert, trennt Sprecher und übersetzt während der Besprechung. Der Ton wird beim Aufnehmen an Soniox gesendet. Ohne Netz oder Minuten übernimmt das Gerät; lade das Sprachpaket deshalb vorher herunter.',
+  'live_other_device': 'Ein anderes Gerät mit deinem Tarif transkribiert gerade online. Diese Besprechung wird auf dem Gerät transkribiert, die Qualität kann abweichen.',
+  'rehear_other_device': 'Ein anderes Gerät mit deinem Tarif transkribiert gerade online. Versuche es danach erneut.',
   'live_plan_ended':
       'Keine Online-Minuten mehr im Tarif. Das Gerät transkribiert den Rest.',
   'consent_online': 'Der Ton dieser Besprechung wird zum Transkribieren und Übersetzen an Soniox gesendet. Soll er auf dem Gerät bleiben: Einstellungen > Aufnahme > Auf dem Gerät.',
@@ -1784,4 +1787,6 @@ const Map<String, String> deStrings = {
   'spk_plan_plus': 'Online-Transkription und -Übersetzung, Sprecher während der Aufnahme, Zusammenfassung',
   'spk_plan_pro': 'Alles aus {plan} und ein ausführlicher Analysebericht',
   'spk_offer_fix': '{plan} kennzeichnet Sprecher mit dem Online-Transkriptionsdienst, schon während der Aufnahme. Das Ergebnis hängt von der Tonqualität ab.',
+  'no_scraping': 'Alle Rechte vorbehalten. Scraping, automatisierter Zugriff und der Einsatz von KI, um diese App zu analysieren oder zu kopieren, sind nicht gestattet.',
+  'install_code': 'Installationscode: {code}',
 };

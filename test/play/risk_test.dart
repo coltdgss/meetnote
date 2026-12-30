@@ -22,6 +22,7 @@ import 'package:meetnote/services/local_speech.dart';
 import 'package:meetnote/services/model_credits.dart';
 import 'package:meetnote/services/people.dart';
 import 'package:meetnote/services/pipeline.dart';
+import 'package:meetnote/services/prompt_book.dart';
 import 'package:meetnote/services/prompts.dart';
 import 'package:meetnote/services/record_habits.dart';
 import 'package:meetnote/services/voice_engine.dart';
@@ -141,12 +142,15 @@ void main() {
   });
 
   test('reports never rate a person', () {
-    final one = meetingTypeRule('one_on_one');
+    // The app names the rule, the server has its text.
+    String rule(String type) =>
+        promptBook[meetingTypeRule(type).replaceAll(RegExp('[⟦⟧]'), '')]!;
+    final one = rule('one_on_one');
     expect(one, contains('do not infer or comment on their health'));
-    final interview = meetingTypeRule('interview');
+    final interview = rule('interview');
     expect(interview, contains('Do not rate or rank the candidate'));
     expect(interview, isNot(contains('strengths/concerns')));
-    expect(meetingTypeRule('sales'), contains('sales/client'));
+    expect(rule('sales'), contains('sales/client'));
   });
 
   test('the legal texts name what live translation sends to Google', () {

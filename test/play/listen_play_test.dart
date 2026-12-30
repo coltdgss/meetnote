@@ -65,6 +65,9 @@ class _Server {
   Map<String, dynamic> plan = me('free');
   int status = 200;
   String error = '';
+
+  /// Wants to see that it is the real app before it gives a key.
+  bool wantsProof = false;
   Map<String, dynamic> tick = {'left': 500, 'over': 0};
   String host = 'stt-rt.soniox.com';
   final asked = <(String, Map<String, dynamic>)>[];
@@ -80,8 +83,13 @@ class _Server {
         return json({'token': 'install-1'});
       case '/v1/me':
         return json(plan);
+      case '/v1/check':
+        asked.add((r.url.path, jsonDecode(r.body) as Map<String, dynamic>));
+        wantsProof = false;
+        return json({'ok': true});
       case '/v1/listen' || '/v1/listen/tick':
         asked.add((r.url.path, jsonDecode(r.body) as Map<String, dynamic>));
+        if (wantsProof) return json({'error': 'check_app'}, 403);
         if (status != 200) {
           return json({
             'error': {'message': error},
@@ -356,6 +364,50 @@ void main() {
       await expectLater(_Line().open(), throwsFormatException);
     }
     expect(_speech.hellos, isEmpty);
+  });
+
+  test(
+    'another device of the plan is online: this one goes on by itself',
+    () async {
+      await start(me('plus'));
+      _server
+        ..status = 409
+        ..error = 'other_device';
+      await expectLater(
+        _Line().open(),
+        throwsA(
+          isA<LiveRefused>().having(
+            (e) => e.why,
+            'why',
+            contains('other_device'),
+          ),
+        ),
+      );
+      expect(_speech.hellos, isEmpty);
+    },
+  );
+
+  test(
+    'shows that it is the real app when the server asks, and goes on',
+    () async {
+      await start(me('plus'));
+      _server.wantsProof = true;
+      final line = _Line();
+      await line.open();
+      line.close();
+      expect(_server.of('/v1/check').single['nonce'], hasLength(32));
+      expect(_server.of('/v1/listen'), hasLength(2));
+    },
+  );
+
+  test('shows it ahead of time, once a day at most', () async {
+    await start(me('plus'));
+    _server.plan = {...me('plus'), 'app_check': true};
+    await Account.instance.refresh();
+    await pumpEventQueue();
+    await Account.instance.refresh();
+    await pumpEventQueue();
+    expect(_server.of('/v1/check'), hasLength(1));
   });
 
   test('no minutes left: the device hears the rest, without a gap', () async {

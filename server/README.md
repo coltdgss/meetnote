@@ -30,7 +30,7 @@ Each step creates an account, spends money or publishes, so none is done by AI.
 
 4. **Deploy** with `npm run deploy` (it stops while the seller's details are missing from the terms), then add the custom domain `meetnote.wtemple.app` to the Worker. The app is built with `--dart-define=MEETNOTE_API=https://…`; that address is the default. This also publishes the legal pages in `public/`, so have a lawyer read them first.
 5. **Google Play.** Create the app `com.gsslabs.meetnote`; subscriptions `meetnote_plus` (shown as Plus) and `meetnote_pro` (shown as Premium), each with base plans `monthly` and `yearly` and a 7-day free-trial offer on each; the Owner sets the prices (see "Launch price" for the offers of the first year); one-time products `meetnote_minutes_60` (USD 1.49), `meetnote_minutes_120` (USD 2.79) and `meetnote_minutes_300` (USD 5.99), multi-quantity off. Create a service account in Google Cloud, enable the Google Play Android Developer API, and give it "View financial data" and "Manage orders and subscriptions" for this app only.
-6. **Play notifications.** Choose notifications for subscriptions, voided purchases and all one-time products: a refund of extra minutes is known only from there. Create a Pub/Sub topic with a push subscription to `https://…/v1/rtdn?key=<RTDN_SECRET>` and enter the topic under Monetization setup. Without it, renewals and cancellations are noticed when the app next asks.
+6. **Play notifications.** Choose notifications for subscriptions, voided purchases and all one-time products: a refund of extra minutes is known only from there. Create a Pub/Sub topic with a push subscription to `https://…/v1/rtdn?key=<RTDN_SECRET>` and enter the topic under Monetization setup. Without it, renewals and cancellations are noticed when the app next asks. Either way Play is asked about a plan in use once a day, and every night for what was refunded (`refund_still_active` in the metrics: one payment went back and Play left the plan running).
 7. **Try it** with a Play license tester on internal testing: buy, cancel, restore, let the card fail.
 
 Until step 1 is done, AI requests answer `ai_not_configured`; recording and transcription in the app are not affected.
@@ -81,7 +81,10 @@ All are settings, changed without a new app version (`src/config.ts` has the sta
 | `daily_cost_usd` | $20 | everyone together, per day |
 | `listen_over_minutes` | 60 | online transcription of a meeting whose minutes ran out, before the device takes over |
 | `listen_again_times` | 1 | how often a part the device transcribed can be redone online |
-| `listen_session_minutes` | 240 | the longest single connection |
+| `listen_session_minutes` | 30 | the longest single connection; the app opens the next one by itself |
+| `listen_unproven_minutes` | 240 | one subscription (in the trial: `trial_minutes`): connections the speech service's log has not confirmed. Past it the log is read at once, and no key is given while it still does not explain them |
+| `daily_trial_listen_cost_usd` | $5 | online transcription for everyone in the free trial together, per day |
+| `device_links` | 10 in 30 days | putting one subscription on more installs. Five have it at a time, one at a time transcribes online |
 | `daily_listen_cost_usd` | see `src/config.ts` | online transcription for everyone together, per day |
 | `listen_enabled` | on | off: every plan transcribes on the device |
 | `register_per_ip` | 10 a day | mass registration |
@@ -115,6 +118,21 @@ It runs this server on the computer with a pretend subscription and has the app'
 `daily_cost_usd` also stops paying customers. Raise it as subscribers grow: at $3 each a month, $20 a day covers about 200 heavy subscribers.
 
 **Before sales open:** 600 minutes must fit in $3 for Premium, so a meeting hour may cost at most $0.30. The estimate is $0.57 with one model (about 315 minutes) and $0.27 with `report_mix`, which leaves little room for questions and reports written again. Measure both with `compare/`, then switch `report_mix` on if the Owner finds the reports no worse. If not, the Owner decides again on the minutes or the limit: the app and the store may not promise 600 minutes that the limit cuts short. Packs have their own limit, kept apart from this one: switch `pack_sales_enabled` on (Owner key only) once a measured hour costs at most $0.60, or bought minutes would stop early.
+
+## What stays on the server
+
+- **The instructions for the AI.** The app names one (`⟦exec ["Vietnamese"]⟧`) and `src/prompts.ts` puts in the text from `src/prompts.json`. That file is written from `lib/services/prompt_book.dart`, which the commercial app is built without; `tool/check_bundle.py` checks each bundle. A request may only name known instructions, so the gateway is of no use for anything else. An answer that starts copying them is cut off (`ai_requests.withheld` in the metrics).
+- **Model, tokens and cost.** `src/stream.ts` passes on the text and how it ended, nothing else. Errors say no more than the app needs.
+
+## Keeping machines out
+
+- `src/guard.ts` answers AI and scraping bots that give their name with 403 and the rules (`public/ai.txt`). They may read `robots.txt`, `ai.txt`, the terms, the privacy policy and `/.well-known/tdmrep.json`. Search engines, Google Play and assistive technology are let in. `tool/legal_pages.py` writes these files; keep its list and the one in `guard.ts` in step.
+- An account that asks faster than a person can is paused for a while. Set your own values with `npx wrangler secret put GUARD_LIMITS` (JSON with `per_minute` and `pause_minutes`) and write them nowhere else. `paused` in the metrics counts the pauses.
+- **`POST /v1/hub/block`** (Owner key only) with `{"code": "1A2B-3C4D", "hours": 24}` pauses the install whose code is on a leaked picture, and its subscription; `hours: 0` ends it. The app shows the code on the plan page and in About, never in anything a customer exports.
+- **Real app only** (`APP_CHECK` in `wrangler.toml`, starts `off`). In Play Console link the Google Cloud project of the service account under Play Integrity API. Set `watch`, look at `app_check.*` in the metrics for some days, and set `on` when nearly all are `ok`. Copies installed from an APK then get no key, testers' too. The app shows its proof again about once a week (`POST /v1/check`); with `on`, AI and online transcription wait for it. The free quota is 10,000 checks a day.
+- In the Cloudflare dashboard, also turn on blocking of AI bots and a rate limit for the domain: they stop much of the traffic before it reaches this server.
+
+None of this stops a person who photographs the screen and shows it to an AI, or a bot that pretends to be a browser and stays slow. What must stay secret must not be sent to the app at all.
 
 ## T-HUB contract
 

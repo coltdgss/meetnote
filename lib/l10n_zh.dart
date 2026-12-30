@@ -1420,6 +1420,7 @@ const Map<String, String> zhStrings = {
   'plan_ok': '{plan} 已啟用。謝謝您！',
   'plan_pending': '正在等待付款。Google Play 確認後會自動啟用 {plan}。',
   'plan_nothing': '此 Google 帳戶沒有 Meet Note 訂閱。',
+  'plan_devices': '您的方案在過去 30 天內於過多裝置上啟用。請稍後再試，或寫信至 info@wtemple.app。',
   'plan_unchecked': '尚無法確認購買。下次開啟 App 時會再試。',
   'plan_failed': '購買未完成。是否扣款可在 Google Play 查看。',
   'plan_no_prices': '目前無法取得 Google Play 價格。',
@@ -1714,6 +1715,8 @@ const Map<String, String> zhStrings = {
   'live_online': '線上（方案內含）',
   'live_online_desc':
       '會議中由 Soniox 轉錄、區分說話者並翻譯。錄音時聲音會傳送到 Soniox。沒有網路或分鐘數用完時由裝置接續，請先下載語言包。',
+  'live_other_device': '使用同一方案的另一部裝置正在線上轉錄。此會議由裝置轉錄，品質可能不同。',
+  'rehear_other_device': '使用同一方案的另一部裝置正在線上轉錄。請在其結束後再試。',
   'live_plan_ended': '方案的線上分鐘數已用完，其餘由裝置轉錄。',
   'consent_online': '此會議的聲音會傳送到 Soniox 進行轉錄與翻譯。若要保留在裝置上：設定 > 錄音 > 裝置端。',
   'translate_ask_title_live': '錄音時要顯示翻譯嗎？',
@@ -1738,4 +1741,6 @@ const Map<String, String> zhStrings = {
   'spk_plan_plus': '線上轉錄與翻譯、錄音時標示說話者、會議摘要',
   'spk_plan_pro': '{plan}全部功能與深入分析報告',
   'spk_offer_fix': '{plan}透過線上轉錄服務，在錄音時標示說話者。結果視音質而定。',
+  'no_scraping': '版權所有。嚴禁擷取資料、自動化存取，以及使用 AI 分析或複製本應用程式。',
+  'install_code': '安裝代碼：{code}',
 };

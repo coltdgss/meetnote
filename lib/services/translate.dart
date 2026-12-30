@@ -14,6 +14,7 @@ import 'dart:convert';
 import '../languages.dart';
 import '../models.dart';
 import 'llm.dart';
+import 'prompt_book.dart';
 
 /// Keys whose text is kept as it is: verbatim quotes, people's names,
 /// fixed choices and bookkeeping.
@@ -96,12 +97,7 @@ String translateSystemPrompt(String lang) {
   final target = pair != null
       ? '${pair.$1} followed by ${pair.$2} in the same item, as "${pair.$1} / ${pair.$2}"'
       : writtenName(lang);
-  return '''
-You translate the texts of a meeting report into $target for people who will read it as a business document.
-You get a JSON array of texts. Return {"items": [...]} with exactly one translation per text, in the same order, the same count.
-- Keep the meaning, names of people and companies, numbers, dates, amounts and units exactly. Do not add, drop or summarise anything.
-- Keep Markdown marks, line breaks and "#N" line references as they are.
-- A text already in the target language is returned unchanged.''';
+  return prompt('translate', [target]);
 }
 
 /// Translates every readable text of [source] into [lang] and returns

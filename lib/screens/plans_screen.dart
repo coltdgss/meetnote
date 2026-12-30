@@ -178,6 +178,7 @@ class _PlansScreenState extends State<PlansScreen> {
         BuyResult.cancelled => null,
         BuyResult.nothing => t('plan_nothing'),
         BuyResult.unchecked => t('plan_unchecked'),
+        BuyResult.devices => t('plan_devices'),
         BuyResult.failed => t('plan_failed'),
       };
     });
@@ -240,6 +241,7 @@ class _PlansScreenState extends State<PlansScreen> {
                   ),
                 const SizedBox(height: 8),
                 ..._links(context, s),
+                const InstallCode(),
               ],
             );
           },

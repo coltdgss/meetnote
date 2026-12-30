@@ -417,6 +417,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
           ? t('rehear_failed')
           : '$e'.contains('heard_again_before')
           ? t('rehear_done')
+          : '$e'.contains('other_device')
+          ? t('rehear_other_device')
           : friendlyError('$e');
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()

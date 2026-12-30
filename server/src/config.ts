@@ -14,6 +14,10 @@ export interface Env {
   GOOGLE_SERVICE_ACCOUNT?: string;
   /** Shared secret in the Pub/Sub push address. */
   RTDN_SECRET?: string;
+  /** Whether new installs must be the real app (appcheck.ts). */
+  APP_CHECK?: string;
+  /** The Owner's own limits against machines (guard.ts), as JSON. */
+  GUARD_LIMITS?: string;
   /** Owner's key: may change every setting. */
   HUB_OWNER_TOKEN?: string;
   /** Key for automation: may only read, lower limits and switch off. */
@@ -114,8 +118,16 @@ export interface Settings {
   listen_again_times: number;
   /** Longest single connection to the speech service, in minutes. */
   listen_session_minutes: number;
+  /** Minutes of connections one subscription may have open or closed without
+   *  the speech service's own log confirming their length. */
+  listen_unproven_minutes: number;
   /** Speech cost per day for everyone together, in USD. */
   daily_listen_cost_usd: number;
+  /** The same for everyone in the free trial together. */
+  daily_trial_listen_cost_usd: number;
+  /** How often a subscription may be put on one more install in 30 days,
+   *  the first ones included. */
+  device_links: number;
   /** AI cost allowed per customer in the same span, in USD. */
   trial_cost_usd: number;
   pro_cost_usd: number;
@@ -156,8 +168,11 @@ export const DEFAULTS: Settings = {
   listen_enabled: true,
   listen_over_minutes: 60,
   listen_again_times: 1,
-  listen_session_minutes: 240,
+  listen_session_minutes: 30,
+  listen_unproven_minutes: 240,
   daily_listen_cost_usd: 20,
+  daily_trial_listen_cost_usd: 5,
+  device_links: 10,
   trial_cost_usd: 2,
   pro_cost_usd: 3,
   plus_cost_usd: 1,

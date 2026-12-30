@@ -325,10 +325,7 @@ void main() {
     expect(asked.first['cache'], isTrue);
     expect(asked.first['schema'], isNull);
     expect(asked.first['task'], startsWith(overviewPart.task));
-    expect(
-      asked.where((b) => '${b['task']}'.contains('starts with the conclusion')),
-      hasLength(1),
-    );
+    expect(asked.where((b) => '${b['task']}'.contains('⟦exec ')), hasLength(1));
   });
 
   test('an answer without its shape is asked again with the schema', () async {

@@ -1446,6 +1446,7 @@ const Map<String, String> esStrings = {
   'plan_pending': 'Esperando el pago. {plan} se activará solo cuando Google Play lo confirme.',
   'plan_nothing':
       'No hay ninguna suscripción a Meet Note en esta cuenta de Google.',
+  'plan_devices': 'Tu plan se activó en demasiados dispositivos en los últimos 30 días. Inténtalo más tarde o escribe a info@wtemple.app.',
   'plan_unchecked': 'Aún no pudimos comprobar la compra. Se intentará de nuevo al abrir la app.',
   'plan_failed':
       'La compra no se completó. En Google Play puedes ver si se cobró algo.',
@@ -1745,6 +1746,8 @@ const Map<String, String> esStrings = {
   'rehear_online': 'Repetir con {p}',
   'live_online': 'En línea (incluida en tu plan)',
   'live_online_desc': 'Soniox transcribe, distingue a los hablantes y traduce durante la reunión. El sonido se envía a Soniox mientras grabas. Sin red o sin minutos sigue el dispositivo, así que descarga antes el paquete de idioma.',
+  'live_other_device': 'Otro dispositivo con tu plan está transcribiendo en línea. Esta reunión se transcribe en el dispositivo; la calidad puede variar.',
+  'rehear_other_device': 'Otro dispositivo con tu plan está transcribiendo en línea. Inténtalo cuando termine.',
   'live_plan_ended': 'No quedan minutos en línea en tu plan. El dispositivo transcribe el resto.',
   'consent_online': 'El sonido de esta reunión se envía a Soniox para transcribirlo y traducirlo. Para que se quede en el dispositivo: Ajustes > Grabación > En el dispositivo.',
   'translate_ask_title_live': '¿Mostrar una traducción al grabar?',
@@ -1771,4 +1774,6 @@ const Map<String, String> esStrings = {
   'spk_plan_plus': 'Transcripción y traducción en línea, hablantes durante la grabación, resumen de la reunión',
   'spk_plan_pro': 'Todo lo de {plan} y un informe de análisis detallado',
   'spk_offer_fix': '{plan} etiqueta a los hablantes con el servicio de transcripción en línea, durante la grabación. El resultado depende de la calidad del sonido.',
+  'no_scraping': 'Todos los derechos reservados. No se permite el scraping, el acceso automatizado ni el uso de IA para analizar o copiar esta aplicación.',
+  'install_code': 'Código de instalación: {code}',
 };
