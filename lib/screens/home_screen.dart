@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
@@ -944,9 +945,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   // in the app bar it would push the projects down.
                   if (_docked) ?_filterBar(),
                   // With large text or on a small phone the cards could fill
-                  // the page: they scroll, and the meetings keep their part.
+                  // the page: they scroll, and one meeting still shows.
                   ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: box.maxHeight * .6),
+                    constraints: BoxConstraints(
+                      maxHeight: _all.isEmpty
+                          ? box.maxHeight
+                          : math.max(box.maxHeight * .6, box.maxHeight - 72),
+                    ),
                     child: SingleChildScrollView(
                       primary: false,
                       child: Column(
