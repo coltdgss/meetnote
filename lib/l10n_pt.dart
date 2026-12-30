@@ -25,6 +25,7 @@ const Map<String, String> ptStrings = {
   'quiet_mic_only_win': 'Nada está sendo ouvido. Só o microfone está sendo gravado, então as outras pessoas de uma reunião online (que saem pelos alto-falantes ou fones) ficam de fora. Toque em "Gravar de novo com ambos" para gravar também o som do computador.',
   'quiet_mic': 'O microfone quase não capta nada. Verifique o microfone padrão nas configurações de som do Windows.',
   'quiet_both': 'Nada é ouvido nem do microfone nem do computador. Verifique se a reunião sai pelos alto-falantes ou fones padrão do Windows (ícone do alto-falante na barra de tarefas) e o microfone padrão.',
+  'quiet_both_android': 'Nada é ouvido nem do microfone nem do aparelho. Verifique o botão "Acesso ao microfone" nas configurações rápidas e o volume de mídia. Em uma chamada, ative o viva-voz.',
   'quiet_system_win': 'O som do computador não está sendo gravado. Verifique se a reunião sai pelos alto-falantes ou fones padrão do Windows (ícone do alto-falante na barra de tarefas).',
   'quiet_system_android': 'O som do aparelho não está sendo gravado. O Android não permite gravar chamadas do Zoom, Teams ou Meet; numa chamada, use o viva-voz com "Ambos" ou "Só microfone".',
   'quiet_restart': 'Gravar de novo com ambos',

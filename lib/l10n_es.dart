@@ -24,6 +24,7 @@ const Map<String, String> esStrings = {
   'quiet_mic_only_win': 'No se oye nada. Solo se graba el micrófono, así que faltan las demás personas de una reunión en línea (que suenan por altavoces o auriculares). Toca «Grabar de nuevo con ambos» para grabar también el sonido del ordenador.',
   'quiet_mic': 'El micrófono casi no capta nada. Revisa el micrófono predeterminado en la configuración de sonido de Windows.',
   'quiet_both': 'No se oye nada ni del micrófono ni del ordenador. Comprueba que la reunión suene por los altavoces o auriculares predeterminados de Windows (icono del altavoz en la barra de tareas) y revisa el micrófono predeterminado.',
+  'quiet_both_android': 'No se oye nada ni del micrófono ni del dispositivo. Revisa el interruptor «Acceso al micrófono» en los ajustes rápidos y el volumen multimedia. En una llamada, activa el altavoz.',
   'quiet_system_win': 'No se graba el sonido del ordenador. Comprueba que la reunión suene por los altavoces o auriculares predeterminados de Windows (icono del altavoz en la barra de tareas).',
   'quiet_system_android': 'No se graba el sonido del dispositivo. Android no permite grabar llamadas de Zoom, Teams ni Meet; para una llamada usa el altavoz con «Ambos» o «Solo micrófono».',
   'quiet_restart': 'Grabar de nuevo con ambos',

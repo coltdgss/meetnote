@@ -132,6 +132,10 @@ const Map<String, List<String>> _strings = {
     'Không nghe thấy tiếng từ micro lẫn âm thanh máy. Kiểm tra cuộc họp đang phát ra loa hoặc tai nghe mặc định của Windows (biểu tượng loa trên thanh tác vụ), và micro mặc định.',
     'マイクからもPCの音からも何も聞こえません。会議の音がWindowsの既定のスピーカー／ヘッドホンから出ているか（タスクバーのスピーカーアイコン）と、既定のマイクを確認してください。',
   ],
+  'quiet_both_android': [
+    'Không nghe thấy tiếng từ micro lẫn âm thanh máy. Kiểm tra công tắc "Truy cập micro" trong bảng nhanh và âm lượng nội dung. Nếu đang gọi, hãy bật loa ngoài.',
+    'マイクからも端末の音からも何も聞こえません。クイックパネルの「マイクへのアクセス」とメディアの音量を確認してください。通話中はスピーカーをオンにしてください。',
+  ],
   'quiet_system_win': [
     'Không thu được âm thanh máy. Kiểm tra cuộc họp đang phát ra loa hoặc tai nghe mặc định của Windows (biểu tượng loa trên thanh tác vụ).',
     'PCの音が録音できていません。会議の音がWindowsの既定のスピーカー／ヘッドホンから出ているか確認してください（タスクバーのスピーカーアイコン）。',

@@ -24,6 +24,7 @@ const Map<String, String> enStrings = {
   'quiet_mic_only_win': 'Nothing is heard. Only the microphone is being recorded, so the other people in an online meeting (played through speakers or headphones) are missing. Tap "Record again with both" to also record the computer\'s sound.',
   'quiet_mic': 'The microphone hears almost nothing. Check the default microphone in Windows sound settings.',
   'quiet_both': 'Nothing is heard from the microphone or the computer. Check that the meeting plays through the default Windows speakers or headphones (speaker icon on the taskbar), and the default microphone.',
+  'quiet_both_android': 'Nothing is heard from the microphone or the device. Check the "Microphone access" switch in quick settings and the media volume. For a call, turn on the loudspeaker.',
   'quiet_system_win': 'No computer sound is recorded. Check that the meeting plays through the default Windows speakers or headphones (speaker icon on the taskbar).',
   'quiet_system_android': 'No device sound is recorded. Android does not allow recording Zoom, Teams or Meet calls; for a call use the loudspeaker with "Both" or "Microphone only".',
   'quiet_restart': 'Record again with both',
