@@ -477,7 +477,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         ),
       ),
     );
-    Navigator.pop(context, saved);
+    // A date or time box opened while saving closes with the page.
+    final page = ModalRoute.of(context);
+    Navigator.of(context)
+      ..popUntil((r) => r == page || r.isFirst)
+      ..pop(saved);
   }
 
   Future<void> _delete() async {

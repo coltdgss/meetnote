@@ -1236,23 +1236,28 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
               title: InkWell(
                 key: const ValueKey('meeting_title'),
                 onTap: _rename,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        displayTitle(m),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                child: LayoutBuilder(
+                  builder: (context, box) => Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          displayTitle(m),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      Icons.edit_outlined,
-                      size: 18,
-                      semanticLabel: t('rename'),
-                    ),
-                  ],
+                      // Beside many buttons the name has the room.
+                      if (box.maxWidth >= 72) ...[
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.edit_outlined,
+                          size: 18,
+                          semanticLabel: t('rename'),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
               actions: [
