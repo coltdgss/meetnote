@@ -118,6 +118,10 @@ const Map<String, List<String>> _strings = {
     'Không nghe thấy tiếng từ micro lẫn âm thanh máy. Kiểm tra cuộc họp đang phát ra loa hoặc tai nghe mặc định của Windows (biểu tượng loa trên thanh tác vụ), và micro mặc định.',
     'マイクからもPCの音からも何も聞こえません。会議の音がWindowsの既定のスピーカー／ヘッドホンから出ているか（タスクバーのスピーカーアイコン）と、既定のマイクを確認してください。',
   ],
+  'quiet_both_android': [
+    'Không nghe thấy tiếng từ micro lẫn âm thanh máy. Kiểm tra công tắc "Truy cập micro" trong bảng nhanh và âm lượng nội dung. Nếu đang gọi, hãy bật loa ngoài.',
+    'マイクからも端末の音からも何も聞こえません。クイックパネルの「マイクへのアクセス」とメディアの音量を確認してください。通話中はスピーカーをオンにしてください。',
+  ],
   'quiet_system_win': [
     'Không thu được âm thanh máy. Kiểm tra cuộc họp đang phát ra loa hoặc tai nghe mặc định của Windows (biểu tượng loa trên thanh tác vụ).',
     'PCの音が録音できていません。会議の音がWindowsの既定のスピーカー／ヘッドホンから出ているか確認してください（タスクバーのスピーカーアイコン）。',
@@ -219,6 +223,10 @@ const Map<String, List<String>> _strings = {
     '全文の文字起こしは「文字起こし」タブにあります。要約が必要な場合は設定でAIのAPIキーを入力し、再分析してください。',
   ],
   'process_now': ['Xử lý ngay', '今すぐ処理'],
+  'part_broken': [
+    'Phần này đang bị lỗi nên không hiện được. Bạn gửi báo lỗi trong Cài đặt → Giới thiệu nhé.',
+    'この部分はエラーのため表示できません。「設定」→「このアプリについて」から不具合をご報告ください。',
+  ],
   'retry': ['Thử lại', '再試行'],
   'reanalyze': ['Phân tích lại', '再分析'],
   'retranscribe': ['Nhận diện lại giọng nói', '文字起こしをやり直す'],
@@ -2650,8 +2658,12 @@ const Map<String, List<String>> _strings = {
     '{x}の翻訳データをダウンロード中（約{mb} MB）',
   ],
   'translate_no_model': [
-    'Chưa tải được gói dịch {x}. Hãy kiểm tra mạng.',
-    '{x}の翻訳データを取得できません。ネットワークを確認してください。',
+    'Chưa tải được gói dịch {x}. Hãy kiểm tra mạng và bộ nhớ trống của máy rồi thử lại.',
+    '{x}の翻訳データを取得できません。ネットワークと空き容量を確認して、もう一度お試しください。',
+  ],
+  'translate_line_unknown': [
+    'Chưa dịch: câu này có vẻ không thuộc ngôn ngữ đã chọn cho cuộc họp.',
+    '未翻訳：会議で選んだ言語ではないようです。',
   ],
   'translate_doubt': [
     'Có thể lệch ý, hãy xem câu gốc',
@@ -2740,6 +2752,58 @@ const Map<String, List<String>> _strings = {
   'translate_need_live': [
     'Bản dịch song ngữ cần có chữ trực tiếp nên cũng chưa hiện.',
     '対訳も、リアルタイムの文字が出ないと表示されません。',
+  ],
+  'rec_said': [
+    'Chép lời',
+    '文字起こし',
+  ],
+  'rec_split_columns': [
+    'Chia đôi trái – phải',
+    '左右に分割',
+  ],
+  'rec_split_rows': [
+    'Chia đôi trên – dưới',
+    '上下に分割',
+  ],
+  'rec_split_off': [
+    'Bỏ chia đôi',
+    '分割をやめる',
+  ],
+  'translate_here': [
+    'Bản dịch sẽ hiện ở đây.',
+    '翻訳はここに表示されます。',
+  ],
+  'translate_looking': [
+    'Đang kiểm tra gói dịch…',
+    '翻訳データを確認しています…',
+  ],
+  'translate_wait_net': [
+    'Máy đang không có mạng. Hãy bật Wi-Fi hoặc dữ liệu di động, gói dịch {x} sẽ tự tải tiếp.',
+    'ネットワークに接続されていません。Wi-Fi かモバイルデータをオンにすると、{x} の翻訳データのダウンロードが自動で続きます。',
+  ],
+  'translate_same': [
+    'Cuộc họp chỉ dùng {x}, cũng là ngôn ngữ bạn đọc nên chưa có gì để dịch. Hãy chọn ngôn ngữ muốn dịch sang.',
+    '会議の言語も読む言語も {x} のため、翻訳するものがありません。翻訳先の言語を選んでください。',
+  ],
+  'translate_pick': [
+    'Chọn ngôn ngữ dịch',
+    '翻訳先を選ぶ',
+  ],
+  'translate_line_failed': [
+    'Chưa dịch được. Chạm để thử lại',
+    '翻訳できませんでした。タップで再試行',
+  ],
+  'translate_ready': [
+    'Sẵn sàng dịch: {x}',
+    '翻訳の準備ができています：{x}',
+  ],
+  'translate_packs_unknown': [
+    'Chưa dịch được: máy chưa kiểm tra được gói dịch.',
+    '翻訳できません：翻訳データを確認できませんでした。',
+  ],
+  'translate_failing': [
+    'Các câu gần đây chưa dịch được. Phần chép lời vẫn chạy bình thường.',
+    '直近の文を翻訳できませんでした。文字起こしは続いています。',
   ],
   'ai_pick': ['Chọn loại', '種類を選ぶ'],
   'ai_send': ['Gửi sang AI', 'AIに送る'],

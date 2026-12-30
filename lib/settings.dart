@@ -259,6 +259,10 @@ class Settings extends ChangeNotifier {
   /// language of the interface.
   String translateTo = '';
 
+  /// How the recording screen shows translations: 'off' (under each line),
+  /// 'columns' (side by side) or 'rows' (one above the other).
+  String liveSplit = 'off';
+
   /// Whether turning live translation on opens its notice by itself.
   bool translateNotice = true;
 
@@ -362,6 +366,7 @@ class Settings extends ChangeNotifier {
     glossary = _prefs.getString('glossary') ?? glossary;
     liveTranslate = _prefs.getBool('liveTranslate') ?? liveTranslate;
     translateTo = _prefs.getString('translateTo') ?? translateTo;
+    liveSplit = _prefs.getString('liveSplit') ?? liveSplit;
     translateNotice = _prefs.getBool('translateNotice') ?? translateNotice;
     translateNoticeSeen =
         _prefs.getBool('translateNoticeSeen') ?? translateNoticeSeen;
@@ -524,6 +529,8 @@ class Settings extends ChangeNotifier {
         glossary = value;
       case 'translateTo':
         translateTo = value;
+      case 'liveSplit':
+        liveSplit = value;
       case 'analysisMode':
         analysisMode = value;
       case 'meetingType':

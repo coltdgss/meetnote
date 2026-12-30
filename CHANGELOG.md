@@ -4,6 +4,27 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Điện thoại: lời nhắc khi không nghe thấy tiếng
+- Khi ghi cả micro và âm thanh máy mà không có tiếng, bản Android nhắc kiểm tra công tắc micro và âm lượng của điện thoại, không còn nhắc cài đặt của Windows.
+
+### Phần dịch không bao giờ để trống
+- Khi ghi âm mà chưa có bản dịch, ngay chỗ của bản dịch hiện rõ đang thiếu gì và nút để dùng được: tải gói dịch, thử lại, chọn ngôn ngữ dịch. Ai không cần thì bấm "Tắt phần dịch" ngay tại đó.
+- Mất mạng giữa lúc tải gói dịch: app báo đang chờ mạng và tự tải tiếp. Gói tải lỗi được tự tải lại khi có Wi-Fi.
+- Câu nào dịch lỗi thì chạm vào để dịch lại câu đó. Câu chỉ có số được giữ nguyên bên phần dịch, câu không thuộc ngôn ngữ đã chọn thì có ghi rõ.
+- Cài đặt dịch cho biết khi đã sẵn sàng, và dùng được cho những ngôn ngữ nào.
+
+### Sửa ô xám che trang Gói ngôn ngữ, và dịch không ra chữ khi app theo ngôn ngữ của máy
+- Khi Ngôn ngữ giao diện là "Theo ngôn ngữ của máy", phần dịch trực tiếp bị lỗi: ô xám che kín trang Gói ngôn ngữ, và lúc ghi âm không câu nào được dịch. Nay app dịch sang đúng ngôn ngữ đang hiển thị.
+- Nếu một phần của trang bị lỗi, chỉ phần đó hiện một dòng báo, các phần còn lại vẫn dùng được.
+
+### Sửa lỗi: dịch trực tiếp không chạy trên bản Android phát hành
+- Bật dịch mà không câu nào được dịch, cũng không thấy lỗi: khi đóng gói bản phát hành, một phần của thư viện dịch Google ML Kit bị lược mất. Bản này giữ lại đủ. Cần thử lại trên điện thoại thật.
+
+### Chia đôi màn chép lời và bản dịch, gói ngôn ngữ ở trang Ngôn ngữ
+- Màn đang ghi, khi bật dịch: nút biểu tượng cạnh bánh răng chia đôi màn hình. Bấm lần một: chép lời bên trái, bản dịch bên phải, câu nào ngang hàng câu đó. Bấm lần hai: chép lời ở trên, bản dịch ở dưới, mỗi nửa cuộn riêng. Bấm lần ba: trở lại như cũ. App nhớ kiểu đã chọn cho lần ghi sau.
+- Khi dịch đang bật mà không ra bản dịch, app nói rõ lý do (thiếu gói dịch, chưa kiểm tra được gói, dịch lỗi) và có nút "Thử lại". Một câu dịch bị treo không còn chặn các câu sau.
+- Cài đặt → Ngôn ngữ có thêm lối vào "Gói ngôn ngữ trên máy". Lối vào cũ ở trang Ghi âm vẫn giữ; ô tìm kiếm trong Cài đặt dẫn tới trang Ngôn ngữ.
+
 ### Chữ hiện ngay khi đang nói, ngắt câu theo từng ngôn ngữ
 - Chép lời trên máy: chữ hiện dần sau khoảng 1 giây kể từ lúc bắt đầu nói rồi thêm liên tục, thay vì chờ nói hết câu. Dòng đang nói có màu xám vì còn có thể đổi; hết câu thì máy nghe lại trọn câu và ghi bản cuối, nên độ chính xác giữ nguyên. Máy yếu thì chữ hiện thưa hơn.
 - Sửa lỗi khi họp nhiều thứ tiếng (như Việt + Nhật): chữ nháp tắt hẳn từ câu đầu tiên. Các gói ngôn ngữ nay được nạp sẵn khi bắt đầu ghi, và câu dài không còn làm chữ hiện chậm dần.

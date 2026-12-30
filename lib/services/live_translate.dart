@@ -32,6 +32,24 @@ String? targetLang(
   return other == from ? null : other;
 }
 
+/// What became of the translation of a line that has none.
+enum LineWait {
+  /// On its way.
+  pending,
+
+  /// It was tried and did not work.
+  failed,
+
+  /// Nothing to translate in it, e.g. only numbers.
+  nothing,
+
+  /// It is in none of the languages of the meeting, as far as can be told.
+  unknown,
+
+  /// Not tried: a pack is missing.
+  pack,
+}
+
 class LiveTranslator extends ChangeNotifier {
   LiveTranslator(
     this.live, {
@@ -42,6 +60,7 @@ class LiveTranslator extends ChangeNotifier {
     this.names = const [],
   }) {
     _open++;
+    current = this;
     live.addListener(_onLines);
     _packs.addListener(_onPacks);
     if (!_packs.known) unawaited(_packs.refresh());
@@ -70,6 +89,59 @@ class LiveTranslator extends ChangeNotifier {
   final _seen = HashSet<Segment>.identity();
   bool _busy = false;
   bool _closed = false;
+
+  /// The line being translated now.
+  Segment? _now;
+
+  /// Lines in a row that failed.
+  int _fails = 0;
+
+  /// Longest wait for one line: a call that never answers must not hold up
+  /// all the lines after it.
+  static const lineLimit = Duration(seconds: 20);
+
+  /// The translator of the recording going on, if it translates.
+  static LiveTranslator? current;
+
+  /// Whether the last lines did not come back translated although the packs
+  /// are there.
+  bool get failing => _fails >= 2 && missing.isEmpty;
+
+  final _failed = HashSet<Segment>.identity();
+  final _nothing = HashSet<Segment>.identity();
+  final _unknown = HashSet<Segment>.identity();
+  static final _letter = RegExp(r'\p{L}', unicode: true);
+
+  /// Why [line] has no translation.
+  LineWait waitOf(Segment line) =>
+      identical(line, _now) || _queue.any((l) => identical(l, line))
+      ? LineWait.pending
+      : _failed.contains(line)
+      ? LineWait.failed
+      : _nothing.contains(line)
+      ? LineWait.nothing
+      : _unknown.contains(line)
+      ? LineWait.unknown
+      : LineWait.pack;
+
+  /// Tries again after [failing] or an unknown set of packs, with the engine
+  /// started anew.
+  Future<void> retry() async {
+    if (_closed) return;
+    _fails = 0;
+    notifyListeners();
+    await TranslateEngine.instance.close();
+    await _packs.refresh();
+    again();
+  }
+
+  /// Translates one line again.
+  void retryLine(Segment line) {
+    if (_closed || waitOf(line) == LineWait.pending) return;
+    _queue.add(line);
+    if (!_busy) _work = _run();
+    notifyListeners();
+  }
 
   /// Packs that were there at the last look.
   int _had = -1;
@@ -109,15 +181,26 @@ class LiveTranslator extends ChangeNotifier {
     try {
       while (_queue.isNotEmpty && !_closed) {
         // The newest first: that is what is being read. Older ones follow.
-        final line = _queue.removeLast();
+        final line = _now = _queue.removeLast();
+        final before = failing;
+        _failed.remove(line);
+        _nothing.remove(line);
+        _unknown.remove(line);
         try {
-          await _translate(line);
+          await _translate(line).timeout(lineLimit);
         } catch (e) {
+          _fails++;
+          _failed.add(line);
           debugPrint('live translation failed: $e');
         }
+        _now = null;
+        if (!_closed && failing != before) notifyListeners();
       }
     } finally {
+      _now = null;
       _busy = false;
+      // The last line may have got no translation: it waits no more.
+      if (!_closed) notifyListeners();
     }
   }
 
@@ -125,9 +208,15 @@ class LiveTranslator extends ChangeNotifier {
     final langs = spoken();
     final engine = TranslateEngine.instance;
     final from = await lineLang(line.text, langs, engine);
-    if (from == null) return;
-    final to = targetLang(from, langs, reader(), other: other());
-    if (to == null || to == from) return;
+    final to = from == null
+        ? null
+        : targetLang(from, langs, reader(), other: other());
+    if (from == null || to == null || to == from) {
+      (from == null && _letter.hasMatch(line.text) ? _unknown : _nothing).add(
+        line,
+      );
+      return;
+    }
     // Without a pack the line waits for [_onPacks].
     if (!_packs.has(from) || !_packs.has(to)) return;
     final r = await translateKeeping(
@@ -138,7 +227,12 @@ class LiveTranslator extends ChangeNotifier {
       terms: terms(),
       names: names,
     );
-    if (_closed || r.text.isEmpty) return;
+    _fails = 0;
+    if (_closed) return;
+    if (r.text.isEmpty) {
+      _failed.add(line);
+      return;
+    }
     _replace(line, line.withTranslation(r.text, lang: from, doubt: r.doubt));
   }
 
@@ -179,6 +273,7 @@ class LiveTranslator extends ChangeNotifier {
     if (_closed) return;
     _closed = true;
     _open--;
+    if (identical(current, this)) current = null;
     live.removeListener(_onLines);
     _packs.removeListener(_onPacks);
     TranslateEngine.instance.close();

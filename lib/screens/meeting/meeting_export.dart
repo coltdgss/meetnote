@@ -406,7 +406,7 @@ mixin _MeetingExport on State<MeetingScreen> {
         final bytes = await reportPdf(
           md,
           title: displayTitle(m),
-          preferJapanese: docLangOf(m) == 'ja' || s.uiLang == 'ja',
+          preferJapanese: docLangOf(m) == 'ja' || s.effectiveUiLang == 'ja',
         );
         file = await _tempFile('${_fileName(m)}.pdf', bytes);
       } else if (input.attach == 'docx') {

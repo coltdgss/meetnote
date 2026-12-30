@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -8,6 +9,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'brand.dart';
 import 'l10n.dart';
 import 'platform.dart';
+import 'screens/broken_part.dart';
 import 'screens/desktop_frame.dart';
 import 'screens/due_dialog.dart';
 import 'screens/home_screen.dart';
@@ -37,6 +39,7 @@ Future<void> main() async {
       statusBarColor: Color(0x00000000),
     ),
   );
+  if (kReleaseMode) ErrorWidget.builder = brokenPart;
   await bootstrap();
   runApp(const MeetNoteApp());
   // A tapped "report ready" or "failed" notification opens that meeting.

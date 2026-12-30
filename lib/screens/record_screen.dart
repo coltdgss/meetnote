@@ -30,6 +30,7 @@ import '../services/record_habits.dart';
 import '../services/storage_guard.dart';
 import '../services/system_audio.dart';
 import '../services/term_pairs.dart';
+import '../services/translate_packs.dart';
 import '../services/translator.dart';
 import '../services/wav_writer.dart';
 import '../settings.dart';
@@ -147,6 +148,9 @@ class _RecordScreenState extends State<RecordScreen> {
   /// Whether the recording details above the live text are open. They fold
   /// back into their button by themselves, or on a touch anywhere else.
   bool _details = false;
+
+  /// Whether the buttons lie over the live text now.
+  bool _controlsShown = true;
   Timer? _detailsHide;
 
   /// The details and their button: a touch on either is not "elsewhere".
@@ -181,7 +185,8 @@ class _RecordScreenState extends State<RecordScreen> {
   void initState() {
     super.initState();
     RecordingHost.instance.onStop = _stop;
-    Settings.instance.addListener(_syncTranslator);
+    Settings.instance.addListener(_onSettings);
+    TranslatePacks.instance.addListener(_onTranslated);
     _start();
   }
 
@@ -1015,6 +1020,7 @@ class _RecordScreenState extends State<RecordScreen> {
   /// settings.
   Widget _translateStrip() {
     final text = Theme.of(context).textTheme;
+    final split = Settings.instance.liveSplit;
     return Material(
       color: Theme.of(context).colorScheme.surfaceContainer,
       child: Padding(
@@ -1025,10 +1031,39 @@ class _RecordScreenState extends State<RecordScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const GoogleAttribution(),
-                  Text(t('translate_machine'), style: text.bodySmall),
+                  // One above the other, the badge stands between the halves,
+                  // right over the translations.
+                  if (split == 'rows')
+                    Text(t('rec_said'), style: text.titleSmall)
+                  else ...[
+                    const GoogleAttribution(),
+                    Text(t('translate_machine'), style: text.bodySmall),
+                  ],
                 ],
               ),
+            ),
+            IconButton(
+              key: const ValueKey('rec_split'),
+              tooltip: t(switch (split) {
+                'columns' => 'rec_split_rows',
+                'rows' => 'rec_split_off',
+                _ => 'rec_split_columns',
+              }),
+              // What a tap gives.
+              icon: switch (split) {
+                'columns' => const Icon(Icons.splitscreen),
+                'rows' => const Icon(Icons.crop_portrait),
+                _ => const RotatedBox(
+                  quarterTurns: 1,
+                  child: Icon(Icons.splitscreen),
+                ),
+              },
+              onPressed: () =>
+                  Settings.instance.set('liveSplit', switch (split) {
+                    'columns' => 'rows',
+                    'rows' => 'off',
+                    _ => 'columns',
+                  }),
             ),
             IconButton(
               key: const ValueKey('translate_settings'),
@@ -1040,6 +1075,91 @@ class _RecordScreenState extends State<RecordScreen> {
         ),
       ),
     );
+  }
+
+  /// Between the halves when they lie one above the other.
+  Widget _translateDivider() => Material(
+    color: Theme.of(context).colorScheme.surfaceContainer,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Wrap(
+        spacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          const GoogleAttribution(),
+          Text(
+            t('translate_machine'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    ),
+  );
+
+  /// What was said over its translation, each scrolling by itself. [below]
+  /// holds the buttons as well: while they show, the halves share what is
+  /// left, so the translation is not hidden behind them.
+  Widget _stacked(
+    LiveTranscriber live,
+    LiveTranslator? tr,
+    Widget below,
+    double controlsHeight,
+  ) => LayoutBuilder(
+    builder: (context, area) {
+      final taken = _controlsShown ? controlsHeight : 0;
+      return Column(
+        children: [
+          AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
+            height: math.max(0, (area.maxHeight - taken - 40) / 2),
+            child: LiveTranscriptView(
+              live: live,
+              show: LiveShow.said,
+              translator: tr,
+              still: _paused || _stopping,
+            ),
+          ),
+          _translateDivider(),
+          Expanded(child: below),
+        ],
+      );
+    },
+  );
+
+  /// Fills the empty half of a split screen: what is missing and what to tap,
+  /// or that translations will come here. Null once there is something else
+  /// to see: a translation, or lines saying themselves what they wait for.
+  Widget? _translateGuide(LiveTranscriber live, String split) {
+    if (split == 'off' || _anyTranslated(live)) return null;
+    if (translateGap(_lang) != null) {
+      return _translateCard(narrow: split == 'columns');
+    }
+    if (live.lines.isNotEmpty) return null;
+    return Text(
+      t('translate_here'),
+      key: const ValueKey('translate_here'),
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.bodyMedium,
+    );
+  }
+
+  bool _anyTranslated(LiveTranscriber live) =>
+      live.lines.any((l) => l.translation != null);
+
+  Widget _translateCard({bool narrow = false}) => TranslatePackCard(
+    key: ValueKey(_lang),
+    lang: _lang,
+    full: true,
+    narrow: narrow,
+    onOff: () => Settings.instance.setBool('liveTranslate', false),
+  );
+
+  /// Settings changed: the split is one of them.
+  void _onSettings() {
+    _syncTranslator();
+    if (mounted) setState(() {});
   }
 
   void _onLive() {
@@ -1448,7 +1568,7 @@ class _RecordScreenState extends State<RecordScreen> {
         // A meeting in the room has no device sound: warn only when
         // nothing at all is heard.
         if (!_quiet.quiet || !_quiet.systemQuiet) return null;
-        return t('quiet_both');
+        return t(isAndroid ? 'quiet_both_android' : 'quiet_both');
       case SoundSource.system:
         if (!_quiet.systemQuiet) return null;
         return t(isAndroid ? 'quiet_system_android' : 'quiet_system_win');
@@ -1465,7 +1585,8 @@ class _RecordScreenState extends State<RecordScreen> {
     _ampSub?.cancel();
     _notes?.close();
     _live?.removeListener(_onLive);
-    Settings.instance.removeListener(_syncTranslator);
+    Settings.instance.removeListener(_onSettings);
+    TranslatePacks.instance.removeListener(_onTranslated);
     final finishing = _finishing;
     if (finishing != null) {
       // Stopped: the recording is still being closed and saved.
@@ -1803,6 +1924,10 @@ class _RecordScreenState extends State<RecordScreen> {
   Widget _liveBody(LiveTranscriber live, bool wide) {
     final scheme = Theme.of(context).colorScheme;
     final down = !live.connected && live.failing;
+    final tr = _translator;
+    // Without translations there is nothing to put in the other half.
+    final split = tr == null ? 'off' : Settings.instance.liveSplit;
+    final guide = tr == null ? null : _translateGuide(live, split);
     final notices = [
       ?_notice(),
       ?_deviceNotice(),
@@ -1825,6 +1950,38 @@ class _RecordScreenState extends State<RecordScreen> {
         ),
     ];
     final label = MediaQuery.textScalerOf(context).scale(18);
+    final controlsHeight = wide ? 88.0 : 156 + label;
+    final view = LiveTranscriptView(
+      // Another layout starts at the newest line.
+      key: ValueKey(split),
+      live: live,
+      show: switch (split) {
+        'columns' => LiveShow.columns,
+        'rows' => LiveShow.translated,
+        _ => LiveShow.both,
+      },
+      translator: tr,
+      onFixTerm: _fixTerm,
+      keepControls: _paused || _stopping,
+      still: _paused || _stopping,
+      controlsHeight: controlsHeight,
+      guide: guide,
+      onControls: (on) {
+        if (mounted && _controlsShown != on) {
+          setState(() => _controlsShown = on);
+        }
+      },
+      controls: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: Column(
+          children: [
+            if (!wide) ...[_langButton(), const SizedBox(height: 12)],
+            SizedBox(height: 64, child: _buttons(wide)),
+            if (!wide) ...[const SizedBox(height: 8), _stopLabel()],
+          ],
+        ),
+      ),
+    );
     return LayoutBuilder(
       builder: (context, area) => Column(
         children: [
@@ -1838,39 +1995,20 @@ class _RecordScreenState extends State<RecordScreen> {
             ),
           if (_translator != null) ...[
             _translateStrip(),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: TranslatePackCard(key: ValueKey(_lang), lang: _lang),
-            ),
+            // In a split screen it stands where the translations would be.
+            if (guide == null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: _translateCard(),
+              ),
           ],
           Expanded(
             child: Stack(
               children: [
                 Positioned.fill(
-                  child: LiveTranscriptView(
-                    live: live,
-                    translator: _translator,
-                    onFixTerm: _fixTerm,
-                    keepControls: _paused || _stopping,
-                    still: _paused || _stopping,
-                    controlsHeight: wide ? 88 : 156 + label,
-                    controls: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      child: Column(
-                        children: [
-                          if (!wide) ...[
-                            _langButton(),
-                            const SizedBox(height: 12),
-                          ],
-                          SizedBox(height: 64, child: _buttons(wide)),
-                          if (!wide) ...[
-                            const SizedBox(height: 8),
-                            _stopLabel(),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
+                  child: split == 'rows'
+                      ? _stacked(live, tr, view, controlsHeight)
+                      : view,
                 ),
                 if (_details)
                   Positioned(
