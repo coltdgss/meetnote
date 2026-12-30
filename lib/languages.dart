@@ -92,13 +92,6 @@ const List<AppLanguage> appLanguages = [
     written: 'Portuguese',
     geminiLive: 'pt-BR',
   ),
-];
-
-/// Languages meetings can be held in besides the interface languages: no
-/// translated interface, but speech recognition (cloud and on-device
-/// packs) and reports in them. Each is known to Whisper, AssemblyAI,
-/// Soniox and Gemini Live (checked 20/12/2026).
-const List<AppLanguage> extraMeetingLanguages = [
   AppLanguage(
     code: 'fr',
     native: 'Français',
@@ -114,11 +107,11 @@ const List<AppLanguage> extraMeetingLanguages = [
     geminiLive: 'it-IT',
   ),
   AppLanguage(
-    code: 'ru',
-    native: 'Русский',
-    spoken: 'Russian',
-    written: 'Russian',
-    geminiLive: 'ru-RU',
+    code: 'id',
+    native: 'Bahasa Indonesia',
+    spoken: 'Indonesian',
+    written: 'Indonesian',
+    geminiLive: 'id-ID',
   ),
   AppLanguage(
     code: 'nl',
@@ -142,6 +135,27 @@ const List<AppLanguage> extraMeetingLanguages = [
     geminiLive: 'tr-TR',
   ),
   AppLanguage(
+    code: 'sv',
+    native: 'Svenska',
+    spoken: 'Swedish',
+    written: 'Swedish',
+    geminiLive: 'sv-SE',
+  ),
+];
+
+/// Languages meetings can be held in besides the interface languages: no
+/// translated interface, but speech recognition (cloud and on-device
+/// packs) and reports in them. Each is known to Whisper, AssemblyAI,
+/// Soniox and Gemini Live (checked 20/12/2026).
+const List<AppLanguage> extraMeetingLanguages = [
+  AppLanguage(
+    code: 'ru',
+    native: 'Русский',
+    spoken: 'Russian',
+    written: 'Russian',
+    geminiLive: 'ru-RU',
+  ),
+  AppLanguage(
     code: 'uk',
     native: 'Українська',
     spoken: 'Ukrainian',
@@ -149,25 +163,11 @@ const List<AppLanguage> extraMeetingLanguages = [
     geminiLive: 'uk-UA',
   ),
   AppLanguage(
-    code: 'sv',
-    native: 'Svenska',
-    spoken: 'Swedish',
-    written: 'Swedish',
-    geminiLive: 'sv-SE',
-  ),
-  AppLanguage(
     code: 'th',
     native: 'ไทย',
     spoken: 'Thai',
     written: 'Thai',
     geminiLive: 'th-TH',
-  ),
-  AppLanguage(
-    code: 'id',
-    native: 'Bahasa Indonesia',
-    spoken: 'Indonesian',
-    written: 'Indonesian',
-    geminiLive: 'id-ID',
   ),
   AppLanguage(
     code: 'ms',

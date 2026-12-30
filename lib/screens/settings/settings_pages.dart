@@ -143,6 +143,10 @@ List<_SearchEntry> _searchIndex() {
       e(t('fast_report'), _PageId.ai, true),
     ],
     e(t('ui_lang'), _PageId.language),
+    if (isPlayEdition) ...[
+      e(t('ulr_title'), _PageId.language),
+      e(t('trw_button'), _PageId.language),
+    ],
     e(t('meeting_lang'), _PageId.language),
     e(t('output_lang'), _PageId.language),
     e(t('meeting_setup'), _PageId.recording),
@@ -413,6 +417,7 @@ List<Widget> _languageBasic(BuildContext context) {
       options: {'system': t('lang_system'), ...languageOptions},
       onChanged: (v) => s.set('uiLang', v),
     ),
+    const UiLanguageLinks(),
     LangField(
       key: const ValueKey('set-meeting-lang'),
       label: t('meeting_lang'),

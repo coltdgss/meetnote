@@ -6,6 +6,7 @@ import { costMicros, UsageReader } from '../src/ai';
 import { DEFAULTS, type Env } from '../src/config';
 import { type Cell, joinSmall } from '../src/habits';
 import { handle, nightly } from '../src/index';
+import { REQUESTABLE, UI_LANGUAGES } from '../src/languages';
 
 let platform: { dispose(): Promise<void> };
 let env: Env;
@@ -521,6 +522,35 @@ describe('reports of AI content', () => {
     now += 864e5;
     await nightly(env, http, now);
     expect((await call('GET', '/v1/hub/reports', 'owner-key')).data.reports).toHaveLength(0);
+  });
+});
+
+describe('languages', () => {
+  const day = async () => (await call('GET', '/v1/hub/metrics', 'auto-key')).data.days['2027-01-10'];
+  it('counts a wish once per install, without saying whose', async () => {
+    const [a, b] = [await join(), await join()];
+    for (const t of [a, a, b]) expect((await call('POST', '/v1/languages', t, { lang: 'ar' })).status).toBe(200);
+    expect((await day())['language_request.ar']).toBe(2);
+    const rate = JSON.stringify((await env.DB.prepare("SELECT key FROM rate WHERE key LIKE 'lang:%' AND n=2").all()).results);
+    expect(rate).not.toContain('ar|');
+    for (const lang of ['xx', 'en', 7, undefined]) expect((await call('POST', '/v1/languages', a, { lang })).status).toBe(400);
+    expect((await call('POST', '/v1/languages', undefined, { lang: 'ar' })).status).toBe(401);
+  });
+  it('knows the same languages as the app', () => {
+    const dart = readFileSync(new URL('../../lib/services/ui_languages.dart', import.meta.url), 'utf8');
+    const map = dart.slice(dart.indexOf('requestableLanguages ='), dart.indexOf('};'));
+    expect([...map.matchAll(/^  '([\w-]+)':/gm)].map((m) => m[1]).sort()).toEqual([...REQUESTABLE].sort());
+    const own = readFileSync(new URL('../../lib/languages.dart', import.meta.url), 'utf8');
+    const ui = own.slice(own.indexOf('appLanguages ='), own.indexOf('extraMeetingLanguages ='));
+    expect([...ui.matchAll(/code: '(\w+)'/g)].map((m) => m[1]).sort()).toEqual([...UI_LANGUAGES].sort());
+  });
+  it('takes a wrong translation as a report of its language', async () => {
+    const t = await join();
+    const bad = { reason: 'translation', place: 'fr', text: 'Enregistré', note: 'Enregistrer' };
+    expect((await call('POST', '/v1/reports', t, bad)).status).toBe(200);
+    expect((await call('GET', '/v1/hub/reports', 'owner-key')).data.reports[0]).toMatchObject(bad);
+    expect((await day())['translation_reports.fr']).toBe(1);
+    for (const place of ['answer', 'xx']) expect((await call('POST', '/v1/reports', t, { ...bad, place })).status).toBe(400);
   });
 });
 

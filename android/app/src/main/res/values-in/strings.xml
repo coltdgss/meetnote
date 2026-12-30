@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_helper_label">MeetNote – rekam saat panggilan</string>
+    <string name="call_helper_summary">Tetap merekam saat Anda dalam panggilan telepon, Zoom, Meet, atau Lark.</string>
+    <string name="call_helper_description">Selama panggilan, Android memberikan mikrofon kepada aplikasi panggilan dan membisukan perekam lain. Jika ini aktif, MeetNote dapat terus merekam rapat (gunakan pengeras suara agar pihak lain juga terdengar).\n\nMeetNote tidak membaca layar Anda, tidak melihat yang Anda ketik, dan tidak mengendalikan aplikasi lain. Aplikasi hanya merekam saat Anda merekam rapat di MeetNote. Selalu beri tahu orang lain bahwa panggilan direkam.</string>
+</resources>

@@ -29,6 +29,12 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Câu dài được ngắt dòng theo quy luật của ngôn ngữ đang nói. Tiếng Việt khoảng 22–25 từ, ngắt trước "nhưng", "vì", "nếu"…, không tách từ ghép và số. Tiếng Nhật 38–42 chữ, ngắt sau ので, ですが, ました…; tiếng Trung 26–29 chữ, ngắt trước 但是, 因为…; tiếng Hàn 11–13 cụm, ngắt sau 는데, 니까, 습니다…; Anh và Đức 16–18 từ, Tây Ban Nha 19–21, Bồ Đào Nha 17–19, không ngắt sau mạo từ hay giới từ. Chỗ người nói dừng hơi được ưu tiên ở mọi ngôn ngữ.
 - Họp nhiều thứ tiếng: mỗi câu dùng luật của tiếng đang nói. Áp dụng cho cả lúc ghi (mọi dịch vụ) và khi nhận diện lại trên máy.
 
+### Thêm 7 ngôn ngữ hiển thị (tổng 15) và nút đề xuất ngôn ngữ
+- Giao diện có thêm tiếng Pháp, Ý, Indonesia, Hà Lan, Ba Lan, Thổ Nhĩ Kỳ và Thụy Điển: mọi màn hình, prompt báo cáo gửi sang app AI, câu xin phép ghi âm, biên bản, đoạn đọc mẫu giọng và tên nhóm thông báo. Bản dịch do AI viết, đã kiểm bằng LanguageTool và Hunspell, chưa có người bản ngữ đọc.
+- Bản thương mại: dưới danh sách ngôn ngữ có nút "Chưa có ngôn ngữ của bạn?" để đề xuất một trong 58 ngôn ngữ chưa có. Máy chủ chỉ đếm theo ngôn ngữ và ngày, không lưu ai đã đề xuất.
+- Bản thương mại: máy dùng ngôn ngữ mà app chưa có thì màn chính hỏi một lần, trả lời xong không hỏi lại.
+- Bản thương mại: nút "Báo câu dịch sai" gửi câu sai và câu gợi ý.
+
 ### Đủ bản dịch ở cả 8 ngôn ngữ, sửa các chỗ chưa khớp
 - Nội dung 32 prompt báo cáo gửi sang app AI nay có đủ 8 ngôn ngữ giao diện (trước đây chỉ tiếng Việt và tiếng Anh), kèm dòng tóm tắt các mục trong danh sách chọn loại.
 - Theo ngôn ngữ của app: dòng "Phát triển bởi…", trang báo kết nối Google và OpenRouter trên trình duyệt, thông báo khi ghi âm thanh máy, tên nhóm thông báo "Ghi âm và xử lý" trong cài đặt Android, nghĩa của từ tiếng Nhật do AI ghi (nghĩa đã lưu trước đó giữ nguyên). Phần giải thích micro Bluetooth ở 6 ngôn ngữ có lại cảnh báo nhận diện kém hơn.

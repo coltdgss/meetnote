@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meetnote/languages.dart';
 import 'package:meetnote/edition.dart';
 import 'package:meetnote/l10n.dart';
 import 'package:meetnote/screens/my_context_screen.dart';
@@ -69,7 +70,7 @@ void main() {
     expect(privacy, contains('nothing is added until you agree'));
   });
 
-  for (final l in ['en', 'ja', 'de', 'es', 'ko', 'pt', 'zh', 'vi']) {
+  for (final l in languageCodes) {
     testWidgets('the page fits a narrow phone, $l', (tester) async {
       tester.view
         ..physicalSize = const Size(320, 640)

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_helper_label">MeetNote – opnemen tijdens gesprekken</string>
+    <string name="call_helper_summary">Blijft opnemen tijdens een telefoongesprek of een gesprek in Zoom, Meet of Lark.</string>
+    <string name="call_helper_description">Tijdens een gesprek geeft Android de microfoon aan de bel-app en dempt het de andere recorders. Als dit aanstaat, kan MeetNote de vergadering blijven opnemen (gebruik de luidspreker zodat ook de andere kant te horen is).\n\nMeetNote leest je scherm niet, ziet niet wat je typt en bedient geen andere apps. Het neemt alleen op als jij een vergadering opneemt in MeetNote. Vertel de anderen altijd dat het gesprek wordt opgenomen.</string>
+</resources>

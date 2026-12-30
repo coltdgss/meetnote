@@ -13,6 +13,8 @@ Draft of 26 December 2026 for `com.gsslabs.meetnote`, matching this code. It rep
 |---|---|---|---|---|---|
 | App activity > Other user-generated content (transcripts, notes, reports) | Yes | No (service provider) | Yes | App functionality | No: the AI provider may keep it up to 30 days, or longer when flagged |
 | App activity > Other user-generated content (a report of AI content: reason, note, AI text the user includes) | Yes | No | Yes | App functionality, fraud prevention, security and compliance | No: 180 days |
+| App activity > Other user-generated content (a report of a wrong translation: display language, the text and the user's correction) | Yes | No | Yes | App functionality | No: 180 days |
+| App activity > App interactions (a request for a display language: a daily total per language, not who asked) | Yes | No | Yes | Analytics | No |
 | Personal info > Name (participants entered or taken from the calendar; the user's name, colleagues and customers in "My context") | Yes | No | Yes | App functionality | No |
 | Personal info > Other info (role, field of work and company in "My context"; participants' roles) | Yes | No | Yes | App functionality | No |
 | Calendar > Calendar events (title, invitees) | Yes | No | Yes | App functionality | No |

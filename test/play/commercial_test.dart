@@ -573,7 +573,7 @@ void main() {
   testWidgets('the payment tip fits large text in every language', (
     tester,
   ) async {
-    for (final l in ['en', 'vi', 'ja', 'ko', 'zh', 'de', 'es', 'pt']) {
+    for (final l in languageCodes) {
       for (final state in ['in_grace_period', 'on_hold']) {
         await start({'uiLang': l});
         server.plan = failing(state);
@@ -693,7 +693,7 @@ void main() {
   });
 
   testWidgets('extra minutes fit large text in every language', (tester) async {
-    for (final l in ['en', 'vi', 'ja', 'ko', 'zh', 'de', 'es', 'pt']) {
+    for (final l in languageCodes) {
       await start({'uiLang': l});
       server.plan = few(30);
       await show(tester, all, scale: 1.5);
@@ -716,7 +716,7 @@ void main() {
   testWidgets('plans fit a narrow phone with large text in every language', (
     tester,
   ) async {
-    for (final l in ['en', 'vi', 'ja', 'ko', 'zh', 'de', 'es', 'pt']) {
+    for (final l in languageCodes) {
       await start({'uiLang': l});
       await show(tester, const PlansScreen(), scale: 1.5);
       await tester.scrollUntilVisible(

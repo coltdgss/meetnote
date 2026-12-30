@@ -117,6 +117,10 @@ All calls send `Authorization: Bearer <HUB_OWNER_TOKEN or HUB_AUTO_TOKEN>`. T-HU
 
 **`GET /v1/hub/reports`** (Owner key only): the last 200 reports of AI content: id, day, reason (`offensive`, `wrong`, `privacy`, `other`), place (`report`, `answer`), the customer's note and the text they chose to include. They are not linked to an install and are deleted after 180 days. To delete one sooner, when a customer quotes its id: `npx wrangler d1 execute meetnote --remote --command "DELETE FROM reports WHERE id='…'"`. Daily totals are in the metrics as `ai_reports.<reason>`. Google Play expects these reports to be read and used to improve the prompts and filters.
 
+A report with reason `translation` is a wrong translation in the app: place is the display language, text the words as shown, note what they should say. Totals are in the metrics as `translation_reports.<language>`.
+
+**Languages customers ask for** are in `days` as `language_request.<code>`: one per install, language and day, with nothing about who asked. Add them up over 90 days to choose the next translation. The codes are in `src/languages.ts`.
+
 **`GET /v1/hub/audit`**: the last 200 changes: when, which key (owner or auto), old and new value.
 
 Suggested T-HUB alarms: `today.ai_cost_usd` above 80% of the cap; any `health` value false; `in_grace_period` or `on_hold` above 5% of subscribers; any new `ai_reports.offensive`.

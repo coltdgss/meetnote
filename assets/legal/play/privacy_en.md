@@ -54,6 +54,8 @@ If you do not want any text to leave the device, use only recording, on-device t
 - Statistics about subscribers: every night our server uses the subscription records and the days on which meetings were processed to count how many subscribers use the app often, less often or no longer, by starting week, plan and country. We store only the counts, for groups of at least 10 people, not which group you are in. We use them to improve the app and plan our business, not to make decisions about you.
 - Daily totals for the whole service, such as the number of reports. If you turn on "Share anonymous usage counts", your app adds to those totals. They cannot be traced to a person or an installation.
 - If you use "Report AI content": the reason you pick, whether it was a report or an answer, the day, your note, and the AI text if you choose to include it. We store it under a random report number, not with your installation number. We read these reports to improve the AI's instructions and filters. Please leave out names and other private details that are not needed.
+- If you ask for a display language that the app does not have: one more in the daily total of that language. We do not store who asked. To count a request once, we keep a scrambled value of the installation number and the language, deleted the next day.
+- If you use "Report a wrong translation": the display language, the day and what you write. We store it like a report of AI content, under a random report number, and delete it after 180 days.
 
 To stop abuse we use your IP address for a moment to limit how many installations it can register. We keep only a scrambled value of it, deleted the next day. Our hosting company, **Cloudflare, Inc.** (United States), processes IP addresses and technical request data to run and protect the service.
 
@@ -96,7 +98,7 @@ We are in Vietnam, and Anthropic, Cloudflare and Google are based in the United 
 
 - On your device: until you delete it, your automatic deletion removes it, or you uninstall the app.
 - Meeting counters on our server: 90 days. Installation records: 13 months after the last use.
-- Reports of AI content: 180 days.
+- Reports of AI content and of wrong translations: 180 days.
 - Subscription and extra-minutes records: while the subscription runs and as long as tax and accounting law requires.
 - Statistics about subscribers (counts of groups, without any installation or purchase number): no fixed limit.
 - Messages you send us: as long as needed to answer, at most 2 years.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_helper_label">MeetNote – registra durante le chiamate</string>
+    <string name="call_helper_summary">Continua a registrare durante una chiamata telefonica o su Zoom, Meet o Lark.</string>
+    <string name="call_helper_description">Durante una chiamata, Android dà il microfono all\'app di chiamata e silenzia gli altri registratori. Con questa opzione attiva, MeetNote può continuare a registrare la riunione (usa il vivavoce per far sentire anche l\'altra parte).\n\nMeetNote non legge lo schermo, non vede ciò che digiti e non controlla altre app. Registra solo quando registri una riunione in MeetNote. Avvisa sempre gli altri che la chiamata viene registrata.</string>
+</resources>

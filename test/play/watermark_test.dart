@@ -9,6 +9,7 @@ import 'package:archive/archive.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meetnote/languages.dart';
 import 'package:meetnote/edition.dart';
 import 'package:meetnote/l10n.dart';
 import 'package:meetnote/screens/ai_send.dart';
@@ -177,7 +178,7 @@ void main() {
   });
 
   test('prompts in every language name this edition', () {
-    for (final ui in ['vi', 'en', 'ja', 'ko', 'zh', 'de', 'es', 'pt']) {
+    for (final ui in languageCodes) {
       for (final r in aiReports) {
         final p = aiPrompt(r, 'ja', uiLang: ui, mark: true);
         expect(p, contains('Meet Note · wtemple.app'), reason: '$ui ${r.id}');

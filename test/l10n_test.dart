@@ -61,6 +61,13 @@ void main() {
       'de': 'Einstellungen',
       'es': 'Ajustes',
       'pt': 'Configurações',
+      'fr': 'Paramètres',
+      'it': 'Impostazioni',
+      'id': 'Pengaturan',
+      'nl': 'Instellingen',
+      'pl': 'Ustawienia',
+      'tr': 'Ayarlar',
+      'sv': 'Inställningar',
     };
     expect(expected.keys.toSet(), languageCodes.toSet());
     for (final e in expected.entries) {

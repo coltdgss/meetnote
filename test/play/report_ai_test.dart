@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meetnote/languages.dart';
 import 'package:meetnote/edition.dart';
 import 'package:meetnote/l10n.dart';
 import 'package:meetnote/screens/report_ai.dart';
@@ -128,7 +129,7 @@ void main() {
   testWidgets('fits a narrow phone with large text in every language', (
     tester,
   ) async {
-    for (final lang in const ['en', 'vi', 'ja', 'de', 'es', 'ko', 'pt', 'zh']) {
+    for (final lang in languageCodes) {
       await open(tester, lang: lang, scale: 1.3);
       await tap(tester, 'air_with_text');
       expect(tester.takeException(), isNull, reason: lang);
