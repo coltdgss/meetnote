@@ -14,3 +14,9 @@ import 'package:flutter/services.dart' show appFlavor;
 /// on in tests and in builds that have no Android flavor.
 const bool isPlayEdition =
     appFlavor == 'play' || bool.fromEnvironment('MEETNOTE_PLAY');
+
+/// Whether the device tells the speakers of one meeting apart (Speaker A, B,
+/// C) after the meeting. What describes a voice is only in memory while it
+/// works; nobody is recognised.
+const bool speakersApartAllowed =
+    !isPlayEdition || bool.fromEnvironment('MEETNOTE_PLAY_SPEAKERS');

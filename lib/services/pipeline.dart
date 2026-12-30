@@ -39,6 +39,7 @@ import 'follow_up.dart';
 import 'project_memory.dart';
 import 'prompts.dart';
 import 'rolling.dart';
+import 'speaker_turns.dart';
 import 'speech_gate.dart';
 import 'stt.dart';
 import 'term_pairs.dart';
@@ -305,9 +306,9 @@ class Pipeline extends ChangeNotifier {
           m.sttJob = null;
           m.sttProvider = stt is LocalStt ? 'local' : s.effectiveStt;
           // On-device lines have one speaker: voices are told apart here.
-          if (stt is LocalStt && audio.path.toLowerCase().endsWith('.wav')) {
+          if (stt is LocalStt) {
             _step(id, 'voices');
-            m.segments = await groupByVoice(m.segments, audio.path);
+            m.segments = await _apart(m, _unknown(m.segments), audio, sttLang);
           }
         }
         // Unclear speech written in a language nobody chose.
@@ -934,7 +935,9 @@ class Pipeline extends ChangeNotifier {
       m.deviceSpans = [];
       m.liveGaps = [];
       m.livePending = false;
-      return out;
+      if (stt is! LocalStt) return out;
+      _step(id, 'voices');
+      return _apart(m, _unknown(out), audio, m.wholeLang ?? s.meetingLang);
     }
     m.sttProvider = m.liveStt;
     final again = await _hearAgain(m, audio, s, keyterms, total);
@@ -969,7 +972,8 @@ class Pipeline extends ChangeNotifier {
             if (start < g.start - .3 || start > g.end + .3) continue;
             segs.add(
               Segment(
-                speaker: x.speaker,
+                // Its labels are not those of the live service.
+                speaker: unknownSpeaker,
                 text: x.text,
                 start: start,
                 end: x.end + a,
@@ -991,11 +995,10 @@ class Pipeline extends ChangeNotifier {
     }
     segs.sort((x, y) => x.start.compareTo(y.start));
     // What the device heard has no speakers of its own.
-    if (!liveHasSpeakers(m.liveStt!) ||
-        m.liveGaps.length > left.length ||
-        m.deviceSpans.isNotEmpty) {
+    if (!liveHasSpeakers(m.liveStt!)) segs = _unknown(segs);
+    if (segs.any((x) => x.speaker == unknownSpeaker)) {
       _step(id, 'voices');
-      segs = await groupByVoice(segs, audio.path);
+      segs = await _apart(m, segs, audio, m.wholeLang ?? s.meetingLang);
     }
     m.liveGaps = left;
     m.livePending = false;
@@ -1004,6 +1007,41 @@ class Pipeline extends ChangeNotifier {
 
   /// Meetings whose learned fixes were made before the translation.
   final _fixed = <String>{};
+
+  List<Segment> _unknown(List<Segment> segs) => [
+    for (final x in segs) x.withSpeaker(unknownSpeaker),
+  ];
+
+  /// [tellSpeakersApart] for the lines [segs] of [m], spoken in [lang].
+  Future<List<Segment>> _apart(
+    Meeting m,
+    List<Segment> segs,
+    File audio,
+    String lang,
+  ) async {
+    final s = Settings.instance;
+    final spoken = translateSpoken(lang);
+    final reader = translateReader(s), other = translateOther(s);
+    final again =
+        segs.any((x) => x.translation != null) &&
+        await canTranslate(spoken, reader, other);
+    return tellSpeakersApart(
+      segs,
+      audio.path,
+      math.max(m.durationSec.toDouble(), segs.lastOrNull?.end ?? 0),
+      langs: spokenParts(lang),
+      translate: !again
+          ? null
+          : (lines) => translateLines(
+              lines,
+              spoken: spoken,
+              reader: reader,
+              other: other,
+              terms: pairsFor(ProjectStore.instance.tree.projectOf(m.id)),
+              limit: Duration(seconds: 60 + lines.length * 2),
+            ),
+    );
+  }
 
   /// Makes the pack for afterwards, when there is one.
   @visibleForTesting
@@ -1072,7 +1110,7 @@ class Pipeline extends ChangeNotifier {
         if (s.autoGlossary) _fixed.add(m.id);
       }
       _step(m.id, 'voices');
-      return await groupByVoice(lines, audio.path);
+      return await _apart(m, _unknown(lines), audio, lang);
     } catch (e) {
       debugPrint('not heard again: $e');
       return null;
@@ -1377,50 +1415,63 @@ double onlineSec(Meeting m, double secs) => math.max(
   m.deviceSpans.fold(secs, (left, g) => left - (g.end - g.start)),
 );
 
-/// Labels lines by voice (A, B, C...) on the phone, for transcripts with no
-/// speaker labels. Unchanged when the voice model is not downloaded.
-Future<List<Segment>> groupByVoice(List<Segment> segs, String wavPath) async {
+/// Tells the speakers of [segs] apart on this device: A, B, C... within this
+/// meeting. Only lines of [unknownSpeaker] are labelled, and parted where
+/// somebody else goes on; those a service has labelled keep their label.
+/// Without the voice model the unknown lines are all by one speaker.
+///
+/// [translate] puts back the translation of the lines that were parted; null
+/// keeps translated lines whole.
+Future<List<Segment>> tellSpeakersApart(
+  List<Segment> segs,
+  String path,
+  double total, {
+  List<String> langs = const [],
+  Future<List<Segment>> Function(List<Segment>)? translate,
+}) async {
+  if (!segs.any((s) => s.speaker == unknownSpeaker)) return segs;
   try {
-    final engine = VoiceEngine.instance;
-    if (!await engine.ready()) return segs;
-    final prints = List<List<double>?>.filled(segs.length, null);
-    // Lines are read and embedded in batches: one background task per
-    // batch loads the model once, and a batch (at most about 50 MB of
-    // sound) never holds a whole long meeting in memory.
-    const batch = 100;
-    final idx = <int>[];
-    final pieces = <Float32List>[];
-    Future<void> flush() async {
-      if (pieces.isEmpty) return;
-      final out = await engine.embedMany(List.of(pieces));
-      for (final (k, i) in idx.indexed) {
-        prints[i] = out[k];
-      }
-      idx.clear();
-      pieces.clear();
-    }
-
-    for (final (i, x) in segs.indexed) {
-      // Under 1.5 seconds says too little about a voice.
-      if (x.end - x.start < 1.5) continue;
-      final pcm = await readWavRange(
-        wavPath,
-        x.start + .2,
-        (x.end - .2).clamp(x.start + 1, x.start + 8),
+    await fetchVoiceModel();
+    final turns = await speakerTurns(path, total);
+    if (turns != null && turns.isNotEmpty) {
+      final whole = labelByTurns(
+        segs,
+        turns,
+        langs: langs,
+        part: (s) => s.translation == null,
       );
-      if (pcm.length < 16000) continue;
-      idx.add(i);
-      pieces.add(pcm);
-      if (pieces.length >= batch) await flush();
+      if (translate == null) return whole;
+      final parted = labelByTurns(segs, turns, langs: langs);
+      final lost = [
+        for (final (i, s) in parted.indexed)
+          if (s.translation == null &&
+              segs.any(
+                (x) =>
+                    x.translation != null &&
+                    x.start <= s.start &&
+                    x.end >= s.end,
+              ))
+            i,
+      ];
+      if (lost.isEmpty) return parted;
+      try {
+        final again = await translate([for (final i in lost) parted[i]]);
+        for (final (k, i) in lost.indexed) {
+          if (again[k].translation == null) return whole;
+          parted[i] = again[k];
+        }
+        return parted;
+      } catch (e) {
+        debugPrint('parted lines not translated: $e');
+        return whole;
+      }
     }
-    await flush();
-    if (prints.every((p) => p == null)) return segs;
-    final labels = groupVoices(prints);
-    return [for (final (i, x) in segs.indexed) x.withSpeaker(labels[i])];
   } catch (e) {
-    debugPrint('voice grouping skipped: $e');
-    return segs;
+    debugPrint('speakers not told apart: $e');
   }
+  // With labels of a service around, unknown says more than a wrong name.
+  if (segs.any((s) => s.speaker != unknownSpeaker)) return segs;
+  return [for (final s in segs) s.withSpeaker('A')];
 }
 
 /// Names the speakers of a meeting whose voice matches a saved person.

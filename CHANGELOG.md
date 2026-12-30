@@ -4,6 +4,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Tách người nói và ngắt dòng
+- **Chép lời trên máy tách người chính xác hơn:** sau cuộc họp, app tìm chỗ đổi người ngay cả khi hai người nói sát nhau trong cùng một dòng, rồi tách dòng đó theo ngôn ngữ đang nói. Chạy trên máy, giọng không gửi đi và không lưu lại. Gói tách người (28 MB) được tải kèm khi tải gói ngôn ngữ.
+- **Giữ đúng Người A, B sau khi Soniox nối lại** hoặc sau khi đổi ngôn ngữ giữa cuộc họp. Đoạn máy chép trong lúc mất mạng cũng được gán đúng người.
+- **Soniox kèm dịch:** người nói dài không nghỉ được xuống dòng theo quy tắc của từng ngôn ngữ, bản dịch đi theo đúng dòng. Đổi sang ngôn ngữ khác thì xuống dòng mới; từ mượn vẫn nằm trong câu.
+
 ### Chép lời bằng Soniox sau cuộc họp, dịch trực tiếp bằng AI
 - **Soniox chép lại cả cuộc họp** sau khi ghi hoặc khi nhập file, không chỉ chép trực tiếp. Có tách người nói, giữ đúng các ngôn ngữ đã chọn, khoảng $0.10/giờ. App xoá âm thanh và bản chép trên Soniox ngay khi lấy xong. Bộ mới "Soniox + Claude" ở Cài đặt → AI & tài khoản bật Soniox cho cả lúc họp lẫn sau họp.
 - **Dịch ngay khi đang nói (Soniox):** bản dịch chạy theo lời nói, không chờ hết câu, dùng Bảng thuật ngữ. Dịch giữa hai thứ tiếng, khoảng $0.18/giờ gồm cả chép lời. Bộ "Soniox + Claude" bật sẵn cách dịch này.

@@ -57,6 +57,8 @@ const _credits = {
       'Source: https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF',
   'llama.cpp (runs the translation on a PC)':
       'Copyright (c) 2023-2026 The ggml authors\n\n$_mit',
+  'pyannote segmentation 3.0 (where speakers change)':
+      'Copyright (c) 2022 CNRS\n\n$_mit',
   'Silero VAD': 'Copyright (c) 2020-present Silero Team\n\n$_mit',
 };
 
