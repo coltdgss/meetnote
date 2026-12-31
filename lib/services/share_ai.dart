@@ -60,7 +60,8 @@ Future<void> shareWithAiPrompt({
     ShareParams(
       files: [for (final p in paths) XFile(p)],
       subject: subject,
-      text: text,
+      // An empty text is refused, and nothing would be shared.
+      text: (text ?? '').trim().isEmpty ? null : text,
     ),
   );
 }

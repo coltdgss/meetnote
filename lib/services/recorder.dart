@@ -141,8 +141,9 @@ class MeetingRecorder {
     required int bitRate,
     bool calls = false,
   }) {
-    // Auto starts as room; the recording screen moves it to far when
-    // voices turn out too quiet.
+    // Room is no longer a choice of its own ("Meeting room" on screen is
+    // far); auto starts as room, and the recording screen moves it to far
+    // when voices turn out too quiet.
     final room = micMode == 'room' || micMode == 'auto';
     final far = micMode == 'far';
     // A microphone plugged in: worn, or put by a loudspeaker. It cleans up

@@ -219,9 +219,12 @@ class _VoiceModelCardState extends State<VoiceModelCard> {
                         onChanged: (v) => s.setBool('voiceMatch', v),
                       )
                     else if (_ready == false && progress == null)
-                      FilledButton.tonal(
-                        onPressed: _download,
-                        child: Text('${t('download')} 28 MB'),
+                      // Long in some languages and with large text.
+                      Flexible(
+                        child: FilledButton.tonal(
+                          onPressed: _download,
+                          child: Text('${t('download')} 28 MB'),
+                        ),
                       ),
                   ],
                 ),

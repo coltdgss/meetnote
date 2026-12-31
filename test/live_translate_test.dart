@@ -10,6 +10,7 @@ import 'package:meetnote/l10n.dart';
 import 'package:meetnote/legal.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/projects.dart';
+import 'package:meetnote/screens/home_screen.dart';
 import 'package:meetnote/screens/language_packs_screen.dart';
 import 'package:meetnote/screens/live_transcript_view.dart';
 import 'package:meetnote/screens/record_screen.dart';
@@ -681,6 +682,58 @@ void main() {
       expect(engine.got, ['vi', 'ja']);
       expect(get, findsNothing);
     });
+
+    testWidgets(
+      'on a small phone with large text the offer can be put off from home',
+      (tester) async {
+        await tester.runAsync(() async {
+          // The test font is far wider than the phone's.
+          final root = Platform.environment['FLUTTER_ROOT'];
+          final roboto = File(
+            '$root/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
+          );
+          final bytes = await roboto.readAsBytes();
+          for (final f in ['Roboto', 'FlutterTest']) {
+            await (FontLoader(
+              f,
+            )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+          }
+        });
+        Settings.instance
+          ..liveTranslate = true
+          ..quickLang = 'vi+ja';
+        final dir = Directory.systemTemp.createTempSync('mn_home');
+        addTearDown(() => dir.deleteSync(recursive: true));
+        MeetingStore.instance.useRoot(dir);
+        ProjectStore.instance.dirOverride = dir;
+        addTearDown(() => ProjectStore.instance.dirOverride = null);
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+              const MethodChannel('plugins.flutter.io/path_provider'),
+              (call) async => dir.path,
+            );
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+        for (var i = 0; i < 10; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        final card = find.byKey(const ValueKey('translate_pack_card'));
+        final later = find.descendant(of: card, matching: find.text('Để sau'));
+        expect(later.hitTestable(), findsOneWidget);
+        await tester.tap(later);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(card, findsNothing);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      },
+    );
 
     testWidgets('no offer before the terms are accepted', (tester) async {
       Settings.instance

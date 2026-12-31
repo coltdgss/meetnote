@@ -36,7 +36,7 @@ App ghi âm cuộc họp cho điện thoại Android và máy tính Windows. App
 - **Ghi âm ổn định trên điện thoại (Android 15/16):**
   - Hướng dẫn bỏ tối ưu pin cho Samsung, Xiaomi/Redmi/POCO, OPPO/realme/OnePlus, vivo, Huawei/Honor và Pixel.
   - Ghi âm bằng Opus/Ogg nên nếu app bị tắt giữa chừng vẫn giữ được phần đã ghi. Mở lại app sẽ thấy bản ghi được đánh dấu "bị gián đoạn".
-  - Chế độ micro **Phòng họp** (thu xa, cả bàn) hoặc **Nói gần** (lọc ồn).
+  - Chế độ micro **Phòng họp** (thu cả bàn, mặc định), **Tự động** hoặc **Nói gần** (lọc ồn).
   - Chọn chất lượng Tiêu chuẩn hoặc Cao. Có tuỳ chọn dùng micro tai nghe Bluetooth.
   - Giao diện tràn viền đúng chuẩn Android 15.
 - **Nghe lại theo mốc giờ:** bấm vào mốc giờ trong Logic, Timeline hoặc Bản ghi để nhảy đến đúng đoạn ghi âm.

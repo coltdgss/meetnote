@@ -57,6 +57,9 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - **Gợi ý gói chép lời chính xác nhất:** máy tính có RAM từ 8 GB được gợi ý gói Cohere Transcribe 2 Nano. App không tự tải. App nay biết dung lượng RAM của máy Windows nên không gợi ý gói quá nặng.
 - Mở MeetNote lần thứ hai thì cửa sổ đang chạy hiện lên, thay vì chạy hai bản cùng lúc và ghi đè dữ liệu của nhau.
 
+### Chế độ micro gọn hơn
+- **Chỉ còn một chế độ "Phòng họp"**, là mặc định: thu cả bàn và tự tăng âm cho giọng nhỏ. Chế độ này gộp hai lựa chọn gần giống nhau trước đây; app không còn ghi khoảng cách. Vẫn có Tự động và Nói gần. Ai đang chọn một trong hai chế độ cũ, kể cả trong bộ cài đặt đã lưu, được chuyển sang Phòng họp.
+
 ### Chuẩn bị cuộc họp: dễ thấy hơn, một trang, tải tài liệu ngay
 - Màn hình chính có ô "Chuẩn bị cuộc họp" (điện thoại và Windows). Nút bên phải ô mở danh sách các bản đã chuẩn bị.
 - Form gọn trong một trang: tên cuộc họp, tài liệu, thời gian, mục tiêu, người tham dự (mỗi dòng một người). Chương trình họp, vai trò và thuật ngữ nằm trong "Thêm chi tiết"; ngôn ngữ, nguồn âm thanh, mẫu tóm tắt nằm trong "Cài đặt ghi âm".
