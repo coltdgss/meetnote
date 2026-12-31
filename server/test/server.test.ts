@@ -3,7 +3,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
 import { costMicros, UsageReader } from '../src/ai';
-import { DEFAULTS, type Env } from '../src/config';
+import { DEFAULTS, type Env, PRICES } from '../src/config';
 import { type Cell, joinSmall } from '../src/habits';
 import { handle, nightly } from '../src/index';
 
@@ -1106,6 +1106,111 @@ describe('a plan that was paid back or shared', () => {
   });
 });
 
+describe('Plus for three years', () => {
+  const ID = 'meetnote_plus_3y';
+  const T = 'term-token-1';
+  const END = Date.UTC(2030, 0, 10, 12);
+  const term = (state = 'PURCHASED', over: Record<string, unknown> = {}, consumed = false) => ({
+    productLineItem: [
+      {
+        productId: ID,
+        productOfferDetails: {
+          consumptionState: consumed ? 'CONSUMPTION_STATE_CONSUMED' : 'CONSUMPTION_STATE_YET_TO_BE_CONSUMED',
+        },
+      },
+    ],
+    purchaseStateContext: { purchaseState: state },
+    acknowledgementState: 'ACKNOWLEDGEMENT_STATE_PENDING',
+    purchaseCompletionTime: new Date(Date.UTC(2027, 0, 10, 12)).toISOString(),
+    regionCode: 'VN',
+    ...over,
+  });
+  const buy = (t: string, token = T, product: string | undefined = ID) =>
+    call('POST', '/v1/purchases/google', t, { token, product });
+  const plan = async (t: string) => (await call('GET', '/v1/me', t)).data.plan;
+  const sent = (what: string) => calls.filter((c) => c.url.endsWith(`/products/${ID}/tokens/${T}:${what}`)).length;
+
+  it('opens Plus until three years later, and is kept for other phones', async () => {
+    const t = await join();
+    play[T] = term();
+    const { status, data } = await buy(t);
+    expect(status).toBe(200);
+    expect(data).toMatchObject({
+      plan: 'plus',
+      minutes_limit: DEFAULTS.plus_minutes,
+      subscription: { product: ID, state: 'active', expires_at: END, auto_renew: false, trial: false },
+    });
+    expect(sent('acknowledge')).toBe(1);
+    expect(sent('consume')).toBe(0);
+    const other = await join('2.2.2.2');
+    expect((await buy(other)).data.plan).toBe('plus');
+    // It does not renew, so it is no part of what will.
+    expect((await call('GET', '/v1/hub/metrics', 'owner-key')).data.renewing).toEqual([]);
+  });
+  it('goes on for the whole time, also when Play no longer finds it', async () => {
+    const t = await join();
+    play[T] = term('PURCHASED', { acknowledgementState: 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED' });
+    await buy(t);
+    expect(sent('acknowledge')).toBe(0);
+    now += 400 * 864e5;
+    expect(await plan(t)).toBe('plus');
+    delete play[T];
+    now += 25 * 3_600_000;
+    expect(await plan(t)).toBe('plus');
+  });
+  it('ends after three years, and can then be bought again', async () => {
+    const t = await join();
+    play[T] = term();
+    await buy(t);
+    now = END - 1000;
+    expect(await plan(t)).toBe('plus');
+    now = END + 1000;
+    consumeStatus = 500;
+    expect(await plan(t)).toBe('free');
+    // Play could not be told: tried again until it is.
+    consumeStatus = 200;
+    await nightly(env, http, now);
+    expect(sent('consume')).toBe(2);
+    play[T] = term('PURCHASED', {}, true);
+    await nightly(env, http, now);
+    expect(sent('consume')).toBe(2);
+    expect((await buy(await join('3.3.3.3'))).data.error).toBe('purchase_ended');
+    play['term-token-2'] = term('PURCHASED', { purchaseCompletionTime: new Date(now).toISOString() });
+    expect((await buy(t, 'term-token-2')).data.plan).toBe('plus');
+  });
+  it('ends when the money went back', async () => {
+    const t = await join();
+    play[T] = term();
+    await buy(t);
+    play[T] = term('CANCELLED');
+    voided = [T];
+    now += 2 * 3_600_000;
+    await nightly(env, http, now);
+    expect(await plan(t)).toBe('free');
+  });
+  it('waits for a payment made elsewhere, and goes by what Play says was bought', async () => {
+    const t = await join();
+    play[T] = term('PENDING');
+    expect((await buy(t)).data).toMatchObject({ error: 'purchase_not_active', state: 'pending' });
+    play['cheap-token-1'] = term('PURCHASED', { productLineItem: [{ productId: 'meetnote_minutes_60' }] });
+    expect((await buy(t, 'cheap-token-1')).data.error).toBe('unknown_product');
+    expect(await plan(t)).toBe('free');
+  });
+  it('is offered until the Owner stops it', async () => {
+    const t = await join();
+    const offered = async () => (await call('GET', '/v1/me', t)).data;
+    expect(await offered()).toMatchObject({ terms: { [ID]: 3 }, flags: { terms: true } });
+    await set({ term_sales_enabled: false });
+    expect((await offered()).flags.terms).toBe(false);
+    await set({ term_sales_enabled: true, sales_enabled: false });
+    expect((await offered()).flags.terms).toBe(false);
+  });
+});
+
+it('uses no AI but Claude', () => {
+  expect(Object.keys(PRICES).filter((m) => !m.startsWith('claude-'))).toEqual([]);
+});
+
 describe('online transcription', () => {
   const M = 'b'.repeat(32);
   const open = (t: string, over: Record<string, unknown> = {}) =>
@@ -1120,6 +1225,17 @@ describe('online transcription', () => {
     return t;
   };
 
+  it('translates for Premium only; Plus is transcribed all the same', async () => {
+    const pro = await open(await member());
+    expect(pro.data).toMatchObject({ key: 'temp-key', translate: true });
+    const r = await open(await plus());
+    expect(r.data).toMatchObject({ key: 'temp-key', translate: false });
+    const { results } = await env.DB.prepare('SELECT plan, translated FROM listens ORDER BY plan').all();
+    expect(results).toEqual([
+      { plan: 'plus', translated: 0 },
+      { plan: 'pro', translated: 1 },
+    ]);
+  });
   it('gives a key for one connection of limited length, never the real one', async () => {
     const t = await member();
     const r = await open(t);

@@ -4,6 +4,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Bản thương mại: cập nhật các gói
+- **Dịch song ngữ bằng Soniox chỉ có ở gói Premium.** Gói Nâng cao vẫn chép lời và tách người nói bằng Soniox, phần dịch chạy trên máy. Máy chủ cũng không bật dịch cho gói Nâng cao.
+- **Gói Nâng cao 3 năm:** trả một lần, không tự gia hạn, có đủ phút AI mỗi tháng. Hết 3 năm mua lại được. Trong thời hạn này không chuyển sang Premium được, app nêu rõ trước khi mua.
+- Điều khoản, chính sách quyền riêng tư và hướng dẫn Google Play được sửa cho khớp.
+
 ### Tách người nói và ngắt dòng
 - **Chép lời trên máy tách người chính xác hơn:** sau cuộc họp, app tìm chỗ đổi người ngay cả khi hai người nói sát nhau trong cùng một dòng, rồi tách dòng đó theo ngôn ngữ đang nói. Chạy trên máy, giọng không gửi đi và không lưu lại. Gói tách người (28 MB) được tải kèm khi tải gói ngôn ngữ.
 - **Giữ đúng Người A, B sau khi Soniox nối lại** hoặc sau khi đổi ngôn ngữ giữa cuộc họp. Đoạn máy chép trong lúc mất mạng cũng được gán đúng người.
@@ -17,7 +22,7 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - `docs/PLAY_STORE_COMMERCIAL.md` có danh sách việc phải xong trước khi mở bán ở Việt Nam. Còn thiếu thông tin đăng ký doanh nghiệp thì lệnh `npm run deploy` dừng lại.
 
 ### Bản thương mại: chép lời và dịch song ngữ trực tuyến
-- **Gói Nâng cao và Premium** chép lời, tách người nói và dịch song ngữ bằng Soniox ngay trong cuộc họp, giống nhau ở hai gói. Khách không cần nhập key. Gói Miễn phí chép lời và dịch trên máy.
+- **Gói Nâng cao và Premium** chép lời và tách người nói bằng Soniox ngay trong cuộc họp; Premium có thêm dịch song ngữ. Khách không cần nhập key. Gói Miễn phí chép lời và dịch trên máy.
 - **Mất mạng hoặc hết phút** thì máy tự chép tiếp, các đoạn này được đánh dấu; có mạng lại thì tự quay về chép trực tuyến. Mỗi đoạn chép trên máy chép lại trực tuyến được một lần.
 - Gói được giữ nguyên từ lúc bắt đầu tới hết cuộc họp. Mỗi cuộc họp tính phút một lần cho cả chép lời và báo cáo.
 - Cài đặt → Ghi âm có lựa chọn giữ chép lời trên máy. App báo trước mỗi lần ghi có gửi âm thanh đi.

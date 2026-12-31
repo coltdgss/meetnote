@@ -1,13 +1,13 @@
 # Chính sách quyền riêng tư Meet Note
 
-Phiên bản 1 · Cập nhật ngày 30/12/2026
+Phiên bản 1 · Cập nhật ngày 31/12/2026
 
 Meet Note ("ứng dụng") ghi âm cuộc họp, chuyển lời nói thành văn bản và dùng AI viết báo cáo. Ứng dụng do GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD) phát hành, sau đây gọi là "chúng tôi". Chính sách này áp dụng cho bản ứng dụng bán trên Google Play và máy chủ của bản đó.
 
 ## 1. Tóm tắt
 
 - Bản ghi âm, bản chép lời và báo cáo được lưu trên thiết bị của bạn. Máy chủ của chúng tôi không bao giờ nhận âm thanh. Tính năng sao lưu điện thoại của chính Android cũng có thể chép dữ liệu ứng dụng vào tài khoản Google của bạn (mục 6).
-- Với gói Miễn phí, lời nói được chuyển thành văn bản ngay trên thiết bị và âm thanh không gửi cho ai. **Với gói trả phí hoặc thời gian dùng thử của gói đó, âm thanh cuộc họp được gửi thẳng từ thiết bị tới nhà cung cấp chép lời của chúng tôi, Soniox, trong khi bạn ghi âm** để chép lời và dịch. Bạn có thể tắt việc này (mục 4).
+- Với gói Miễn phí, lời nói được chuyển thành văn bản ngay trên thiết bị và âm thanh không gửi cho ai. **Với gói trả phí hoặc thời gian dùng thử của gói đó, âm thanh cuộc họp được gửi thẳng từ thiết bị tới nhà cung cấp chép lời của chúng tôi, Soniox, trong khi bạn ghi âm** để chép lời và, với gói Premium, để dịch. Bạn có thể tắt việc này (mục 4).
 - Khi bạn yêu cầu AI viết báo cáo, dịch hoặc trả lời, phần văn bản cần thiết đi qua máy chủ của chúng tôi tới nhà cung cấp AI. Máy chủ chỉ chuyển tiếp và không lưu. Văn bản duy nhất chúng tôi giữ là những gì bạn chủ động gửi: báo cáo về nội dung AI không phù hợp, đề xuất, hoặc các từ bạn đã sửa trong bản chép lời nếu bạn bật chia sẻ (mục 5).
 - Bạn không cần tài khoản. Ứng dụng dùng một khóa ngẫu nhiên tạo riêng cho mỗi lần cài đặt, và chúng tôi không hỏi tên hay email của bạn.
 - Dịch trực tiếp trên thiết bị, là cách dịch gói Miễn phí luôn dùng, chạy bằng Google ML Kit. Lời nói không gửi cho Google, nhưng Google nhận dữ liệu kỹ thuật về việc sử dụng tính năng dịch (mục 6).
@@ -36,13 +36,13 @@ Bạn có thể xóa mọi dữ liệu này trong ứng dụng. Cuộc họp đ�
 
 ## 4. Âm thanh và văn bản gửi tới nhà cung cấp
 
-**Chép lời và dịch trực tuyến (gói trả phí và thời gian dùng thử).** Trong khi bạn ghi âm, ứng dụng gửi qua kết nối mã hóa thẳng tới **Soniox, Inc.** (Hoa Kỳ):
+**Chép lời trực tuyến (gói trả phí và thời gian dùng thử) và dịch trực tuyến (gói Premium).** Trong khi bạn ghi âm, ứng dụng gửi qua kết nối mã hóa thẳng tới **Soniox, Inc.** (Hoa Kỳ):
 
 - âm thanh của cuộc họp. Sau khi mất mạng, tối đa 30 giây ngay trước đó được gửi lại. Khi mở kết nối mới trong cuộc họp, vài giây giọng của mỗi người đã nói (tối đa 6 người) cũng được gửi lại để nhãn người nói không đổi. Ứng dụng chỉ giữ các đoạn này trong bộ nhớ tạm và xóa khi kết thúc ghi âm;
 - ngôn ngữ, chủ đề của cuộc họp và các từ cần chú ý nghe để viết đúng: thuật ngữ từ phần chuẩn bị cuộc họp, bảng thuật ngữ và từ điển, tên người tham dự và tên những người ứng dụng biết từ dự án hoặc do bạn lưu;
 - một số ngẫu nhiên cho kết nối. Chúng tôi không gửi thông tin bạn là ai hay thông tin về giao dịch mua của bạn.
 
-Soniox chuyển âm thanh thành văn bản, phân biệt người nói trong cuộc họp đó thành "Người nói 1", "Người nói 2", dịch và trả kết quả về thiết bị của bạn. Máy chủ của chúng tôi cấp cho ứng dụng một khóa ngắn hạn cho mỗi kết nối và không nhận âm thanh hay văn bản. Soniox công bố rằng họ không lưu âm thanh hoặc văn bản của chép lời trực tiếp và không dùng chúng để huấn luyện mô hình. Xem https://soniox.com/policies/privacy-policy và https://soniox.com/policies/terms-of-service
+Soniox chuyển âm thanh thành văn bản, phân biệt người nói trong cuộc họp đó thành "Người nói 1", "Người nói 2", dịch với gói Premium, và trả kết quả về thiết bị của bạn. Máy chủ của chúng tôi cấp cho ứng dụng một khóa ngắn hạn cho mỗi kết nối và không nhận âm thanh hay văn bản. Soniox công bố rằng họ không lưu âm thanh hoặc văn bản của chép lời trực tiếp và không dùng chúng để huấn luyện mô hình. Xem https://soniox.com/policies/privacy-policy và https://soniox.com/policies/terms-of-service
 
 Âm thanh không được gửi khi bạn dùng gói Miễn phí, khi gói đã hết phút, khi không có mạng, khi bạn ghi âm với lựa chọn khác "Trực tuyến", hoặc khi bạn nhập tệp: khi đó thiết bị của bạn chép lời. Nếu bạn bấm "Chép lại bằng Soniox" ở một đoạn do thiết bị chép, âm thanh của đoạn đó cũng được gửi. Để giữ toàn bộ âm thanh trên thiết bị khi dùng gói trả phí, chọn "Trên máy" cho chép lời trực tiếp trong Cài đặt, Ghi âm. Câu hỏi ứng dụng đưa ra trước khi ghi âm cũng nêu điều này, trừ khi bạn đã xác nhận sự đồng ý trong phần chuẩn bị cuộc họp.
 
@@ -64,7 +64,7 @@ Nếu không muốn bất kỳ nội dung nào rời thiết bị, bạn chỉ d
 - Số cài đặt ngẫu nhiên, mã băm một chiều của khóa, ngày tạo và ngày dùng gần nhất.
 - Số phút AI, số yêu cầu và chi phí AI đã dùng theo kỳ, và số phút trực tuyến dùng vượt hạn mức, được trừ vào kỳ tiếp theo. Với mỗi cuộc họp: một số đã xáo trộn, độ dài và ngày, để cùng một cuộc họp không bị tính hai lần.
 - Với mỗi kết nối chép lời trực tuyến: một số ngẫu nhiên, số đã xáo trộn của cuộc họp, gói, thời điểm mở, thời lượng, có dịch hay không, lần cài đặt đã mở kết nối, và với đoạn được chép lại, vị trí bắt đầu và kết thúc. Mỗi đêm, hoặc sớm hơn khi còn nhiều kết nối chưa xác nhận, chúng tôi đối chiếu thời lượng với danh sách sử dụng mà Soniox giữ cho tài khoản của chúng tôi, để tính đúng số phút và ngăn lạm dụng. Danh sách này không có âm thanh và không có lời nói.
-- Nếu bạn đăng ký thuê bao: mã giao dịch Google Play, sản phẩm, trạng thái, ngày bắt đầu kỳ tiếp theo, giá và loại tiền; thời điểm bắt đầu dùng thử và kỳ trả phí đầu tiên; quốc gia thanh toán do Google Play cung cấp; và khi thuê bao kết thúc, ngày kết thúc, do bạn, hệ thống thanh toán hay chúng tôi chấm dứt, và lý do bạn chọn trong danh sách của Google Play (không gồm nội dung bạn tự nhập ở đó). Nếu bạn mua thêm phút AI: mã giao dịch, thời điểm mua, số phút, quốc gia và giao dịch có được hoàn tiền hay không. Chúng tôi hỏi Google Play về thuê bao đang dùng khoảng một lần mỗi ngày, và mỗi đêm lấy danh sách giao dịch đã hoàn tiền. Khi bạn bật gói trên một thiết bị, chúng tôi lưu thời điểm đó trong 30 ngày, không ghi là thiết bị nào, để hạn chế dùng chung. Chúng tôi không nhận tên, email hay thông tin thẻ của bạn từ các giao dịch này.
+- Nếu bạn đăng ký thuê bao hoặc mua gói nhiều năm: mã giao dịch Google Play, sản phẩm, trạng thái, ngày bắt đầu kỳ tiếp theo, giá và loại tiền; thời điểm bắt đầu dùng thử và kỳ trả phí đầu tiên; quốc gia thanh toán do Google Play cung cấp; và khi thuê bao kết thúc, ngày kết thúc, do bạn, hệ thống thanh toán hay chúng tôi chấm dứt, và lý do bạn chọn trong danh sách của Google Play (không gồm nội dung bạn tự nhập ở đó). Nếu bạn mua thêm phút AI: mã giao dịch, thời điểm mua, số phút, quốc gia và giao dịch có được hoàn tiền hay không. Chúng tôi hỏi Google Play về thuê bao đang dùng khoảng một lần mỗi ngày, và mỗi đêm lấy danh sách giao dịch đã hoàn tiền. Khi bạn bật gói trên một thiết bị, chúng tôi lưu thời điểm đó trong 30 ngày, không ghi là thiết bị nào, để hạn chế dùng chung. Chúng tôi không nhận tên, email hay thông tin thẻ của bạn từ các giao dịch này.
 - Thống kê về người đăng ký: mỗi đêm máy chủ dùng dữ liệu thuê bao và các ngày có cuộc họp được xử lý để đếm bao nhiêu người đăng ký dùng ứng dụng thường xuyên, ít đi hoặc không còn dùng, theo tuần bắt đầu, gói và quốc gia. Chúng tôi chỉ lưu số đếm của nhóm từ 10 người trở lên, không lưu bạn thuộc nhóm nào. Chúng tôi dùng để cải thiện ứng dụng và lập kế hoạch kinh doanh, không dùng để ra quyết định về bạn.
 - Tổng số theo ngày của toàn dịch vụ, ví dụ số báo cáo. Nếu bạn bật "Gửi số đếm sử dụng ẩn danh", ứng dụng của bạn cộng vào các tổng số đó. Không thể truy ngược từ chúng ra một người hay một lần cài đặt.
 - Nếu bạn dùng "Báo cáo nội dung AI": lý do bạn chọn, là báo cáo hay câu trả lời, ngày, ghi chú của bạn, và văn bản AI nếu bạn chọn gửi kèm. Chúng tôi lưu dưới một số báo cáo ngẫu nhiên, không kèm số cài đặt của bạn. Chúng tôi đọc các báo cáo này để cải thiện chỉ dẫn và bộ lọc của AI. Vui lòng bỏ tên và thông tin riêng tư không cần thiết.

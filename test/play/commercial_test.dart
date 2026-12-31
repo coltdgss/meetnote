@@ -44,6 +44,7 @@ Map<String, dynamic> me({
   bool sales = true,
   int extra = 0,
   bool packs = false,
+  bool terms = false,
   DateTime? launch,
 }) => {
   'plan': plan,
@@ -57,6 +58,7 @@ Map<String, dynamic> me({
   'trial_minutes': 120,
   'packs': {'${packProductPrefix}60': 60, pack120: 120, pack300: 300},
   'pack_days': 180,
+  'terms': {plusTermProductId: 3},
   'extra_minutes': extra,
   'extra_expires_at': extra > 0
       ? DateTime.utc(2027, 5, 1, 12).millisecondsSinceEpoch
@@ -70,6 +72,7 @@ Map<String, dynamic> me({
     'live_notes': plan == 'pro',
     'sales': sales,
     'packs': packs,
+    'terms': terms,
   },
 };
 
@@ -146,13 +149,18 @@ class FakeStore implements PlanStore {
   bool intro = true;
   final upgrades = <PlanOffer>[];
 
+  /// The plans bought once that the app asked Play for.
+  Map<String, int> asked = const {};
+
   @override
   Stream<List<PurchaseDetails>> get purchases => _stream.stream;
   @override
   Future<List<PlanOffer>> offers({
     bool launch = false,
     bool trial = true,
+    Map<String, int> terms = const {},
   }) async {
+    asked = terms;
     if (noPrices) throw StateError('no store');
     PlanOffer offer(PlanTier tier, PlanPeriod period, int now, int later) {
       final cut = launch && intro;
@@ -180,6 +188,14 @@ class FakeStore implements PlanStore {
       ],
       offer(PlanTier.premium, PlanPeriod.monthly, 999, 1599),
       offer(PlanTier.premium, PlanPeriod.yearly, 9999, 15999),
+      if (terms.containsKey(plusTermProductId))
+        const PlanOffer(
+          tier: PlanTier.plus,
+          period: PlanPeriod.threeYears,
+          price: r'$199.99',
+          micros: 199990000,
+          currency: 'USD',
+        ),
     ];
   }
 
@@ -188,7 +204,7 @@ class FakeStore implements PlanStore {
     (upgrade ? upgrades : bought).add(offer);
     _stream.add([
       PurchaseDetails(
-        productID: offer.tier.product,
+        productID: offer.once ? plusTermProductId : offer.tier.product,
         verificationData: PurchaseVerificationData(
           localVerificationData: '',
           serverVerificationData: 'token-1',
@@ -732,6 +748,117 @@ void main() {
     expect(Account.instance.isPremium, isTrue);
   });
 
+  testWidgets('Plus for three years: paid once, nothing renews', (
+    tester,
+  ) async {
+    await start();
+    server.plan = me(terms: true);
+    await show(tester, const PlansScreen());
+    await pickPeriod(tester, '3 years');
+    final now = DateTime.now();
+    final end = planDate(DateTime(now.year + 3, now.month, now.day));
+    expect(
+      terms(tester),
+      'You pay \$199.99 once, today. The plan works until $end.',
+    );
+    final all = find.byType(Text, skipOffstage: false);
+    final texts = [for (final e in tester.widgetList<Text>(all)) e.data ?? ''];
+    expect(texts.join('\n'), contains('It does not renew'));
+    expect(texts.join('\n'), isNot(contains('Renews by itself')));
+    expect(
+      find.byKey(const ValueKey('plan_card_premium'), skipOffstage: false),
+      findsNothing,
+    );
+    await tapKey(tester, 'plan_buy');
+    expect(store.bought.single.once, isTrue);
+    expect(Account.instance.state!.plan, 'plus');
+  });
+
+  testWidgets('Plus for three years is not offered when it is not on sale', (
+    tester,
+  ) async {
+    await start();
+    await show(tester, const PlansScreen());
+    expect(store.asked, isEmpty);
+    expect(find.text('3 years', skipOffstage: false), findsNothing);
+  });
+
+  testWidgets('who has three years sees the last day, and no way to change', (
+    tester,
+  ) async {
+    await start();
+    final end = DateTime.utc(2030, 1, 10, 12);
+    server.plan = me(
+      plan: 'plus',
+      limit: 300,
+      terms: true,
+      subscription: {
+        'product': plusTermProductId,
+        'state': 'active',
+        'expires_at': end.millisecondsSinceEpoch,
+        'auto_renew': false,
+        'trial': false,
+      },
+    );
+    await show(tester, const PlansScreen());
+    expect(
+      find.text(
+        'Plus works until ${planDate(end.toLocal())} and does not renew',
+      ),
+      findsOneWidget,
+    );
+    for (final k in ['plan_upgrade', 'plan_buy', 'plan_manage']) {
+      expect(find.byKey(ValueKey(k), skipOffstage: false), findsNothing);
+    }
+  });
+
+  test('of the plans bought once only three years of Plus are taken', () {
+    GooglePlayProductDetails once(String id) =>
+        GooglePlayProductDetails.fromProductDetails(
+          ProductDetailsWrapper(
+            description: '',
+            name: '',
+            productId: id,
+            productType: ProductType.inapp,
+            title: '',
+            oneTimePurchaseOfferDetails:
+                const OneTimePurchaseOfferDetailsWrapper(
+                  formattedPrice: '3.600.000 ₫',
+                  priceAmountMicros: 3600000000000,
+                  priceCurrencyCode: 'VND',
+                ),
+          ),
+        ).single;
+    final products = [once('meetnote_plus_5y'), once(plusTermProductId)];
+    const all = {plusTermProductId: 3, 'meetnote_plus_5y': 5};
+    final o = termOffersFrom(products, all).single;
+    expect(
+      (o.tier, o.period, o.price),
+      (PlanTier.plus, PlanPeriod.threeYears, '3.600.000 ₫'),
+    );
+    expect(o.perMonth / 1e6, 100000);
+    expect(termOffersFrom(products, const {}), isEmpty);
+    expect(termOffersFrom(products, const {plusTermProductId: 4}), isEmpty);
+    expect(offersFrom(products), isEmpty);
+  });
+
+  test('only Premium lists online translation', () async {
+    await start();
+    final s = PlanState.fromJson({
+      ...me(),
+      'listen': {'offered': true},
+    });
+    final plus = planFeatures(PlanTier.plus, s);
+    expect(plus, contains(t('plan_f_translate_device')));
+    expect(plus, isNot(contains(t('plan_f_translate'))));
+    for (final hasPlus in [true, false]) {
+      expect(
+        planFeatures(PlanTier.premium, s, hasPlus: hasPlus),
+        contains(t('plan_f_translate')),
+      );
+    }
+  });
+
   testWidgets('a part only Premium has leads to the plans', (tester) async {
     await start();
     await show(tester, const Scaffold(body: PremiumPartCard()));
@@ -1023,8 +1150,12 @@ void main() {
   ) async {
     for (final l in ['en', 'vi', 'ja', 'ko', 'zh', 'de', 'es', 'pt']) {
       await start({'uiLang': l});
-      server.plan = me(launch: DateTime.now().add(const Duration(days: 9)));
+      server.plan = me(
+        launch: DateTime.now().add(const Duration(days: 9)),
+        terms: true,
+      );
       await show(tester, const PlansScreen(), scale: 1.5);
+      await pickPeriod(tester, t('plan_3y'));
       for (final e in tester.widgetList<Text>(
         find.byType(Text, skipOffstage: false),
       )) {

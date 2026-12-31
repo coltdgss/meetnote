@@ -1,4 +1,4 @@
-import { type Env, type Plan, PRODUCTS } from './config';
+import { type Env, type Plan, PRODUCTS, TERMS } from './config';
 import { HttpError } from './util';
 
 /// Google Play Developer API: the only source that says whether somebody
@@ -184,8 +184,9 @@ export async function acknowledge(
   token: string,
 ): Promise<void> {
   const auth = await accessToken(env, http, now);
+  const kind = TERMS[product] ? 'products' : 'subscriptions';
   const res = await http(
-    `${base(env)}/purchases/subscriptions/${product}/tokens/${encodeURIComponent(token)}:acknowledge`,
+    `${base(env)}/purchases/${kind}/${product}/tokens/${encodeURIComponent(token)}:acknowledge`,
     {
       method: 'POST',
       headers: { authorization: `Bearer ${auth}`, 'content-type': 'application/json' },
@@ -225,12 +226,13 @@ export interface PlayPack {
   product?: string;
   state: 'purchased' | 'canceled' | 'pending';
   consumed: boolean;
+  acknowledged: boolean;
   boughtAt: number;
   test: boolean;
   country?: string;
 }
 
-/** A pack of extra minutes: a one-time product. */
+/** A one-time product: a pack of extra minutes, or a plan for some years. */
 export async function fetchPack(env: Env, http: Fetch, now: number, token: string): Promise<PlayPack> {
   const auth = await accessToken(env, http, now);
   const res = await http(
@@ -246,6 +248,7 @@ export async function fetchPack(env: Env, http: Fetch, now: number, token: strin
     purchaseStateContext?: { purchaseState?: string };
     testPurchaseContext?: object;
     purchaseCompletionTime?: string;
+    acknowledgementState?: string;
     regionCode?: string;
   };
   const item = p.productLineItem?.[0];
@@ -254,9 +257,39 @@ export async function fetchPack(env: Env, http: Fetch, now: number, token: strin
     product: item?.productId,
     state: state === 'PURCHASED' ? 'purchased' : state === 'PENDING' ? 'pending' : 'canceled',
     consumed: item?.productOfferDetails?.consumptionState === 'CONSUMPTION_STATE_CONSUMED',
+    acknowledged: p.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',
     boughtAt: p.purchaseCompletionTime ? Date.parse(p.purchaseCompletionTime) : now,
     test: p.testPurchaseContext !== undefined,
     country: p.regionCode,
+  };
+}
+
+/** A plan bought once for some years, told like a subscription that does not
+ *  renew. Play keeps such a purchase for good: once its time is over it is
+ *  consumed, so that the customer can buy again. */
+export async function fetchTerm(env: Env, http: Fetch, now: number, token: string): Promise<PlaySub> {
+  const p = await fetchPack(env, http, now, token);
+  const term = TERMS[p.product ?? ''];
+  if (!term) throw new HttpError(402, 'unknown_product');
+  if (p.state === 'pending') throw new HttpError(402, 'purchase_not_active', { state: p.state });
+  const end = new Date(p.boughtAt);
+  end.setUTCFullYear(end.getUTCFullYear() + term.years);
+  const over = end.getTime() <= now;
+  if (over && p.state === 'purchased' && !p.consumed) await consumePack(env, http, now, p.product!, token);
+  const paid = p.state === 'purchased' && !over;
+  return {
+    product: p.product!,
+    plan: term.plan,
+    state: paid ? 'active' : 'expired',
+    expiresAt: end.getTime(),
+    autoRenew: false,
+    trial: false,
+    test: p.test,
+    acknowledged: p.acknowledged || p.consumed,
+    period: `${term.years}_years`,
+    startedAt: p.boughtAt,
+    country: p.country,
+    cancel: paid ? undefined : { by: null, at: over ? end.getTime() : undefined },
   };
 }
 

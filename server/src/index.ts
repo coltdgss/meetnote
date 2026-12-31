@@ -92,7 +92,7 @@ async function answer(req: Request, env: Env, deps: Deps, url: URL): Promise<Res
         const { token, product } = await readJson(req, 10_000);
         if (typeof token !== 'string' || token.length < 10) throw new HttpError(400, 'bad_request');
         if (typeof product === 'string' && Object.hasOwn(PACKS, product)) await claimPack(env, http, s, now, a, token);
-        else await claimPurchase(env, http, s, now, a.device, token);
+        else await claimPurchase(env, http, s, now, a.device, token, typeof product === 'string' ? product : undefined);
         return json(await me(env, s, now, await authenticate(env, http, now, req)));
       }
       case 'POST /v1/check':

@@ -78,6 +78,8 @@ class ManagedSonioxLive extends SonioxLive {
       if (e.status == 402 || e.status == 409) throw LiveRefused(e.message);
       rethrow;
     }
+    // Without it in the plan the device translates.
+    if (!_grant!.translate) translate = null;
     // Given up on while the server was asked.
     if (_shut) {
       _tell(done: true);

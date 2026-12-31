@@ -3043,8 +3043,8 @@ const Map<String, List<String>> _strings = {
     '始める前に利用規約とプライバシーポリシーを読み、以下の各項目を確認してください。録音は端末に保存されます。無料プランは端末内で文字起こしします。有料プランでは、文字起こしと翻訳のため会議の音声を Soniox に、レポート作成のため文字データを当社サーバー経由で AI 事業者に送ります。',
   ],
   'legal_ok_4_play': [
-    'Tôi hiểu rằng với gói trả phí, âm thanh cuộc họp được gửi tới Soniox để chép lời và dịch; khi làm báo cáo AI, phần chép lời và thông tin cuộc họp được gửi qua máy chủ Meet Note tới nhà cung cấp AI. Các dịch vụ này ở nước ngoài. Gói đăng ký tự gia hạn cho tới khi tôi hủy trong Google Play.',
-    '有料プランでは、文字起こしと翻訳のため会議の音声が Soniox に送られること、AI レポート作成時に文字起こしと会議情報が Meet Note のサーバーを経由して AI 事業者に送られること、これらは国外の事業者であること、定期購入は Google Play で解約するまで更新されることを理解しました。',
+    'Tôi hiểu rằng với gói trả phí, âm thanh cuộc họp được gửi tới Soniox để chép lời (và dịch, với gói Premium); khi làm báo cáo AI, phần chép lời và thông tin cuộc họp được gửi qua máy chủ Meet Note tới nhà cung cấp AI. Các dịch vụ này ở nước ngoài. Gói đăng ký tự gia hạn cho tới khi tôi hủy trong Google Play.',
+    '有料プランでは、文字起こし（プレミアムでは翻訳も）のため会議の音声が Soniox に送られること、AI レポート作成時に文字起こしと会議情報が Meet Note のサーバーを経由して AI 事業者に送られること、これらは国外の事業者であること、定期購入は Google Play で解約するまで更新されることを理解しました。',
   ],
   'legal_decline_body_play': [
     'Meet Note cần bạn đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư. Bạn có thể quay lại đọc, hoặc thoát app. Chưa có dữ liệu cuộc họp nào được gửi đi.',
@@ -3055,8 +3055,8 @@ const Map<String, List<String>> _strings = {
     'データはオンラインサービスに送られます',
   ],
   'legal_4_b_play': [
-    'Với gói trả phí, âm thanh được gửi tới Soniox để chép lời và dịch trong lúc họp. Khi viết báo cáo, app gửi phần chữ qua máy chủ của chúng tôi tới nhà cung cấp AI. Cả hai ở nước ngoài. Gói miễn phí chép lời trên máy. Hãy nói rõ điều này khi xin phép.',
-    '有料プランでは、会議中の文字起こしと翻訳のため音声を Soniox に送ります。レポート作成時は文字データを当社サーバー経由で AI 事業者に送ります。いずれも国外の事業者です。無料プランは端末内で文字起こしします。同意を得る際にこのことも伝えてください。',
+    'Với gói trả phí, âm thanh được gửi tới Soniox để chép lời (và dịch, với gói Premium) trong lúc họp. Khi viết báo cáo, app gửi phần chữ qua máy chủ của chúng tôi tới nhà cung cấp AI. Cả hai ở nước ngoài. Gói miễn phí chép lời trên máy. Hãy nói rõ điều này khi xin phép.',
+    '有料プランでは、会議中の文字起こし（プレミアムでは翻訳も）のため音声を Soniox に送ります。レポート作成時は文字データを当社サーバー経由で AI 事業者に送ります。いずれも国外の事業者です。無料プランは端末内で文字起こしします。同意を得る際にこのことも伝えてください。',
   ],
   'live_off_pack_play': [
     'Không hiện chữ trong lúc họp: chưa có gói {x} trên máy. Bản chép lời có sau khi bấm Dừng.',
@@ -3530,8 +3530,36 @@ const Map<String, List<String>> _strings = {
     '{plan}プランでは、オンラインの文字起こしサービスが録音中に話者ラベルを付けます。結果は音質によって異なります。',
   ],
   'plan_f_online': [
-    'Chép lời trực tuyến, nhãn người nói và dịch song ngữ trong cuộc họp',
-    '会議中のオンライン文字起こし・話者ラベル・対訳',
+    'Chép lời trực tuyến và nhãn người nói trong cuộc họp',
+    '会議中のオンライン文字起こしと話者ラベル',
+  ],
+  'plan_3y': ['3 năm', '3 年'],
+  'plan_for_3y': ['{p} cho 3 năm', '3 年間で {p}'],
+  'plan_pay_3y': [
+    'Hôm nay trả {p} một lần. Gói dùng được đến {d}.',
+    '本日 {p} を一度だけお支払いいただきます。{d} まで使えます。',
+  ],
+  'plan_once_note': [
+    'Không tự gia hạn, không thu thêm tiền. Phút AI tính theo từng tháng. Trong thời hạn này không chuyển được sang Premium.',
+    '自動更新はなく、追加の請求もありません。AI の分数は月ごとです。この期間中はプレミアムに変更できません。',
+  ],
+  'plan_buy_once': ['Mua 3 năm', '3 年分を購入'],
+  'plan_sub_once': [
+    '{plan} dùng được đến {d}, không tự gia hạn',
+    '{plan} は {d} まで使えます。自動更新はありません',
+  ],
+  'plan_f_translate': [
+    'Dịch song ngữ trực tuyến ngay khi đang nói',
+    '話している間のオンライン対訳',
+  ],
+  'plan_f_translate_device': ['Dịch song ngữ trên máy', '端末内の対訳'],
+  'live_online_desc_plus': [
+    'Soniox chép lời và tách người nói ngay khi họp. Âm thanh được gửi tới Soniox trong lúc ghi. Phần dịch chạy trên máy. Mất mạng hoặc hết phút thì máy tự chép tiếp, nên hãy tải sẵn gói ngôn ngữ.',
+    '会議中に Soniox が文字起こしと話者分離を行います。録音中の音声は Soniox に送信されます。翻訳は端末内で行います。接続が切れたときや分数がなくなったときは端末が続けるため、言語パックを事前にダウンロードしてください。',
+  ],
+  'consent_online_plus': [
+    'Âm thanh cuộc họp này được gửi tới Soniox để chép lời. Muốn giữ âm thanh trên máy: Cài đặt > Ghi âm > chép trên máy.',
+    'この会議の音声は、文字起こしのため Soniox に送信されます。端末内にとどめるには、設定 > 録音 で「端末上」を選んでください。',
   ],
   'heard_offline_play': [
     'Chép trên máy: {n} đoạn ({time})',

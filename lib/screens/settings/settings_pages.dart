@@ -548,7 +548,11 @@ Widget _playLive(Settings s) {
       await s.set('liveStt', v == 'off' ? 'off' : 'local');
       if (online && v != 'off') await s.setBool('onlineListen', v == 'online');
     },
-    help: t('live_${now}_desc'),
+    help: t(
+      now == 'online' && !Account.instance.isPremium
+          ? 'live_online_desc_plus'
+          : 'live_${now}_desc',
+    ),
   );
 }
 

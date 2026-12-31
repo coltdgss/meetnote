@@ -67,6 +67,7 @@ class ListenGrant {
     required this.key,
     required this.host,
     required this.seconds,
+    this.translate = false,
   });
   final String id;
   final String key;
@@ -74,6 +75,9 @@ class ListenGrant {
 
   /// How long the connection may stay open.
   final int seconds;
+
+  /// Whether it may translate too: only where the plan has that.
+  final bool translate;
 
   static ListenGrant fromJson(Map<String, dynamic> j) {
     final host = '${j['host']}';
@@ -86,6 +90,7 @@ class ListenGrant {
       key: '${j['key']}',
       host: host,
       seconds: (j['max_seconds'] as num).toInt(),
+      translate: j['translate'] == true,
     );
   }
 }
@@ -111,6 +116,7 @@ class PlanState {
     this.packSizes = const {},
     this.packDays = 0,
     this.packs = false,
+    this.terms = const {},
     this.launchUntil,
     this.launchCustomers = 0,
     this.listenOffered = false,
@@ -161,6 +167,9 @@ class PlanState {
   final Map<String, int> packSizes;
   final int packDays;
   final bool packs;
+
+  /// Plans on sale that are paid once: years by product.
+  final Map<String, int> terms;
 
   /// The launch price ends then, or with this many customers if that comes
   /// sooner. Null when there is none (any more): the server decides.
@@ -239,6 +248,11 @@ class PlanState {
       },
       packDays: (j['pack_days'] as num?)?.toInt() ?? 0,
       packs: flags['packs'] == true,
+      terms: {
+        if (flags['terms'] == true)
+          for (final e in ((j['terms'] as Map?) ?? const {}).entries)
+            '${e.key}': (e.value as num).toInt(),
+      },
       launchUntil: at((j['launch'] as Map?)?['until']),
       launchCustomers:
           ((j['launch'] as Map?)?['customers'] as num?)?.toInt() ?? 0,

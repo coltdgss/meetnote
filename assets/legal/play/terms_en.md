@@ -1,12 +1,12 @@
 # Meet Note Terms of Use
 
-Version 1 · Last updated 29 December 2026
+Version 1 · Last updated 31 December 2026
 
 These terms are an agreement between you and GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), the publisher of Meet Note ("we"). By pressing "Agree" when the app first opens, or by using the app, you accept these terms and the Privacy Policy. If you do not agree, do not use the app. If you use the app for an organisation, you confirm you may accept these terms for it.
 
 ## 1. The app
 
-Meet Note records meetings, turns speech into text, and uses an online AI service to write summaries, logic evaluations, timelines, minutes and translations. Recording, on-device transcription and live translation on the device are free. Online transcription and translation during the meeting and the AI features need a paid plan (Plus or Premium) and use "AI minutes": the free trial includes a smaller amount in all, and a paid plan includes an amount every month. The app shows the current amounts before you subscribe.
+Meet Note records meetings, turns speech into text, and uses an online AI service to write summaries, logic evaluations, timelines, minutes and translations. Recording, on-device transcription and live translation on the device are free. Online transcription during the meeting and the AI features need a paid plan (Plus or Premium), online translation during the meeting needs Premium. They use "AI minutes": the free trial includes a smaller amount in all, and a paid plan includes an amount every month. The app shows the current amounts before you subscribe.
 
 ## 2. Who may use it
 
@@ -51,6 +51,7 @@ Speech recognition, speaker labels, translations, summaries, logic evaluations, 
 - Google Play handles payments and refunds under its own policies. If you live in the EEA or the UK you may have a right to withdraw within 14 days of purchase. You can also write to us at info@wtemple.app. Nothing here limits refund rights the law gives you.
 - Word and PDF files made on the free plan or during a free trial carry a "Meet Note" watermark and a link to our website. With a paid plan you can turn it off.
 - **Extra AI minutes** are a separate one-time purchase for subscribers. The number of minutes, the price and the last day they can be used are shown before you confirm. The purchase does not renew. If you cancel your plan, extra minutes are not refunded for that reason alone, but they wait for you until their last day. If Google Play refunds the purchase, the minutes are removed.
+- **Plus for 3 years** is a separate one-time purchase, where the app offers it. You pay the full price once, and the app shows the price and the last day before you confirm. It has no free trial, does not renew, and includes the AI minutes of Plus every month until that day. You cannot change it to Premium during this time. If Google Play refunds the purchase, the plan ends. The price and the monthly AI minutes you bought do not change during the 3 years.
 - We may change the price or the AI minutes for future periods. Google Play or the app tells you beforehand and, where the law requires, asks for your agreement. If you do not agree, cancel before the change applies.
 
 ## 7. AI minutes and fair use
@@ -106,7 +107,7 @@ This section applies if you buy or use the app in Vietnam. Where it differs from
 - **Price:** the plans page and Google Play show the full amount you pay before you confirm. We announce a price change at least 20 days before it applies.
 - **Payment:** through Google Play, with the methods Google Play offers in Vietnam. Refunds go back to the method you paid with.
 - **How the service is provided:** you can use the plan as soon as Google Play confirms the purchase. You need an Android phone that the app supports, and an internet connection for the online features. The plans page shows the AI minutes and how long they last; section 7 has the limits.
-- **Renewal and ending:** the page about your plan shows the next renewal date. You can end the contract at any time by cancelling in Google Play or by writing to us. You keep the right under the law to pay only for the part of the service you have used.
+- **Renewal and ending:** the page about your plan shows the next renewal date, or the last day of a plan that does not renew. You can end the contract at any time by cancelling in Google Play or by writing to us. You keep the right under the law to pay only for the part of the service you have used.
 - **Wrong or missing information:** if we did not give you the information the law requires, or it was wrong, you may end the contract within 30 days of the purchase. We refund you within 30 days of your notice.
 - **Complaints:** write to info@wtemple.app with the order number that starts with GPA, if there is one. We answer first within 3 working days and give you a result within 15 working days. If we need longer, we tell you why and until when.
 - **Liability:** sections 11, 12 and 13 do not exclude or limit any liability that the Law on Protection of Consumer Rights No. 19/2023/QH15 places on us, and do not make you answer for anything that was not your fault.

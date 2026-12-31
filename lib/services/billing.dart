@@ -18,6 +18,10 @@ import 'http_util.dart';
 const plusProductId = 'meetnote_plus';
 const proProductId = 'meetnote_pro';
 
+/// The Plus plan for three years: a one-time product, because Google Play has
+/// no subscription longer than a year. Paid once, never renewed.
+const plusTermProductId = 'meetnote_plus_3y';
+
 enum PlanTier {
   plus(plusProductId),
   premium(proProductId);
@@ -25,15 +29,25 @@ enum PlanTier {
   const PlanTier(this.product);
   final String product;
 
-  static PlanTier? of(String product) =>
-      values.where((e) => e.product == product).firstOrNull;
+  static PlanTier? of(String product) => product == plusTermProductId
+      ? plus
+      : values.where((e) => e.product == product).firstOrNull;
 }
 
 /// One-time products with extra AI minutes for subscribers start with this.
 /// The server says which there are and how many minutes each adds.
 const packProductPrefix = 'meetnote_minutes_';
 
-enum PlanPeriod { monthly, yearly }
+enum PlanPeriod {
+  monthly(1),
+  yearly(12),
+
+  /// Bought once ([plusTermProductId]).
+  threeYears(36);
+
+  const PlanPeriod(this.months);
+  final int months;
+}
 
 /// One way to subscribe, with the prices as Play shows them.
 class PlanOffer {
@@ -68,8 +82,11 @@ class PlanOffer {
   bool get launch => introCount > 0;
   final GooglePlayProductDetails? product;
 
+  /// Paid once: nothing renews.
+  bool get once => period == PlanPeriod.threeYears;
+
   /// What a month costs, in millionths.
-  double get perMonth => period == PlanPeriod.yearly ? micros / 12 : micros / 1;
+  double get perMonth => micros / period.months;
 }
 
 /// Extra minutes, with the price as Play shows it.
@@ -96,6 +113,27 @@ int isoDays(String p) {
   int n(int i) => int.parse(m[i] ?? '0');
   return n(1) * 365 + n(2) * 30 + n(3) * 7 + n(4);
 }
+
+/// The plans bought once out of [products], as the server's [terms] (years by
+/// product) allow. Only what the screen can explain: three years of Plus.
+List<PlanOffer> termOffersFrom(
+  Iterable<ProductDetails> products,
+  Map<String, int> terms,
+) => [
+  for (final p in products)
+    if (p is GooglePlayProductDetails &&
+        p.id == plusTermProductId &&
+        terms[p.id] == 3 &&
+        p.subscriptionIndex == null)
+      PlanOffer(
+        tier: PlanTier.plus,
+        period: PlanPeriod.threeYears,
+        price: p.price,
+        micros: (p.rawPrice * 1000000).round(),
+        currency: p.currencyCode,
+        product: p,
+      ),
+].take(1).toList();
 
 /// The offer to show for each base plan, out of those Play has for this
 /// customer: the launch price while there is one ([launch]), then a free
@@ -194,7 +232,13 @@ enum BuyResult {
 /// The part of the store the app uses, replaceable in tests.
 abstract class PlanStore {
   Stream<List<PurchaseDetails>> get purchases;
-  Future<List<PlanOffer>> offers({bool launch = false, bool trial = true});
+
+  /// [terms]: the plans that may be bought once, years by product.
+  Future<List<PlanOffer>> offers({
+    bool launch = false,
+    bool trial = true,
+    Map<String, int> terms = const {},
+  });
 
   /// [upgrade]: in place of the plan the customer has now.
   Future<void> buy(PlanOffer offer, {bool upgrade = false});
@@ -217,13 +261,18 @@ class PlayStore implements PlanStore {
   Future<List<PlanOffer>> offers({
     bool launch = false,
     bool trial = true,
+    Map<String, int> terms = const {},
   }) async {
     if (!await _iap.isAvailable()) return const [];
     final r = await _iap.queryProductDetails({
       for (final t in PlanTier.values) t.product,
+      ...terms.keys,
     });
     if (r.error != null) throw r.error!;
-    return offersFrom(r.productDetails, launch: launch, trial: trial);
+    return [
+      ...offersFrom(r.productDetails, launch: launch, trial: trial),
+      ...termOffersFrom(r.productDetails, terms),
+    ];
   }
 
   @override
@@ -236,7 +285,10 @@ class PlayStore implements PlanStore {
           .queryPastPurchases();
       // Without it Play would sell a second subscription next to the first.
       old = past.pastPurchases.firstWhere(
-        (e) => PlanTier.of(e.productID) != null && e.productID != p.id,
+        (e) =>
+            PlanTier.of(e.productID) != null &&
+            e.productID != plusTermProductId &&
+            e.productID != p.id,
       );
     }
     await _iap.buyNonConsumable(
@@ -313,8 +365,11 @@ class Billing {
     }
   }
 
-  Future<List<PlanOffer>> offers({bool launch = false, bool trial = true}) =>
-      _store.offers(launch: launch, trial: trial);
+  Future<List<PlanOffer>> offers({
+    bool launch = false,
+    bool trial = true,
+    Map<String, int> terms = const {},
+  }) => _store.offers(launch: launch, trial: trial, terms: terms);
 
   Future<void> buy(PlanOffer o, {bool upgrade = false}) =>
       _store.buy(o, upgrade: upgrade);
@@ -400,6 +455,8 @@ class Billing {
             ? BuyResult.devices
             : e.status != 402
             ? BuyResult.unchecked
+            : e.message.contains('purchase_ended')
+            ? BuyResult.nothing
             : e.message.contains('purchase_not_active')
             ? (pack ? BuyResult.packPending : BuyResult.pending)
             : BuyResult.failed,
