@@ -259,7 +259,7 @@ void main() {
     await s.setBool('batteryGuideShown', true);
     // The first-run terms screen is covered by test/legal_test.dart.
     await s.acceptLegal(legalVersion);
-    await s.set('micMode', 'room');
+    await s.set('micMode', 'far');
     await s.setKey(ApiKey.assemblyai, 'test-aai-key');
     await s.setKey(ApiKey.anthropic, 'test-claude-key');
     await s.setBool('autoGlossary', true);

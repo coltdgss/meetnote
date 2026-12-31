@@ -16,10 +16,15 @@ import 'languages.dart';
 enum ApiKey { assemblyai, gemini, anthropic, openai, soniox, openrouter }
 
 /// Microphone modes, in the order they are offered.
-const micModes = ['far', 'auto', 'room', 'near'];
+/// 'far' is the one shown as "Meeting room".
+const micModes = ['far', 'auto', 'near'];
 
-/// Recommended microphone mode, and the default: hears voices 3-5 m away.
+/// Recommended microphone mode, and the default: hears the whole room.
 const recommendedMicMode = 'far';
+
+/// Microphone mode for a saved [mode]. 'room' was a second meeting-room
+/// mode that recorded too quietly; whoever chose it now has 'far'.
+String savedMicMode(String mode) => mode == 'room' ? 'far' : mode;
 
 class Settings extends ChangeNotifier {
   Settings._();
@@ -194,10 +199,9 @@ class Settings extends ChangeNotifier {
   /// Recognise saved people by their voice after transcription.
   bool voiceMatch = true;
 
-  /// Microphone mode: far (the default), auto (chosen for each recording
-  /// from what it hears),
-  /// room (far-field, whole table), far (normal microphone with automatic
-  /// gain, voices 3-5 m away) or near (one speaker close by).
+  /// Microphone mode: far (the default, shown as "Meeting room": normal
+  /// microphone with automatic gain), auto (chosen for each recording from
+  /// what it hears) or near (one speaker close by).
   String micMode = recommendedMicMode;
 
   /// Audio quality: standard (16 kHz, small files) or high (48 kHz).
@@ -372,6 +376,11 @@ class Settings extends ChangeNotifier {
         await _prefs.setString('liveStt', liveStt);
       }
       await _prefs.setBool('liveLocalDefault', true);
+    }
+    // Before micMode is read below: 'room' is no longer offered.
+    if (_prefs.getString('micMode') case final mode?
+        when savedMicMode(mode) != mode) {
+      await _prefs.setString('micMode', savedMicMode(mode));
     }
     claudeModel = _prefs.getString('claudeModel') ?? claudeModel;
     geminiModel = _prefs.getString('geminiModel') ?? geminiModel;

@@ -50,6 +50,19 @@ void main() {
     }
   });
 
+  test('microphone modes promise no distance', () {
+    final s = Settings.instance;
+    final distance = RegExp(r'3\s?[–〜~-]\s?5');
+    for (final code in languageCodes) {
+      s.uiLang = code;
+      for (final k in l10nKeys.where((k) => k.startsWith('mic_'))) {
+        expect(t(k), isNot(matches(distance)), reason: '$code $k');
+      }
+    }
+    s.uiLang = 'vi';
+    expect(t('mic_far'), 'Phòng họp');
+  });
+
   test('t() follows the chosen interface language', () {
     final s = Settings.instance;
     const expected = {
