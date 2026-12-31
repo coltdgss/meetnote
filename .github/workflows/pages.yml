@@ -1,16 +1,10 @@
 # Publishes the terms of use and privacy policy (assets/legal/*.md) as
 # https://coltdgss.github.io/meetnote/ for Google Play and the Google OAuth
 # consent screen. One-time setup on GitHub: Settings -> Pages -> Source:
-# GitHub Actions.
+# GitHub Actions. Started by hand only: a merge never publishes legal texts.
 name: legal-pages
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'assets/legal/**'
-      - 'tool/legal_pages.py'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
