@@ -692,9 +692,13 @@ class Pipeline extends ChangeNotifier {
     String mode = 'deep',
   }) async {
     final clock = Stopwatch()..start();
-    final rules = execSystemPrompt(
-      reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
-    );
+    final lang = reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang);
+    final rules = execSystemPrompt(lang);
+    // About three pages do not fit the quick mode's budget, and a report in
+    // two languages is twice as long: cut off, it would be lost.
+    final most =
+        answerBudget(mode == 'quick' ? 'deep' : mode, transcript.length) *
+        (writtenPair(lang) == null ? 1 : 2);
     try {
       final r = await retryTransient(
         () => Analyzer.fromSettings(s, ofReport: reportSystem != null)
@@ -705,6 +709,7 @@ class Pipeline extends ChangeNotifier {
               schema: execSchema,
               hint: execHint,
               mode: mode,
+              maxTokens: most.clamp(0, maxAnswerTokens),
             ),
         attempts: 3,
         delay: const Duration(seconds: 10),

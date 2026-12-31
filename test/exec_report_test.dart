@@ -189,6 +189,7 @@ void main() {
         'schema': (out['format'] as Map?)?['schema'],
         'mode': out['effort'],
         'model': sent['model'],
+        'most': sent['max_tokens'],
       };
       asked.add(body);
       if (status != 200) {
@@ -313,6 +314,20 @@ void main() {
       asked.where((b) => '${b['task']}'.contains('executive assistant')),
       hasLength(1),
     );
+  });
+
+  test('a report of three pages has room in quick mode too', () async {
+    await Settings.instance.set('analysisMode', 'quick');
+    for (final (lang, most) in const [('vi', 16000), ('both', 32000)]) {
+      asked.clear();
+      await MeetingStore.instance.save(meeting(lang: lang));
+      await Pipeline.instance.process('m1', transcribe: false);
+      final report = asked.singleWhere(
+        (b) => '${b['task']}'.contains('executive assistant'),
+      );
+      expect(report['mode'], 'low', reason: lang);
+      expect(report['most'], most, reason: lang);
+    }
   });
 
   test('an answer without its shape is asked again with the schema', () async {
