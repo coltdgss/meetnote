@@ -53,10 +53,13 @@ class PromptTexts {
 /// One kind of report: the same parts, in the same order, as in
 /// ai_prompts.dart.
 class PromptText {
-  const PromptText(this.role, this.doc, this.sections, [this.rule]);
+  const PromptText(this.role, this.doc, this.sections, [this.rule, this.page]);
   final String role, doc;
   final List<String> sections;
   final String? rule;
+
+  /// Paper and length, where [PromptTexts.pageA4] does not fit.
+  final String? page;
 }
 
 /// By interface language.
