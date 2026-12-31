@@ -116,4 +116,16 @@ void main() {
       contains('then the same text in Japanese'),
     );
   });
+
+  test('messages for Android never send the user to Windows settings', () {
+    final before = Settings.instance.uiLang;
+    addTearDown(() => Settings.instance.uiLang = before);
+    for (final l in ['vi', 'ja', ...otherStrings.keys]) {
+      Settings.instance.uiLang = l;
+      for (final k in ['quiet_both_android', 'quiet_system_android']) {
+        expect(t(k), isNot(k), reason: '$k in $l');
+        expect(t(k), isNot(contains('Windows')), reason: '$k in $l');
+      }
+    }
+  });
 }

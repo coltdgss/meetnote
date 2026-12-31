@@ -459,13 +459,80 @@ class _TranslateNoticeState extends State<_TranslateNotice> {
   }
 }
 
-/// Offers the packs that translating a meeting in [lang] needs and the phone
-/// does not have, with their size; shows them coming. Nothing when all is
-/// there or translation is off. [onLater] puts it off.
+/// What keeps a meeting from being translated, in the order it is dealt with.
+enum TranslateGap {
+  /// Meeting and reader share the one language there is.
+  sameLanguage,
+
+  /// It is being looked up which packs the phone has.
+  looking,
+
+  /// The phone did not say.
+  packsUnknown,
+  loading,
+
+  /// A download was asked for and waits for a network.
+  noNetwork,
+  loadFailed,
+  packsMissing,
+
+  /// All is there, and still the last lines were not translated.
+  failing,
+}
+
+/// What a meeting in [lang] lacks to be translated; null: nothing.
+TranslateGap? translateGap(String lang) {
+  final s = Settings.instance;
+  final packs = TranslatePacks.instance;
+  final spoken = translateSpoken(lang);
+  final reader = translateReader(s), other = translateOther(s);
+  if (spoken.every(
+    (l) => targetLang(l, spoken, reader, other: other) == null,
+  )) {
+    return TranslateGap.sameLanguage;
+  }
+  if (packs.loading != null) {
+    return packs.offline ? TranslateGap.noNetwork : TranslateGap.loading;
+  }
+  // Google is not involved before the notice has been read.
+  if (s.translateNoticeSeen && !packs.known) {
+    return packs.lookFailed ? TranslateGap.packsUnknown : TranslateGap.looking;
+  }
+  final missing = packs.missing(translateNeeds(lang));
+  if (missing.isNotEmpty) {
+    return missing.any(packs.failed.contains)
+        ? TranslateGap.loadFailed
+        : TranslateGap.packsMissing;
+  }
+  return (LiveTranslator.current?.failing ?? false)
+      ? TranslateGap.failing
+      : null;
+}
+
+/// Says what a meeting in [lang] lacks to be translated, and has the button
+/// that puts it right. Nothing when all is there or translation is off.
+/// [onLater] puts it off.
 class TranslatePackCard extends StatefulWidget {
-  const TranslatePackCard({super.key, required this.lang, this.onLater});
+  const TranslatePackCard({
+    super.key,
+    required this.lang,
+    this.onLater,
+    this.onOff,
+    this.full = false,
+    this.narrow = false,
+  });
   final String lang;
   final VoidCallback? onLater;
+
+  /// For who does not want translations at all; below what makes them work.
+  final VoidCallback? onOff;
+
+  /// Everything that can be missing, not only packs: where translations are
+  /// expected now. Elsewhere it would only be in the way.
+  final bool full;
+
+  /// In half the width of a phone.
+  final bool narrow;
 
   @override
   State<TranslatePackCard> createState() => _TranslatePackCardState();
@@ -518,9 +585,22 @@ class _TranslatePackCardState extends State<TranslatePackCard> {
     );
   }
 
+  Future<void> _retry() async =>
+      await (LiveTranslator.current?.retry() ?? _packs.refresh());
+
+  Future<void> _pick() async {
+    final s = Settings.instance;
+    final v = await _pickReader(context, translateReader(s));
+    if (v != null) await s.set('translateTo', v);
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([_packs, Settings.instance]),
+    listenable: Listenable.merge([
+      _packs,
+      Settings.instance,
+      LiveTranslator.current,
+    ]),
     builder: (context, _) {
       final s = Settings.instance;
       if (!TranslateEngine.instance.available ||
@@ -528,39 +608,114 @@ class _TranslatePackCardState extends State<TranslatePackCard> {
           !s.liveTranslate) {
         return const SizedBox.shrink();
       }
-      final missing = _packs.missing(translateNeeds(widget.lang));
-      // Not looked yet: an offer now could be for nothing.
-      if (missing.isEmpty || (s.translateNoticeSeen && !_packs.known)) {
+      final gap = translateGap(widget.lang);
+      if (gap == null) return const SizedBox.shrink();
+      if (!widget.full &&
+          const {
+            TranslateGap.sameLanguage,
+            TranslateGap.looking,
+            TranslateGap.packsUnknown,
+            TranslateGap.failing,
+          }.contains(gap)) {
         return const SizedBox.shrink();
       }
       final theme = Theme.of(context);
       final scheme = theme.colorScheme;
+      final missing = _packs.missing(translateNeeds(widget.lang));
       final loading = _packs.loading;
-      final failed = missing.where(_packs.failed.contains).toList();
+      final said = switch (gap) {
+        TranslateGap.sameLanguage => t(
+          'translate_same',
+        ).replaceAll('{x}', _names([translateReader(s)])),
+        TranslateGap.looking => t('translate_looking'),
+        TranslateGap.packsUnknown => t('translate_packs_unknown'),
+        TranslateGap.loading =>
+          _t('translate_getting')
+              .replaceAll('{x}', _names([loading!]))
+              .replaceAll('{mb}', _mb([loading])),
+        TranslateGap.noNetwork => t(
+          'translate_wait_net',
+        ).replaceAll('{x}', _names([loading!])),
+        TranslateGap.loadFailed => _t('translate_no_model').replaceAll(
+          '{x}',
+          _names(missing.where(_packs.failed.contains).toList()),
+        ),
+        TranslateGap.packsMissing => _t(
+          'translate_pack_need',
+        ).replaceAll('{x}', _names(missing)),
+        TranslateGap.failing => t('translate_failing'),
+      };
+      final Widget? act = switch (gap) {
+        TranslateGap.loadFailed || TranslateGap.packsMissing => Spotlight(
+          id: 'translate',
+          text: t('spot_translate'),
+          onTap: () => _get(missing),
+          child: FilledButton(
+            key: const ValueKey('translate_pack_get'),
+            // Its text takes two lines there.
+            style: widget.narrow
+                ? FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                  )
+                : null,
+            onPressed: () => _get(missing),
+            child: Text(
+              t('translate_pack_get').replaceAll('{mb}', _mb(missing)),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+        TranslateGap.packsUnknown || TranslateGap.failing => FilledButton(
+          key: const ValueKey('translate_retry'),
+          onPressed: _retry,
+          child: Text(t('retry')),
+        ),
+        TranslateGap.sameLanguage => FilledButton(
+          key: const ValueKey('translate_pick'),
+          onPressed: _pick,
+          child: Text(t('translate_pick'), textAlign: TextAlign.center),
+        ),
+        _ => null,
+      };
+      final busy = gap == TranslateGap.looking || gap == TranslateGap.loading;
+      final buttons = [
+        if (widget.onLater != null && act != null)
+          TextButton(onPressed: widget.onLater, child: Text(t('tip_later'))),
+        if (widget.onOff != null)
+          TextButton(
+            key: const ValueKey('translate_guide_off'),
+            onPressed: widget.onOff,
+            child: Text(t('translate_off'), textAlign: TextAlign.center),
+          ),
+        ?act,
+      ];
       return Card(
         key: const ValueKey('translate_pack_card'),
         color: scheme.secondaryContainer,
         margin: const EdgeInsets.symmetric(vertical: 4),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 8, 4),
+          padding: widget.narrow
+              ? const EdgeInsets.all(10)
+              : const EdgeInsets.fromLTRB(14, 12, 8, 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 spacing: 10,
                 children: [
-                  Icon(Icons.translate, color: scheme.primary),
+                  if (!widget.narrow)
+                    Icon(
+                      gap == TranslateGap.noNetwork
+                          ? Icons.wifi_off
+                          : Icons.translate,
+                      color: scheme.primary,
+                    ),
                   Expanded(
                     child: Text(
-                      loading != null
-                          ? _t('translate_getting')
-                                .replaceAll('{x}', _names([loading]))
-                                .replaceAll('{mb}', _mb([loading]))
-                          : failed.isNotEmpty
-                          ? _t('translate_no_model')
-                                .replaceAll('{x}', _names(failed))
-                          : _t('translate_pack_need')
-                                .replaceAll('{x}', _names(missing)),
+                      said,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: scheme.onSecondaryContainer,
                       ),
@@ -568,38 +723,69 @@ class _TranslatePackCardState extends State<TranslatePackCard> {
                   ),
                 ],
               ),
-              if (loading != null)
+              if (busy)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(0, 12, 6, 8),
-                  child: _progress(),
-                )
-              else
+                  child: gap == TranslateGap.loading
+                      ? _progress()
+                      : const LinearProgressIndicator(),
+                ),
+              if (widget.narrow) ...[
+                const SizedBox(height: 8),
+                // The one that makes it work first.
+                ...buttons.reversed,
+              ] else
                 Wrap(
                   alignment: WrapAlignment.end,
                   spacing: 4,
-                  children: [
-                    if (widget.onLater != null)
-                      TextButton(
-                        onPressed: widget.onLater,
-                        child: Text(t('tip_later')),
-                      ),
-                    Spotlight(
-                      id: 'translate',
-                      text: t('spot_translate'),
-                      onTap: () => _get(missing),
-                      child: FilledButton(
-                        key: const ValueKey('translate_pack_get'),
-                        onPressed: () => _get(missing),
-                        child: Text(
-                          t('translate_pack_get')
-                              .replaceAll('{mb}', _mb(missing)),
-                        ),
-                      ),
-                    ),
-                  ],
+                  children: buttons,
                 ),
             ],
           ),
+        ),
+      );
+    },
+  );
+}
+
+/// Under the switch: that translation can start, for which languages.
+class _TranslateReady extends StatelessWidget {
+  const _TranslateReady(this.lang);
+  final String lang;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([
+      TranslatePacks.instance,
+      LiveTranslator.current,
+    ]),
+    builder: (context, _) {
+      if (!Settings.instance.translateNoticeSeen ||
+          !legalAccepted() ||
+          translateGap(lang) != null) {
+        return const SizedBox.shrink();
+      }
+      final langs = {
+        ...translateSpoken(lang),
+        translateReader(Settings.instance),
+      };
+      return Padding(
+        key: const ValueKey('translate_ready'),
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          spacing: 8,
+          children: [
+            Icon(
+              Icons.check_circle_outline,
+              size: 20,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            Expanded(
+              child: Text(
+                t('translate_ready').replaceAll('{x}', _names([...langs])),
+              ),
+            ),
+          ],
         ),
       );
     },
@@ -690,7 +876,8 @@ class TranslateSettings extends StatelessWidget {
           ),
           if (s.liveTranslate) ...[
             const _TranslateBy(),
-            TranslatePackCard(lang: lang ?? usualTranslateLang()),
+            TranslatePackCard(lang: lang ?? usualTranslateLang(), full: true),
+            _TranslateReady(lang ?? usualTranslateLang()),
             const _InstalledPack(),
             ListTile(
               key: const ValueKey('translate_to'),

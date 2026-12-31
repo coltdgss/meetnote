@@ -4,8 +4,13 @@
 /// unasked.
 library;
 
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 
+import '../platform.dart';
+import '../settings.dart';
 import 'translator.dart';
 
 class TranslatePacks extends ChangeNotifier {
@@ -20,6 +25,21 @@ class TranslatePacks extends ChangeNotifier {
   /// Being downloaded or waiting for it, in order.
   final _wanted = <String>[];
 
+  /// The phone did not say which packs it has.
+  bool lookFailed = false;
+
+  /// Longest wait for that answer.
+  static const lookLimit = Duration(seconds: 20);
+
+  /// Longest wait for one pack, so that a download that never ends does not
+  /// keep the next one waiting.
+  static const loadLimit = Duration(minutes: 10);
+
+  /// No network at the moment. A download then does not fail: Android holds
+  /// it until there is one again. Only watched once something was asked for.
+  bool offline = false;
+  StreamSubscription<List<ConnectivityResult>>? _net;
+
   /// Languages that could not be downloaded the last time.
   final failed = <String>{};
 
@@ -31,6 +51,7 @@ class TranslatePacks extends ChangeNotifier {
     _wanted.clear();
     _busy = false;
     failed.clear();
+    lookFailed = false;
   }
 
   /// Whether it is known what the phone has.
@@ -63,12 +84,42 @@ class TranslatePacks extends ChangeNotifier {
     final engine = _engine!;
     if (!engine.available || !engine.needsPacks) return;
     try {
-      final have = {...await engine.models()};
+      final have = {...await engine.models().timeout(lookLimit)};
       if (!identical(engine, _engine)) return;
       _have = have;
+      lookFailed = false;
       notifyListeners();
     } catch (e) {
       debugPrint('translation packs unknown: $e');
+      if (!identical(engine, _engine)) return;
+      lookFailed = _have == null;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _watchNet() async {
+    if (_net != null || !isAndroid) return;
+    try {
+      _net = Connectivity().onConnectivityChanged.listen(netChanged);
+      netChanged(await Connectivity().checkConnectivity());
+    } catch (e) {
+      debugPrint('network unknown: $e');
+    }
+  }
+
+  /// The network came, went or changed. Packs the user asked for that failed
+  /// are fetched again on Wi-Fi, without another tap.
+  @visibleForTesting
+  void netChanged(List<ConnectivityResult> now) {
+    final off = now.every((r) => r == ConnectivityResult.none);
+    if (off != offline) {
+      offline = off;
+      notifyListeners();
+    }
+    if (now.contains(ConnectivityResult.wifi) &&
+        failed.isNotEmpty &&
+        Settings.instance.liveTranslate) {
+      unawaited(get(List.of(failed)));
     }
   }
 
@@ -79,6 +130,7 @@ class TranslatePacks extends ChangeNotifier {
       failed.remove(l);
     }
     if (_wanted.isEmpty) return Future.value();
+    unawaited(_watchNet());
     notifyListeners();
     return _busy ? _work : _work = _download();
   }
@@ -110,7 +162,11 @@ class TranslatePacks extends ChangeNotifier {
     while (_wanted.isNotEmpty) {
       final l = _wanted.first;
       try {
-        await engine.download(l);
+        // One that shows how far it is may take its time: 1.3 GB on a slow
+        // line, and the user can stop it.
+        await (engine.progress == null
+            ? engine.download(l).timeout(loadLimit)
+            : engine.download(l));
         (_have ??= {}).add(l);
         if (engine.onePack) {
           _have = {...await engine.models()};

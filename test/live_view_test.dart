@@ -182,6 +182,29 @@ void main() {
       return seen.length > 1;
     }
 
+    testWidgets('side by side, the first words keep clear of the guide', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      const guide = SizedBox(key: ValueKey('guide'), width: 160, height: 200);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: LiveTranscriptView(
+              live: LiveTranscriber('local', _Silent.new),
+              show: LiveShow.columns,
+              guide: guide,
+            ),
+          ),
+        ),
+      );
+      final words = tester.getRect(find.text(t('live_waiting')));
+      expect(words.right, lessThanOrEqualTo(180));
+      expect(words.overlaps(tester.getRect(find.byWidget(guide))), isFalse);
+    });
+
     testWidgets('dots move while words are on their way, only then', (
       tester,
     ) async {

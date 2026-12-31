@@ -9,7 +9,6 @@ import '../models.dart';
 import '../services/keep_meaning.dart';
 import '../services/live_stt.dart';
 import '../services/live_translate.dart';
-import '../services/translate_packs.dart';
 
 /// Silence between two lines from which the second starts a new paragraph.
 /// A line of its own already ends after half a second.
@@ -55,6 +54,7 @@ class LiveTranscriptView extends StatefulWidget {
     this.translator,
     this.onFixTerm,
     this.onControls,
+    this.guide,
   });
   final LiveTranscriber live;
 
@@ -79,6 +79,10 @@ class LiveTranscriptView extends StatefulWidget {
 
   /// The controls came or went, for what shares the screen with this view.
   final ValueChanged<bool>? onControls;
+
+  /// Fills the place for translations while it would be empty: what is
+  /// missing and what to tap. Only where they have a place of their own.
+  final Widget? guide;
 
   /// How long the controls stay before they slide away.
   static const controlsFor = Duration(seconds: 6);
@@ -257,7 +261,14 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
         ],
       );
     }
-    if (!translated) return line;
+    if (!translated) {
+      return translator == null
+          ? line
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [line, _untranslated(l, quiet: true)],
+            );
+    }
     final fix = widget.onFixTerm;
     return InkWell(
       onTap: fix == null ? null : () => fix(l),
@@ -285,14 +296,7 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
   Widget _translation(Segment l, {bool start = false, bool named = false}) {
     final translator = widget.translator;
     if (translator == null) return const SizedBox.shrink();
-    if (l.translation == null) {
-      return translator.pending(l)
-          ? Text(
-              '…',
-              style: TextStyle(color: Theme.of(context).colorScheme.outline),
-            )
-          : const SizedBox.shrink();
-    }
+    if (l.translation == null) return _untranslated(l);
     final fix = widget.onFixTerm;
     return InkWell(
       onTap: fix == null ? null : () => fix(l),
@@ -323,35 +327,80 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
 
   /// Lets [child] keep to the left half when the right one is for
   /// translations.
-  Widget _half(Widget child) => widget.show == LiveShow.columns
+  Widget _half(Widget child, {Widget? other}) => widget.show == LiveShow.columns
       ? Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(child: child),
             const SizedBox(width: 24),
-            const Expanded(child: SizedBox.shrink()),
+            Expanded(child: other ?? const SizedBox.shrink()),
           ],
         )
       : child;
 
+  /// The place for translations shows [LiveTranscriptView.guide] instead.
+  bool get _guided => widget.guide != null;
+
   /// Said in the middle while there is nothing to read yet.
   String? _hint() {
     final live = widget.live;
-    if (widget.show != LiveShow.translated) {
-      return _lines.isEmpty &&
-              live.interim.isEmpty &&
-              live.work == LiveWork.idle
-          ? t('live_waiting')
-          : null;
+    return widget.show != LiveShow.translated &&
+            _lines.isEmpty &&
+            live.interim.isEmpty &&
+            live.work == LiveWork.idle
+        ? t('live_waiting')
+        : null;
+  }
+
+  /// Stands for a translation still to come.
+  Widget _comes() => _grey('…');
+
+  Widget _grey(String what) => Text(
+    what,
+    style: Theme.of(context).textTheme.bodyLarge
+        ?.copyWith(height: 1.5, color: Theme.of(context).colorScheme.outline),
+  );
+
+  /// What stands where the translation of [l] is missing. With [quiet] only
+  /// what the user can do something about.
+  Widget _untranslated(Segment l, {bool quiet = false}) {
+    final translator = widget.translator;
+    if (translator == null || _guided) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    switch (translator.waitOf(l)) {
+      case LineWait.failed:
+        return InkWell(
+          key: const ValueKey('translate_line_retry'),
+          onTap: () => translator.retryLine(l),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                Icon(Icons.refresh, size: 16, color: scheme.error),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    t('translate_line_failed'),
+                    style: text.bodySmall?.copyWith(color: scheme.error),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      case LineWait.pending || LineWait.pack:
+        return quiet ? const SizedBox.shrink() : _comes();
+      case LineWait.nothing:
+        // Numbers and the like read the same.
+        return quiet ? const SizedBox.shrink() : _grey(l.text);
+      case LineWait.unknown:
+        return Text(
+          t('translate_line_unknown'),
+          key: const ValueKey('translate_line_unknown'),
+          style: text.bodySmall?.copyWith(color: scheme.outline),
+        );
     }
-    final tr = widget.translator;
-    if (tr == null || _lines.any((l) => l.translation != null)) return null;
-    // Said above the halves already.
-    if (tr.trouble != null) return null;
-    if (TranslatePacks.instance.known && tr.missing.isNotEmpty) {
-      return t('translate_here_pack');
-    }
-    return _lines.any(tr.pending) ? null : t('translate_here');
   }
 
   /// Words of the sentence going on now. A line that is full already reads
@@ -448,7 +497,15 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
           children: [_spoken(context), _speakingTranslation()],
         );
       default:
-        return _half(_spoken(context));
+        return _half(
+          _spoken(context),
+          other: _guided
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: _comes(),
+                ),
+        );
     }
   }
 
@@ -562,16 +619,41 @@ class _LiveTranscriptViewState extends State<LiveTranscriptView> {
           Positioned.fill(
             bottom: widget.controlsHeight,
             child: IgnorePointer(
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                    hint,
-                    textAlign: TextAlign.center,
-                    style: text.bodyMedium,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(
+                          hint,
+                          textAlign: TextAlign.center,
+                          style: text.bodyMedium,
+                        ),
+                      ),
+                    ),
+                  ),
+                  // The other half has the guide.
+                  if (widget.show == LiveShow.columns) const Spacer(),
+                ],
+              ),
+            ),
+          ),
+        if (widget.guide case final guide?)
+          Positioned.fill(
+            bottom: shown ? widget.controlsHeight : 0,
+            child: Row(
+              children: [
+                if (widget.show == LiveShow.columns) const Spacer(),
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(12),
+                      child: guide,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
         if (controls != null) _controls(controls, shown, slide),
