@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
@@ -941,93 +942,69 @@ class _HomeScreenState extends State<HomeScreen> {
           child: SafeArea(
             top: false,
             bottom: false,
-            child: Column(
-              children: [
-                // Beside the docked projects the search belongs to the list:
-                // in the app bar it would push the projects down.
-                if (_docked) ?_filterBar(),
-                if (!_picking)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-                    child: UpcomingCard(
-                      onStart: (p) => _record(prepared: p),
-                      onOpen: (p) => showScheduleMeeting(context, initial: p),
+            child: LayoutBuilder(
+              builder: (context, box) => Column(
+                children: [
+                  // Beside the docked projects the search belongs to the list:
+                  // in the app bar it would push the projects down.
+                  if (_docked) ?_filterBar(),
+                  // With large text or on a small phone the cards could fill
+                  // the page: they scroll, and one meeting still shows.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: _all.isEmpty
+                          ? box.maxHeight
+                          : math.max(box.maxHeight * .6, box.maxHeight - 72),
+                    ),
+                    child: SingleChildScrollView(
+                      primary: false,
+                      child: Column(
+                        children: [
+                          if (!_picking)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+                              child: UpcomingCard(
+                                onStart: (p) => _record(prepared: p),
+                                onOpen: (p) =>
+                                    showScheduleMeeting(context, initial: p),
+                              ),
+                            ),
+                          // Out of the way while looking for a meeting.
+                          if (!_picking && !_searching)
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
+                              child: PrepareTile(),
+                            ),
+                          if (!_picking)
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
+                              child: ReadyTipsCard(max: 1),
+                            ),
+                          if (!_picking)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 12),
+                              child: TranslatePackTip(),
+                            ),
+                          if (!_picking && !_loading)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              child: ContextSuggestCard(meetings: _all),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                // Out of the way while looking for a meeting.
-                if (!_picking && !_searching)
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
-                    child: PrepareTile(),
-                  ),
-                if (!_picking)
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
-                    child: ReadyTipsCard(max: 1),
-                  ),
-                if (!_picking)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12),
-                    child: TranslatePackTip(),
-                  ),
-                if (!_picking && !_loading)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: ContextSuggestCard(meetings: _all),
-                  ),
-                Expanded(
-                  child: _loading
-                      ? const Center(child: CircularProgressIndicator())
-                      : _meetings.isEmpty
-                      ? _EmptyHome()
-                      : _dragging
-                      ? ReorderableListView.builder(
-                          key: const ValueKey('manual_list'),
-                          buildDefaultDragHandles: false,
-                          padding: EdgeInsets.fromLTRB(
-                            12,
-                            4,
-                            12,
-                            MediaQuery.paddingOf(context).bottom +
-                                (isDesktop ? 24 : 96),
-                          ),
-                          header: Padding(
-                            padding: const EdgeInsets.fromLTRB(6, 4, 6, 8),
-                            child: Text(
-                              t('manual_hint'),
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ),
-                          footer: const Padding(
-                            padding: EdgeInsets.only(top: 16),
-                            child: Center(child: Watermark()),
-                          ),
-                          itemCount: _meetings.length,
-                          onReorderItem: _moved,
-                          itemBuilder: (_, i) {
-                            final m = _meetings[i];
-                            return _MeetingCard(
-                              key: ValueKey('drag_${m.id}'),
-                              meeting: m,
-                              onTap: () => _open(m),
-                              onLongPress: () => _togglePick(m),
-                              onRetry: () => _retry(m),
-                              onMenu: isDesktop
-                                  ? (at) => _cardMenu(m, at)
-                                  : null,
-                              dragHandle: ReorderableDragStartListener(
-                                index: i,
-                                child: const Padding(
-                                  padding: EdgeInsets.all(8),
-                                  child: Icon(Icons.drag_handle),
-                                ),
-                              ),
-                            );
-                          },
-                        )
-                      : RefreshIndicator(
-                          onRefresh: _reload,
-                          child: ListView.builder(
+                  Expanded(
+                    child: _loading
+                        ? const Center(child: CircularProgressIndicator())
+                        : _meetings.isEmpty
+                        ? _EmptyHome()
+                        : _dragging
+                        ? ReorderableListView.builder(
+                            key: const ValueKey('manual_list'),
+                            buildDefaultDragHandles: false,
                             padding: EdgeInsets.fromLTRB(
                               12,
                               4,
@@ -1035,34 +1012,79 @@ class _HomeScreenState extends State<HomeScreen> {
                               MediaQuery.paddingOf(context).bottom +
                                   (isDesktop ? 24 : 96),
                             ),
-                            itemCount: rows.length + 1,
+                            header: Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 4, 6, 8),
+                              child: Text(
+                                t('manual_hint'),
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                            footer: const Padding(
+                              padding: EdgeInsets.only(top: 16),
+                              child: Center(child: Watermark()),
+                            ),
+                            itemCount: _meetings.length,
+                            onReorderItem: _moved,
                             itemBuilder: (_, i) {
-                              if (i == rows.length) {
-                                return const Padding(
-                                  padding: EdgeInsets.only(top: 16),
-                                  child: Center(child: Watermark()),
-                                );
-                              }
-                              final row = rows[i];
-                              if (row is String) return _MonthHeader(row);
-                              final m = row as Meeting;
+                              final m = _meetings[i];
                               return _MeetingCard(
+                                key: ValueKey('drag_${m.id}'),
                                 meeting: m,
-                                picking: _picking,
-                                picked: _picked.contains(m.id),
-                                onTap: () =>
-                                    _picking ? _togglePick(m) : _open(m),
+                                onTap: () => _open(m),
                                 onLongPress: () => _togglePick(m),
                                 onRetry: () => _retry(m),
                                 onMenu: isDesktop
                                     ? (at) => _cardMenu(m, at)
                                     : null,
+                                dragHandle: ReorderableDragStartListener(
+                                  index: i,
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(8),
+                                    child: Icon(Icons.drag_handle),
+                                  ),
+                                ),
                               );
                             },
+                          )
+                        : RefreshIndicator(
+                            onRefresh: _reload,
+                            child: ListView.builder(
+                              padding: EdgeInsets.fromLTRB(
+                                12,
+                                4,
+                                12,
+                                MediaQuery.paddingOf(context).bottom +
+                                    (isDesktop ? 24 : 96),
+                              ),
+                              itemCount: rows.length + 1,
+                              itemBuilder: (_, i) {
+                                if (i == rows.length) {
+                                  return const Padding(
+                                    padding: EdgeInsets.only(top: 16),
+                                    child: Center(child: Watermark()),
+                                  );
+                                }
+                                final row = rows[i];
+                                if (row is String) return _MonthHeader(row);
+                                final m = row as Meeting;
+                                return _MeetingCard(
+                                  meeting: m,
+                                  picking: _picking,
+                                  picked: _picked.contains(m.id),
+                                  onTap: () =>
+                                      _picking ? _togglePick(m) : _open(m),
+                                  onLongPress: () => _togglePick(m),
+                                  onRetry: () => _retry(m),
+                                  onMenu: isDesktop
+                                      ? (at) => _cardMenu(m, at)
+                                      : null,
+                                );
+                              },
+                            ),
                           ),
-                        ),
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

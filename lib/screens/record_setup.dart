@@ -377,21 +377,23 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
             child: Text(text, style: Theme.of(context).textTheme.bodySmall),
           ),
           if (wantsPack && pack != null && !packReady)
-            _packButton(pack)
+            Flexible(child: _packButton(pack))
           else if (!wantsPack || pack != null)
-            TextButton(
-              onPressed: () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => wantsPack
-                        ? const LanguagePacksScreen()
-                        : const SettingsScreen(),
-                  ),
-                );
-                await packs.refresh();
-                if (mounted) setState(() {});
-              },
-              child: Text(wantsPack ? t('download') : t('live_off_fix')),
+            Flexible(
+              child: TextButton(
+                onPressed: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => wantsPack
+                          ? const LanguagePacksScreen()
+                          : const SettingsScreen(),
+                    ),
+                  );
+                  await packs.refresh();
+                  if (mounted) setState(() {});
+                },
+                child: Text(wantsPack ? t('download') : t('live_off_fix')),
+              ),
             ),
         ],
       ),

@@ -202,8 +202,11 @@ class _RecordScreenState extends State<RecordScreen> {
     super.initState();
     RecordingHost.instance.onStop = _stop;
     Settings.instance.addListener(_onSettings);
-    _start();
+    _starting = _start();
   }
+
+  /// Done once recording runs or failed to start.
+  Future<void>? _starting;
 
   Future<void> _start() async {
     if (!await _rec.ensurePermissions()) {
@@ -215,7 +218,8 @@ class _RecordScreenState extends State<RecordScreen> {
       }
       return;
     }
-    if (mounted) await maybeShowBatteryGuide(context);
+    if (!mounted) return;
+    await maybeShowBatteryGuide(context);
     // With the "record during calls" helper on, record through the input
     // Android keeps open during a phone or Zalo/Zoom/Meet... call.
     MeetingRecorder.callHelper = await MicPlatform.callHelperEnabled();
@@ -266,6 +270,8 @@ class _RecordScreenState extends State<RecordScreen> {
         return;
       }
     }
+    // Left while it was starting: nothing may be recorded any more.
+    if (!mounted) return;
     final typed = setup?.title.trim() ?? '';
     final m = Meeting(
       id: store.newId(),
@@ -328,16 +334,7 @@ class _RecordScreenState extends State<RecordScreen> {
     } catch (e) {
       // Never show a "recording" screen that is not recording.
       debugPrint('recording failed to start: $e');
-      RecordScreen.activeId = null;
-      _live?.cancel();
-      _clock?.cancel();
-      await _sysSub?.cancel();
-      await SystemAudio.instance.stop();
-      await _pcmSub?.cancel();
-      await _wav?.close().catchError((_) {});
-      await _levelsOut?.close();
-      await _rec.cancel().catchError((_) {});
-      await store.delete(m.id);
+      await _undoStart(m);
       if (mounted) {
         _errorDetails = e is _SystemAudioDenied ? null : '$e';
         setState(
@@ -346,6 +343,12 @@ class _RecordScreenState extends State<RecordScreen> {
               : t(source.usesSystem ? 'system_audio_failed' : 'record_failed'),
         );
       }
+      return;
+    }
+    if (!mounted) {
+      // Left while the microphone was opening: it must not go on listening
+      // with no screen to stop it.
+      await _undoStart(m);
       return;
     }
     _meeting = m;
@@ -387,6 +390,29 @@ class _RecordScreenState extends State<RecordScreen> {
       _ampSub = _rec.amplitude().listen((a) => _onLevel(a.current));
     }
     setState(() {});
+  }
+
+  /// Closes whatever was opened for [m] before it was really recording, and
+  /// leaves no trace of it.
+  Future<void> _undoStart(Meeting m) async {
+    if (RecordScreen.activeId == m.id) RecordScreen.activeId = null;
+    // Another recording may have been started since this screen was left: the
+    // notification and the device sound are that one's now.
+    final other = !mounted && RecordingHost.instance.active;
+    _notes?.close();
+    _notes = null;
+    _translator?.close();
+    _translator = null;
+    _live?.removeListener(_onLive);
+    _live?.cancel();
+    _clock?.cancel();
+    await _sysSub?.cancel();
+    if (!other) await SystemAudio.instance.stop();
+    await _pcmSub?.cancel();
+    await _wav?.close().catchError((_) {});
+    await _levelsOut?.close();
+    if (!other) await _rec.cancel().catchError((_) {});
+    await MeetingStore.instance.delete(m.id);
   }
 
   StreamSubscription<Uint8List>? _pcmSub;
@@ -1021,6 +1047,7 @@ class _RecordScreenState extends State<RecordScreen> {
     if (on && !s.translateNoticeSeen) {
       // Turned on just now, the switch shows the notice itself.
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
         if (!s.translateNoticeSeen && s.liveTranslate && _onTop) {
           unawaited(_firstNotice());
         }
@@ -1664,7 +1691,7 @@ class _RecordScreenState extends State<RecordScreen> {
     _levels.fillRange(0, _levels.length, 0);
     if (!mounted) return;
     setState(() {});
-    await _start();
+    await (_starting = _start());
   }
 
   /// What to tell the user when the recording hears nothing, or null.
@@ -1717,7 +1744,13 @@ class _RecordScreenState extends State<RecordScreen> {
       _levelsOut?.close();
       _translator?.close();
       _live?.cancel();
-      _rec.dispose();
+      // Still opening the microphone: it is closed first (see [_undoStart]).
+      final starting = _meeting == null ? _starting : null;
+      if (starting == null) {
+        _rec.dispose();
+      } else {
+        starting.whenComplete(_rec.dispose);
+      }
     }
     super.dispose();
   }
@@ -2367,7 +2400,7 @@ class _RecordScreenState extends State<RecordScreen> {
                         _errorDetails = null;
                         _micDenied = false;
                       });
-                      _start();
+                      _starting = _start();
                     },
                   )
                 : live != null
