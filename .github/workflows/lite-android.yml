@@ -1,0 +1,64 @@
+name: MeetNote Lite APK
+
+# Builds the transcription-only app in lite/ (app id com.meetnote.lite).
+on:
+  pull_request:
+    paths:
+      - 'lite/**'
+      - '.github/workflows/lite-android.yml'
+  push:
+    branches: [claude/meetnote-lite]
+    paths:
+      - 'lite/**'
+      - '.github/workflows/lite-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lite
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+      # Test build signed with the debug key. arm64 covers nearly every
+      # phone from the last 7 years; 32-bit ARM for older, low-cost phones.
+      - run: >-
+          flutter build apk --release --split-per-abi
+          --target-platform android-arm,android-arm64
+          --build-number=${{ github.run_number }}
+
+      - run: |
+          mv build/app/outputs/flutter-apk/app-arm64-v8a-release.apk meetnote-lite.apk
+          mv build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk meetnote-lite-32bit.apk
+          ls -la *.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: meetnote-lite-apk
+          path: |
+            lite/meetnote-lite.apk
+            lite/meetnote-lite-32bit.apk
