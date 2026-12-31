@@ -700,8 +700,8 @@ List<Widget> _minutesBasic(BuildContext context) {
       builder: (context, _) {
         final may = mayHideExportMark();
         const icon = Icon(Icons.branding_watermark_outlined);
-        // Without Pro the row leads to the plans.
-        if (!may && !Account.instance.isPro) {
+        // Without a plan the row leads to the plans.
+        if (!may && !Account.instance.isSubscribed) {
           return ListTile(
             key: const ValueKey('export_mark'),
             contentPadding: EdgeInsets.zero,

@@ -1226,7 +1226,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
               ? 4
               // The report for the director first, once there is one; the
               // commercial edition also offers there to write it.
-              : isPlayEdition || execOf(m) != null
+              : execOf(m) != null || (isPlayEdition && !_needsPremium(m))
               ? 0
               : 1,
           child: Scaffold(

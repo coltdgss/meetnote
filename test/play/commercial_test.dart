@@ -13,6 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/billing_client_wrappers.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meetnote/brand.dart';
 import 'package:meetnote/edition.dart';
@@ -42,11 +44,16 @@ Map<String, dynamic> me({
   bool sales = true,
   int extra = 0,
   bool packs = false,
+  DateTime? launch,
 }) => {
   'plan': plan,
   'minutes_used': used,
   'minutes_limit': limit,
   'pro_minutes': 450,
+  'plus_minutes': 300,
+  'launch': launch == null
+      ? null
+      : {'until': launch.millisecondsSinceEpoch, 'customers': 500},
   'trial_minutes': 120,
   'packs': {'${packProductPrefix}60': 60, pack120: 120, pack300: 300},
   'pack_days': 180,
@@ -54,7 +61,7 @@ Map<String, dynamic> me({
   'extra_expires_at': extra > 0
       ? DateTime.utc(2027, 5, 1, 12).millisecondsSinceEpoch
       : null,
-  'resets_at': plan == 'pro'
+  'resets_at': plan != 'free'
       ? DateTime.utc(2027, 1, 1).millisecondsSinceEpoch
       : null,
   'subscription': subscription,
@@ -111,7 +118,10 @@ class FakeServer {
             ),
           );
         }
-        return json(plan = me(plan: 'pro', used: 0, limit: 450));
+        final plus = r.body.contains(plusProductId);
+        return json(
+          plan = me(plan: plus ? 'plus' : 'pro', limit: plus ? 300 : 450),
+        );
       case '/v1/ai':
         return json({
           'error': {'message': aiError},
@@ -131,33 +141,54 @@ class FakeStore implements PlanStore {
   int trialDays = 7;
   PurchaseStatus next = PurchaseStatus.purchased;
 
+  /// Whether Play sells Plus too, and has a launch price to give.
+  bool plus = true;
+  bool intro = true;
+  final upgrades = <PlanOffer>[];
+
   @override
   Stream<List<PurchaseDetails>> get purchases => _stream.stream;
   @override
-  Future<List<PlanOffer>> offers() async => noPrices
-      ? throw StateError('no store')
-      : [
-          PlanOffer(
-            period: PlanPeriod.monthly,
-            price: r'$9.99',
-            micros: 9990000,
-            currency: 'USD',
-            trialDays: trialDays,
-          ),
-          PlanOffer(
-            period: PlanPeriod.yearly,
-            price: r'$69.99',
-            micros: 69990000,
-            currency: 'USD',
-            trialDays: trialDays,
-          ),
-        ];
+  Future<List<PlanOffer>> offers({
+    bool launch = false,
+    bool trial = true,
+  }) async {
+    if (noPrices) throw StateError('no store');
+    PlanOffer offer(PlanTier tier, PlanPeriod period, int now, int later) {
+      final cut = launch && intro;
+      String usd(int cents) => '\$${(cents / 100).toStringAsFixed(2)}';
+      return PlanOffer(
+        tier: tier,
+        period: period,
+        price: usd(cut ? now : later),
+        micros: (cut ? now : later) * 10000,
+        currency: 'USD',
+        trialDays: trial ? trialDays : 0,
+        introCount: !cut
+            ? 0
+            : period == PlanPeriod.yearly
+            ? 1
+            : 12,
+        laterPrice: cut ? usd(later) : null,
+      );
+    }
+
+    return [
+      if (plus) ...[
+        offer(PlanTier.plus, PlanPeriod.monthly, 499, 799),
+        offer(PlanTier.plus, PlanPeriod.yearly, 4999, 7999),
+      ],
+      offer(PlanTier.premium, PlanPeriod.monthly, 999, 1599),
+      offer(PlanTier.premium, PlanPeriod.yearly, 9999, 15999),
+    ];
+  }
+
   @override
-  Future<void> buy(PlanOffer offer) async {
-    bought.add(offer);
+  Future<void> buy(PlanOffer offer, {bool upgrade = false}) async {
+    (upgrade ? upgrades : bought).add(offer);
     _stream.add([
       PurchaseDetails(
-        productID: proProductId,
+        productID: offer.tier.product,
         verificationData: PurchaseVerificationData(
           localVerificationData: '',
           serverVerificationData: 'token-1',
@@ -263,6 +294,61 @@ Future<void> tapKey(WidgetTester tester, String key) async {
   await tester.tap(f);
   await tester.pumpAndSettle();
 }
+
+Future<void> pickPeriod(WidgetTester tester, String label) async {
+  final list = find.byType(Scrollable).first;
+  await tester.drag(find.byType(ListView), const Offset(0, 5000));
+  await tester.pumpAndSettle();
+  final f = find.text(label);
+  await tester.scrollUntilVisible(f, 200, scrollable: list);
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+  await tester.scrollUntilVisible(
+    find.byKey(const ValueKey('plan_terms')),
+    200,
+    scrollable: list,
+  );
+}
+
+String terms(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const ValueKey('plan_terms'))).data!;
+
+/// A subscription as Play lists it: the free time, the launch price and the
+/// price after it.
+List<GooglePlayProductDetails> playProduct(
+  String id,
+  Map<String, List<PricingPhaseWrapper>> offers,
+) => GooglePlayProductDetails.fromProductDetails(
+  ProductDetailsWrapper(
+    description: '',
+    name: '',
+    productId: id,
+    productType: ProductType.subs,
+    title: '',
+    subscriptionOfferDetails: [
+      for (final MapEntry(:key, :value) in offers.entries)
+        SubscriptionOfferDetailsWrapper(
+          basePlanId: key.split('/').first,
+          offerId: key,
+          offerTags: const [],
+          offerIdToken: key,
+          pricingPhases: value,
+        ),
+    ],
+  ),
+);
+
+PricingPhaseWrapper phase(int dollars, String period, [int cycles = 0]) =>
+    PricingPhaseWrapper(
+      billingCycleCount: cycles,
+      billingPeriod: period,
+      formattedPrice: '\$$dollars',
+      priceAmountMicros: dollars * 1000000,
+      priceCurrencyCode: 'USD',
+      recurrenceMode: cycles == 0
+          ? RecurrenceMode.infiniteRecurring
+          : RecurrenceMode.finiteRecurring,
+    );
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -415,7 +501,7 @@ void main() {
     final day = planDate(DateTime.now().add(const Duration(days: 7)));
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('plan_terms'))).data,
-      'Free for 7 days. On $day you pay \$69.99, then \$69.99 every year. '
+      'Free for 7 days. On $day you pay \$159.99, then \$159.99 every year. '
       'Cancel before $day and you pay nothing.',
     );
     expect(
@@ -423,22 +509,209 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('To cancel: Google Play'), findsOneWidget);
-    expect(find.textContaining('Save 41%'), findsOneWidget);
-    await tapKey(tester, 'plan_monthly');
+    expect(find.textContaining('Save 16%', skipOffstage: false), findsWidgets);
+    // No launch price is announced by a server that has none.
+    expect(find.byKey(const ValueKey('plan_launch')), findsNothing);
+    await pickPeriod(tester, 'Monthly');
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('plan_terms'))).data,
-      contains(r'then $9.99 every month'),
+      contains(r'then $15.99 every month'),
     );
   });
 
-  testWidgets('buying opens Pro after the server checked it', (tester) async {
+  testWidgets('buying opens the plan after the server checked it', (
+    tester,
+  ) async {
     await start();
     await show(tester, const PlansScreen());
     await tapKey(tester, 'plan_buy');
     expect(store.bought.single.period, PlanPeriod.yearly);
     expect(store.finished, hasLength(1));
-    expect(Account.instance.isPro, isTrue);
+    expect(Account.instance.isSubscribed, isTrue);
     expect(find.byKey(const ValueKey('plan_buy')), findsNothing);
+  });
+
+  test('only offers the screen can explain are taken from Play', () {
+    final free = phase(0, 'P1W', 1);
+    final products = [
+      ...playProduct(plusProductId, {
+        'yearly': [phase(80, 'P1Y')],
+        'yearly/trial': [free, phase(80, 'P1Y')],
+        'yearly/launch': [free, phase(50, 'P1Y', 1), phase(80, 'P1Y')],
+        'yearly/two-years': [phase(40, 'P1Y', 2), phase(80, 'P1Y')],
+        'monthly': [phase(8, 'P1M')],
+        'monthly/launch': [phase(5, 'P1M', 12), phase(8, 'P1M')],
+        'monthly/odd': [phase(1, 'P1W', 1), phase(8, 'P1M')],
+        'monthly/dearer': [phase(9, 'P1M', 3), phase(8, 'P1M')],
+      }),
+      ...playProduct(proProductId, {
+        'monthly': [phase(16, 'P1M')],
+      }),
+      ...playProduct('other', {
+        'monthly': [phase(1, 'P1M')],
+      }),
+    ];
+    String say(List<PlanOffer> l) => [
+      for (final o in l)
+        '${o.tier.name} ${o.period.name} ${o.trialDays}d '
+            '${o.price}x${o.introCount} ${o.laterPrice ?? '-'}',
+    ].join(', ');
+    expect(
+      say(offersFrom(products)),
+      r'plus monthly 0d $8x0 -, plus yearly 7d $80x0 -, premium monthly 0d $16x0 -',
+    );
+    expect(
+      say(offersFrom(products, launch: true)),
+      r'plus monthly 0d $5x12 $8, plus yearly 7d $50x1 $80, premium monthly 0d $16x0 -',
+    );
+    // Who pays already gets no second free week.
+    expect(
+      say(offersFrom(products, launch: true, trial: false)),
+      r'plus monthly 0d $5x12 $8, plus yearly 0d $80x0 -, premium monthly 0d $16x0 -',
+    );
+  });
+
+  testWidgets('the launch price says its end and the price after it', (
+    tester,
+  ) async {
+    await start();
+    final until = DateTime.now().add(const Duration(days: 20));
+    server.plan = me(launch: until);
+    await show(tester, const PlansScreen());
+    final list = find.byType(Scrollable).first;
+    Future<String> at(String key) async {
+      final f = find.byKey(ValueKey(key));
+      await tester.scrollUntilVisible(f, 200, scrollable: list);
+      return tester.widget<Text>(f).data!;
+    }
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('plan_launch')),
+      200,
+      scrollable: list,
+    );
+    final day = planDate(DateTime.now().add(const Duration(days: 7)));
+    expect(
+      find.text(
+        'Launch price until ${planDate(until)} or until the first 500 '
+        'customers, whichever comes first',
+      ),
+      findsOneWidget,
+    );
+    expect(await at('plan_price_premium'), r'$99.99 a year');
+    expect(
+      await at('plan_later_premium'),
+      r'for the first year, then $159.99 a year',
+    );
+    await at('plan_terms');
+    expect(
+      terms(tester),
+      'Free for 7 days. On $day you pay \$99.99 for the first year, then '
+      '\$159.99 every year. Cancel before $day and you pay nothing.',
+    );
+    await pickPeriod(tester, 'Monthly');
+    await tester.drag(find.byType(ListView), const Offset(0, 5000));
+    await tapKey(tester, 'plan_card_plus');
+    await at('plan_terms');
+    expect(
+      terms(tester),
+      'Free for 7 days. From $day you pay \$4.99 a month for 12 months, then '
+      '\$7.99 every month. Cancel before $day and you pay nothing.',
+    );
+    await tapKey(tester, 'plan_buy');
+    expect(store.bought.single.tier, PlanTier.plus);
+    expect(Account.instance.isSubscribed, isTrue);
+    expect(Account.instance.isPremium, isFalse);
+    await tester.drag(find.byType(ListView), const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    expect(find.text('Plus is on. Thank you!'), findsOneWidget);
+  });
+
+  testWidgets('a launch price that is over is gone everywhere', (tester) async {
+    await start();
+    server.plan = me(launch: DateTime.now().subtract(const Duration(days: 1)));
+    await show(tester, const PlansScreen());
+    expect(find.byKey(const ValueKey('plan_launch')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('plan_later_premium'), skipOffstage: false),
+      findsNothing,
+    );
+    await tester.pumpWidget(const SizedBox());
+
+    // Announced by the server, but Play has no such offer for this customer.
+    await start();
+    server.plan = me(launch: DateTime.now().add(const Duration(days: 3)));
+    store.intro = false;
+    await show(tester, const PlansScreen());
+    expect(find.byKey(const ValueKey('plan_launch')), findsNothing);
+  });
+
+  testWidgets('without Plus in Play, Premium lists everything', (tester) async {
+    await start();
+    store.plus = false;
+    await show(tester, const PlansScreen());
+    expect(
+      find.byKey(const ValueKey('plan_card_plus'), skipOffstage: false),
+      findsNothing,
+    );
+    expect(find.text('Everything in Plus', skipOffstage: false), findsNothing);
+    await tapKey(tester, 'plan_buy');
+    expect(store.bought.single.tier, PlanTier.premium);
+  });
+
+  testWidgets('Plus can go up to Premium, paid today and with no free week', (
+    tester,
+  ) async {
+    Map<String, dynamic> plus({bool trial = false, String state = 'active'}) =>
+        me(
+          plan: 'plus',
+          limit: 300,
+          subscription: {
+            'product': plusProductId,
+            'state': state,
+            'expires_at': DateTime.utc(2027, 5, 1, 12).millisecondsSinceEpoch,
+            'auto_renew': true,
+            'trial': trial,
+          },
+        );
+    for (final p in [plus(trial: true), plus(state: 'in_grace_period')]) {
+      await start();
+      server.plan = p;
+      await show(tester, const PlansScreen());
+      expect(
+        find.byKey(const ValueKey('plan_card_premium'), skipOffstage: false),
+        findsNothing,
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
+    await start();
+    server.plan = plus();
+    await show(tester, const PlansScreen());
+    expect(planSummary(), 'Plus · 300 of 300 AI minutes left');
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('plan_upgrade')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.byKey(const ValueKey('plan_card_plus'), skipOffstage: false),
+      findsNothing,
+    );
+    expect(terms(tester), r'You pay $159.99 today, then $159.99 every year.');
+    expect(find.text(t('plan_upgrade_note')), findsOneWidget);
+    await tapKey(tester, 'plan_upgrade');
+    expect(store.bought, isEmpty);
+    expect(store.upgrades.single.tier, PlanTier.premium);
+    expect(Account.instance.isPremium, isTrue);
+  });
+
+  testWidgets('a part only Premium has leads to the plans', (tester) async {
+    await start();
+    await show(tester, const Scaffold(body: PremiumPartCard()));
+    expect(find.text('This part comes with Premium.'), findsOneWidget);
+    await tester.tap(find.text(t('plan_see')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PlansScreen), findsOneWidget);
   });
 
   testWidgets('an unpaid or uncheckable purchase is not finished', (
@@ -457,10 +730,14 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
       await tester.pumpAndSettle();
       expect(store.finished, isEmpty);
-      expect(Account.instance.isPro, isFalse);
+      expect(Account.instance.isSubscribed, isFalse);
       await tester.drag(find.byType(ListView), const Offset(0, 3000));
       await tester.pumpAndSettle();
-      expect(find.text(t(note)), findsOneWidget, reason: error);
+      expect(
+        find.text(t(note).replaceAll('{plan}', 'Premium')),
+        findsOneWidget,
+        reason: error,
+      );
       await tester.pumpWidget(const SizedBox());
     }
   });
@@ -493,7 +770,7 @@ void main() {
       },
     );
     await show(tester, const PlansScreen());
-    expect(find.textContaining('Pro still works until'), findsOneWidget);
+    expect(find.textContaining('Premium still works until'), findsOneWidget);
     expect(find.byKey(const ValueKey('plan_fix')), findsOneWidget);
     expect(find.byKey(const ValueKey('plan_manage')), findsOneWidget);
   });
@@ -603,7 +880,7 @@ void main() {
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('pack_desc'))).data,
       'You pay once; nothing renews. Extra minutes are used after your monthly '
-      'minutes, work while you have Pro and are valid until $until.',
+      'minutes, work while you have a paid plan and are valid until $until.',
     );
     for (final x in [
       r'Buy 60 minutes · $1.49',
@@ -625,7 +902,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('120 AI minutes added. Thank you!'), findsOneWidget);
     expect(find.textContaining('120 extra minutes, valid'), findsOneWidget);
-    expect(planSummary(), 'Pro · 0 of 450 AI minutes left + 120 extra');
+    expect(planSummary(), 'Premium · 0 of 450 AI minutes left + 120 extra');
   });
 
   testWidgets('closing the payment sheet lets the customer try again', (
@@ -718,7 +995,13 @@ void main() {
   ) async {
     for (final l in ['en', 'vi', 'ja', 'ko', 'zh', 'de', 'es', 'pt']) {
       await start({'uiLang': l});
+      server.plan = me(launch: DateTime.now().add(const Duration(days: 9)));
       await show(tester, const PlansScreen(), scale: 1.5);
+      for (final e in tester.widgetList<Text>(
+        find.byType(Text, skipOffstage: false),
+      )) {
+        expect(e.data ?? '', isNot(contains('{')), reason: l);
+      }
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('plan_privacy_link')),
         300,

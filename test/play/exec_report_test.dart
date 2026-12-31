@@ -15,6 +15,7 @@ import 'package:meetnote/edition.dart';
 import 'package:meetnote/l10n.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/screens/meeting_screen.dart';
+import 'package:meetnote/services/export.dart';
 import 'package:meetnote/services/account.dart';
 import 'package:meetnote/services/docx.dart';
 import 'package:meetnote/services/exec_report.dart';
@@ -32,7 +33,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 final answer = {
   'title': 'Online booking for Harlow Dental: scope, price and terms',
   'participants': 'Brightpath: Dana, Marcus. Harlow Dental: Helen, Raj.',
-  'written_for': 'Written for the director of Brightpath (assumed).',
+  'written_for': 'Written from the side of Brightpath (assumed).',
   'conclusion': 'Phase 1 is agreed at £76,500. The board still has to approve.',
   'decisions_needed': [
     {
@@ -114,6 +115,7 @@ void main() {
   var sloppy = false;
   // The server has the mix of two models on, and what goes wrong in it.
   var mix = false;
+  var plan = 'pro';
 
   // The light model translates the second language, and gets figures wrong.
   var translate = false;
@@ -132,6 +134,7 @@ void main() {
     status = 200;
     sloppy = false;
     mix = false;
+    plan = 'pro';
     translate = false;
     wrongFigure = false;
     invents = {};
@@ -166,7 +169,7 @@ void main() {
       if (r.url.path == '/v1/register') return json({'token': 'k'});
       if (r.url.path == '/v1/me') {
         return json({
-          'plan': 'pro',
+          'plan': plan,
           'minutes_used': 0,
           'minutes_limit': 450,
           'pro_minutes': 450,
@@ -323,7 +326,7 @@ void main() {
     expect(asked.first['schema'], isNull);
     expect(asked.first['task'], startsWith(overviewPart.task));
     expect(
-      asked.where((b) => '${b['task']}'.contains('executive assistant')),
+      asked.where((b) => '${b['task']}'.contains('starts with the conclusion')),
       hasLength(1),
     );
   });
@@ -411,6 +414,23 @@ void main() {
       expect(m.analysis!['report_lang'], 'vi');
       expect(execOf(m)!['title'], answer['title']);
     });
+  });
+
+  test('Plus gets the summary and the details, and asks for no more', () async {
+    plan = 'plus';
+    await Account.instance.refresh();
+    await MeetingStore.instance.save(meeting());
+    await Pipeline.instance.process('m1', transcribe: false);
+    final m = (await MeetingStore.instance.load('m1'))!;
+    expect(m.error, isNull);
+    expect({for (final b in asked) b['part']}, {'summary', 'details'});
+    expect(m.analysis!['summary'], isNotEmpty);
+    expect(m.analysis!['risks'], isNotEmpty);
+    expect(execOf(m), isNull);
+    expect(m.analysis!['logic'], isNull);
+    expect(m.analysis!['timeline'], isNull);
+    // Its files have no empty chapter for what the plan leaves out.
+    expect(meetingMarkdown(m), isNot(contains('/10')));
   });
 
   group('two models share the report:', () {
@@ -651,6 +671,28 @@ void main() {
     await tester.tap(item);
     await tester.pumpAndSettle();
     expect(find.text(t('air_title')), findsOneWidget);
+  });
+
+  testWidgets('with Plus the summary opens first, and Premium parts say so', (
+    tester,
+  ) async {
+    plan = 'plus';
+    await tester.runAsync(() async {
+      await Account.instance.refresh();
+      await MeetingStore.instance.save(meeting());
+    });
+    await open(tester);
+    final card = find.byKey(const ValueKey('premium_part'));
+    expect(card, findsNothing);
+    final tabs = DefaultTabController.of(
+      tester.element(find.byType(TabBarView)),
+    );
+    expect(tabs.index, 1);
+    for (final i in [0, 2, 3]) {
+      tabs.animateTo(i);
+      await tester.pumpAndSettle();
+      expect(card, findsOneWidget, reason: 'tab $i');
+    }
   });
 
   testWidgets('a meeting without it offers to write it', (tester) async {

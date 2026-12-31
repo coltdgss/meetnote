@@ -18,10 +18,11 @@ export interface Env {
 
 export const APP_CODE = 'A001';
 
-export type Plan = 'free' | 'pro';
+/** 'plus' has the short report, 'pro' (sold as Premium) the whole one. */
+export type Plan = 'free' | 'plus' | 'pro';
 
 /** Play product id -> plan. */
-export const PRODUCTS: Record<string, Plan> = { meetnote_pro: 'pro' };
+export const PRODUCTS: Record<string, Plan> = { meetnote_plus: 'plus', meetnote_pro: 'pro' };
 
 /** One-time products in Play: extra AI minutes for subscribers, by product
  *  id. A size stays as it is while its product is on sale, because the name
@@ -69,6 +70,9 @@ export const PARTS = new Set([
   'notes',
 ]);
 
+/** Parts of a report only 'pro' includes. */
+export const PRO_PARTS = new Set(['exec', 'logic', 'timeline', 'synthesis']);
+
 export interface Settings {
   /** AI for every subscriber, or only for those still in the free trial. */
   ai_enabled: boolean;
@@ -84,12 +88,20 @@ export interface Settings {
   trial_minutes: number;
   /** Pro: minutes of meetings with AI, each calendar month (UTC). */
   pro_minutes: number;
+  /** The same for plus, whose reports the light model writes. */
+  plus_minutes: number;
+  /** The app offers the launch price until this moment (ms) and to this
+   *  many subscriptions, whichever comes first; 0 = no launch price. The
+   *  price itself is an introductory offer in Play Console. */
+  launch_until: number;
+  launch_customers: number;
   /** AI cost allowed per hour of extra minutes, in USD, for packs bought
    *  from now on: 0.6 gives the packs $0.60, $1.20 and $3. */
   pack_cost_per_hour_usd: number;
   /** AI cost allowed per customer in the same span, in USD. */
   trial_cost_usd: number;
   pro_cost_usd: number;
+  plus_cost_usd: number;
   /** AI cost allowed per day for everyone together, in USD. */
   daily_cost_usd: number;
   daily_trial_cost_usd: number;
@@ -118,10 +130,14 @@ export const DEFAULTS: Settings = {
   pack_sales_enabled: false,
   live_notes: true,
   trial_minutes: 120,
-  pro_minutes: 450,
+  pro_minutes: 600,
+  plus_minutes: 600,
+  launch_until: 0,
+  launch_customers: 0,
   pack_cost_per_hour_usd: 0.6,
   trial_cost_usd: 2,
   pro_cost_usd: 3,
+  plus_cost_usd: 1,
   daily_cost_usd: 20,
   daily_trial_cost_usd: 5,
   register_per_ip: 10,

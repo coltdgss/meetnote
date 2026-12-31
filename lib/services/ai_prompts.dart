@@ -89,13 +89,16 @@ const _reports = <AiReport>[
   AiReport(
     'exec',
     AiGroup.common,
-    role: ('trợ lý giám đốc', "the director's executive assistant"),
-    doc: ('báo cáo trình giám đốc', 'a report for the director'),
+    role: ('người phân tích cuộc họp', 'a meeting analyst'),
+    doc: (
+      'báo cáo phân tích, kết luận trước',
+      'an analysis report that puts the conclusion first',
+    ),
     sections: [
       ('Kết luận chính – 2–3 câu', 'Main conclusion – 2-3 sentences'),
       (
-        'Việc cần giám đốc quyết định – bảng: Vấn đề | Tình trạng | Đề xuất',
-        'Decisions needed from the director – table: Issue | Status | Recommendation',
+        'Việc cần quyết định – bảng: Vấn đề | Tình trạng | Đề xuất',
+        'Decisions needed – table: Issue | Status | Recommendation',
       ),
       ('Nội dung đã thống nhất – gạch đầu dòng', 'What was agreed – bullets'),
       (

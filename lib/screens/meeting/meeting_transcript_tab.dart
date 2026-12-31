@@ -138,7 +138,7 @@ class _TranscriptTabState extends State<_TranscriptTab> {
   @override
   Widget build(BuildContext context) {
     final m = widget.m;
-    if (m.segments.isEmpty) return _empty();
+    if (m.segments.isEmpty) return _empty(null);
     final speakers = meetingSpeakers(m);
     final byLabel = {for (final s in speakers) s.label: s};
     final byLine = <int, List<Doubt>>{};

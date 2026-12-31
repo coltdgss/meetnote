@@ -28,11 +28,30 @@ Each step creates an account, spends money or publishes, so none is done by AI.
    | `RTDN_SECRET` | another random text, used in step 6 |
 
 4. **Deploy** with `npx wrangler deploy`, then add the custom domain `meetnote.wtemple.app` to the Worker. The app is built with `--dart-define=MEETNOTE_API=https://…`; that address is the default. This also publishes the legal pages in `public/`, so have a lawyer read them first.
-5. **Google Play.** Create the app `com.gsslabs.meetnote`; subscription `meetnote_pro` with base plans `monthly` (USD 9.99) and `yearly` (USD 69.99) and a 7-day free-trial offer on each; one-time products `meetnote_minutes_60` (USD 1.49), `meetnote_minutes_120` (USD 2.79) and `meetnote_minutes_300` (USD 5.99), multi-quantity off. Create a service account in Google Cloud, enable the Google Play Android Developer API, and give it "View financial data" and "Manage orders and subscriptions" for this app only.
+5. **Google Play.** Create the app `com.gsslabs.meetnote`; subscriptions `meetnote_plus` (shown as Plus) and `meetnote_pro` (shown as Premium), each with base plans `monthly` and `yearly` and a 7-day free-trial offer on each; the Owner sets the prices (see "Launch price" for the offers of the first year); one-time products `meetnote_minutes_60` (USD 1.49), `meetnote_minutes_120` (USD 2.79) and `meetnote_minutes_300` (USD 5.99), multi-quantity off. Create a service account in Google Cloud, enable the Google Play Android Developer API, and give it "View financial data" and "Manage orders and subscriptions" for this app only.
 6. **Play notifications.** Choose notifications for subscriptions, voided purchases and all one-time products: a refund of extra minutes is known only from there. Create a Pub/Sub topic with a push subscription to `https://…/v1/rtdn?key=<RTDN_SECRET>` and enter the topic under Monetization setup. Without it, renewals and cancellations are noticed when the app next asks.
 7. **Try it** with a Play license tester on internal testing: buy, cancel, restore, let the card fail.
 
 Until step 1 is done, AI requests answer `ai_not_configured`; recording and transcription in the app are not affected.
+
+## The plans
+
+| | Free | Plus (`meetnote_plus`, plan `plus`) | Premium (`meetnote_pro`, plan `pro`) |
+|---|---|---|---|
+| On the device: recording, transcript, live translation | yes | yes | yes |
+| Report | no | summary, decisions, to-dos, customer details | also the analysis report, logic check and timeline |
+| Written by | - | `model_mix` always | `model_report`, with `model_mix` when `report_mix` is on |
+| Notes while recording | no | no | yes |
+
+The server refuses the parts in `PRO_PARTS` to Plus with `premium_required`. While `meetnote_plus` does not exist in Play, the app shows Free and Premium only. A Plus customer with a running, paid plan can go up to Premium in the app: Play charges the full price at once and adds the time left on Plus to the new plan.
+
+### Launch price
+
+The first year costs less, and the app says before the purchase what each later year or month costs. In Play Console, next to the free-trial offer, give each base plan an offer with the phases *free trial 7 days, then introductory price*: 12 payments of one month on `monthly`, one payment of one year on `yearly`. Add one with the introductory price alone for customers who go up from Plus: they get no second trial. The base plan has the official price. Offers of another shape are not shown.
+
+Two settings start and end it: `launch_until` (a moment in ms) and `launch_customers` (subscriptions sold in all, without test purchases), whichever comes first. Both start at 0, which means no launch price. The app uses the introductory offers only while the server says so, so the price ends by itself, on the day the screen names. Then deactivate the offers in Play Console too. Customers who subscribed before keep their first year.
+
+Announce only an end that will be kept: do not move the date or the number once it is shown, and charge the official price afterwards. Google asks for the price after the offer, its length and how to cancel before the purchase: https://support.google.com/googleplay/android-developer/answer/9900533
 
 ## Limits that protect the money
 
@@ -41,7 +60,8 @@ All are settings, changed without a new app version (`src/config.ts` has the sta
 | Setting | Start | Stops |
 |---|---|---|
 | `trial_minutes` / `trial_cost_usd` | 120 in all / $2 | one subscriber in the 7-day free trial |
-| `pro_minutes` / `pro_cost_usd` | 450 a month / $3 | one subscriber |
+| `plus_minutes` / `plus_cost_usd` | 600 a month / $1 | one Plus subscriber |
+| `pro_minutes` / `pro_cost_usd` | 600 a month / $3 | one Premium subscriber |
 | `pack_cost_per_hour_usd` | $0.60 | one pack of extra minutes, as bought: $0.60, $1.20 or $3 for 60, 120 or 300 minutes |
 | `daily_trial_cost_usd` | $5 | everyone in the free trial together, per day |
 | `daily_cost_usd` | $20 | everyone together, per day |
@@ -57,7 +77,7 @@ The parts of a report read the transcript from Claude's cache, which works only 
 
 ### Two models in one report (`report_mix`, off)
 
-With `report_mix` on, `model_report` (Sonnet) writes the director's report and the summary, and `model_mix` (Haiku) writes the rest at the same time: customer details, reasoning, timeline, names and the notes made while recording. The app checks Haiku's quotes and numbers and asks the main model once to write a part again when one does not hold. Only the Owner's key may switch it, on or off. Leave it off until the Owner has compared both ways with `compare/` (below) and found the reports no worse.
+With `report_mix` on, `model_report` (Sonnet) writes the analysis report (part `exec`) and the summary, and `model_mix` (Haiku) writes the rest at the same time: customer details, reasoning, timeline, names and the notes made while recording. The app checks Haiku's quotes and numbers and asks the main model once to write a part again when one does not hold. Only the Owner's key may switch it, on or off. Leave it off until the Owner has compared both ways with `compare/` (below) and found the reports no worse.
 
 `ai_part.<part>.<model>.<n | input | write | read | output | cost_micros>` in the metrics tells what each part costs. `<part>_redo` counts the parts that were written again.
 
@@ -75,7 +95,7 @@ It runs this server on the computer with a pretend subscription and has the app'
 
 `daily_cost_usd` also stops paying customers. Raise it as subscribers grow: at $3 each a month, $20 a day covers about 200 heavy subscribers.
 
-**Before sales open:** 450 minutes must fit in $3, so a meeting hour may cost at most $0.40. The estimate is $0.57 with one model (about 315 minutes) and $0.27 with `report_mix`. Measure both with `compare/`, then switch `report_mix` on if the Owner finds the reports no worse. If not, the Owner decides again on the minutes or the limit: the app and the store may not promise 450 minutes that the limit cuts short. Packs have their own limit, kept apart from this one: switch `pack_sales_enabled` on (Owner key only) once a measured hour costs at most $0.60, or bought minutes would stop early.
+**Before sales open:** 600 minutes must fit in $3 for Premium, so a meeting hour may cost at most $0.30. The estimate is $0.57 with one model (about 315 minutes) and $0.27 with `report_mix`, which leaves little room for questions and reports written again. Measure both with `compare/`, then switch `report_mix` on if the Owner finds the reports no worse. If not, the Owner decides again on the minutes or the limit: the app and the store may not promise 600 minutes that the limit cuts short. Packs have their own limit, kept apart from this one: switch `pack_sales_enabled` on (Owner key only) once a measured hour costs at most $0.60, or bought minutes would stop early.
 
 ## T-HUB contract
 

@@ -178,7 +178,7 @@ describe('AI gateway', () => {
     expect([next.status, next.data.error]).toEqual([402, 'quota_reached']);
     now += 8 * 864e5;
     play.tok1234567 = sub();
-    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_limit: 450, minutes_used: 0 });
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_limit: 600, minutes_used: 0 });
     expect((await call('POST', '/v1/ai', t, ask({ meeting: 'b'.repeat(32) }))).status).toBe(200);
   });
   it('keeps the trial limit while the first payment is failing', async () => {
@@ -375,7 +375,7 @@ describe('purchases', () => {
     const t = await join();
     play.tok1234567 = sub();
     const { data } = await buy(t, 'tok1234567');
-    expect(data).toMatchObject({ plan: 'pro', minutes_limit: 450, subscription: { state: 'active', auto_renew: true } });
+    expect(data).toMatchObject({ plan: 'pro', minutes_limit: 600, subscription: { state: 'active', auto_renew: true } });
     expect(data.resets_at).toBe(Date.UTC(2027, 1, 1));
     expect(calls.some((c) => c.url.includes(':acknowledge'))).toBe(true);
   });
@@ -436,6 +436,61 @@ describe('purchases', () => {
     await call('POST', '/v1/ai', t, ask());
     play.tok7654321 = sub({ linkedPurchaseToken: 'tok1234567' });
     expect((await buy(t, 'tok7654321')).data.minutes_used).toBe(30);
+  });
+  it('sells plus with the short report, written by the light model', async () => {
+    const t = await join();
+    play.tok1234567 = sub({}, { productId: 'meetnote_plus' });
+    const { data } = await buy(t, 'tok1234567');
+    expect(data).toMatchObject({
+      plan: 'plus',
+      minutes_limit: DEFAULTS.plus_minutes,
+      subscription: { product: 'meetnote_plus' },
+      flags: { live_notes: false },
+    });
+    for (const part of ['exec', 'logic', 'timeline']) {
+      const r = await call('POST', '/v1/ai', t, ask({ part }));
+      expect([r.status, r.data.error]).toEqual([402, 'premium_required']);
+    }
+    expect(calls.some((c) => c.url.includes('anthropic'))).toBe(false);
+    for (const over of [{ part: 'summary' }, { part: 'details', redo: true }]) {
+      expect((await call('POST', '/v1/ai', t, ask(over))).status).toBe(200);
+    }
+    const models = calls.filter((c) => c.url.includes('anthropic')).map((c) => JSON.parse(String(c.init!.body)).model);
+    expect(models).toEqual([DEFAULTS.model_mix, DEFAULTS.model_mix]);
+    await set({ plus_minutes: 30 });
+    const over = await call('POST', '/v1/ai', t, ask({ meeting: 'b'.repeat(32) }));
+    expect([over.status, over.data.error]).toEqual([402, 'quota_reached']);
+  });
+  it('opens the whole report at once on an upgrade, and keeps the usage', async () => {
+    const t = await join();
+    play.tok1234567 = sub({}, { productId: 'meetnote_plus' });
+    await buy(t, 'tok1234567');
+    await call('POST', '/v1/ai', t, ask());
+    play.tok7654321 = sub({ linkedPurchaseToken: 'tok1234567' });
+    expect((await buy(t, 'tok7654321')).data).toMatchObject({ plan: 'pro', minutes_used: 30 });
+    expect((await call('POST', '/v1/ai', t, ask({ part: 'exec' }))).status).toBe(200);
+  });
+  it('ends the launch price at its date or its last customer, by itself', async () => {
+    const t = await join();
+    const launch = async () => (await call('GET', '/v1/me', t)).data.launch;
+    expect(await launch()).toBeNull();
+    const until = now + 30 * 864e5;
+    // Only the Owner starts it.
+    expect((await set({ launch_until: until, launch_customers: 2 }, 'auto-key')).status).toBe(403);
+    await set({ launch_until: until, launch_customers: 2 });
+    expect(await launch()).toEqual({ until, customers: 2 });
+    play.tok1111111 = sub();
+    play.tok2222222 = sub({ testPurchase: {} });
+    await buy(await join(), 'tok1111111');
+    await buy(await join(), 'tok2222222');
+    expect(await launch()).not.toBeNull();
+    play.tok3333333 = sub({}, { productId: 'meetnote_plus' });
+    await buy(await join(), 'tok3333333');
+    expect(await launch()).toBeNull();
+    await set({ launch_customers: 9 });
+    expect(await launch()).not.toBeNull();
+    now = until;
+    expect(await launch()).toBeNull();
   });
   it('refuses notifications without the secret', async () => {
     expect((await call('POST', '/v1/rtdn?key=no', undefined, {})).status).toBe(401);
@@ -704,7 +759,7 @@ describe('extra minutes', () => {
     const t = await member();
     play['pack-token-1'] = pack();
     const { data } = await buyPack(t);
-    expect(data).toMatchObject({ minutes_limit: 450, minutes_used: 0, extra_minutes: 300, flags: { packs: true } });
+    expect(data).toMatchObject({ minutes_limit: 600, minutes_used: 0, extra_minutes: 300, flags: { packs: true } });
     expect(data.extra_expires_at).toBe(now + 180 * DAY);
     expect((await buyPack(t)).data.extra_minutes).toBe(300);
     expect(consumed()).toBe(1);
@@ -746,13 +801,13 @@ describe('extra minutes', () => {
     play['pack-token-2'] = pack({ at: now - 5 * DAY });
     await buyPack(t);
     await buyPack(t, 'pack-token-2');
-    await call('POST', '/v1/ai', t, meeting('a', 450));
-    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_used: 450, extra_minutes: 600 });
+    await call('POST', '/v1/ai', t, meeting('a', 600));
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_used: 600, extra_minutes: 600 });
     await call('POST', '/v1/ai', t, meeting('b', 100));
     // Redoing a report costs no minutes.
     await call('POST', '/v1/ai', t, meeting('b', 100));
     const { data } = await call('GET', '/v1/me', t);
-    expect(data).toMatchObject({ minutes_used: 450, extra_minutes: 500, extra_expires_at: now + 175 * DAY });
+    expect(data).toMatchObject({ minutes_used: 600, extra_minutes: 500, extra_expires_at: now + 175 * DAY });
     await call('POST', '/v1/ai', t, meeting('c', 200));
     await call('POST', '/v1/ai', t, meeting('d', 300));
     expect((await call('GET', '/v1/me', t)).data.extra_minutes).toBe(0);
@@ -762,7 +817,7 @@ describe('extra minutes', () => {
     const t = await member();
     play['pack-token-1'] = pack();
     await buyPack(t);
-    await call('POST', '/v1/ai', t, meeting('a', 450));
+    await call('POST', '/v1/ai', t, meeting('a', 600));
     await call('POST', '/v1/ai', t, meeting('b', 10));
     const u = await env.DB.prepare("SELECT cost_micros FROM usage WHERE period='pack'").first<{ cost_micros: number }>();
     expect(u!.cost_micros).toBe(costMicros('claude-sonnet-5-6', { input: 10, write: 2000, read: 0, output: 1000 }));
@@ -777,7 +832,7 @@ describe('extra minutes', () => {
     await call('POST', '/v1/ai', t, meeting('a', 100));
     await env.DB.prepare("UPDATE usage SET cost_micros=3000000 WHERE period<>'pack'").run();
     expect((await call('POST', '/v1/ai', t, meeting('b', 40))).status).toBe(200);
-    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_used: 450, extra_minutes: 260 });
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ minutes_used: 600, extra_minutes: 260 });
     // Not counted against the month as well.
     const m = await env.DB.prepare("SELECT minutes FROM usage WHERE period<>'pack'").first<{ minutes: number }>();
     expect(m!.minutes).toBe(100);
@@ -790,13 +845,13 @@ describe('extra minutes', () => {
       return (await call('GET', '/v1/me', t)).data.minutes_used;
     };
     expect(await at(2.8)).toBe(100);
-    expect(await at(2.9)).toBe(450);
+    expect(await at(2.9)).toBe(600);
   });
   it('gives the minutes back when the AI fails', async () => {
     const t = await member();
     play['pack-token-1'] = pack();
     await buyPack(t);
-    await call('POST', '/v1/ai', t, meeting('a', 450));
+    await call('POST', '/v1/ai', t, meeting('a', 600));
     aiAnswer = () => Response.json({ type: 'error', error: { type: 'invalid_request_error', message: 'x' } }, { status: 400 });
     expect((await call('POST', '/v1/ai', t, meeting('b', 50))).status).toBe(502);
     expect((await call('GET', '/v1/me', t)).data.extra_minutes).toBe(300);

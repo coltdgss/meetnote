@@ -8,7 +8,7 @@ void main() {
   test('the prompt follows the app and report languages', () {
     final exec = aiReportOf('exec')!;
     final vi = aiPrompt(exec, 'vi');
-    expect(vi, startsWith('Bạn là trợ lý giám đốc.'));
+    expect(vi, startsWith('Bạn là người phân tích cuộc họp.'));
     expect(vi, contains('Ngôn ngữ báo cáo: tiếng Việt.'));
     expect(aiPrompt(exec, 'ja'), contains('Ngôn ngữ báo cáo: 日本語.'));
     expect(aiPrompt(exec, 'meeting'), contains('ngôn ngữ chính'));
