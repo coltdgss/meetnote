@@ -4,6 +4,15 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Điện thoại: lời nhắc khi không nghe thấy tiếng
+- Khi ghi cả micro và âm thanh máy mà không có tiếng, bản Android nhắc kiểm tra công tắc micro và âm lượng của điện thoại, không còn nhắc cài đặt của Windows.
+
+### Phần dịch không bao giờ để trống
+- Khi ghi âm mà chưa có bản dịch, ngay chỗ của bản dịch hiện rõ đang thiếu gì và nút để dùng được: tải gói dịch, thử lại, chọn ngôn ngữ dịch. Ai không cần thì bấm "Tắt phần dịch" ngay tại đó.
+- Mất mạng giữa lúc tải gói dịch: app báo đang chờ mạng và tự tải tiếp. Gói tải lỗi được tự tải lại khi có Wi-Fi.
+- Câu nào dịch lỗi thì chạm vào để dịch lại câu đó. Câu chỉ có số được giữ nguyên bên phần dịch, câu không thuộc ngôn ngữ đã chọn thì có ghi rõ.
+- Cài đặt dịch cho biết khi đã sẵn sàng, và dùng được cho những ngôn ngữ nào.
+
 ### Tách người nói và ngắt dòng
 - **Chép lời trên máy tách người chính xác hơn:** sau cuộc họp, app tìm chỗ đổi người ngay cả khi hai người nói sát nhau trong cùng một dòng, rồi tách dòng đó theo ngôn ngữ đang nói. Chạy trên máy, giọng không gửi đi và không lưu lại. Gói tách người (28 MB) được tải kèm khi tải gói ngôn ngữ.
 - **Giữ đúng Người A, B sau khi Soniox nối lại** hoặc sau khi đổi ngôn ngữ giữa cuộc họp. Đoạn máy chép trong lúc mất mạng cũng được gán đúng người.

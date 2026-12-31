@@ -431,7 +431,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
       expect(sent, 0);
       expect(live.lines.first.translation, isNull);
-      expect(tr.trouble, isNull);
+      expect(tr.failing, isFalse);
     });
 
     test('only the part asked for is sent again', () async {
