@@ -167,6 +167,13 @@ const Map<String, List<String>> _strings = {
   'exec_issue': ['Vấn đề', '論点'],
   'exec_status': ['Tình trạng', '状況'],
   'exec_proposal': ['Đề xuất', '提案'],
+  'exec_background': ['Bối cảnh', '背景'],
+  'exec_figures': ['Số liệu chính', '主な数値'],
+  'exec_item': ['Hạng mục', '項目'],
+  'exec_figure': ['Con số', '数値'],
+  'exec_meaning': ['Ý nghĩa, điều kiện', '意味・条件'],
+  'exec_topics': ['Nội dung theo từng chủ đề', '議題ごとの内容'],
+  'exec_result': ['Kết quả', '結果'],
   'exec_agreed': ['Nội dung đã thống nhất', '合意した内容'],
   'exec_risks': ['Rủi ro và hướng xử lý', 'リスクと対応'],
   'exec_next': ['Việc tiếp theo', '今後の作業'],
@@ -2413,7 +2420,10 @@ const Map<String, List<String>> _strings = {
     'Tải tài liệu lên (máy hoặc Google Drive)',
     '資料をアップロード（端末・Google ドライブ）',
   ],
-  'doc_upload_hint': ['PDF, Word, PowerPoint, Excel, văn bản. AI đọc các tài liệu này để hiểu bối cảnh cuộc họp; tài liệu dài thì chỉ đọc phần đầu.', 'PDF・Word・PowerPoint・Excel・テキスト。AI が会議の背景を理解するために読みます。長い資料は最初の部分だけ読みます。'],
+  'doc_upload_hint': [
+    'PDF, Word, PowerPoint, Excel, văn bản. AI đọc các tài liệu này để hiểu bối cảnh cuộc họp; tài liệu dài thì chỉ đọc phần đầu.',
+    'PDF・Word・PowerPoint・Excel・テキスト。AI が会議の背景を理解するために読みます。長い資料は最初の部分だけ読みます。',
+  ],
   'doc_added': ['Đã thêm {n} tài liệu.', '資料を {n} 件追加しました。'],
   'doc_failed_unsupported': [
     'Không đọc được loại tệp này: {x}.',
@@ -2491,11 +2501,23 @@ const Map<String, List<String>> _strings = {
   'sched_when': ['Thời gian', '日時'],
   'sched_no_time': ['Chưa đặt giờ (lưu làm mẫu)', '日時なし（テンプレートとして保存）'],
   'sched_minutes': ['{n} phút', '{n} 分'],
-  'sched_people_hint': ['Mỗi dòng một người, ví dụ: Nguyễn An, Giám đốc', '1行に1名。例: 山田 太郎, 部長'],
-  'prep_home_hint': ['Nhập thông tin, tải tài liệu trước khi họp', '会議前に情報を入力し、資料をアップロード'],
+  'sched_people_hint': [
+    'Mỗi dòng một người, ví dụ: Nguyễn An, Giám đốc',
+    '1行に1名。例: 山田 太郎, 部長',
+  ],
+  'prep_home_hint': [
+    'Nhập thông tin, tải tài liệu trước khi họp',
+    '会議前に情報を入力し、資料をアップロード',
+  ],
   'doc_paste': ['Dán nội dung', '内容を貼り付け'],
-  'doc_paste_from': ['Dán nội dung (email, chat, ghi chú)', '内容を貼り付け（メール・チャット・メモ）'],
-  'doc_paste_hint': ['Dán email, tin nhắn, ghi chú… vào đây. AI đọc phần này như một tài liệu.', 'メール、メッセージ、メモなどをここに貼り付け。AI は資料として読みます。'],
+  'doc_paste_from': [
+    'Dán nội dung (email, chat, ghi chú)',
+    '内容を貼り付け（メール・チャット・メモ）',
+  ],
+  'doc_paste_hint': [
+    'Dán email, tin nhắn, ghi chú… vào đây. AI đọc phần này như một tài liệu.',
+    'メール、メッセージ、メモなどをここに貼り付け。AI は資料として読みます。',
+  ],
   'doc_paste_name': ['Tên (không bắt buộc)', '名前（任意）'],
   'doc_upload_short': ['Tải tài liệu lên', '資料をアップロード'],
   'doc_section': ['Tài liệu dùng trong cuộc họp', '会議で使う資料'],
@@ -2503,7 +2525,10 @@ const Map<String, List<String>> _strings = {
   'prep_doc_count': ['{n} tài liệu', '資料{n}件'],
   'sched_recording': ['Cài đặt ghi âm', '録音の設定'],
   'sched_content': ['Thêm chi tiết', '詳しく入力'],
-  'sched_content_hint': ['Không bắt buộc: mục đích, chương trình, vai trò từng người, thuật ngữ.', '任意：目的・議題・各参加者の役割・用語。'],
+  'sched_content_hint': [
+    'Không bắt buộc: mục đích, chương trình, vai trò từng người, thuật ngữ.',
+    '任意：目的・議題・各参加者の役割・用語。',
+  ],
   'sched_saved': [
     'Đã lưu. Đến giờ họp, mở app và bấm Bắt đầu ghi.',
     '保存しました。会議の時間にアプリを開いて「録音を開始」を押してください。',
@@ -2679,30 +2704,12 @@ const Map<String, List<String>> _strings = {
     'Bản dịch song ngữ cần có chữ trực tiếp nên cũng chưa hiện.',
     '対訳も、リアルタイムの文字が出ないと表示されません。',
   ],
-  'rec_said': [
-    'Chép lời',
-    '文字起こし',
-  ],
-  'rec_split_columns': [
-    'Chia đôi trái – phải',
-    '左右に分割',
-  ],
-  'rec_split_rows': [
-    'Chia đôi trên – dưới',
-    '上下に分割',
-  ],
-  'rec_split_off': [
-    'Bỏ chia đôi',
-    '分割をやめる',
-  ],
-  'translate_here': [
-    'Bản dịch sẽ hiện ở đây.',
-    '翻訳はここに表示されます。',
-  ],
-  'translate_looking': [
-    'Đang kiểm tra gói dịch…',
-    '翻訳データを確認しています…',
-  ],
+  'rec_said': ['Chép lời', '文字起こし'],
+  'rec_split_columns': ['Chia đôi trái – phải', '左右に分割'],
+  'rec_split_rows': ['Chia đôi trên – dưới', '上下に分割'],
+  'rec_split_off': ['Bỏ chia đôi', '分割をやめる'],
+  'translate_here': ['Bản dịch sẽ hiện ở đây.', '翻訳はここに表示されます。'],
+  'translate_looking': ['Đang kiểm tra gói dịch…', '翻訳データを確認しています…'],
   'translate_wait_net': [
     'Máy đang không có mạng. Hãy bật Wi-Fi hoặc dữ liệu di động, gói dịch {x} sẽ tự tải tiếp.',
     'ネットワークに接続されていません。Wi-Fi かモバイルデータをオンにすると、{x} の翻訳データのダウンロードが自動で続きます。',
@@ -2711,18 +2718,12 @@ const Map<String, List<String>> _strings = {
     'Cuộc họp chỉ dùng {x}, cũng là ngôn ngữ bạn đọc nên chưa có gì để dịch. Hãy chọn ngôn ngữ muốn dịch sang.',
     '会議の言語も読む言語も {x} のため、翻訳するものがありません。翻訳先の言語を選んでください。',
   ],
-  'translate_pick': [
-    'Chọn ngôn ngữ dịch',
-    '翻訳先を選ぶ',
-  ],
+  'translate_pick': ['Chọn ngôn ngữ dịch', '翻訳先を選ぶ'],
   'translate_line_failed': [
     'Chưa dịch được. Chạm để thử lại',
     '翻訳できませんでした。タップで再試行',
   ],
-  'translate_ready': [
-    'Sẵn sàng dịch: {x}',
-    '翻訳の準備ができています：{x}',
-  ],
+  'translate_ready': ['Sẵn sàng dịch: {x}', '翻訳の準備ができています：{x}'],
   'translate_packs_unknown': [
     'Chưa dịch được: máy chưa kiểm tra được gói dịch.',
     '翻訳できません：翻訳データを確認できませんでした。',
@@ -2755,6 +2756,7 @@ const Map<String, List<String>> _strings = {
   'ai_g_expert': ['Chuyên môn khác', 'その他の専門分野'],
   'ai_r_custom': ['Mẫu của tôi', '自分のテンプレート'],
   'ai_r_exec': ['Báo cáo trình giám đốc', '役員向け報告書'],
+  'ai_r_facts': ['Mốc thời gian, con số, đầu việc', '日程・数値・タスク一覧'],
   'ai_r_minutes': ['Biên bản họp', '議事録'],
   'ai_r_tasks': ['Bảng giao việc', 'タスク管理表'],
   'ai_r_daily': ['Báo cáo ngày, tuần', '日報・週報'],

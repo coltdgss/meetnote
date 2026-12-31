@@ -36,7 +36,9 @@ void main() {
       expect(r.sections.length, greaterThanOrEqualTo(4), reason: r.id);
       for (final ui in languageCodes) {
         final p = aiPrompt(r, 'vi+ja', uiLang: ui, mark: true);
-        expect(p.length, lessThan(2600), reason: r.id);
+        // The two that ask for detail say more.
+        final long = const {'exec', 'facts'}.contains(r.id);
+        expect(p.length, lessThan(long ? 3600 : 2600), reason: '$ui ${r.id}');
         expect(p, contains(r.id == 'a3' ? 'A3' : 'A4'));
         expect(p, contains(tables[ui]!), reason: '$ui ${r.id}');
         expect(p, isNot(matches(RegExp(r'\{\w+\}'))), reason: '$ui ${r.id}');
@@ -55,6 +57,7 @@ void main() {
         final why = '$ui ${r.id}';
         expect(x.sections.length, r.sections.length, reason: why);
         expect(x.rule == null, r.rule == null, reason: why);
+        expect(x.page == null, r.page == null, reason: why);
         for (final (i, s) in x.sections.indexed) {
           // As many columns as the English one.
           expect(

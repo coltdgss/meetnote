@@ -1117,7 +1117,9 @@ class _ExecTabState extends State<_ExecTab> {
       'status',
       'proposal',
     ]);
-    final risks = execRows(x, 'risks', ['risk', 'action']);
+    final figures = execFigures(x);
+    final topics = execRows(x, 'topics', ['topic', 'detail', 'result']);
+    final risks = execRows(x, 'risks', ['risk', 'impact', 'action']);
     final next = execRows(x, 'next_steps', ['task', 'owner', 'due']);
     final again = execRows(x, 'listen_again', ['time', 'text']);
     Widget labelled(String label, String text) => Padding(
@@ -1166,7 +1168,35 @@ class _ExecTabState extends State<_ExecTab> {
             child: Text(_s(x['written_for']), style: theme.bodySmall),
           ),
         labelled(t('exec_conclusion'), _s(x['conclusion'])),
+        if (_s(x['background']).isNotEmpty)
+          labelled(t('exec_background'), _s(x['background'])),
         _Unseen(x['unseen']),
+        if (figures.isNotEmpty) ...[
+          SectionTitle(t('exec_figures'), icon: Icons.pin_outlined),
+          _table(
+            const ['exec_item', 'exec_figure', 'exec_meaning'],
+            const [3, 3, 5],
+            figures,
+          ),
+        ],
+        if (topics.isNotEmpty) ...[
+          SectionTitle(t('exec_topics'), icon: Icons.forum_outlined),
+          for (final [topic, detail, result] in topics)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SelectableText(
+                    topic,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  if (detail.isNotEmpty) SelectableText(detail),
+                  if (result.isNotEmpty) labelled(t('exec_result'), result),
+                ],
+              ),
+            ),
+        ],
         if (decide.isNotEmpty) ...[
           SectionTitle(t('exec_decide'), icon: Icons.gavel),
           _table(
@@ -1191,7 +1221,8 @@ class _ExecTabState extends State<_ExecTab> {
                       text: '${i + 1}. ${r[0]}',
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    if (r[1].isNotEmpty) TextSpan(text: '\n${r[1]}'),
+                    for (final p in r.skip(1))
+                      if (p.isNotEmpty) TextSpan(text: '\n$p'),
                   ],
                 ),
               ),

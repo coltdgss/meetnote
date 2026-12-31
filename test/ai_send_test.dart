@@ -262,7 +262,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ai_pick')));
     await tester.pumpAndSettle();
     expect(find.textContaining(t('ai_edited')), findsWidgets);
-    await tester.ensureVisible(edit);
+    await tester.scrollUntilVisible(
+      edit,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pumpAndSettle();
     await tester.tap(edit);
     await tester.pumpAndSettle();

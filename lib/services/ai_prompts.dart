@@ -24,6 +24,7 @@ class AiReport {
     required this.doc,
     required this.sections,
     this.rule,
+    this.page,
     this.stamp = false,
   });
 
@@ -41,6 +42,9 @@ class AiReport {
 
   /// What this kind of report must watch out for.
   final (String, String)? rule;
+
+  /// Paper and length, where one or two pages do not fit.
+  final (String, String)? page;
 
   /// Has empty boxes for the signatures of writer, checker and approver.
   final bool stamp;
@@ -81,19 +85,84 @@ const aiReports = <AiReport>[
     AiGroup.common,
     role: ('trợ lý giám đốc', "the director's executive assistant"),
     doc: ('báo cáo trình giám đốc', 'a report for the director'),
+    page: ('A4 dọc, khoảng 3 trang', 'A4 portrait, about 3 pages'),
+    rule: (
+      'Viết đủ chi tiết để người không dự họp nắm được: mỗi chủ đề nêu ai nói gì, lý do, con số và kết quả. Mọi số tiền, số lượng, tỷ lệ, ngày tháng quan trọng phải có trong báo cáo, đúng như lời nói và kèm đơn vị; không tự tính số mới. Cuộc họp ngắn thì báo cáo ngắn hơn, không lặp ý cho đủ trang.',
+      'Give enough detail for somebody who was not there: for each topic who said what, why, the figures and the outcome. Every important amount, quantity, rate and date must be in the report, as said and with its unit; do not calculate new figures. A short meeting gives a shorter report: never repeat points to fill pages.',
+    ),
     sections: [
-      ('Kết luận chính – 2–3 câu', 'Main conclusion – 2-3 sentences'),
       (
-        'Việc cần giám đốc quyết định – bảng: Vấn đề | Tình trạng | Đề xuất',
-        'Decisions needed from the director – table: Issue | Status | Recommendation',
+        'Kết luận chính – 4–6 câu, kèm các con số quan trọng nhất',
+        'Main conclusion – 4-6 sentences with the figures that matter most',
       ),
-      ('Nội dung đã thống nhất – gạch đầu dòng', 'What was agreed – bullets'),
       (
-        'Rủi ro và hướng xử lý – đánh số, quan trọng nhất trước',
-        'Risks and how to handle them – numbered, most important first',
+        'Bối cảnh và mục đích – 1 đoạn ngắn',
+        'Background and purpose – one short paragraph',
+      ),
+      (
+        'Số liệu chính – bảng: Hạng mục | Con số | Ý nghĩa, so sánh, điều kiện',
+        'Key figures – table: Item | Figure | Meaning, comparison, conditions',
+      ),
+      (
+        'Nội dung theo từng chủ đề – mỗi chủ đề một tiểu mục, 3–6 câu và kết quả',
+        'Discussion by topic – one sub-section each, 3-6 sentences and the outcome',
+      ),
+      (
+        'Việc cần giám đốc quyết định – bảng: Vấn đề | Tình trạng | Đề xuất và lý do',
+        'Decisions needed from the director – table: Issue | Status | Recommendation and why',
+      ),
+      (
+        'Nội dung đã thống nhất – gạch đầu dòng, kèm con số và điều kiện',
+        'What was agreed – bullets with figures and conditions',
+      ),
+      (
+        'Rủi ro – bảng: Rủi ro | Ảnh hưởng | Hướng xử lý, quan trọng nhất trước',
+        'Risks – table: Risk | Impact | How to handle it, most important first',
       ),
       _next,
       _again,
+    ],
+  ),
+  AiReport(
+    'facts',
+    AiGroup.common,
+    role: (
+      'thư ký tổng hợp số liệu cuộc họp',
+      'the secretary who collects the facts of the meeting',
+    ),
+    doc: (
+      'bảng liệt kê toàn bộ mốc thời gian, con số và đầu việc',
+      'a complete list of dates, figures and tasks',
+    ),
+    page: (
+      'A4 ngang, số trang theo nội dung',
+      'A4 landscape, as many pages as needed',
+    ),
+    rule: (
+      'Liệt kê đủ, không chọn lọc, không gộp dòng, kể cả điều chỉ nhắc thoáng qua. Ghi chú nêu: đã chốt, dự kiến hay đang bàn; điều kiện; số cũ nếu có thay đổi. Thời gian tương đối ("thứ Sáu tới") giữ nguyên lời, chỉ quy ra ngày khi chắc chắn. "Lúc nói" là mốc trong bản chép. Trước khi xuất, đọc lại bản chép từ đầu đến cuối để bổ sung mục còn sót.',
+      'List everything: do not select or merge rows, and include what was only mentioned in passing. Notes say whether it is decided, planned or under discussion, the conditions, and the earlier value if it changed. Keep relative dates ("next Friday") as said and add the date only when it is certain. "Said at" is the time in the transcript. Before you finish, read the transcript again from start to end and add what is missing.',
+    ),
+    sections: [
+      (
+        'Tổng quan – số mốc thời gian, con số, đầu việc; điều cần chú ý nhất',
+        'Overview – how many dates, figures and tasks; what needs attention first',
+      ),
+      (
+        'Mốc thời gian, theo thứ tự ngày – bảng: Số | Ngày, giờ, hạn | Nội dung | Người nói | Ghi chú | Lúc nói',
+        'Dates and deadlines, in date order – table: No. | Date, time, deadline | What | Said by | Notes | Said at',
+      ),
+      (
+        'Con số – bảng: Số | Con số, đơn vị | Nói về điều gì | Người nói | Ghi chú | Lúc nói',
+        'Figures – table: No. | Figure, unit | What it is about | Said by | Notes | Said at',
+      ),
+      (
+        'Đầu việc – bảng: Số | Việc | Phụ trách | Hạn | Ghi chú | Lúc nói',
+        'Tasks – table: No. | Task | Owner | Due | Notes | Said at',
+      ),
+      (
+        'Điểm chưa khớp hoặc chưa rõ – bảng: Nội dung | Vì sao | Cần hỏi ai',
+        'What conflicts or is unclear – table: Item | Why | Who to ask',
+      ),
     ],
   ),
   AiReport(
@@ -972,7 +1041,7 @@ QUY TẮC
 - Câu ngắn; giữ đúng số liệu, tên riêng, ngày tháng.$rule
 
 TRÌNH BÀY (kiểu báo cáo Nhật Bản)
-- Xuất file PDF (không được thì Word), ${a3 ? 'A3 ngang, 1 trang' : 'A4 dọc, 1–2 trang'}, lề 2 cm, có số trang.
+- Xuất file PDF (không được thì Word), ${a3 ? 'A3 ngang, 1 trang' : r.page?.$1 ?? 'A4 dọc, 1–2 trang'}, lề 2 cm, có số trang.
 - Đầu trang: tên báo cáo ở giữa, 16pt đậm; ngày lập ở góc phải; dưới là khung thông tin 2 cột (nhãn nền xám | nội dung): cuộc họp, ngày giờ, thành phần, thời lượng.${r.stamp ? '\n- Góc phải trên có ô ký 3 cột để trống: Người lập (作成) | Kiểm tra (確認) | Phê duyệt (承認).' : ''}
 - Mục đánh số, đề mục 12pt đậm có nền xám nhạt; nội dung 10,5pt; một phông chữ.
 - Bảng kẻ viền mảnh, rộng hết khổ, dòng đầu nền xám; không cắt dòng của bảng khi sang trang.${mark ? '\n${_markLine(uiLang)}' : ''}
@@ -990,7 +1059,7 @@ RULES
 - Short sentences; keep figures, names and dates exact.$rule
 
 LAYOUT (Japanese business report)
-- Make a PDF file (Word if you cannot): ${a3 ? 'A3 landscape, 1 page' : 'A4 portrait, 1-2 pages'}, 2 cm margins, page numbers.
+- Make a PDF file (Word if you cannot): ${a3 ? 'A3 landscape, 1 page' : r.page?.$2 ?? 'A4 portrait, 1-2 pages'}, 2 cm margins, page numbers.
 - Top: report title centred, 16pt bold; date at the right; below it a two-column box (grey label | content): meeting, date and time, participants, duration.${r.stamp ? '\n- Top right: three empty signature boxes: Prepared (作成) | Checked (確認) | Approved (承認).' : ''}
 - Numbered sections, 12pt bold headings on light grey; text 10.5pt; one font.
 - Tables with thin borders over the full width, grey header row; never split a row across pages.${mark ? '\n${_markLine(uiLang)}' : ''}
@@ -1018,7 +1087,7 @@ String _promptIn(
         : [for (final (i, s) in text.sections.indexed) '${i + 1}. $s']
               .join('\n'),
     'rule': text.rule == null ? '' : '\n- ${text.rule}',
-    'page': r.id == 'a3' ? texts.pageA3 : texts.pageA4,
+    'page': r.id == 'a3' ? texts.pageA3 : text.page ?? texts.pageA4,
     'stamp': r.stamp ? '\n${texts.stamp}' : '',
     'mark': mark ? '\n${_markLine(uiLang)}' : '',
   };
