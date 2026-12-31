@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meetnote/services/ai_prompts.dart';
 import 'package:meetnote/l10n.dart';
 import 'package:meetnote/l10n_en.dart';
 import 'package:meetnote/languages.dart';
@@ -49,6 +50,19 @@ void main() {
     }
   });
 
+  test('microphone modes promise no distance', () {
+    final s = Settings.instance;
+    final distance = RegExp(r'3\s?[–〜~-]\s?5');
+    for (final code in languageCodes) {
+      s.uiLang = code;
+      for (final k in l10nKeys.where((k) => k.startsWith('mic_'))) {
+        expect(t(k), isNot(matches(distance)), reason: '$code $k');
+      }
+    }
+    s.uiLang = 'vi';
+    expect(t('mic_far'), 'Phòng họp');
+  });
+
   test('t() follows the chosen interface language', () {
     final s = Settings.instance;
     const expected = {
@@ -90,7 +104,10 @@ void main() {
       analysisSystemPrompt('zh'),
       contains('in Traditional Chinese (Taiwan).'),
     );
-    expect(chatAppAnalysisPrompt('es'), contains('report in Spanish.'));
+    expect(
+      aiPrompt(aiReports.first, 'es', uiLang: 'es'),
+      contains('Idioma del informe: Español.'),
+    );
     expect(askSystemPrompt('pt'), contains('Answer in Portuguese.'));
     expect(chunkSystemPrompt('ko'), contains('in Korean'));
     expect(analysisSystemPrompt('vi'), contains('in Vietnamese.'));
@@ -98,5 +115,17 @@ void main() {
       analysisSystemPrompt('both'),
       contains('then the same text in Japanese'),
     );
+  });
+
+  test('messages for Android never send the user to Windows settings', () {
+    final before = Settings.instance.uiLang;
+    addTearDown(() => Settings.instance.uiLang = before);
+    for (final l in ['vi', 'ja', ...otherStrings.keys]) {
+      Settings.instance.uiLang = l;
+      for (final k in ['quiet_both_android', 'quiet_system_android']) {
+        expect(t(k), isNot(k), reason: '$k in $l');
+        expect(t(k), isNot(contains('Windows')), reason: '$k in $l');
+      }
+    }
   });
 }

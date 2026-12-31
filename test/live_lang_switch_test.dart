@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide KeepAlive;
+import 'package:meetnote/l10n.dart';
 import 'package:meetnote/models.dart';
 import 'package:meetnote/projects.dart';
 import 'package:meetnote/screens/lang_board.dart';
@@ -256,6 +257,11 @@ void main() {
       await settle(tester, 3200);
       // Everything fits a small phone, with full-size buttons.
       expect(tester.takeException(), isNull);
+      // The name of the stop button stands below that button.
+      expect(
+        tester.getCenter(find.text(t('stop_and_process'))).dx,
+        closeTo(tester.getCenter(find.byIcon(Icons.stop)).dx, 1),
+      );
       await tick(tester, ['ja', 'ko', 'zh', 'vi'], done: false);
       expect(langs, ['en', 'vi+ja+en+ko+zh']);
       expect(saved().langSwitches.single.lang, 'vi+ja+en+ko+zh');
@@ -269,6 +275,53 @@ void main() {
       expect(langs, hasLength(2));
       await close(tester);
       await Settings.instance.setKey(ApiKey.gemini, '');
+    });
+
+    testWidgets('says who transcribes each time that changes', (tester) async {
+      await Settings.instance.set('plan', 'paid');
+      await Settings.instance.set('liveStt', 'soniox');
+      await Settings.instance.setKey(ApiKey.soniox, 'k');
+      addTearDown(() => Settings.instance.setKey(ApiKey.soniox, ''));
+      var up = true;
+      final service = <_FakeLive>[];
+      RecordScreen.connectForTest =
+          (provider, key, {language = 'auto', terms = const []}) {
+            langs.add(language);
+            final c = _FakeLive();
+            if (provider == 'soniox') {
+              if (!up) c.close();
+              service.add(c);
+            }
+            return c;
+          };
+      await open(tester, 'vi');
+      final gone = t('live_on_device').replaceAll('{p}', 'Soniox');
+      final back = t('live_back_online').replaceAll('{p}', 'Soniox');
+      Finder snack(String x) =>
+          find.descendant(of: find.byType(SnackBar), matching: find.text(x));
+
+      /// Sound comes faster than it would, so that seconds pass sooner.
+      Future<void> until(Finder f, {bool quiet = false}) async {
+        for (var i = 0; i < 200 && f.evaluate().isEmpty; i++) {
+          for (var k = 0; k < 4; k++) {
+            mic.sound.add(quiet ? Uint8List(3200) : voice);
+          }
+          await settle(tester, 100);
+        }
+      }
+
+      expect(find.byType(SnackBar), findsNothing);
+      up = false;
+      service.last.close();
+      await until(snack(gone));
+      expect(snack(gone), findsOneWidget);
+      // It also stays on the screen for as long as it is so.
+      expect(find.byKey(const ValueKey('live_on_device')), findsOneWidget);
+      up = true;
+      await until(snack(back), quiet: true);
+      expect(snack(back), findsOneWidget);
+      expect(find.byKey(const ValueKey('live_on_device')), findsNothing);
+      await close(tester);
     });
   });
 }

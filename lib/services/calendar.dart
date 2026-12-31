@@ -61,11 +61,20 @@ class CalendarEvent {
     );
   }
 
+  /// Android keeps all-day events as midnight UTC: the date counts, not
+  /// that moment in local time.
+  static DateTime _deviceTime(Object? ms, {required bool allDay}) {
+    final n = (ms as num).toInt();
+    if (!allDay) return DateTime.fromMillisecondsSinceEpoch(n);
+    final u = DateTime.fromMillisecondsSinceEpoch(n, isUtc: true);
+    return DateTime(u.year, u.month, u.day);
+  }
+
   /// From the Android calendar channel.
   static CalendarEvent fromDevice(Map j) => CalendarEvent(
     title: '${j['title'] ?? ''}'.trim(),
-    start: DateTime.fromMillisecondsSinceEpoch((j['start'] as num).toInt()),
-    end: DateTime.fromMillisecondsSinceEpoch((j['end'] as num).toInt()),
+    start: _deviceTime(j['start'], allDay: j['allDay'] == true),
+    end: _deviceTime(j['end'], allDay: j['allDay'] == true),
     allDay: j['allDay'] == true,
     location: '${j['location'] ?? ''}'.trim(),
     attendees: [

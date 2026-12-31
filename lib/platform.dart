@@ -16,6 +16,9 @@ bool get isAndroid => Platform.isAndroid;
 bool get isDesktop =>
     Platform.isWindows || Platform.isLinux || Platform.isMacOS;
 
+/// Running under `flutter test`.
+bool get inFlutterTest => Platform.environment.containsKey('FLUTTER_TEST');
+
 Directory? _docs;
 
 /// Where meetings, people and projects are kept. On Android this is the

@@ -98,7 +98,10 @@ class _About extends StatelessWidget {
                     '${t('version')} ${versionLabel()}',
                     style: theme.textTheme.bodySmall,
                   ),
-                  if (!isPlayEdition) const _UpdateButton(),
+                  const InstallCode(),
+                  const SizedBox(height: 8),
+                  Text(t('no_scraping'), style: theme.textTheme.bodySmall),
+                  const _UpdateButton(),
                   TextButton.icon(
                     key: const ValueKey('licenses'),
                     onPressed: () {
@@ -115,6 +118,7 @@ class _About extends StatelessWidget {
                     ),
                   ),
                   const _BugReportButton(),
+                  if (isPlayEdition) const IdeaButton(),
                 ],
               ),
             ),
@@ -159,10 +163,13 @@ class _BugReportButtonState extends State<_BugReportButton> {
       );
       await tmp.writeAsString(text, flush: true);
       await SharePlus.instance.share(
-        ShareParams(files: [XFile(tmp.path)], subject: 'MeetNote bug report'),
+        ShareParams(
+          files: [XFile(tmp.path)],
+          subject: '${Brand.name} bug report',
+        ),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(sayError(e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -188,7 +195,8 @@ class _BugReportButtonState extends State<_BugReportButton> {
   );
 }
 
-/// Looks for a newer app on GitHub and offers its download page.
+/// Looks for a newer app and offers the place to get it: Google Play for the
+/// commercial edition, the GitHub release for the personal one.
 class _UpdateButton extends StatefulWidget {
   const _UpdateButton();
 
@@ -201,6 +209,16 @@ class _UpdateButtonState extends State<_UpdateButton> {
 
   Future<void> _check() async {
     final messenger = ScaffoldMessenger.of(context);
+    if (isPlayEdition) {
+      setState(() => _checking = true);
+      final s = await PlayUpdate.check();
+      if (!mounted) return;
+      setState(() => _checking = false);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(playUpdateSnackBar(s));
+      return;
+    }
     if (appBuild <= 0) {
       messenger.showSnackBar(SnackBar(content: Text(t('update_manual'))));
       return;
@@ -234,6 +252,27 @@ class _UpdateButtonState extends State<_UpdateButton> {
     ),
   );
 }
+
+/// Google Play's answer; a newer version comes with a button that opens it.
+SnackBar playUpdateSnackBar(PlayUpdateState s) => SnackBar(
+  content: Text(
+    t(switch (s) {
+      PlayUpdateState.available => 'play_update_available',
+      PlayUpdateState.latest => 'update_latest',
+      PlayUpdateState.elsewhere => 'play_update_elsewhere',
+      PlayUpdateState.failed => 'play_update_failed',
+    }),
+  ),
+  duration: const Duration(seconds: 12),
+  persist: false,
+  action: s == PlayUpdateState.available
+      ? SnackBarAction(
+          label: t('play_update_open'),
+          onPressed: () =>
+              launchUrl(PlayUpdate.page, mode: LaunchMode.externalApplication),
+        )
+      : null,
+);
 
 /// "A new MeetNote is out" with a button that opens its download page.
 SnackBar updateSnackBar(AppUpdate u) => SnackBar(

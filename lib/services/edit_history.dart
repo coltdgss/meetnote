@@ -94,6 +94,11 @@ void applyUndo(
     ..voiced = now.voiced
     ..liveStt = now.liveStt
     ..livePending = now.livePending
+    ..heardAgain = now.heardAgain
+    ..translatedOnPc = now.translatedOnPc
+    ..translatedByAi = now.translatedByAi
+    ..translatedLive = now.translatedLive
+    ..translatedOffline = now.translatedOffline
     ..liveGaps = now.liveGaps
     ..liveChunks = now.liveChunks;
   if (transcriptChanged) {
@@ -106,6 +111,7 @@ void applyUndo(
       ..speakerPrints = now.speakerPrints
       ..terms = now.terms
       ..doubts = now.doubts
+      ..deviceSpans = now.deviceSpans
       ..analysisStale = stale;
   }
   if (reportChanged) {

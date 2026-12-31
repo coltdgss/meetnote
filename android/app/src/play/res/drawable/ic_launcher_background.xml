@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Commercial edition: the brand gradient ending in the G-SS red. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="315"
+        android:startColor="#8A2E9E"
+        android:endColor="#CD2424"
+        android:type="linear" />
+</shape>

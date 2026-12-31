@@ -9,10 +9,11 @@ import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
+import '../edition.dart';
+import 'fetch_file.dart';
 import 'voice_match.dart';
 
 /// 3D-Speaker CAM++ (Chinese + English training data, works on any language
@@ -98,7 +99,11 @@ class VoiceEngine extends ChangeNotifier {
     return File('${dir.path}/$voiceModelId.onnx');
   }
 
-  Future<bool> ready() async {
+  /// Whether people may be recognised with the model.
+  Future<bool> ready() async => voicePrintsAllowed && await modelPresent();
+
+  /// Whether the model is on this device, for any use.
+  Future<bool> modelPresent() async {
     final f = await modelFile();
     return await f.exists() && await f.length() == voiceModelBytes;
   }
@@ -109,31 +114,17 @@ class VoiceEngine extends ChangeNotifier {
     downloading = 0;
     notifyListeners();
     final f = await modelFile();
-    final tmp = File('${f.path}.part');
-    final client = http.Client();
     try {
-      final res = await client.send(
-        http.Request('GET', Uri.parse(voiceModelUrl)),
+      await fetchFile(
+        voiceModelUrl,
+        f,
+        voiceModelBytes,
+        progress: (x) {
+          downloading = x;
+          notifyListeners();
+        },
       );
-      if (res.statusCode != 200) {
-        throw HttpException('(HTTP ${res.statusCode})');
-      }
-      final sink = tmp.openWrite();
-      var got = 0;
-      await for (final chunk in res.stream) {
-        sink.add(chunk);
-        got += chunk.length;
-        downloading = got / voiceModelBytes;
-        notifyListeners();
-      }
-      await sink.close();
-      if (await tmp.length() != voiceModelBytes) {
-        throw const HttpException('cut off');
-      }
-      await tmp.rename(f.path);
     } finally {
-      client.close();
-      if (await tmp.exists()) await tmp.delete();
       downloading = null;
       notifyListeners();
     }
@@ -143,13 +134,6 @@ class VoiceEngine extends ChangeNotifier {
   Future<List<double>> embed(Float32List samples) async {
     final path = (await modelFile()).path;
     return _runEmbed(path, samples);
-  }
-
-  /// Embeddings of many pieces at once, in one background task that loads
-  /// the model once (a long meeting has well over a thousand lines).
-  Future<List<List<double>?>> embedMany(List<Float32List> pieces) async {
-    final path = (await modelFile()).path;
-    return _runEmbedMany(path, pieces);
   }
 
   /// Embedding of a 16-bit WAV file (voice samples recorded in the app).
@@ -206,8 +190,3 @@ Float32List resampleLinear(Float32List x, int from, int to) {
 // ChangeNotifier with widget listeners) into Isolate.run.
 Future<List<double>> _runEmbed(String path, Float32List samples) =>
     Isolate.run(() => computeEmbedding(path, samples));
-
-Future<List<List<double>?>> _runEmbedMany(
-  String path,
-  List<Float32List> pieces,
-) => Isolate.run(() => computeEmbeddings(path, pieces));

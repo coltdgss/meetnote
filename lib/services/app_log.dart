@@ -79,7 +79,15 @@ class AppLog {
 }
 
 /// Removes anything that looks like an API key or a sign-in token.
+///
+/// Links lose everything after "?": download links are signed there, and
+/// some services take the key there.
 String redactSecrets(String s) => s
+    .replaceAllMapped(
+      RegExp(r'(https?://[^\s?"]+)\?[^\s"]+'),
+      (m) => '${m[1]}?***',
+    )
+    .replaceAll(RegExp(r'eyJ[A-Za-z0-9_\-]{10,}(\.[A-Za-z0-9_\-]+)*'), 'eyJ***')
     .replaceAll(RegExp(r'sk-[A-Za-z0-9_\-]{12,}'), 'sk-***')
     .replaceAll(RegExp(r'AIza[0-9A-Za-z_\-]{20,}'), 'AIza***')
     .replaceAll(RegExp(r'ya29\.[0-9A-Za-z_\-\.]{20,}'), 'ya29.***')

@@ -18,6 +18,7 @@ import '../projects.dart';
 import '../settings.dart';
 import '../storage.dart';
 import 'people.dart';
+import 'prep_store.dart';
 import 'sync.dart';
 
 const backupManifest = 'meetnote-backup.json';
@@ -110,17 +111,9 @@ Future<RestoreResult> restoreFromDir(
     final mtime = (e.value as num?)?.toInt() ?? 0;
     if (await dst.exists() && mergedFiles.contains(path)) {
       try {
-        final mine =
-            jsonDecode(await dst.readAsString()) as Map<String, dynamic>;
-        final theirs =
-            jsonDecode(await src.readAsString()) as Map<String, dynamic>;
-        final merged = path == learnedFile
-            ? mergeLearned(mine, theirs)
-            : ProjectTree.merge(
-                ProjectTree.fromJson(mine),
-                ProjectTree.fromJson(theirs),
-              ).toJson();
-        await dst.writeAsString(jsonEncode(merged));
+        await dst.writeAsString(
+          mergeFile(path, await dst.readAsString(), await src.readAsString()),
+        );
         out.merged++;
         continue;
       } catch (_) {
@@ -321,6 +314,7 @@ class LocalBackup extends ChangeNotifier {
       );
       await ProjectStore.instance.load(force: true);
       await PeopleStore.instance.reload();
+      await PrepStore.instance.reload();
       try {
         final lf = File('${docs.path}/$learnedFile');
         if (await lf.exists()) {

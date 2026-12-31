@@ -35,6 +35,11 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+; Written by the app for its notifications and the links they open.
+[Registry]
+Root: HKCU; Subkey: "Software\Classes\meetnote"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\AppUserModelId\GSS.MeetNote"; Flags: dontcreatekey uninsdeletekey
+
 [Icons]
 Name: "{group}\MeetNote"; Filename: "{app}\meetnote.exe"
 Name: "{autodesktop}\MeetNote"; Filename: "{app}\meetnote.exe"; Tasks: desktopicon

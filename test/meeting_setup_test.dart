@@ -50,6 +50,14 @@ void main() {
       await tap(find.text(value).last);
     }
 
+    /// Ticks (or unticks) [codes] on the language board.
+    Future<void> tick(List<String> codes) async {
+      await tap(find.text(t('meeting_lang')));
+      for (final c in [...codes, 'done']) {
+        await tap(find.byKey(ValueKey('board-$c')));
+      }
+    }
+
     /// What a recording started now is filled in with.
     RecordSetup next() {
       final setup = suggestFor(const []).toSetup(source: 'both')
@@ -63,7 +71,7 @@ void main() {
 
     // Without a set, the rows are the usual settings.
     await choose('meeting_type', t('type_sales'));
-    await choose('meeting_lang', meetingLangName('ja'));
+    await tick(['ja', 'vi']);
     expect([s.meetingType, s.meetingLang, s.quickLang], ['sales', 'ja', 'ja']);
     expect([next().meetingType, next().meetingLang], ['sales', 'ja']);
 
@@ -73,7 +81,7 @@ void main() {
     await tap(find.text(t('save')));
     await choose('meeting_type', t('type_negotiation'));
     await choose('mic_mode', t('mic_near'));
-    await choose('meeting_lang', meetingLangName('vi'));
+    await tick(['vi', 'ja']);
     final p = s.presets.single;
     expect(s.lastPreset, p.id);
     expect(

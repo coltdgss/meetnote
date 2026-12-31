@@ -228,6 +228,9 @@ void main() {
     expect(find.text(t('record_setup_title')), findsOneWidget);
     // The details stay behind one button.
     expect(find.text(t('type_standup')), findsNothing);
+    // Below the preparation card on a low window.
+    await tester.ensureVisible(find.text(t('preset_advanced')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(t('preset_advanced')));
     await tester.pumpAndSettle();
     expect(find.text(t('type_standup')), findsOneWidget);

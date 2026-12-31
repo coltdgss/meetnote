@@ -27,7 +27,8 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
+          # Android lint calls List.removeLast(), which came with Java 21.
+          java-version: '21'
 
       - uses: subosito/flutter-action@v2
         with:
@@ -38,6 +39,8 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      # The commercial edition: plans, purchases, no API keys.
+      - run: flutter test --dart-define=MEETNOTE_PLAY=true test/play
 
       # Fixed release key, so new APKs install over old ones and keep data.
       # The keystore is stored encrypted (AES-256) in android/app/release.jks.enc
@@ -110,18 +113,45 @@ jobs:
           mv build/app/outputs/flutter-apk/app-arm64-v8a-full-release.apk meetnote.apk
           mv build/app/outputs/flutter-apk/app-armeabi-v7a-full-release.apk meetnote-32bit.apk
 
-      # Google Play edition (com.meetnote.play): an app bundle without the
+      # Google Play edition (com.gsslabs.meetnote): an app bundle without the
       # dictionary, signed with the same upload key. Upload meetnote-play.aab
       # in Play Console; Play re-signs it with its own app signing key.
       - name: Build Google Play bundle
+        env:
+          MEETNOTE_API: ${{ vars.MEETNOTE_API }}
         run: |
           rm -f assets/dict/dict.db assets/dict/dict_version.txt
           flutter build appbundle --release --flavor play \
             --build-number=${{ github.run_number }} \
             --dart-define=MEETNOTE_BUILD=${{ github.run_number }} \
-            --dart-define=MEETNOTE_COMMIT=${{ github.sha }}
+            --dart-define=MEETNOTE_COMMIT=${{ github.sha }} \
+            --obfuscate --split-debug-info=build/symbols \
+            --dart-define=MEETNOTE_API="${MEETNOTE_API:-https://meetnote.wtemple.app}"
           mv build/app/outputs/bundle/playRelease/app-play-release.aab meetnote-play.aab
           ls -la meetnote-play.aab
+
+      # The instructions for the AI belong on the server only.
+      - run: python3 tool/check_bundle.py meetnote-play.aab
+
+      # Names of the code, to read a crash report with `flutter symbolize`.
+      # They undo the obfuscation, so they are kept encrypted:
+      # openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in symbols.tar.gz.enc -out symbols.tar.gz
+      # with the keystore password.
+      - name: Encrypt debug symbols
+        env:
+          STORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          STORE_PW="$(printf '%s' "$STORE_PW" | tr -d '[:space:]')"
+          if [ -z "$STORE_PW" ]; then echo "No password secret: symbols are not kept."; exit 0; fi
+          export STORE_PW
+          tar -czf - -C build symbols |
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -pass env:STORE_PW -out symbols.tar.gz.enc
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: meetnote-play-symbols
+          path: symbols.tar.gz.enc
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v7
         with:
@@ -190,7 +220,8 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
+          # Android lint calls List.removeLast(), which came with Java 21.
+          java-version: '21'
 
       - uses: subosito/flutter-action@v2
         with:

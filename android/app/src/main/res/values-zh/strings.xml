@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_helper_label">MeetNote – 通話中也能錄音</string>
+    <string name="call_helper_summary">在電話、LINE、Zoom、Meet、Lark 等通話期間繼續錄音。</string>
+    <string name="call_helper_description">通話時，Android 會把麥克風交給通話應用程式，並讓其他錄音程式靜音。開啟此項後，MeetNote 可以繼續錄製會議（請開啟擴音，才能錄到對方的聲音）。\n\nMeetNote 不會讀取您的畫面，看不到您輸入的內容，也不會控制其他應用程式。只有當您在 MeetNote 錄製會議時才會錄音。請務必告知對方通話正在錄音。</string>
+</resources>

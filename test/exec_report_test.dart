@@ -29,8 +29,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 final answer = {
   'title': 'Online booking for Harlow Dental: scope, price and terms',
   'participants': 'Brightpath: Dana, Marcus. Harlow Dental: Helen, Raj.',
-  'written_for': 'Written for the director of Brightpath (assumed).',
+  'written_for': 'Written from the side of Brightpath (assumed).',
   'conclusion': 'Phase 1 is agreed at £76,500. The board still has to approve.',
+  'background': 'The clinics lose bookings by phone.',
+  'figures': [
+    {
+      'item': 'Price of phase 1',
+      'figure': '£76,500',
+      'note': 'Agreed, board approval pending',
+      'seg': 2,
+    },
+  ],
+  'topics': [
+    {
+      'topic': 'Price and payment',
+      'detail': 'Helen asked for 20/40/40 to spread the cost.',
+      'result': 'Dana takes it to the board.',
+    },
+  ],
   'decisions_needed': [
     {
       'issue': 'Payment schedule 20/40/40',
@@ -40,7 +56,11 @@ final answer = {
   ],
   'agreed': ['Pilot on 22/03 in Leeds and York.'],
   'risks': [
-    {'risk': 'Backup location unknown.', 'action': 'Confirm before 14/01.'},
+    {
+      'risk': 'Backup location unknown.',
+      'impact': 'Delay',
+      'action': 'Confirm before 14/01.',
+    },
   ],
   'next_steps': [
     {'task': 'Send the revised proposal', 'owner': 'Dana', 'due': '18/01'},
@@ -169,6 +189,7 @@ void main() {
         'schema': (out['format'] as Map?)?['schema'],
         'mode': out['effort'],
         'model': sent['model'],
+        'most': sent['max_tokens'],
       };
       asked.add(body);
       if (status != 200) {
@@ -243,7 +264,17 @@ void main() {
       zip.files.firstWhere((f) => f.name == 'word/document.xml').content
           as List<int>,
     );
-    expect('<w:tbl>'.allMatches(xml), hasLength(2));
+    expect('<w:tbl>'.allMatches(xml), hasLength(3));
+    expect(md, contains('Agreed, board approval pending [${fmtTime(75)}]'));
+    expect(md, contains('**${t('exec_result')}:** Dana takes it'));
+    // A report written before the new sections prints without them.
+    final old = {...answer}
+      ..remove('figures')
+      ..remove('topics')
+      ..remove('background');
+    final oldMd = execMarkdown(meeting(exec: execFrom(old, segments)));
+    expect(oldMd, isNot(contains(t('exec_figures'))));
+    expect(oldMd, contains(t('exec_agreed')));
     expect(xml, isNot(contains('|--')));
     final pdf = await markdownToPdf(
       md.replaceAll(RegExp('[→—]'), '-'), // Not in the built-in font.
@@ -280,9 +311,23 @@ void main() {
     expect(asked.first['schema'], isNull);
     expect(asked.first['task'], startsWith(overviewPart.task));
     expect(
-      asked.where((b) => '${b['task']}'.contains('executive assistant')),
+      asked.where((b) => '${b['task']}'.contains('starts with the conclusion')),
       hasLength(1),
     );
+  });
+
+  test('a report of three pages has room in quick mode too', () async {
+    await Settings.instance.set('analysisMode', 'quick');
+    for (final (lang, most) in const [('vi', 16000), ('both', 32000)]) {
+      asked.clear();
+      await MeetingStore.instance.save(meeting(lang: lang));
+      await Pipeline.instance.process('m1', transcribe: false);
+      final report = asked.singleWhere(
+        (b) => '${b['task']}'.contains('meeting analyst'),
+      );
+      expect(report['mode'], 'low', reason: lang);
+      expect(report['most'], most, reason: lang);
+    }
   });
 
   test('an answer without its shape is asked again with the schema', () async {
@@ -408,7 +453,13 @@ void main() {
         expect(tester.takeException(), isNull, reason: '$lang $scale');
         expect(find.byType(Tab), findsNWidgets(5));
         expect(find.text(answer['title'] as String), findsOneWidget);
-        for (final heading in ['exec_decide', 'exec_next', 'exec_again']) {
+        for (final heading in [
+          'exec_figures',
+          'exec_topics',
+          'exec_decide',
+          'exec_next',
+          'exec_again',
+        ]) {
           await tester.scrollUntilVisible(
             find.text(t(heading)),
             200,

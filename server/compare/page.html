@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>So báo cáo Meet Note</title>
+<meta name="description" content="So hai cách viết báo cáo của cùng cuộc họp mẫu, A và B, không ghi cách nào là cách nào">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#10131f,#eef1fb);--mut:light-dark(#545b70,#a7afc8);--zone:light-dark(#eef2ff,#151b31);--line:light-dark(#cfd7f2,#2b3558);--co:#1240e0;--link:light-dark(#1240e0,#9db4ff);--bad:light-dark(#b3261e,#ffb0a8);--mid:light-dark(#8a5200,#ffc978)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Be Vietnam Pro","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--co);color:#fff}.w{max-width:1240px;margin:auto;padding:28px max(4vw,16px)}
+h1{font-size:clamp(30px,4.5vw,44px);line-height:1.1;margin:0 0 12px}header p{max-width:68ch;margin:0 0 20px}
+button{font:inherit;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid #ff8a3d;outline-offset:2px}
+nav,.pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center}nav button{background:transparent;color:#fff;border-color:#ffffff80;text-align:left}nav [aria-pressed=true]{background:#fff;color:#10131f}
+h2{font-size:26px;line-height:1.2;margin:0 0 6px}h3{font-size:20px;line-height:1.3;margin:0 0 12px}h4{font-size:15px;margin:22px 0 6px;color:var(--link)}
+.sub{color:var(--mut);margin:0 0 20px;max-width:70ch}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+article{background:var(--zone);padding:20px;border-radius:8px}.tag{font-weight:700;font-size:22px;color:var(--link)}
+article p{margin:0 0 10px}ul{margin:0;padding-left:20px}li{margin:0 0 7px}small{font-size:13.5px;color:var(--mut)}
+.pick{background:var(--zone);padding:16px;border-radius:8px;margin:24px 0}.pick strong{margin-right:8px}.pick [aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
+details{border-top:1px solid var(--line);padding:4px 0}summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--line)}th:nth-child(n+2),td:nth-child(n+2){width:84px}
+.Thiếu{color:var(--bad);font-weight:600}.Một{color:var(--mid);font-weight:600}
+.lines p{margin:0 0 6px}.lines b{color:var(--link)}
+#pane [data-m]{display:none}#pane .on{display:block}
+@media(max-width:640px){.two{gap:10px}.wide{display:none}.two.one{grid-template-columns:minmax(0,1fr)}.two.one .col:not(.show){display:none}#sw{display:flex!important}table{font-size:14px}th:nth-child(n+2),td:nth-child(n+2){width:66px}}
+#sw{display:none;gap:8px;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:1}#sw button{flex:1}#sw [aria-pressed=true]{background:var(--co);color:#fff}
+.two{align-items:start}article{background:#fff;color:#111;border-radius:2px;border:1px solid var(--line);box-shadow:0 2px 10px #0002;padding:clamp(16px,3vw,40px);font-size:14.5px;line-height:1.4}
+article h3{font-size:21px;margin:0 0 10px}article h4{font-size:17px;color:#111;margin:18px 0 6px}article ul,article ol{padding-left:20px}article li{margin:0 0 5px}article p{margin:0 0 7px}
+article table{font-size:14px}article td,article th{border:1px solid #9a9a9a;padding:5px 7px;width:auto!important}article th{background:#e6e6e6}.scroll{overflow-x:auto;margin:6px 0}article table{min-width:420px}
+.tag{margin-bottom:8px}</style></head><body>
+<header><div class="w"><h1>Bản báo cáo nào tốt hơn, A hay B?</h1>
+<p>Cùng một cuộc họp, hai cách viết báo cáo. A và B được bốc thăm riêng cho từng cuộc họp, nên A của cuộc này có thể là B của cuộc khác. Các cuộc họp là hư cấu.</p><p>Mỗi cuộc có hai câu hỏi: báo cáo giám đốc bên nào tốt hơn, và phần chi tiết bên nào tốt hơn.</p>
+<nav id="nav" aria-label="Cuộc họp"></nav></div></header>
+<main class="w"><div id="pane"></div>
+</main>
+<script>{
+const D=/*DATA*/,KEY="/*RUN*/";
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),$=i=>document.getElementById(i);
+const il=s=>e(s).replace(/&#42;&#42;(.+?)&#42;&#42;|\*\*(.+?)\*\*/g,(_,a,b)=>'<b>'+(a||b)+'</b>').replace(/\*([^*]+)\*/g,'<i>$1</i>');
+const md=t=>{let o='',l=t.split('\n'),i=0;while(i<l.length){const x=l[i];
+if(/^# /.test(x)){o+='<h3>'+il(x.slice(2))+'</h3>';i++}else if(/^## /.test(x)){o+='<h4>'+il(x.slice(3))+'</h4>';i++}
+else if(/^\|/.test(x)){const r=[];while(/^\|/.test(l[i]||''))r.push(l[i++].replace(/^\||\|\s*$/g,'').split('|').map(c=>il(c.trim())));o+='<div class="scroll"><table><tr>'+r[0].map(c=>'<th>'+c+'</th>').join('')+'</tr>'+r.slice(2).map(q=>'<tr>'+q.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>'}
+else if(/^- /.test(x)){o+='<ul>';while(/^- /.test(l[i]||''))o+='<li>'+il(l[i++].slice(2))+'</li>';o+='</ul>'}
+else if(/^\d+\. /.test(x)){o+='<ol>';while(/^\d+\. /.test(l[i]||''))o+='<li>'+il(l[i++].replace(/^\d+\. /,''))+'</li>';o+='</ol>'}
+else if(/^---$/.test(x)){o+='<hr>';i++}else{if(x.trim())o+='<p>'+il(x).replace(/^_(.+)_$/,'<i>$1</i>')+'</p>';i++}}return o};
+const rep=(r,k)=>`<div class="col${k=='A'?' show':''}" data-k="${k}"><div class="tag">Bản ${k}</div><article>${md(r)}</article></div>`;
+$('nav').innerHTML=D.map((m,i)=>`<button data-go="${i}">${e(m.name)}</button>`).join('');
+const pick=(i,q,t)=>`<div class="pick"><strong>${t}</strong>${['A','B','Như nhau'].map(v=>`<button data-p="${i}${q}" data-v="${v}" aria-pressed="false">${v.length<2?'Bản '+v:v}</button>`).join('')}</div>`;
+const two=(m,k)=>`<div class="two one">${rep(m.A[k],'A')}${rep(m.B[k],'B')}</div>`;
+$('pane').innerHTML='<div id="sw"><button data-s="A" aria-pressed="true">Bản A</button><button data-s="B" aria-pressed="false">Bản B</button></div>'+D.map((m,i)=>`<section data-m="${i}"><h2>${e(m.name)}</h2><p class="sub">${e(m.sub)}</p>
+<details><summary>Đọc bản chép lời của cuộc họp (${m.lines.length} câu)</summary><div class="lines">${m.lines.map(l=>`<p><b>${e(l[0])}:</b> ${e(l[1])}</p>`).join('')}</div></details>
+<h3>Báo cáo giám đốc</h3>${two(m,'director')}${pick(i,'d','Báo cáo giám đốc nào tốt hơn?')}
+<details><summary>Phần chi tiết: tóm tắt, việc cần làm, rủi ro, dòng thời gian</summary>${two(m,'report')}${pick(i,'r','Phần chi tiết nào tốt hơn?')}</details>
+<details><summary>Những điểm một báo cáo đúng phải có</summary><ul>${m.facts.map(f=>`<li>${e(f)}</li>`).join('')}</ul></details></section>`).join('')+'<p class="pick"><strong>Kết quả để gửi lại:</strong> <span id="res">chưa chọn</span></p>';
+let P={};try{P=JSON.parse(localStorage[KEY]||'{}')}catch{}
+const all=s=>document.querySelectorAll(s);
+const paint=()=>all('[data-p]').forEach(b=>b.setAttribute('aria-pressed',P[b.dataset.p]==b.dataset.v)),show=()=>{$('res').textContent=D.flatMap((m,i)=>['d','r'].filter(q=>P[i+q]).map(q=>m.id+(q=='d'?' giám đốc ':' chi tiết ')+P[i+q])).join(' · ')||'chưa chọn'};
+const go=i=>{all('[data-m]').forEach(x=>x.classList.toggle('on',x.dataset.m==i));all('[data-go]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go==i))};
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.go){go(d.go);}else if(d.s){all('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x==b));all('.col').forEach(a=>a.classList.toggle('show',a.dataset.k==d.s))}
+else if(d.p){P[d.p]=d.v;try{localStorage[KEY]=JSON.stringify(P)}catch{}paint();show()}});
+go(0);paint();show();
+}</script></body></html>

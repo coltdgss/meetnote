@@ -103,14 +103,15 @@ class _TranscriptTabState extends State<_TranscriptTab> {
                   widget.delete(i);
                 },
               ),
-              ListTile(
-                leading: const Icon(Icons.translate),
-                title: Text(t('dict_lookup')),
-                onTap: () {
-                  Navigator.pop(c);
-                  showWordsInText(context, s.text);
-                },
-              ),
+              if (!isPlayEdition)
+                ListTile(
+                  leading: const Icon(Icons.translate),
+                  title: Text(t('dict_lookup')),
+                  onTap: () {
+                    Navigator.pop(c);
+                    showWordsInText(context, s.text);
+                  },
+                ),
               ListTile(
                 leading: const Icon(Icons.swap_horiz),
                 title: Text(t('change_speaker')),
@@ -137,7 +138,7 @@ class _TranscriptTabState extends State<_TranscriptTab> {
   @override
   Widget build(BuildContext context) {
     final m = widget.m;
-    if (m.segments.isEmpty) return _empty();
+    if (m.segments.isEmpty) return _empty(null);
     final speakers = meetingSpeakers(m);
     final byLabel = {for (final s in speakers) s.label: s};
     final byLine = <int, List<Doubt>>{};
@@ -174,6 +175,26 @@ class _TranscriptTabState extends State<_TranscriptTab> {
                     ),
                     onRename: widget.renameSpeakers,
                   ),
+                  if (m.segments.any((s) => s.translation != null))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+                      child: Row(
+                        spacing: 12,
+                        children: [
+                          TranslateCredit(
+                            byPc: m.translatedOnPc,
+                            byAi: m.translatedByAi,
+                            byDeviceToo: m.translatedOffline,
+                          ),
+                          Expanded(
+                            child: Text(
+                              t('translate_machine'),
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   if (byLine.isNotEmpty)
                     Material(
                       color: scheme.tertiaryContainer,
@@ -214,8 +235,10 @@ class _TranscriptTabState extends State<_TranscriptTab> {
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(8, 8, 12, 24),
-              itemCount: lines.length + 1,
-              itemBuilder: (_, k) {
+              itemCount: lines.length + 2,
+              itemBuilder: (_, n) {
+                if (n == 0) return SpeakerPlansCard(m: m);
+                final k = n - 1;
                 if (k == lines.length) {
                   return Column(
                     children: [
@@ -305,11 +328,18 @@ class _TranscriptTabState extends State<_TranscriptTab> {
                                                 '   ${fmtTime(s.start)} · #${i + 1}',
                                             style: muted,
                                           ),
+                                          if (inSpans(m.deviceSpans, s))
+                                            TextSpan(
+                                              text:
+                                                  ' · ${t('heard_offline_mark')}',
+                                              style: muted,
+                                            ),
                                         ],
                                       ),
                                     ),
                                   ),
                                 Text(s.text, style: theme.textTheme.bodyMedium),
+                                if (s.translation != null) TranslationLine(s),
                                 if (s.original != null)
                                   Text(
                                     '${t('original_text')}: ${s.original}',

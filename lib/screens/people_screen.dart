@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:record/record.dart';
 
 import '../brand.dart';
+import '../edition.dart';
 import '../l10n.dart';
 import '../services/mic_devices.dart';
 import '../services/mic_watch.dart';
@@ -61,7 +62,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                     MediaQuery.paddingOf(context).bottom + 96,
                   ),
                   children: [
-                    const VoiceModelCard(),
+                    if (voicePrintsAllowed) const VoiceModelCard(),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
                       child: Text(
@@ -74,25 +75,30 @@ class _PeopleScreenState extends State<PeopleScreen> {
                         child: ListTile(
                           leading: PersonAvatar(id: p.id, name: p.name),
                           title: Text(p.name),
-                          subtitle: Text(
-                            [
-                              if (p.note.isNotEmpty) p.note,
-                              p.embeddings.isEmpty
-                                  ? t('no_voice')
-                                  : t('voice_count').replaceAll(
-                                      '{n}',
-                                      '${p.embeddings.length}',
-                                    ),
-                            ].join(' · '),
-                          ),
-                          trailing: Icon(
-                            p.embeddings.isEmpty
-                                ? Icons.mic_none
-                                : Icons.graphic_eq,
-                            color: p.embeddings.isEmpty
-                                ? Theme.of(context).colorScheme.outline
-                                : Theme.of(context).colorScheme.primary,
-                          ),
+                          subtitle: voicePrintsAllowed || p.note.isNotEmpty
+                              ? Text(
+                                  [
+                                    if (p.note.isNotEmpty) p.note,
+                                    if (voicePrintsAllowed)
+                                      p.embeddings.isEmpty
+                                          ? t('no_voice')
+                                          : t('voice_count').replaceAll(
+                                              '{n}',
+                                              '${p.embeddings.length}',
+                                            ),
+                                  ].join(' · '),
+                                )
+                              : null,
+                          trailing: !voicePrintsAllowed
+                              ? null
+                              : Icon(
+                                  p.embeddings.isEmpty
+                                      ? Icons.mic_none
+                                      : Icons.graphic_eq,
+                                  color: p.embeddings.isEmpty
+                                      ? Theme.of(context).colorScheme.outline
+                                      : Theme.of(context).colorScheme.primary,
+                                ),
                           onTap: () => openPerson(context, p),
                         ),
                       ),
@@ -178,7 +184,7 @@ class _VoiceModelCardState extends State<VoiceModelCard> {
     try {
       await _engine.download();
     } catch (e) {
-      if (mounted) setState(() => _error = friendlyError('$e'));
+      if (mounted) setState(() => _error = '$e');
     }
     await _check();
   }
@@ -213,9 +219,12 @@ class _VoiceModelCardState extends State<VoiceModelCard> {
                         onChanged: (v) => s.setBool('voiceMatch', v),
                       )
                     else if (_ready == false && progress == null)
-                      FilledButton.tonal(
-                        onPressed: _download,
-                        child: Text('${t('download')} 28 MB'),
+                      // Long in some languages and with large text.
+                      Flexible(
+                        child: FilledButton.tonal(
+                          onPressed: _download,
+                          child: Text('${t('download')} 28 MB'),
+                        ),
                       ),
                   ],
                 ),
@@ -234,10 +243,7 @@ class _VoiceModelCardState extends State<VoiceModelCard> {
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      _error!,
-                      style: TextStyle(color: theme.colorScheme.error),
-                    ),
+                    child: ErrorNote(_error!),
                   ),
               ],
             ),
@@ -310,7 +316,7 @@ class _PersonScreenState extends State<PersonScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(friendlyError('$e'))));
+            .showSnackBar(SnackBar(content: Text(sayError(e))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -404,54 +410,56 @@ class _PersonScreenState extends State<PersonScreen> {
                   decoration: InputDecoration(labelText: t('person_note')),
                   onEditingComplete: _saveFields,
                 ),
-                SectionTitle(t('voice_samples'), icon: Icons.graphic_eq),
-                if (p.prints.isEmpty)
-                  Text(t('no_voice'), style: theme.textTheme.bodySmall),
-                for (final v in p.prints.reversed)
-                  if (!_removing.contains(v))
-                    Card(
-                      child: ListTile(
-                        leading: Icon(
-                          v.source == 'sample'
-                              ? Icons.mic
-                              : Icons.groups_outlined,
-                        ),
-                        title: Text(
-                          v.source == 'sample'
-                              ? t('sample_from_app')
-                              : '${t('sample_from_meeting')}: ${v.note}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(fmtDate(v.createdAt)),
-                        trailing: IconButton(
-                          tooltip: t('delete'),
-                          icon: const Icon(Icons.close),
-                          onPressed: () => _removeSample(p, v),
+                if (voicePrintsAllowed) ...[
+                  SectionTitle(t('voice_samples'), icon: Icons.graphic_eq),
+                  if (p.prints.isEmpty)
+                    Text(t('no_voice'), style: theme.textTheme.bodySmall),
+                  for (final v in p.prints.reversed)
+                    if (!_removing.contains(v))
+                      Card(
+                        child: ListTile(
+                          leading: Icon(
+                            v.source == 'sample'
+                                ? Icons.mic
+                                : Icons.groups_outlined,
+                          ),
+                          title: Text(
+                            v.source == 'sample'
+                                ? t('sample_from_app')
+                                : '${t('sample_from_meeting')}: ${v.note}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(fmtDate(v.createdAt)),
+                          trailing: IconButton(
+                            tooltip: t('delete'),
+                            icon: const Icon(Icons.close),
+                            onPressed: () => _removeSample(p, v),
+                          ),
                         ),
                       ),
-                    ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: _busy ? null : _record,
-                  icon: _busy
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.mic),
-                  label: Text(t('record_sample')),
-                ),
-                if (p.prints.length < 2)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      t('sample_more_hint'),
-                      style: theme.textTheme.bodySmall,
-                    ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: _busy ? null : _record,
+                    icon: _busy
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.mic),
+                    label: Text(t('record_sample')),
                   ),
-                const SizedBox(height: 12),
-                const VoiceModelCard(),
+                  if (p.prints.length < 2)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        t('sample_more_hint'),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  const VoiceModelCard(),
+                ],
               ],
             ),
           ),
@@ -461,15 +469,23 @@ class _PersonScreenState extends State<PersonScreen> {
   }
 }
 
-/// Records a voice sample as 16 kHz WAV. Returns its path, or null.
-Future<String?> recordVoiceSample(BuildContext context) => showDialog<String>(
+/// Records a voice sample as 16 kHz WAV. Returns its path, or null. With
+/// [text] the user reads that instead of a passage of their choice; [path]
+/// is where the file goes, else with the samples of people.
+Future<String?> recordVoiceSample(
+  BuildContext context, {
+  String? text,
+  String? path,
+}) => showDialog<String>(
   context: context,
   barrierDismissible: false,
-  builder: (_) => const _SampleDialog(),
+  builder: (_) => _SampleDialog(text: text, path: path),
 );
 
 class _SampleDialog extends StatefulWidget {
-  const _SampleDialog();
+  const _SampleDialog({this.text, this.path});
+  final String? text;
+  final String? path;
 
   @override
   State<_SampleDialog> createState() => _SampleDialogState();
@@ -477,7 +493,8 @@ class _SampleDialog extends StatefulWidget {
 
 class _SampleDialogState extends State<_SampleDialog> {
   static const _max = 30;
-  static const _min = 5;
+  // A sentence to read can be short.
+  late final _min = widget.text == null ? 5 : 2;
   final _rec = AudioRecorder();
   final _mics = MicLister();
   final _watch = Stopwatch();
@@ -507,7 +524,7 @@ class _SampleDialogState extends State<_SampleDialog> {
       setState(() => _error = t('mic_denied_settings'));
       return;
     }
-    final path = await PeopleStore.instance.newSamplePath();
+    final path = widget.path ?? await PeopleStore.instance.newSamplePath();
     final s = Settings.instance;
     final mic = chooseMic(
       await _mics.list(limit: const Duration(seconds: 3)),
@@ -546,7 +563,7 @@ class _SampleDialogState extends State<_SampleDialog> {
       _watch.reset();
       setState(() {
         _path = null;
-        _error = t('sample_too_short');
+        _error = t(widget.text == null ? 'sample_too_short' : 'read_too_short');
       });
       return;
     }
@@ -568,34 +585,36 @@ class _SampleDialogState extends State<_SampleDialog> {
     final recording = _path != null;
     final secs = _watch.elapsed.inSeconds;
     return AlertDialog(
-      title: Text(t('record_sample')),
+      title: Text(t(widget.text == null ? 'record_sample' : 'read_now')),
       scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(t('sample_read_hint'), style: theme.textTheme.bodySmall),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            children: [
-              for (final (code, label) in [
-                for (final l in appLanguages)
-                  if (voiceScripts.containsKey(l.code)) (l.code, l.native),
-              ])
-                ChoiceChip(
-                  label: Text(label),
-                  selected: _lang == code,
-                  onSelected: recording
-                      ? null
-                      : (_) => setState(() {
-                          _lang = code;
-                          _idx = 0;
-                        }),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
+          if (widget.text == null) ...[
+            Text(t('sample_read_hint'), style: theme.textTheme.bodySmall),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final (code, label) in [
+                  for (final l in appLanguages)
+                    if (voiceScripts.containsKey(l.code)) (l.code, l.native),
+                ])
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: _lang == code,
+                    onSelected: recording
+                        ? null
+                        : (_) => setState(() {
+                            _lang = code;
+                            _idx = 0;
+                          }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
           Container(
             key: const ValueKey('sample_passage'),
             width: double.infinity,
@@ -605,26 +624,27 @@ class _SampleDialogState extends State<_SampleDialog> {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
-              voiceScripts[_lang]![_idx],
+              widget.text ?? voiceScripts[_lang]![_idx],
               style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
             ),
           ),
-          Row(
-            children: [
-              Text(
-                '${_idx + 1}/${voiceScripts[_lang]!.length}',
-                style: theme.textTheme.bodySmall,
-              ),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: () => setState(
-                  () => _idx = (_idx + 1) % voiceScripts[_lang]!.length,
+          if (widget.text == null)
+            Row(
+              children: [
+                Text(
+                  '${_idx + 1}/${voiceScripts[_lang]!.length}',
+                  style: theme.textTheme.bodySmall,
                 ),
-                icon: const Icon(Icons.refresh, size: 18),
-                label: Text(t('sample_next')),
-              ),
-            ],
-          ),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: () => setState(
+                    () => _idx = (_idx + 1) % voiceScripts[_lang]!.length,
+                  ),
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: Text(t('sample_next')),
+                ),
+              ],
+            ),
           InkWell(
             onTap: () => setState(() => _tips = !_tips),
             child: Padding(

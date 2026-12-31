@@ -1,7 +1,9 @@
 import 'dart:convert';
 
+import '../edition.dart';
 import '../models.dart';
 import '../languages.dart';
+import 'prompt_book.dart';
 
 /// JSON schema of the meeting analysis. Every object lists all of its keys as
 /// required and forbids extra keys, which Claude structured outputs needs.
@@ -161,18 +163,12 @@ class ReportPart {
 
   /// Follows the transcript in the request, so all parts share the same
   /// system prompt and transcript (one cacheable prefix).
-  String get task =>
-      'TASK FOR THIS REQUEST: fill only these fields of the report: '
-      '${keys.join(', ')}. The other fields are written in separate requests; '
-      'do not write them.';
+  String get task => prompt('part_task', [keys.join(', ')]);
 }
 
 /// A piece of work with [rules] of its own, sent with the same system
 /// prompt and transcript as the parts of the report.
-String separateTask(String rules) =>
-    'TASK FOR THIS REQUEST: do not write any of the report fields described '
-    'above. Do a separate piece of work instead, and follow only these '
-    'instructions for its content, length and language:\n\n$rules';
+String separateTask(String rules) => '${prompt('separate_task')}\n\n$rules';
 
 /// The big picture, written in a first pass over the whole transcript
 /// before the other parts (see [overviewContext]).
@@ -201,23 +197,7 @@ String synthesisContext(Map<String, dynamic> report) {
     ..remove('summary')
     ..remove('logic')
     ..remove('timeline');
-  return 'FINAL PASS. The report below was written in separate parts at the '
-      'same time, each from this transcript and the big picture. Read it '
-      'together with the transcript, then write summary again as ONE '
-      'connected account of the whole meeting, the way a participant would '
-      'brief a colleague who missed it:\n'
-      '- why the meeting happened and who was there on each side;\n'
-      '- how the discussion moved from one subject to the next and why: '
-      'what raised each subject, what it led to, how one point answered, '
-      'changed or depended on another (use words like because, so, which '
-      'led to, in the end);\n'
-      '- what was decided and on what grounds, what the customer or other '
-      'side really wants, and what stays open or risky.\n'
-      'Write 3-6 paragraphs separated by a blank line, following the LENGTH '
-      'guide; not a list of topics. Keep every name, number and date exactly '
-      'as in the transcript. Agree with the decisions and conclusions below; '
-      'where they conflict with the transcript, follow the transcript.\n'
-      'REPORT PARTS:\n'
+  return '${prompt('synthesis')}\n'
       '${const JsonEncoder.withIndent(' ').convert(r)}';
 }
 
@@ -225,13 +205,7 @@ String synthesisContext(Map<String, dynamic> report) {
 /// wrote from the whole transcript, so the parts, written at the same time,
 /// all tell the same story.
 String overviewContext(Object? overview) =>
-    'BIG PICTURE of this meeting, written in an earlier pass from the whole '
-    'transcript. Use it as the anchor that ties your part to the rest of '
-    'the report: the same people and roles, the same storyline (which '
-    'phase each line belongs to and how it links to the others), the same '
-    'key facts, goal, conclusions and final decisions. When you write about '
-    'one point, say how it connects to the rest where the storyline shows '
-    'it. Depart from it only where the transcript clearly says otherwise.\n'
+    '${prompt('big_picture')}\n'
     '${const JsonEncoder.withIndent(' ').convert(overview)}';
 
 /// The parts of a fast report. The summary, the customer details and the
@@ -277,22 +251,44 @@ const reportParts = [
   ),
 ];
 
-/// How much the model writes and checks in each analysis mode.
-const _modeRules = {
-  'quick': '''
-ANALYSIS MODE: QUICK. Keep each item short, but summary, topics and key points still follow the LENGTH guide. In the logic evaluation give only the 3 most important arguments, only clear contradictions or fallacies, at most 3 gaps and at most 3 recommendations; 3-6 timeline items.''',
-  'deep': '''
-ANALYSIS MODE: DEEP. Cover every important point and argument. Timeline items should follow each topic change.''',
-  'expert': '''
-ANALYSIS MODE: EXPERT. Work like a professional analyst and be exhaustive:
-- For each argument, check claim, data, warrant (why the data supports the claim) and possible rebuttals; put this reasoning in comment.
-- Trace each decision back to the arguments behind it and say in gaps if a decision lacks support.
-- Check numbers and dates for consistency across the whole meeting.
-- Note who dominated the discussion and whose points were ignored, if relevant.
-- Look for hidden assumptions, missing stakeholders, risks, dependencies and second-order effects.
-- recommendations: concrete next steps that would improve the decision or the next meeting.
-- Timeline items should follow each topic change, with precise line numbers.''',
-};
+/// The parts of a report two models share (commercial edition, when the
+/// server has `report_mix` on). The main model writes this one, in one
+/// request, next to the director's report; there is no pass that writes the
+/// summary a second time.
+final mixedSummary = ReportPart(
+  'summary',
+  [...overviewPart.keys, ...reportParts.first.keys],
+  '${overviewPart.hintShape}\ntogether with\n${reportParts.first.hintShape}\n'
+      'as one object',
+  fast: false,
+);
+
+/// Follows the [mixedSummary] request.
+String get mixedSummaryNote => prompt('mixed_summary');
+
+/// The lighter parts: the fast model writes them, all at the same time.
+final mixedParts = [
+  for (final p in reportParts.skip(1))
+    ReportPart(p.id, p.keys, p.hintShape, fast: true),
+];
+
+/// Added to the parts two models write at the same time: names, topics and
+/// notes from while the meeting was recorded, so they start from the same
+/// picture. Null when nothing was noted.
+String? notesContext(Meeting m) {
+  if (m.liveChunks.isEmpty) return null;
+  final names = m.speakerGuesses.entries.map((e) => '${e.key} = ${e.value}');
+  return [
+    prompt('live_notes'),
+    if (names.isNotEmpty) 'Speakers: ${names.join(', ')}',
+    for (final c in m.liveChunks)
+      if (c.notes.isNotEmpty)
+        '- ${fmtTime(c.start)}-${fmtTime(c.end)}: ${c.notes}',
+  ].join('\n');
+}
+
+/// Ways to analyse: how much the model writes and checks.
+const _modes = {'quick', 'deep', 'expert'};
 
 /// Kinds of meeting, in the order the app offers them. Each is a summary
 /// template: it tunes what the analysis looks for and how it lays out the
@@ -316,25 +312,20 @@ String meetingTypeRule(String type, {String custom = ''}) {
   if (type == 'custom') {
     final c = custom.trim();
     if (c.isEmpty) return '';
-    return 'MEETING TYPE: the user\'s own template. Follow these instructions '
-        'from the user for what to focus on and how to lay out the summary, '
-        'key points and action items, as long as they fit the JSON fields:\n$c';
+    return prompt('type_custom', [c]);
   }
-  return _typeRules[type] ?? '';
+  if (type == 'general' || !meetingTypes.contains(type)) return '';
+  return prompt(
+    isPlayEdition && _wordedForPlay.contains(type)
+        ? 'type_play_$type'
+        : 'type_$type',
+  );
 }
 
-/// What to look for in each kind of meeting.
-const _typeRules = {
-  'general': '',
-  'standup': 'MEETING TYPE: stand-up / regular status meeting (giao ban). Lay the summary out person by person: for each speaker, what they finished since last time, what they will do next, and what blocks them. key_points: one per person. Put every blocker in logic.gaps and every follow-up on a blocker in action_items with its owner. Keep logic evaluation short: judge only claims about progress and deadlines.',
-  'one_on_one': 'MEETING TYPE: one-on-one (manager and team member). Focus on feedback given and received, wellbeing and workload, goals and career growth, problems raised and the support promised. action_items: commitments each side made. Write with tact; do not judge the person, only the reasoning.',
-  'project': 'MEETING TYPE: project/progress meeting. Focus on status, blockers, owners, deadlines and schedule risk.',
-  'sales': 'MEETING TYPE: sales/client meeting. Focus on customer needs, objections, pricing, commitments made to the client and next steps to close.',
-  'brainstorm': 'MEETING TYPE: brainstorming. List every idea in key_points, judge feasibility in logic.arguments, and do not penalise early ideas for lacking evidence.',
-  'interview': 'MEETING TYPE: interview. Focus on the candidate\'s answers, evidence for skills claimed, consistency, and strengths/concerns.',
-  'training': 'MEETING TYPE: training/lecture. Focus on concepts taught, examples, and points that need review; logic evaluates the clarity and correctness of explanations.',
-  'negotiation': 'MEETING TYPE: negotiation. Focus on each side\'s positions and interests, concessions, leverage, and agreed or open terms.',
-};
+/// Meeting types the commercial edition words differently: it reports what
+/// was said and never rates an employee or a job candidate or infers their
+/// health, which European AI and labour law treat as high risk.
+const _wordedForPlay = {'one_on_one', 'interview'};
 
 String analysisSystemPrompt(
   String outputLang, {
@@ -343,60 +334,18 @@ String analysisSystemPrompt(
   String customTemplate = '',
   int durationSec = 0,
 }) {
-  final lang = outputLang == 'both'
-      ? 'Write every text value in Vietnamese, then a line break, then the same text in Japanese.'
+  final pair = writtenPair(outputLang);
+  final lang = pair != null
+      ? 'Write every text value in ${pair.$1}, then a line break, then the same text in ${pair.$2}.'
       : 'Write every text value in ${writtenName(outputLang)}.';
-  return '''
-You analyse meeting transcripts for people who attend many meetings. The transcript may be in any language or a mix of languages (often Vietnamese, Japanese or English). $lang
-Keep names, numbers, product names and quotes exactly as spoken. Never invent facts that are not in the transcript; when something is unclear, say so.
-
-NUMBERS. Use only numbers, amounts, dates and percentages that someone said; do not calculate or estimate new ones. The app flags every number in your text that it cannot find in the transcript.
-
-CITATIONS. Every transcript line starts with [#N time], where N is the line number. Wherever a field asks for seg, give the N of the line where the point is said. Wherever a field asks for quote, copy 5-25 consecutive words from that same line exactly as written, in the original language, without translating, correcting or shortening inside the quote. The app checks every quote against the transcript and flags those it cannot find, so never paraphrase inside quote.
-The transcript comes from speech recognition and may contain misheard words. If a word does not make sense, interpret it from context and mention the doubt in comment; do not build a claim, contradiction or fallacy on a likely recognition error.
-
-WHOLE PICTURE FIRST. Read the whole transcript before writing anything. Work out what the meeting was for, how the discussion developed and where it ended; a point made early may be changed, answered or dropped later. Judge every statement in the light of the whole meeting, not on its own.
-
-Fill the JSON fields as follows:
-- overview: the big picture, settled before everything else and agreed with by every other field.
-  - goal: what the meeting was for, in 1-2 sentences.
-  - participants: who is who. For each speaker label that spoke: speaker is the label, name the name if known (else ""), role their role and side as the transcript shows it (for example "sales lead, our side", "IT manager, customer", "unknown").
-  - flow: how the discussion developed from start to end, in 3-6 sentences (the main turns and why the talk turned, not every topic).
-  - storyline: the meeting as 3-12 phases in order, each with start_seg and end_seg, what (what happened in it, 1-2 sentences with the concrete facts) and link (how it follows from an earlier phase or leads to a later one: a question it answers, a problem it raises, a decision it prepares; "" for the first).
-  - key_facts: up to 20 facts every part of the report must get right: organisations, products, figures, prices, dates and deadlines, exactly as spoken, each with who said it.
-  - outcome: where the meeting ended: what was settled, what stays open.
-  - conclusions: the 3-7 main conclusions a participant should take away, each with seg and quote of the line that supports it best.
-- title: a short title for the meeting.
-- summary: the story of the meeting, as long as the LENGTH guide below says, in paragraphs separated by a blank line: why it happened, how the discussion moved from one subject to the next and why, what was decided and on what grounds, and what stays open. Connect the points (because, so, which led to); do not just list topics. Name the organisations, people, products, figures and dates that matter.
-- topics: the meeting by subject, in order, as many as the LENGTH guide says. title is the subject; start_seg and end_seg are its first and last line numbers; points are 2-6 short, concrete bullet points of what was said: facts, figures, names of organisations and people, reasons, examples, who said what. Not vague ("they discussed X") but the substance ("X has 120 students in 3 universities").
-- key_points: the most important points. text is one sentence; seg and quote point to the line where the point is made.
-- customer_intent: what the customer (or the outside party: client, partner, candidate, other side) really wants. Work in this order:
-  1. Find who is on the customer side from names, roles and what they say; read their lines most closely.
-  2. Collect their signals: the questions they ask, the problems or pain points they describe, the criteria they care about (price, time, quality, risk, support), commitments they make or ask for, and hesitations or objections.
-  3. From those signals, infer primary (their main goal, one sentence) and secondary (another goal or underlying need, or "").
-  4. interest: high (clear commitment or next steps they asked for), medium (interested but conditional or undecided), low (doubts, objections or pushing it away), unknown (not enough said).
-  5. assessment: 2-4 sentences explaining the judgement and what would move them forward.
-  6. evidence: 2-5 of their own lines that support it, each with seg and quote.
-  Never guess: when the transcript does not show it, write "Chưa đủ thông tin" (in the report language) in primary and assessment and set interest to unknown. If there is no customer or outside party, assess the main stakeholders' purpose the same way.
-- highlights: the 3-5 most notable moments of the meeting: agreement or enthusiasm, a strong idea, an upsell or new opportunity, a key decision or breakthrough. text says what happened and why it matters; seg and quote point to the line. Only real moments from the transcript; fewer or none if there were none.
-- customer_questions: every question the customer or outside party asked, in order. question in a few words; asked_by is the speaker; answer is what the other side answered, in 1-2 sentences with any figures given, or "" if nobody answered; answered is false when it was not answered or only partly. seg and quote point to the question.
-- risks: risks, concerns, hesitations, objections and obstacles raised or clearly implied (cost, timing, regulation, quality, competition, trust), each with seg and quote. Empty if none.
-- decisions: what was decided or agreed, including agreements both sides reached and next meetings set, with text, and seg and quote of the line where the decision is stated or agreed. status: final (stands at the end of the meeting), changed (decided, then changed or reversed later in the meeting: note says what replaced it, with the line number like [#N]), or tentative (agreed only provisionally or pending a check: note says on what). note is "" for a plain final decision. Empty if nothing was decided.
-- action_items: concrete tasks, with seg and quote of the line where the task is assigned or agreed. owner is the person responsible (use the speaker label or name used in the meeting, or "" if unknown); due is the deadline as spoken, or "".
-- logic: a structured evaluation of the reasoning in the meeting.
-  - arguments: each important claim or proposal, with who said it, seg and quote where it is said, the evidence given for it, and a verdict: strong (claim backed by data, examples or sound reasoning), weak (some support but gaps or assumptions), unsupported (no support given).
-  - contradictions: statements that conflict with each other or with a decision; seg and quote point to one of the conflicting statements and description names both sides.
-  - fallacies: logical fallacies or reasoning errors (for example hasty generalisation, false dilemma, appeal to authority, circular reasoning, slippery slope, ad hominem), with seg, the quote and why it is a problem. Only list clear cases.
-  - gaps: missing information, unverified assumptions or risks nobody addressed.
-  - open_questions: questions raised but not answered.
-  - score: 0-10 for how logical and well-founded the discussion was overall; overall explains the score in 2-4 sentences.
-- recommendations: suggested next steps or improvements based on the analysis.
-- timeline: the meeting in chronological order, one item per topic or phase, with start_seg and end_seg (the first and last line numbers of that part), a short topic and a 1-2 sentence summary.
-
-${_modeRules[mode] ?? _modeRules['deep']}
-${lengthGuide(durationSec)}
-${meetingTypeRule(meetingType, custom: customTemplate)}
-LANGUAGE: $lang This holds for every field except quote, even when the transcript is in another language.''';
+  return [
+    prompt('analysis', [lang]),
+    '',
+    prompt('mode_${_modes.contains(mode) ? mode : 'deep'}'),
+    lengthGuide(durationSec),
+    meetingTypeRule(meetingType, custom: customTemplate),
+    prompt('analysis_language', [lang]),
+  ].join('\n');
 }
 
 /// How long the summary should be for a meeting of [durationSec]: longer
@@ -408,9 +357,7 @@ String lengthGuide(int durationSec) {
   final topics = between(min / 8, 3, 10);
   final points = between(min / 6, 5, 15);
   final what = min > 0 ? 'This meeting lasted about $min minutes, so: ' : '';
-  return 'LENGTH. ${what}summary about $sentences sentences, '
-      '$topics topics, about $points key points. A long meeting must not be '
-      'squeezed into a short summary: cover every subject that took real time.';
+  return prompt('length', [what, '$sentences', '$topics', '$points']);
 }
 
 /// Claude effort level and output budget for each mode.
@@ -517,13 +464,10 @@ const termsSchemaHint = '''
 Reply with one JSON object only:
 {"terms":[""],"corrections":[{"seg":0,"wrong":"","right":""}],"speakers":[{"label":"","name":"","seg":0}],"meanings":[{"term":"","reading":"","vi":""}]}''';
 
-const termsSystemPrompt = '''
-You read a meeting transcript made by speech recognition. It may be in Vietnamese, Japanese, English or a mix. Every line starts with [#N time], where N is the line number.
-
-1. terms: list the proper nouns and specialist terms that occur: names of people, companies, products, projects, places, acronyms and technical words, written the way they should be spelled. At most 60 items, each at most 6 words. Leave out ordinary words.
-2. corrections: list only clear recognition errors, where a word was heard as a similar-sounding word and the context proves the right spelling (for example the known terms, or the same name written correctly elsewhere). seg is the line number, wrong is copied exactly from that line, right is the replacement. Do not fix grammar, style, filler words or word order, and do not translate. When unsure, leave it out. An empty list is a good answer.
-3. speakers: for a speaker label (A, B, ...) whose name the transcript makes clear, give the name and the line number seg that shows it, for example a self-introduction ("I am Lan", "田中です") or someone answering when called by name. Prefer the spelling of a known participant. Leave out labels you are not sure about.
-4. meanings: for each Japanese item in terms that is not a person's name, its reading in hiragana and a short Vietnamese meaning as used in this meeting (at most 12 words). At most 30 items. Leave reading empty when unsure.''';
+/// [meaningLang]: the language the app is shown in, for the meanings. Their
+/// JSON key stays `vi`, from when they were always Vietnamese.
+String termsSystemPrompt(String meaningLang) =>
+    prompt('terms', [writtenName(meaningLang)]);
 
 /// Schema of the notes made while a meeting is recorded: the term pass for
 /// one stretch, plus short notes and topics for the draft summary.
@@ -541,16 +485,12 @@ Reply with one JSON object only:
 
 /// The term pass instructions, plus notes and topics, for one stretch of a
 /// meeting that is still being recorded.
-String chunkSystemPrompt(String outputLang) {
+String chunkSystemPrompt(String outputLang, {String meaningLang = 'vi'}) {
   final lang = writtenName(outputLang);
-  return '''$termsSystemPrompt
-
-The transcript is one stretch of a meeting that is still going on. Summaries of the earlier stretches, if any, come first and are context only: line numbers refer to this stretch.
-5. notes: 2-4 sentences in $lang on what this stretch discussed, decided or assigned. Use only what was said.
-6. topics: this stretch in order, one item per topic, with start_seg and end_seg (first and last line of the topic), a short topic and a one-sentence summary, both in $lang.''';
+  return '${termsSystemPrompt(meaningLang)}\n\n${prompt('chunk_notes', [lang])}';
 }
 
-/// The term pass's Vietnamese meanings: term -> "【reading】 meaning".
+/// The term pass's meanings: term -> "【reading】 meaning".
 Map<String, String> parseMeanings(Object? raw) => {
   for (final m in (raw is List ? raw : const []))
     if (m is Map &&
@@ -594,90 +534,3 @@ const chatWebApps = [
   ('Claude', 'https://claude.ai/new'),
   ('Gemini', 'https://gemini.google.com/app'),
 ];
-
-/// Instructions for analysing a meeting in a chat app (Claude, Gemini,
-/// ChatGPT) the user already pays for, which has no API key MeetNote could
-/// use. Same analysis as the app's own, written as a readable report.
-String chatAppAnalysisPrompt(
-  String outputLang, {
-  String meetingType = 'general',
-  String customTemplate = '',
-}) {
-  final lang = outputLang == 'both'
-      ? 'Write the report in Vietnamese, with each paragraph followed by the same text in Japanese.'
-      : 'Write the report in ${writtenName(outputLang)}.';
-  return '''
-Analyse the meeting transcript below (or attached). It may be in any language or a mix of languages, and comes from speech recognition, so some words may be misheard: interpret them from context and do not build conclusions on a likely recognition error. $lang
-Keep names, numbers and product names exactly as spoken. Use only numbers someone said; never invent facts. Every transcript line starts with [#N time]: after each point, cite the line as [#N] with a short exact quote in the original language.
-
-Write these sections, with headings:
-1. Title and summary (5-10 sentences: purpose, main discussion, outcome).
-2. Key points.
-3. Decisions.
-4. Action items: task, owner, deadline as spoken.
-5. Logic evaluation: each important claim or proposal with who said it, the evidence given and a verdict (strong / weak / unsupported); contradictions; clear logical fallacies; missing information and unaddressed risks; open questions; an overall score 0-10 with 2-4 sentences explaining it.
-6. Recommendations.
-7. Timeline: the meeting in order, one line per topic or phase with its time range and a 1-2 sentence summary.
-${meetingTypeRule(meetingType, custom: customTemplate)}''';
-}
-
-/// Short instructions that make a chat app turn the transcript into a
-/// report an executive assistant would hand to the director, laid out to
-/// be printed. The user sees this text in the chat box and may edit it, so
-/// it is in Vietnamese when the app is ([uiLang]) and in English otherwise;
-/// the report itself is in [outputLang].
-String execReportPrompt(String outputLang, {String uiLang = 'vi'}) {
-  if (uiLang == 'vi') {
-    final lang = switch (outputLang) {
-      'both' => 'tiếng Việt, mỗi đoạn kèm bản tiếng Nhật ngay dưới',
-      'meeting' => 'ngôn ngữ chính của cuộc họp',
-      'vi' => 'tiếng Việt',
-      _ => languageOf(outputLang)?.native ?? 'tiếng Việt',
-    };
-    return '''
-Bạn là trợ lý giám đốc. Từ bản chép lời cuộc họp kèm theo, lập báo cáo trình giám đốc. Ngôn ngữ báo cáo: $lang.
-
-NỘI DUNG (theo thứ tự, bỏ mục không có nội dung)
-1. Tiêu đề, ngày họp, thành phần, thời lượng; kết luận chính trong 2–3 câu.
-2. Việc cần giám đốc quyết định – bảng: Vấn đề | Tình trạng | Đề xuất.
-3. Nội dung đã thống nhất – gạch đầu dòng.
-4. Rủi ro và hướng xử lý – đánh số, quan trọng nhất trước.
-5. Việc tiếp theo – bảng: Việc | Phụ trách | Hạn.
-6. Điểm cần nghe lại – kèm mốc thời gian.
-
-QUY TẮC
-- Chỉ dùng thông tin trong bản chép; thiếu thì ghi "chưa rõ". Bản chép do máy nhận diện nên có thể sai chữ: chỗ nghi ngờ đưa vào mục 6.
-- Tách rõ điều đã chốt, điều đang bàn và đề xuất của bạn.
-- Câu ngắn; giữ đúng số liệu, tên riêng, ngày tháng.
-
-TRÌNH BÀY
-- Tạo file Word hoặc PDF, A4 dọc, lề 2 cm, gọn trong 1–2 trang, có số trang.
-- Một phông chữ: tiêu đề 16pt, đề mục 13pt đậm, nội dung và bảng 11pt, giãn dòng 1,15, ít khoảng trống.
-- Bảng rộng hết khổ, dòng đầu tô xám nhạt; không cắt ngang dòng của bảng, không để đề mục rời khỏi nội dung khi sang trang.
-- Nếu không tạo được file, trình bày ngay trong khung chat theo đúng bố cục trên.''';
-  }
-  final lang = outputLang == 'both'
-      ? 'Vietnamese, with each paragraph followed by the same text in Japanese'
-      : writtenName(outputLang);
-  return '''
-You are the director's executive assistant. From the attached meeting transcript, write a report for the director. Report language: $lang.
-
-CONTENT (in this order, headings in the report language, skip empty sections)
-1. Title, meeting date, participants, duration; main conclusion in 2-3 sentences.
-2. Decisions needed from the director - table: Issue | Status | Recommendation.
-3. What was agreed - bullets.
-4. Risks and how to handle them - numbered, most important first.
-5. Next steps - table: Task | Owner | Due.
-6. Points to listen to again - with timestamps.
-
-RULES
-- Use only what is in the transcript; write "unclear" when something is missing. It comes from speech recognition and may contain wrong words: put doubtful points in section 6.
-- Keep apart what was decided, what is still being discussed and what you recommend.
-- Short sentences; keep figures, names and dates exact.
-
-LAYOUT
-- Make a Word or PDF file: A4 portrait, 2 cm margins, 1-2 pages, page numbers.
-- One font: title 16pt, headings 13pt bold, text and tables 11pt, line spacing 1.15, little empty space.
-- Full-width tables with a light grey header row; no table row split across pages, no heading left apart from its text.
-- If you cannot make a file, answer in the chat with this same layout.''';
-}

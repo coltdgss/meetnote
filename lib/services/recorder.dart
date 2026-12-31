@@ -6,6 +6,7 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:record/record.dart';
 
 import '../edition.dart';
+import '../l10n.dart';
 import '../platform.dart';
 import 'keep_alive.dart';
 
@@ -34,13 +35,15 @@ class _KeepAliveHandler extends TaskHandler {
   Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {}
 }
 
+/// The Android notification channel of recording and processing.
+const recordingChannel = 'recording';
+
 void initForegroundService() {
   FlutterForegroundTask.init(
     androidNotificationOptions: AndroidNotificationOptions(
-      channelId: 'recording',
-      channelName: 'Recording & processing',
-      channelDescription:
-          'Shown while a meeting is being recorded or processed',
+      channelId: recordingChannel,
+      channelName: t('notif_channel_rec'),
+      channelDescription: t('notif_channel_rec_desc'),
       onlyAlertOnce: true,
     ),
     iosNotificationOptions: const IOSNotificationOptions(
@@ -138,8 +141,9 @@ class MeetingRecorder {
     required int bitRate,
     bool calls = false,
   }) {
-    // Auto starts as room; the recording screen moves it to far when
-    // voices turn out too quiet.
+    // Room is no longer a choice of its own ("Meeting room" on screen is
+    // far); auto starts as room, and the recording screen moves it to far
+    // when voices turn out too quiet.
     final room = micMode == 'room' || micMode == 'auto';
     final far = micMode == 'far';
     // A microphone plugged in: worn, or put by a loudspeaker. It cleans up

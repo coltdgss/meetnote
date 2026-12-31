@@ -1,8 +1,8 @@
 part of '../meeting_screen.dart';
 
 class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message, required this.onRetry});
-  final String message;
+  const _ErrorBanner({required this.error, required this.onRetry});
+  final String error;
   final VoidCallback onRetry;
 
   @override
@@ -16,12 +16,19 @@ class _ErrorBanner extends StatelessWidget {
           Icon(Icons.error, color: scheme.onErrorContainer),
           const SizedBox(width: 12),
           Expanded(
-            child: SelectableText(
-              message,
-              style: TextStyle(color: scheme.onErrorContainer),
+            child: ErrorNote(
+              error,
+              color: scheme.onErrorContainer,
+              recordingKept: true,
             ),
           ),
-          TextButton(onPressed: onRetry, child: Text(t('retry'))),
+          if (isPlayEdition && Account.instance.outOfMinutes)
+            TextButton(
+              onPressed: () => openPlans(context, 'quota'),
+              child: Text(t('plan_see')),
+            )
+          else
+            TextButton(onPressed: onRetry, child: Text(t('retry'))),
         ],
       ),
     );
@@ -158,6 +165,81 @@ class _MicGapsBannerState extends State<_MicGapsBanner> {
                       ),
                   ],
                 ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Parts the device heard while the live service could not be reached. They
+/// are used as they are; [provider] (null: not possible) can do one again.
+class _DeviceSpansBanner extends StatelessWidget {
+  const _DeviceSpansBanner({
+    required this.spans,
+    required this.seek,
+    required this.provider,
+    required this.busy,
+    required this.onAgain,
+  });
+  final List<MicGap> spans;
+  final Future<void> Function(Object?) seek;
+  final String? provider;
+  final bool busy;
+  final void Function(MicGap) onAgain;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final again = provider == null
+        ? null
+        : t('rehear_online').replaceAll('{p}', providerLabel(provider!));
+    return Material(
+      key: const ValueKey('device_spans'),
+      color: scheme.surfaceContainerHigh,
+      child: ExpansionTile(
+        dense: true,
+        shape: const Border(),
+        leading: const Icon(Icons.smartphone, size: 18),
+        title: Text(
+          t('heard_offline')
+              .replaceAll('{n}', '${spans.length}')
+              .replaceAll(
+                '{time}',
+                fmtTime(spans.fold<double>(0, (a, g) => a + g.end - g.start)),
+              ),
+        ),
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 160),
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.only(bottom: 8),
+              children: [
+                for (final g in spans)
+                  ListTile(
+                    dense: true,
+                    title: Text('${fmtTime(g.start)}–${fmtTime(g.end)}'),
+                    onTap: () => seek(g.start),
+                    trailing: again == null
+                        ? null
+                        : TextButton(
+                            key: ValueKey('rehear_${g.start.round()}'),
+                            onPressed: busy ? null : () => onAgain(g),
+                            child: Text(again),
+                          ),
+                  ),
+              ],
+            ),
+          ),
+          if (busy) const LinearProgressIndicator(),
+          if (busy && isPlayEdition)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                t('rehear_wait'),
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
         ],

@@ -37,6 +37,8 @@ class PresetCards extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final width = (box.maxWidth - 8) / 2;
+      // Three lines of words: taller when the phone's text is larger.
+      final height = 24 + MediaQuery.textScalerOf(context).scale(60);
       return Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -44,7 +46,7 @@ class PresetCards extends StatelessWidget {
           if (onDefault case final use?)
             SizedBox(
               width: width,
-              height: 84,
+              height: height,
               child: _choice(
                 context,
                 on: selected == null,
@@ -54,8 +56,8 @@ class PresetCards extends StatelessWidget {
               ),
             ),
           for (final p in presets)
-            SizedBox(width: width, height: 84, child: _card(context, p)),
-          SizedBox(width: width, height: 84, child: _newCard(context)),
+            SizedBox(width: width, height: height, child: _card(context, p)),
+          SizedBox(width: width, height: height, child: _newCard(context)),
         ],
       );
     },

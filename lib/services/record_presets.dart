@@ -1,3 +1,4 @@
+import '../settings.dart';
 import 'record_habits.dart';
 
 /// A recording setup the user saved under a name, shown as a card before
@@ -37,7 +38,7 @@ class RecordPreset {
     meetingType: j['type'] as String,
     meetingLang: j['lang'] as String,
     outputLang: j['out'] as String,
-    micMode: j['mic'] as String,
+    micMode: savedMicMode(j['mic'] as String),
     projectId: j['project'] as String?,
   );
 

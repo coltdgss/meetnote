@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -45,6 +46,19 @@ void main() {
     final s = Settings.instance;
     s.quickLang = 'vi';
     await s.load();
+  });
+
+  test('the former room mode becomes the one meeting-room mode', () async {
+    final old = {..._deal.toJson(), 'mic': 'room'};
+    SharedPreferences.setMockInitialValues({
+      'micMode': 'room',
+      'presets': jsonEncode([old]),
+    });
+    final s = Settings.instance;
+    await s.load();
+    expect(s.micMode, 'far');
+    expect(s.presets.single.micMode, 'far');
+    expect(micModes, isNot(contains('room')));
   });
 
   test('a set brings back every choice', () {
@@ -151,7 +165,7 @@ void main() {
         meetingType: 'standup',
         meetingLang: 'ja',
         outputLang: 'ja',
-        micMode: 'room',
+        micMode: 'auto',
       ),
     );
     // The set used last is filled in; another is one tap away.
@@ -165,7 +179,7 @@ void main() {
         result!.outputLang,
         result!.micMode,
       ],
-      ['standup', 'ja', 'ja', 'room'],
+      ['standup', 'ja', 'ja', 'auto'],
     );
     // One source was for that recording only: back to both, also with a set.
     expect(result!.source, 'both');

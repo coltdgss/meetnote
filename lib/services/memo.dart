@@ -25,6 +25,7 @@ import '../languages.dart';
 import 'condense.dart' show contextLimit;
 import 'export.dart' show meetingMarkdown;
 import 'llm.dart';
+import 'prompt_book.dart';
 import 'prompts.dart' show transcriptForPrompt;
 
 String _s(Object? v) => v == null ? '' : '$v'.trim();
@@ -92,28 +93,11 @@ Reply with one JSON object only:
 {"title":"","info":{"place":"","purpose":"","attendees":"","absent":"","recorder":""},"conclusion":"","decisions":[{"text":"","by":"","seg":0}],"changes":[{"item":"","before":"","after":"","seg":0}],"parties":[{"group":"","name":"","role":""}],"abilities":[{"party":"","can":"","cannot":""}],"rules":[{"topic":"","text":"","seg":0}],"risks":[{"kind":"risk","text":"","seg":0}],"todo":[{"priority":"high","task":"","owner":"","due":"","seg":0}],"next_meeting":""}""";
 
 String memoSystemPrompt(String outputLang, {required bool hasPrevious}) {
-  final lang = outputLang == 'both'
-      ? 'Write every text value in Vietnamese, then " / ", then the same text in Japanese.'
+  final pair = writtenPair(outputLang);
+  final lang = pair != null
+      ? 'Write every text value in ${pair.$1}, then " / ", then the same text in ${pair.$2}.'
       : 'Write every text value in ${writtenName(outputLang)}.';
-  final before = hasPrevious
-      ? 'The user gave the PREVIOUS VERSION of this document. "before" is what it said about the item (or "—" when it said nothing); "after" is how this meeting changed, settled or added to it. List every item the meeting changed or added; leave out items it did not touch.'
-      : 'There is no previous version. "before" is how things stood before this meeting as people in it describe it ("—" when nobody said); "after" is what this meeting changed, settled or added.';
-  return """
-You turn a meeting of any kind (team, project, client, partner, supplier, interview, school, community, family...) into a meeting record that people can send around and print afterwards: short, factual, every line something a reader can act on. The transcript may be in any language or a mix; every line starts with [#N time], where N is the line number. $lang
-Keep names of people and organisations, reference numbers, amounts, percentages and dates exactly as spoken. Use only what the meeting (and the previous version, when given) says; never invent a party, number, owner or deadline. When something was said to be unconfirmed, add "(to be confirmed)" in the document's language.
-seg, wherever it appears, is the line number N where the point is said or settled; 0 when it comes only from the previous version.
-- title: the subject of the meeting and the meeting date, for example "Website redesign plan (2026-12-18 meeting)". Use the names the meeting uses.
-- info: place (room, city, or "online" and the tool) when said; purpose in one sentence; attendees: the people or parties who took part, comma-separated, with their organisation or role when known (use the speaker names given); absent: people said to be missing; recorder: who takes the minutes when said. "" for anything not known.
-- conclusion: 1-3 sentences with the bottom line: what happens first, what was postponed or left open.
-- decisions: each decision taken in the meeting, one per item, worded so it stands alone; by is who decided or agreed ("" when unclear).
-- changes: $before item is a short label for the thing that changed (scope, plan, budget, schedule, owner, process, ...).
-- parties: everyone involved, as many rows as there are: organisations, teams, roles or individuals, whichever level the meeting talks at. group is the side or category they belong to (for example the company, the team, "client side", "internal"); name is the party; role is what it does and how it connects to the others. When the meeting describes how something moves between parties (money, goods, information, approvals, people), add a row for it with group naming the flow and name like "A → B → C". Leave the list empty when the meeting has only one party and no roles to tell apart.
-- abilities: for each party that took on something or has limits (and "All" for shared points): can is what it will do, may do or is responsible for; cannot is what it will not do, may not do, or must watch out for.
-- rules: what was agreed for how things will work from now on (criteria, process, schedule, targets, communication, ...), one topic each. Do not repeat the decisions.
-- risks: kind risk for a danger, dependency or concern raised; kind question for a question raised and not answered.
-- todo: every task still to do: documents to send or sign, things to check, follow-ups. priority high when it blocks progress or has a near deadline; owner is the party or person; due is the deadline as said ("ASAP", a date, "before X"), or "" when none was said.
-- next_meeting: date, time, place and topic of the next meeting when said, else "".
-Leave a list empty when the meeting has nothing for it.""";
+  return prompt(hasPrevious ? 'memo_again' : 'memo_first', [lang]);
 }
 
 /// Plain text of a previous version the user picked: a Word file (.docx),
@@ -486,21 +470,22 @@ const _labels = <String, Map<String, String>>{
   },
 };
 
-/// Labels for the memo language [lang] ('both' gives "vi / ja").
+/// Labels for the memo language [lang] (a bilingual one gives "vi / ja").
 Map<String, String> memoLabels(String lang) {
-  if (lang == 'both') {
-    final vi = _labels['vi']!, ja = _labels['ja']!;
+  final known = [for (final l in reportLangs(lang)) ?_labels[l]];
+  if (known.length > 1) {
+    final a = known[0], b = known[1];
     return {
-      for (final k in vi.keys)
-        k: vi[k]!.contains('|')
+      for (final k in a.keys)
+        k: a[k]!.contains('|')
             ? [
-                for (final (j, c) in vi[k]!.split('|').indexed)
-                  c == '☐' ? c : '$c / ${ja[k]!.split('|')[j]}',
+                for (final (j, c) in a[k]!.split('|').indexed)
+                  c == '☐' ? c : '$c / ${b[k]!.split('|')[j]}',
               ].join('|')
-            : '${vi[k]} / ${ja[k]}',
+            : '${a[k]} / ${b[k]}',
     };
   }
-  return _labels[lang] ??
+  return known.firstOrNull ??
       _labels[Settings.instance.effectiveUiLang] ??
       _labels['en']!;
 }

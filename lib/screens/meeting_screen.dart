@@ -10,10 +10,12 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../brand.dart';
+import '../edition.dart';
 import '../l10n.dart';
 import '../languages.dart';
 import '../models.dart';
 import '../platform.dart';
+import '../services/account.dart';
 import '../services/docx.dart';
 import '../services/edit_history.dart';
 import '../services/sync.dart';
@@ -28,6 +30,7 @@ import 'meeting_type_picker.dart';
 import 'memo_screen.dart';
 import 'prep_screen.dart';
 import '../services/export.dart';
+import '../services/improve.dart';
 import '../services/ics.dart';
 import '../services/vietnamese.dart';
 import '../services/confirm.dart';
@@ -36,9 +39,12 @@ import '../services/learning.dart';
 import '../services/mic_watch.dart';
 import '../services/pipeline.dart';
 import '../services/prompts.dart';
+import '../services/ai_prompts.dart';
+import '../services/my_prompts.dart';
 import '../services/share_ai.dart';
 import '../services/transcript_edit.dart';
 import '../services/translate.dart';
+import '../services/live_stt.dart' show canHearOnline, inSpans;
 import '../services/llm.dart';
 import '../services/usage.dart';
 import '../services/verify.dart';
@@ -46,15 +52,22 @@ import '../settings.dart';
 import '../projects.dart';
 import '../services/project_memory.dart';
 import '../storage.dart';
+import 'ai_send.dart';
 import 'dictionary_screen.dart';
 import 'pack_dialog.dart';
+import 'plans_screen.dart';
 import 'projects_ui.dart';
 import 'quick_confirm.dart';
-import 'record_setup.dart'
-    show meetingLangName, meetingLangOptions, pickMeetingLang;
+import 'lang_board.dart';
+import 'live_transcript_view.dart' show TranslationLine;
+import 'out_lang_picker.dart';
+import 'record_setup.dart' show meetingLangName, pickMeetingLang;
+import 'speaker_offers.dart';
 import 'speakers_screen.dart';
 import 'transcript_feedback.dart';
+import 'translate_ui.dart';
 import 'record_screen.dart' show DraftSummary;
+import 'report_ai.dart';
 import 'widgets.dart';
 
 part 'meeting/meeting_banners.dart';
@@ -338,6 +351,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       final r = applyLearnedFixes(m.segments, {fix.wrong: fix.right});
       m.segments = r.segments;
       more = r.applied;
+      await Improve.instance.corrected(m, seg, fix.wrong, fix.right);
     }
     transcriptChanged(m);
     await MeetingStore.instance.save(m);
@@ -353,7 +367,10 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       msg,
       alsoUndo: fix == null
           ? null
-          : () => s.setLearnedFixes(Map.of(s.learnedFixes)..remove(fix.wrong)),
+          : () {
+              s.setLearnedFixes(Map.of(s.learnedFixes)..remove(fix.wrong));
+              Improve.instance.drop(fix.wrong, fix.right);
+            },
     );
   }
 
@@ -370,6 +387,45 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     await MeetingStore.instance.save(m);
     if (mounted) setState(() {});
     if (tell) _showUndo(t('edit_saved'));
+  }
+
+  bool _hearingAgain = false;
+
+  /// Has the online service transcribe a part the device heard.
+  Future<void> _hearOnline(MicGap span) async {
+    if (_hearingAgain) return;
+    setState(() => _hearingAgain = true);
+    try {
+      final heard = _m!;
+      final lines = await hearSpanOnline(heard, span);
+      if (!mounted) {
+        // The user went on to another page: kept all the same.
+        final m = await MeetingStore.instance.load(heard.id);
+        if (m == null || Pipeline.instance.isRunning(m.id)) return;
+        replaceSpan(m, span, lines);
+        await MeetingStore.instance.save(m);
+        return;
+      }
+      await _changeLines(
+        t('rehear_online').replaceAll('{p}', providerLabel(_m!.liveStt!)),
+        (m) => replaceSpan(m, span, lines),
+      );
+    } catch (e) {
+      debugPrint('part not transcribed again: $e');
+      if (!mounted) return;
+      final why = '$e'.contains('rehear_failed')
+          ? t('rehear_failed')
+          : '$e'.contains('heard_again_before')
+          ? t('rehear_done')
+          : '$e'.contains('other_device')
+          ? t('rehear_other_device')
+          : friendlyError('$e');
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(why)));
+    } finally {
+      if (mounted) setState(() => _hearingAgain = false);
+    }
   }
 
   /// Deletes at once: Undo brings the line back.
@@ -707,6 +763,8 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     if (label.isEmpty && mounted) {
       _renameSpeakers();
     } else {
+      if (mounted) await SpeakerOffers.corrected(context, m);
+      if (!mounted) return;
       _showUndo(t('edit_saved'));
     }
   }
@@ -782,21 +840,11 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
     final s = Settings.instance;
     var mode = s.analysisMode;
     var type = m.meetingType ?? s.meetingType;
-    final langs = {
-      ...languageOptions,
-      'meeting': t('lang_meeting'),
-      'both': t('lang_both'),
-    };
     var lang = m.outputLang ?? s.outputLang;
-    // A report already written in a meeting-only language (Thai…) keeps it.
-    if (languageOf(lang) case final l? when !langs.containsKey(lang)) {
-      langs[lang] = l.native;
-    }
-    if (!langs.containsKey(lang)) lang = 'vi';
+    if (!isReportLang(lang)) lang = 'vi';
     // A new transcript is made in the language spoken in this meeting.
     var spoken = m.meetingLang ?? s.meetingLang;
-    final spokenLangs = meetingLangOptions(also: spoken);
-    if (!spokenLangs.containsKey(spoken)) spoken = 'auto';
+    if (spokenParts(spoken).isEmpty) spoken = 'auto';
     final replaces =
         m.analysis != null || (transcribe && m.segments.isNotEmpty);
     final go = await showDialog<bool>(
@@ -824,18 +872,18 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                 ),
               if (transcribe) ...[
                 const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: spoken,
-                  decoration: InputDecoration(
-                    labelText: t('meeting_lang'),
-                    border: const OutlineInputBorder(),
-                  ),
-                  items: [
-                    for (final e in spokenLangs.entries)
-                      DropdownMenuItem(value: e.key, child: Text(e.value)),
-                  ],
-                  onChanged: (v) => set(() => spoken = v ?? spoken),
+                LangField(
+                  key: const ValueKey('run-meeting-lang'),
+                  label: t('meeting_lang'),
+                  value: meetingLangName(spoken),
+                  onTap: () async {
+                    final v = await pickMeetingLang(
+                      c,
+                      t('meeting_lang'),
+                      spoken,
+                    );
+                    if (v != null && c.mounted) set(() => spoken = v);
+                  },
                 ),
                 const SizedBox(height: 4),
               ],
@@ -854,18 +902,14 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                 onChanged: (v) => set(() => type = v ?? type),
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                isExpanded: true,
-                initialValue: lang,
-                decoration: InputDecoration(
-                  labelText: t('report_lang'),
-                  border: const OutlineInputBorder(),
-                ),
-                items: [
-                  for (final e in langs.entries)
-                    DropdownMenuItem(value: e.key, child: Text(e.value)),
-                ],
-                onChanged: (v) => set(() => lang = v ?? lang),
+              LangField(
+                key: const ValueKey('run-report-lang'),
+                label: t('report_lang'),
+                value: reportLangName(lang),
+                onTap: () async {
+                  final v = await pickReportLang(c, lang);
+                  if (v != null && c.mounted) set(() => lang = v);
+                },
               ),
               if (replaces)
                 Padding(
@@ -1017,9 +1061,9 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       case 'share_ics':
         _shareIcs();
       case 'exec_report':
-        _shareToChatApp(report: true);
+        _sendExec(pdf: false);
       case 'chat_app':
-        _shareToChatApp();
+        _pickAiReport();
       case 'meeting_type':
         _changeType();
       case 'prep':
@@ -1034,6 +1078,12 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
         _chooseModeAndRun(transcribe: false);
       case 'feedback':
         _feedback();
+      case 'report_ai':
+        reportAi(
+          context,
+          place: 'report',
+          text: plainAiText([m.analysis?['overview'], m.analysis?['summary']]),
+        );
       case 'retranscribe':
         // Asks the spoken language too, and says that the
         // transcript is replaced; runs on the button only.
@@ -1117,12 +1167,13 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
       t('share_ics'),
       enabled: m.analysis != null,
     ),
-    _menuItem(
-      'exec_report',
-      Icons.assignment_ind_outlined,
-      t('exec_report'),
-      enabled: m.segments.isNotEmpty,
-    ),
+    if (isPlayEdition)
+      _menuItem(
+        'exec_report',
+        Icons.assignment_ind_outlined,
+        t('exec_report'),
+        enabled: execOf(m) != null,
+      ),
     _menuItem(
       'chat_app',
       Icons.forum_outlined,
@@ -1153,6 +1204,13 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
         t('feedback'),
         enabled: m.analysis != null,
       ),
+      if (isPlayEdition)
+        _menuItem(
+          'report_ai',
+          Icons.flag_outlined,
+          t('air_button'),
+          enabled: m.analysis != null,
+        ),
     ];
   }
 
@@ -1214,8 +1272,9 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
           // empty summary.
           initialIndex: m.analysis == null && m.segments.isNotEmpty
               ? 4
-              // The report for the director first, once there is one.
-              : execOf(m) != null
+              // The report for the director first, once there is one; the
+              // commercial edition also offers there to write it.
+              : execOf(m) != null || (isPlayEdition && !_needsPremium(m))
               ? 0
               : 1,
           child: Scaffold(
@@ -1224,23 +1283,28 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
               title: InkWell(
                 key: const ValueKey('meeting_title'),
                 onTap: _rename,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        displayTitle(m),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                child: LayoutBuilder(
+                  builder: (context, box) => Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          displayTitle(m),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      Icons.edit_outlined,
-                      size: 18,
-                      semanticLabel: t('rename'),
-                    ),
-                  ],
+                      // Beside many buttons the name has the room.
+                      if (box.maxWidth >= 72) ...[
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.edit_outlined,
+                          size: 18,
+                          semanticLabel: t('rename'),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
               actions: [
@@ -1300,6 +1364,18 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                 ],
               ),
             ),
+            bottomNavigationBar: m.segments.isEmpty
+                ? null
+                : AiSendBar(
+                    report: _aiReport,
+                    sent: _aiSent,
+                    // Its own report is there: nothing left to do.
+                    quiet: isPlayEdition && m.analysis != null,
+                    onPick: _pickAiReport,
+                    onSend: _sendToAi,
+                    onChangeApp: _changeAiApp,
+                    kept: _aiPicked == null,
+                  ),
             body: Readable(
               child: SafeArea(
                 top: false,
@@ -1345,7 +1421,7 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                                 )
                               else if (m.status == MeetingStatus.error)
                                 _ErrorBanner(
-                                  message: friendlyError(m.error),
+                                  error: m.error ?? '',
                                   onRetry: () => Pipeline.instance.process(
                                     m.id,
                                     transcribe: m.needsTranscript,
@@ -1406,6 +1482,19 @@ class _MeetingScreenState extends State<MeetingScreen> with _MeetingExport {
                               if (silentGaps(m) case final gaps
                                   when gaps.isNotEmpty)
                                 _MicGapsBanner(gaps: gaps, seek: _seek),
+                              if (m.deviceSpans.isNotEmpty &&
+                                  m.segments.isNotEmpty)
+                                _DeviceSpansBanner(
+                                  spans: m.deviceSpans,
+                                  seek: _seek,
+                                  provider: canHearOnline(Settings.instance, m)
+                                      ? m.liveStt
+                                      : null,
+                                  busy:
+                                      _hearingAgain ||
+                                      Pipeline.instance.isRunning(m.id),
+                                  onAgain: _hearOnline,
+                                ),
                             ],
                           ),
                         ),

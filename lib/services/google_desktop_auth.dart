@@ -20,6 +20,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n.dart';
+
 /// A Google OAuth client of type "Desktop app".
 class DesktopClient {
   const DesktopClient(this.id, this.secret);
@@ -227,8 +229,8 @@ class DesktopGoogleAuth {
   String _page(bool ok) =>
       '<!DOCTYPE html><html><head><meta charset="utf-8"><title>MeetNote</title>'
       '</head><body style="font-family:sans-serif;text-align:center;'
-      'padding-top:20vh"><h2>${ok ? 'MeetNote đã kết nối $service' : 'Không kết nối được $service'}</h2>'
-      '<p>${ok ? 'Bạn có thể đóng tab này và quay lại MeetNote.' : 'Hãy quay lại MeetNote và thử lại.'}</p>'
+      'padding-top:20vh"><h2>${t(ok ? 'auth_ok' : 'auth_failed').replaceAll('{x}', service)}</h2>'
+      '<p>${t(ok ? 'auth_ok_next' : 'auth_failed_next')}</p>'
       '</body></html>';
 
   Future<Map<String, dynamic>> _token(

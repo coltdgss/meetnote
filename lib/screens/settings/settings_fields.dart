@@ -224,7 +224,7 @@ class _KeyFieldState extends State<_KeyField> {
       msg = '${widget.label}: ${t('key_ok')}';
       if (_changed) msg += ' ${t('key_ok_unsaved')}';
     } catch (e) {
-      msg = '${widget.label}: ${friendlyError('$e')}';
+      msg = '${widget.label}: ${sayError(e)}';
     }
     if (!mounted) return;
     setState(() => _checking = false);
@@ -508,10 +508,21 @@ class _OpenRouterConnectState extends State<_OpenRouterConnect> {
     String? key;
     Object? error;
     setState(() => _busy = true);
-    final done = sign.signIn().then((k) => key = k, onError: (e) => error = e)
-      ..whenComplete(() {
-        if (waiting) nav.pop('done');
-      });
+    // Typed void: an error handler that hands back the error itself is
+    // refused by Dart, and nothing after "await done" would run.
+    final done = sign
+        .signIn()
+        .then<void>(
+          (k) {
+            key = k;
+          },
+          onError: (Object e) {
+            error = e;
+          },
+        )
+        .whenComplete(() {
+          if (waiting) nav.pop('done');
+        });
     final choice = await showDialog<String>(
       context: context,
       barrierDismissible: false,
@@ -565,7 +576,7 @@ class _OpenRouterConnectState extends State<_OpenRouterConnect> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            t('openrouter_failed').replaceAll('{e}', friendlyError('$error')),
+            t('openrouter_failed').replaceAll('{e}', sayError(error!)),
           ),
         ),
       );
@@ -603,7 +614,7 @@ class _OpenRouterConnectState extends State<_OpenRouterConnect> {
           ),
         ],
       ),
-    ).whenComplete(c.dispose);
+    ).whenComplete(() => disposeAfterDialog(c));
   }
 
   @override

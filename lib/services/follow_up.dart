@@ -7,6 +7,7 @@ import '../languages.dart';
 import '../models.dart';
 import '../search.dart';
 import 'project_memory.dart';
+import 'prompt_book.dart';
 import 'verify.dart';
 
 const followStatuses = [
@@ -45,16 +46,11 @@ Reply with one JSON object only:
 {"follow_up":[{"item":1,"status":"done|open|changed|confirmed|not_mentioned","note":"","seg":0,"quote":""}]}''';
 
 String followUpSystem(String outputLang) {
-  final lang = outputLang == 'both'
-      ? 'Write note in Vietnamese, then a line break, then the same in Japanese.'
+  final pair = writtenPair(outputLang);
+  final lang = pair != null
+      ? 'Write note in ${pair.$1}, then a line break, then the same in ${pair.$2}.'
       : 'Write note in ${writtenName(outputLang)}.';
-  return '''
-You compare a meeting transcript with the to-dos and decisions of earlier meetings of the same series. Every transcript line starts with [#N time], where N is the line number. $lang
-Give one entry for every numbered item, with its number in item.
-- TO-DO: done only when someone clearly says it is finished; open when it is talked about but not finished; not_mentioned when it does not come up.
-- DECISION: changed when this meeting replaces, reverses or drops it; confirmed when it is repeated or relied on; not_mentioned when it does not come up.
-note: one short sentence with what was said about it ("" for not_mentioned). seg and quote: the line that shows it, with 5-25 consecutive words copied exactly from that line, in the original language (0 and "" for not_mentioned).
-Never guess: when unsure, use open or not_mentioned.''';
+  return prompt('follow_up', [lang]);
 }
 
 String followUpTask(List<EarlierItem> items) => [

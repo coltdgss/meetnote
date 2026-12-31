@@ -4,7 +4,10 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:http/http.dart' as http;
 
+import '../edition.dart';
+import '../models.dart';
 import '../settings.dart';
+import 'account.dart';
 import 'gemini.dart';
 import 'http_util.dart';
 import 'prompts.dart';
@@ -83,7 +86,7 @@ abstract class Analyzer {
   Future<Map<String, dynamic>> extractTerms(String transcript) =>
       retryTransient(
         () => requestJson(
-          system: termsSystemPrompt,
+          system: termsSystemPrompt(Settings.instance.effectiveUiLang),
           user: transcript,
           schema: termsSchema,
           hint: termsSchemaHint,
@@ -115,13 +118,36 @@ abstract class Analyzer {
   /// credit, wrong key, quota, overloaded) does not stop the meeting.
   /// [fast] picks the faster model for lighter jobs
   /// (see [Settings.fastModelFor]).
-  /// [ofReport]: other parts of the same report read the same transcript
-  /// (see [ClaudeAnalyzer]).
+  ///
+  /// The commercial edition has one provider, our own server, which picks
+  /// the model; [meeting] tells it which meeting the minutes belong to, and
+  /// [ofReport] that other parts of its report read the same transcript.
+  /// [part] names what is written and [redo] that it is written again, for
+  /// counting costs; [onStart] is called when the answer begins to arrive.
   static FallbackAnalyzer fromSettings(
     Settings s, {
     bool fast = false,
     bool ofReport = false,
+    Meeting? meeting,
+    String? part,
+    bool redo = false,
+    void Function()? onStart,
   }) {
+    if (isPlayEdition) {
+      return FallbackAnalyzer([
+        (
+          managedProvider,
+          ManagedAnalyzer(
+            fast: fast,
+            ofReport: ofReport,
+            meeting: meeting,
+            part: part,
+            redo: redo,
+            onStart: onStart,
+          ),
+        ),
+      ]);
+    }
     final chain = <(String, Analyzer)>[
       for (final p in s.llmChain)
         (
@@ -393,21 +419,94 @@ class ClaudeAnalyzer extends Analyzer {
       'input_tokens',
       'output_tokens',
     );
-    final stop = res['stop_reason'];
-    if (stop == 'refusal') {
-      throw ApiException(
-        provider,
-        'The model declined to process this transcript',
-      );
+    return claudeAnswer(provider, res);
+  }
+}
+
+/// The JSON object in a finished Claude message, or why there is none.
+Map<String, dynamic> claudeAnswer(String provider, Map<String, dynamic> res) {
+  final stop = res['stop_reason'];
+  if (stop == 'refusal') {
+    throw ApiException(
+      provider,
+      'The model declined to process this transcript',
+    );
+  }
+  if (stop == 'max_tokens') {
+    throw ApiException(provider, 'The answer was cut off (max_tokens)');
+  }
+  final text = ((res['content'] as List?) ?? [])
+      .where((b) => (b as Map)['type'] == 'text')
+      .map((b) => (b as Map)['text'] as String)
+      .join();
+  return extractJsonObject(provider, text);
+}
+
+/// Meet Note's own server (commercial edition): it holds the AI key, picks
+/// the model and counts the minutes. The answer streams back in Claude's
+/// own event format.
+///
+/// The parts of one report ([ofReport]) share their transcript. Claude
+/// keeps it cached only while the output format stays the same, so a part
+/// tells its shape in words instead of sending its own schema, which would
+/// pay for the whole transcript again. An answer that does not fit is asked
+/// for once more, with the schema enforced.
+class ManagedAnalyzer extends Analyzer {
+  ManagedAnalyzer({
+    this.fast = false,
+    this.ofReport = false,
+    this.meeting,
+    this.part,
+    this.redo = false,
+    this.onStart,
+  });
+  final bool fast;
+  final bool ofReport;
+  final Meeting? meeting;
+  final String? part;
+  final bool redo;
+  final void Function()? onStart;
+
+  @override
+  Future<Map<String, dynamic>> requestJson({
+    required String system,
+    required String user,
+    required Map<String, dynamic> schema,
+    required String hint,
+    String mode = 'deep',
+    String? task,
+    int? maxTokens,
+  }) async {
+    Future<Map<String, dynamic>> ask({String? inWords}) async => claudeAnswer(
+      providerLabel(managedProvider),
+      await Account.instance.ai({
+        'system': system,
+        'user': user,
+        'task': ?inWords ?? task,
+        if (inWords == null) 'schema': schema,
+        // Worth its price only when the same text is sent again.
+        'cache': inWords != null || (task != null && !ofReport),
+        'mode': mode,
+        'fast': fast,
+        'max_tokens': maxTokens ?? modeBudget(mode).maxTokens,
+        if (meeting case final m?) ...{
+          'meeting': meetingKey(m.id),
+          'minutes': (m.durationSec / 60).ceil(),
+        },
+        'part': ?part,
+        if (redo) 'redo': true,
+      }, onStart: onStart),
+    );
+    if (ofReport) {
+      try {
+        final r = await ask(inWords: [?task, hint].join('\n\n'));
+        if (fitsSchema(r, schema)) return r;
+      } on ApiException catch (e) {
+        if (!e.message.contains('JSON')) rethrow;
+      }
+      debugPrint('answer did not fit its shape: asked again');
     }
-    if (stop == 'max_tokens') {
-      throw ApiException(provider, 'The answer was cut off (max_tokens)');
-    }
-    final text = ((res['content'] as List?) ?? [])
-        .where((b) => (b as Map)['type'] == 'text')
-        .map((b) => (b as Map)['text'] as String)
-        .join();
-    return extractJsonObject(provider, text);
+    return ask();
   }
 }
 

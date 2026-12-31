@@ -18,16 +18,19 @@ import '../services/record_presets.dart';
 import '../services/upcoming.dart';
 import '../services/system_audio.dart';
 import '../settings.dart';
+import 'lang_board.dart';
 import 'language_packs_screen.dart';
 import 'meeting_lang_picker.dart';
 import 'meeting_type_picker.dart';
 import 'mic_picker.dart';
+import 'prep_docs.dart';
 import 'prep_screen.dart';
 import 'preset_cards.dart';
 import 'ready_tips.dart';
 import 'memory_card.dart';
 import 'projects_ui.dart';
 import 'settings_screen.dart';
+import 'translate_ui.dart';
 import 'widgets.dart' show DragRow, fmtClock;
 
 export 'meeting_lang_picker.dart'
@@ -62,7 +65,14 @@ RecordSuggestion suggestFor(List<Meeting> meetings, {String? calendarEvent}) {
       for (final m in meetings)
         if (isMixLang(m.meetingLang)) m.meetingLang!,
     },
-    outputLangs: outputLangOptions().keys.toSet(),
+    outputLangs: {
+      ...languageCodes,
+      'meeting',
+      'both',
+      // Bilingual reports used before stay valid suggestions.
+      for (final m in meetings)
+        if (reportLangs(m.outputLang).length > 1) m.outputLang!,
+    },
     projects: {
       for (final p in tree.projects.values)
         if (!p.deleted) p.id,
@@ -109,13 +119,6 @@ RecordPreset? applyLastPreset(RecordSetup setup, {String? quickLang}) {
   if (quickLang != null) setup.meetingLang = quickLang;
   return p;
 }
-
-/// Report-language choices for a meeting.
-Map<String, String> outputLangOptions() => {
-  ...languageOptions,
-  'meeting': t('lang_meeting'),
-  'both': t('lang_both'),
-};
 
 /// Asks how to record before starting, with every choice already filled in
 /// from the user's habits, so one tap on Start is enough. Returns null when
@@ -301,7 +304,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
       t('type_${_setup.meetingType}'),
       meetingLangName(_setup.meetingLang),
       '${t('output_lang')}: '
-          '${outputLangOptions()[_setup.outputLang] ?? _setup.outputLang}',
+          '${reportLangName(_setup.outputLang)}',
       if (widget.systemOk) t('source_${_setup.source}'),
       if (_setup.projectId != null) tree.pathLabel(_setup.projectId),
     ].join(' · ');
@@ -329,13 +332,13 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     final pack = localPackFor(_setup.meetingLang, packs.installed);
     final packReady = pack != null && packs.installed.contains(pack.id);
     final live = chooseLive(
-      chosen: s.liveStt,
+      chosen: s.liveChoice,
       packReady: packReady,
       cloud: s.cloudLive,
       overLimit: s.liveOverLimit,
     );
     final standIn =
-        s.liveStt == 'local' &&
+        s.liveChoice == 'local' &&
         live.provider != null &&
         live.provider != 'local';
     if (live.off == null && !standIn) return const SizedBox.shrink();
@@ -374,21 +377,23 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
             child: Text(text, style: Theme.of(context).textTheme.bodySmall),
           ),
           if (wantsPack && pack != null && !packReady)
-            _packButton(pack)
+            Flexible(child: _packButton(pack))
           else if (!wantsPack || pack != null)
-            TextButton(
-              onPressed: () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => wantsPack
-                        ? const LanguagePacksScreen()
-                        : const SettingsScreen(),
-                  ),
-                );
-                await packs.refresh();
-                if (mounted) setState(() {});
-              },
-              child: Text(wantsPack ? t('download') : t('live_off_fix')),
+            Flexible(
+              child: TextButton(
+                onPressed: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => wantsPack
+                          ? const LanguagePacksScreen()
+                          : const SettingsScreen(),
+                    ),
+                  );
+                  await packs.refresh();
+                  if (mounted) setState(() {});
+                },
+                child: Text(wantsPack ? t('download') : t('live_off_fix')),
+              ),
             ),
         ],
       ),
@@ -533,6 +538,39 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
     if (p != null && mounted) _usePrep(p);
   }
 
+  bool _reading = false;
+
+  /// How the last upload went; said in the card, as a message bar would be
+  /// hidden behind this sheet.
+  String _docNote = '';
+
+  /// Adds documents to the preparation without opening it.
+  Future<void> _uploadDocs() async {
+    try {
+      final got = await pickPrepDocs(
+        onReading: () {
+          if (mounted) setState(() => _reading = true);
+        },
+      );
+      if (got == null) return;
+      if (mounted && got.docs.isNotEmpty) {
+        final p = _setup.prep?.copy() ?? MeetingPrep();
+        addPrepDocs(p.docs, got.docs);
+        _usePrep(p);
+      }
+      if (mounted) setState(() => _docNote = got.message);
+    } finally {
+      if (mounted) setState(() => _reading = false);
+    }
+  }
+
+  /// Adds pasted text to the preparation without opening it.
+  Future<void> _pasteDoc() async {
+    final p = _setup.prep?.copy() ?? MeetingPrep();
+    final d = await pastePrepDoc(context, p.docs);
+    if (d != null && mounted) _usePrep(p..docs.add(d));
+  }
+
   Widget _prepCard() {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -565,6 +603,38 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                 : const Icon(Icons.chevron_right),
             onTap: _openPrep,
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                children: [
+                  TextButton.icon(
+                    key: const ValueKey('setup_doc_upload'),
+                    icon: _reading
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.upload_file),
+                    label: Text(t('doc_upload_short')),
+                    onPressed: _reading ? null : _uploadDocs,
+                  ),
+                  TextButton.icon(
+                    key: const ValueKey('setup_doc_paste'),
+                    icon: const Icon(Icons.content_paste),
+                    label: Text(t('doc_paste')),
+                    onPressed: _pasteDoc,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_docNote.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: Text(_docNote, style: theme.textTheme.bodySmall),
+            ),
           if (!ready && saved.isNotEmpty)
             SizedBox(
               height: 44,
@@ -635,7 +705,6 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final tree = ProjectStore.instance.tree;
-    final outs = outputLangOptions();
     final sug = _suggestion;
     _recall();
     return Padding(
@@ -768,6 +837,10 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                               skipPacks: true,
                             ),
                           ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: TranslatePackTip(lang: _setup.meetingLang),
+                          ),
                           if (!_memory.isEmpty)
                             MemoryCard(
                               // Another project: its own people and to-dos.
@@ -777,7 +850,7 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                               onPeople: (v) => _expected = v,
                               onDone: setTodoDone,
                             ),
-                          if (_setup.prep != null && !_advanced) _prepCard(),
+                          _prepCard(),
                           ListTile(
                             key: _advancedKey,
                             contentPadding: EdgeInsets.zero,
@@ -789,7 +862,6 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                             onTap: () => _openAdvanced(!_advanced),
                           ),
                           if (_advanced) ...[
-                            _prepCard(),
                             SetupOption(
                               icon: Icons.article_outlined,
                               label: t('meeting_type'),
@@ -831,13 +903,11 @@ class _RecordSetupSheetState extends State<RecordSetupSheet> {
                             SetupOption(
                               icon: Icons.translate,
                               label: t('output_lang'),
-                              value:
-                                  outs[_setup.outputLang] ?? _setup.outputLang,
+                              value: reportLangName(_setup.outputLang),
                               why: _why('out', sug.outputLang.reason),
                               onTap: () async {
-                                final v = await _pick(
-                                  t('output_lang'),
-                                  outs,
+                                final v = await pickReportLang(
+                                  context,
                                   _setup.outputLang,
                                 );
                                 if (v == null || !mounted) return;

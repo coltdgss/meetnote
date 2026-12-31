@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n.dart';
 import '../platform.dart';
 import 'channel_split.dart';
 import 'wav_writer.dart';
@@ -73,7 +74,12 @@ class SystemAudio {
   /// "start recording or casting" question; returns null if the user said no.
   Future<Stream<Uint8List>?> start() async {
     await stop();
-    final ok = await _channel.invokeMethod<bool>('start') ?? false;
+    final ok =
+        await _channel.invokeMethod<bool>('start', {
+          'channel': t('notif_channel_sound'),
+          'text': t('notif_sound_text'),
+        }) ??
+        false;
     if (!ok) return null;
     final out = StreamController<Uint8List>();
     _out = out;

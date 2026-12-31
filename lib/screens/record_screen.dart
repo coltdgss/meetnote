@@ -8,13 +8,20 @@ import 'package:record/record.dart' show InputDevice;
 import '../edition.dart';
 import '../l10n.dart';
 import '../languages.dart';
+import '../legal.dart';
 import '../models.dart';
 import '../platform.dart';
 import '../projects.dart';
 import 'meeting_type_picker.dart';
+import '../services/ai_translator.dart';
+import '../services/auto_name.dart';
 import '../services/channel_split.dart';
+import '../services/account.dart' show Account, meetingKey;
 import '../services/live_stt.dart';
+import '../services/managed_listen.dart';
+import '../services/live_translate.dart';
 import '../services/local_speech.dart';
+import '../services/my_context.dart';
 import '../services/rolling.dart';
 import '../services/speech_gate.dart';
 import '../services/mic_devices.dart';
@@ -24,8 +31,12 @@ import '../services/notify.dart';
 import '../services/project_memory.dart';
 import '../services/recorder.dart';
 import '../services/record_habits.dart';
+import '../services/second_language.dart';
 import '../services/storage_guard.dart';
 import '../services/system_audio.dart';
+import '../services/term_pairs.dart';
+import '../services/translate_packs.dart';
+import '../services/translator.dart';
 import '../services/wav_writer.dart';
 import '../settings.dart';
 import '../storage.dart';
@@ -39,6 +50,10 @@ import 'meeting_lang_picker.dart';
 import 'mic_picker.dart';
 import 'ready_tips.dart';
 import 'recording_host.dart';
+import 'term_pairs_screen.dart';
+import 'speaker_offers.dart';
+import 'translate_ui.dart';
+import 'usage_ring.dart';
 import 'widgets.dart';
 
 /// Records a meeting. Pops with the new meeting id once stopped.
@@ -69,8 +84,14 @@ class _RecordScreenState extends State<RecordScreen> {
   final _rec = MeetingRecorder();
   Meeting? _meeting;
   bool _paused = false;
+
+  /// Ends the online connection when a pause gets long.
+  Timer? _rest;
   bool _stopping = false;
   String? _error;
+
+  /// What the system said about [_error], for its details.
+  String? _errorDetails;
   bool _micDenied = false;
   var _silence = SilenceWatch();
 
@@ -92,6 +113,12 @@ class _RecordScreenState extends State<RecordScreen> {
   Timer? _ticker;
   StreamSubscription? _ampSub;
   LiveTranscriber? _live;
+
+  /// Translates the live lines while that is switched on.
+  LiveTranslator? _translator;
+
+  /// Names known for this meeting: they must not be translated.
+  List<String> _names = const [];
 
   /// Why this recording has no live transcript (null: it has one).
   LiveOff? _liveOff;
@@ -126,11 +153,21 @@ class _RecordScreenState extends State<RecordScreen> {
   ChannelLevels? _levelsOut;
   StreamSubscription<Uint8List>? _sysSub;
   Timer? _clock;
-  bool _liveWasConnected = true;
+  String _liveMode = 'online';
+
+  /// The minutes of the plan ran out in this meeting, and that was said.
+  bool _overSaid = false;
+
+  /// The plan includes online transcription but has no minutes left, so this
+  /// meeting is heard on the device.
+  bool _startedOut = false;
 
   /// Whether the recording details above the live text are open. They fold
   /// back into their button by themselves, or on a touch anywhere else.
   bool _details = false;
+
+  /// Whether the buttons lie over the live text now.
+  bool _controlsShown = true;
   Timer? _detailsHide;
 
   /// The details and their button: a touch on either is not "elsewhere".
@@ -165,8 +202,13 @@ class _RecordScreenState extends State<RecordScreen> {
   void initState() {
     super.initState();
     RecordingHost.instance.onStop = _stop;
-    _start();
+    Settings.instance.addListener(_onSettings);
+    TranslatePacks.instance.addListener(_onTranslated);
+    _starting = _start();
   }
+
+  /// Done once recording runs or failed to start.
+  Future<void>? _starting;
 
   Future<void> _start() async {
     if (!await _rec.ensurePermissions()) {
@@ -178,7 +220,8 @@ class _RecordScreenState extends State<RecordScreen> {
       }
       return;
     }
-    if (mounted) await maybeShowBatteryGuide(context);
+    if (!mounted) return;
+    await maybeShowBatteryGuide(context);
     // With the "record during calls" helper on, record through the input
     // Android keeps open during a phone or Zalo/Zoom/Meet... call.
     MeetingRecorder.callHelper = await MicPlatform.callHelperEnabled();
@@ -190,9 +233,9 @@ class _RecordScreenState extends State<RecordScreen> {
     // online service with a key stands in, else the meeting is
     // transcribed after recording and the screen says why.
     final live = chooseLive(
-      chosen: s.liveStt,
+      chosen: s.liveChoice,
       packReady:
-          (s.liveStt == 'local' || s.liveOverLimit) &&
+          (s.liveChoice == 'local' || s.liveOverLimit) &&
           await LocalPacks.instance.readyFor(_lang),
       cloud: s.cloudLive,
       overLimit: s.liveOverLimit,
@@ -200,7 +243,9 @@ class _RecordScreenState extends State<RecordScreen> {
     final liveProvider = live.provider;
     _liveOff = live.off;
     _liveStandIn =
-        s.liveStt == 'local' && liveProvider != null && liveProvider != 'local';
+        s.liveChoice == 'local' &&
+        liveProvider != null &&
+        liveProvider != 'local';
     _systemOk = await SystemAudio.instance.supported();
     var source = SoundSource.parse(setup?.source ?? startSource(_systemOk));
     if (source.usesSystem && !_systemOk) {
@@ -227,10 +272,13 @@ class _RecordScreenState extends State<RecordScreen> {
         return;
       }
     }
+    // Left while it was starting: nothing may be recorded any more.
+    if (!mounted) return;
     final typed = setup?.title.trim() ?? '';
     final m = Meeting(
       id: store.newId(),
-      title: typed.isNotEmpty ? typed : '# ${t('meetings')} ${fmtDate(now)}',
+      title: typed.isNotEmpty ? typed : '# ${timeName(now)}',
+      autoTitle: typed.isNotEmpty ? null : timeName(now),
       createdAt: now,
       audioFile: 'audio.$ext',
       status: MeetingStatus.recording,
@@ -288,23 +336,21 @@ class _RecordScreenState extends State<RecordScreen> {
     } catch (e) {
       // Never show a "recording" screen that is not recording.
       debugPrint('recording failed to start: $e');
-      RecordScreen.activeId = null;
-      _live?.cancel();
-      _clock?.cancel();
-      await _sysSub?.cancel();
-      await SystemAudio.instance.stop();
-      await _pcmSub?.cancel();
-      await _wav?.close().catchError((_) {});
-      await _levelsOut?.close();
-      await _rec.cancel().catchError((_) {});
-      await store.delete(m.id);
+      await _undoStart(m);
       if (mounted) {
+        _errorDetails = e is _SystemAudioDenied ? null : '$e';
         setState(
           () => _error = e is _SystemAudioDenied
               ? t('system_audio_denied')
-              : '${t(source.usesSystem ? 'system_audio_failed' : 'record_failed')}\n$e',
+              : t(source.usesSystem ? 'system_audio_failed' : 'record_failed'),
         );
       }
+      return;
+    }
+    if (!mounted) {
+      // Left while the microphone was opening: it must not go on listening
+      // with no screen to stop it.
+      await _undoStart(m);
       return;
     }
     _meeting = m;
@@ -320,6 +366,7 @@ class _RecordScreenState extends State<RecordScreen> {
         if (live != null) {
           m.segments = List.of(live.lines);
           m.liveGaps = List.of(live.gaps);
+          m.deviceSpans = live.deviceSpans;
         }
         if (_notes case final n?) m.liveChunks = List.of(n.chunks);
         // A full storage is handled by the storage check; a failed save
@@ -345,6 +392,29 @@ class _RecordScreenState extends State<RecordScreen> {
       _ampSub = _rec.amplitude().listen((a) => _onLevel(a.current));
     }
     setState(() {});
+  }
+
+  /// Closes whatever was opened for [m] before it was really recording, and
+  /// leaves no trace of it.
+  Future<void> _undoStart(Meeting m) async {
+    if (RecordScreen.activeId == m.id) RecordScreen.activeId = null;
+    // Another recording may have been started since this screen was left: the
+    // notification and the device sound are that one's now.
+    final other = !mounted && RecordingHost.instance.active;
+    _notes?.close();
+    _notes = null;
+    _translator?.close();
+    _translator = null;
+    _live?.removeListener(_onLive);
+    _live?.cancel();
+    _clock?.cancel();
+    await _sysSub?.cancel();
+    if (!other) await SystemAudio.instance.stop();
+    await _pcmSub?.cancel();
+    await _wav?.close().catchError((_) {});
+    await _levelsOut?.close();
+    if (!other) await _rec.cancel().catchError((_) {});
+    await MeetingStore.instance.delete(m.id);
   }
 
   StreamSubscription<Uint8List>? _pcmSub;
@@ -379,21 +449,72 @@ class _RecordScreenState extends State<RecordScreen> {
       final memory = await memoryFor(m);
       live = LiveTranscriber(
         provider,
-        () => (RecordScreen.connectForTest ?? liveConnectionFor)(
-          provider,
-          provider == 'local' ? '' : s.key(Settings.keyFor(provider))!,
-          // Read at each new session, so a switch takes effect.
-          language: _lang,
-          terms: hearingTerms(s, m, memory),
-        ),
+        () {
+          final terms = hearingTerms(s, m, memory);
+          final c =
+              isPlayEdition &&
+                  provider == 'soniox' &&
+                  RecordScreen.connectForTest == null
+              ? (ManagedSonioxLive(
+                  meeting: meetingKey(m.id),
+                  position: () => _live?.seconds ?? 0,
+                  language: _lang,
+                  terms: terms,
+                )..onOver = _onOver)
+              : (RecordScreen.connectForTest ?? liveConnectionFor)(
+                  provider,
+                  s.key(Settings.keyFor(provider)) ?? '',
+                  // Read at each new session, so a switch takes effect.
+                  language: _lang,
+                  terms: terms,
+                );
+          // Only while translation is on and its notice was read.
+          if (_translator != null) {
+            streamTranslation(
+              c,
+              spoken: translateSpoken(_lang),
+              reader: translateReader(s),
+              other: translateOther(s),
+              terms: pairsFor(ProjectStore.instance.tree.projectOf(m.id)),
+              topic: [
+                for (final x in [m.prep?.name, m.prep?.purpose])
+                  if (x != null && x.trim().isNotEmpty) x.trim(),
+              ].join('. '),
+            );
+          }
+          return c;
+        },
+        languages: () => spokenParts(_lang),
+        standIn: !deviceStandsIn(s, provider)
+            ? null
+            : () => (RecordScreen.connectForTest ?? liveConnectionFor)(
+                'local',
+                '',
+                language: _lang,
+                terms: hearingTerms(s, m, memory),
+              ),
       );
       live.addListener(_onLive);
+      _startedOut =
+          isPlayEdition &&
+          s.onlineListen &&
+          s.liveStt != 'off' &&
+          Account.instance.hasOnline &&
+          !Account.instance.canListen;
       _live = live;
-      _notes = RollingNotes.forLive(
-        live,
-        s,
-        outputLang: reportLangFor(m.outputLang ?? s.outputLang, m.meetingLang),
-      );
+      _names = {
+        for (final a in m.attendees) a.name,
+        for (final p in memory.people) p.name,
+        ...s.knownPeople,
+        for (final x in s.myContext.items)
+          if (x.kind == ContextKind.name ||
+              x.kind == ContextKind.person ||
+              x.kind == ContextKind.company ||
+              x.kind == ContextKind.partner)
+            x.text,
+      }.where((n) => n.trim().isNotEmpty).toList();
+      _syncTranslator();
+      _notes = RollingNotes.forLive(live, s, outputLang: writeLangFor(m, s));
     }
     final title = t('recording');
     final text = t(provider != null ? 'live_notif_text' : 'notif_text');
@@ -464,7 +585,7 @@ class _RecordScreenState extends State<RecordScreen> {
         final mic = _mic;
         if (mic == null) rethrow;
         // That microphone does not open: record with the device's own.
-        debugPrint('microphone ${mic.label} failed to start: $e');
+        debugPrint('microphone (${mic.type.name}) failed to start: $e');
         _micsFailed.add(mic.id);
         _mic = null;
         stream = await open();
@@ -729,11 +850,16 @@ class _RecordScreenState extends State<RecordScreen> {
     _say(t('mic_dev_failed').replaceAll('{x}', micName(mic)));
   }
 
-  void _say(String text) {
+  void _say(String text, {int seconds = 4}) {
     if (!mounted || _stopping) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          duration: Duration(seconds: seconds),
+        ),
+      );
   }
 
   /// The microphone in use; a tap picks another, also while recording. A
@@ -895,20 +1021,297 @@ class _RecordScreenState extends State<RecordScreen> {
     await _stop();
   }
 
+  /// The notice is being shown before the first translation ever.
+  bool _noticing = false;
+
+  Future<void> _firstNotice() async {
+    if (_noticing || !mounted) return;
+    _noticing = true;
+    try {
+      await showTranslateNotice(context, lang: _lang);
+    } finally {
+      _noticing = false;
+    }
+  }
+
+  /// Starts or ends the translation as the switch says; it can be turned at
+  /// any time, here or in Settings. It is on from the start, but begins only
+  /// once the notice has been read.
+  void _syncTranslator() {
+    final live = _live;
+    final s = Settings.instance;
+    final on =
+        live != null &&
+        !_stopping &&
+        legalAccepted(s) &&
+        s.liveTranslate &&
+        TranslateEngine.instance.available;
+    if (on && !s.translateNoticeSeen) {
+      // Turned on just now, the switch shows the notice itself.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (!s.translateNoticeSeen && s.liveTranslate && _onTop) {
+          unawaited(_firstNotice());
+        }
+      });
+      return;
+    }
+    if (on == (_translator != null)) return;
+    if (on) {
+      final project = _meeting == null
+          ? null
+          : ProjectStore.instance.tree.projectOf(_meeting!.id);
+      _translator = LiveTranslator(
+        live,
+        spoken: () => translateSpoken(_lang),
+        reader: () => translateReader(s),
+        other: () => translateOther(s),
+        terms: () => pairsFor(project),
+        names: _names,
+      )..addListener(_onTranslated);
+    } else {
+      _translator?.close();
+      _translator = null;
+    }
+    // The service that hears is the one that translates: told anew.
+    if (TranslateEngine.instance.streams && live?.provider == 'soniox') {
+      if (!_stopping) live?.renew(keepDevice: true);
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _onTranslated() {
+    if (mounted) setState(() {});
+  }
+
+  /// A term of [line] was translated wrongly: corrected from now on, and in
+  /// the lines already there.
+  Future<void> _fixTerm(Segment line) async {
+    final tr = _translator;
+    final from = line.lang;
+    final to = tr?.targetOf(line);
+    if (tr == null || from == null || to == null) return;
+    final pair = await fixTerm(
+      context,
+      text: line.text,
+      from: from,
+      to: to,
+      suggest: (w) => TranslateEngine.instance.translate(w, from, to),
+      project: ProjectStore.instance.tree.projectOf(_meeting?.id ?? ''),
+    );
+    if (pair == null) return;
+    _translator?.again(word: pair[from]);
+    // What is said from now on is translated with it too.
+    if (TranslateEngine.instance.streams) _live?.renew(keepDevice: true);
+  }
+
+  Future<void> _translateSheet() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    useSafeArea: true,
+    builder: (_) => SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      child: TranslateSettings(
+        lang: _lang,
+        project: ProjectStore.instance.tree.projectOf(_meeting?.id ?? ''),
+      ),
+    ),
+  );
+
+  /// Above the translated text: whose translation it is, and the way to its
+  /// settings.
+  Widget _translateStrip() {
+    final text = Theme.of(context).textTheme;
+    final split = Settings.instance.liveSplit;
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainer,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 20),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // One above the other, the badge stands between the halves,
+                  // right over the translations.
+                  if (split == 'rows')
+                    Text(t('rec_said'), style: text.titleSmall)
+                  else ...[
+                    TranslateCredit(
+                      byDeviceToo: _translator?.usedDevice ?? false,
+                    ),
+                    Text(t('translate_machine'), style: text.bodySmall),
+                  ],
+                ],
+              ),
+            ),
+            IconButton(
+              key: const ValueKey('rec_split'),
+              tooltip: t(switch (split) {
+                'columns' => 'rec_split_rows',
+                'rows' => 'rec_split_off',
+                _ => 'rec_split_columns',
+              }),
+              // What a tap gives.
+              icon: switch (split) {
+                'columns' => const Icon(Icons.splitscreen),
+                'rows' => const Icon(Icons.crop_portrait),
+                _ => const RotatedBox(
+                  quarterTurns: 1,
+                  child: Icon(Icons.splitscreen),
+                ),
+              },
+              onPressed: () =>
+                  Settings.instance.set('liveSplit', switch (split) {
+                    'columns' => 'rows',
+                    'rows' => 'off',
+                    _ => 'columns',
+                  }),
+            ),
+            IconButton(
+              key: const ValueKey('translate_settings'),
+              tooltip: t('settings'),
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: _translateSheet,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Between the halves when they lie one above the other.
+  Widget _translateDivider() => Material(
+    color: Theme.of(context).colorScheme.surfaceContainer,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Wrap(
+        spacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          TranslateCredit(byDeviceToo: _translator?.usedDevice ?? false),
+          Text(
+            t('translate_machine'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    ),
+  );
+
+  /// What was said over its translation, each scrolling by itself. [below]
+  /// holds the buttons as well: while they show, the halves share what is
+  /// left, so the translation is not hidden behind them.
+  Widget _stacked(
+    LiveTranscriber live,
+    LiveTranslator? tr,
+    Widget below,
+    double controlsHeight,
+  ) => LayoutBuilder(
+    builder: (context, area) {
+      final taken = _controlsShown ? controlsHeight : 0;
+      return Column(
+        children: [
+          AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
+            height: math.max(0, (area.maxHeight - taken - 40) / 2),
+            child: LiveTranscriptView(
+              live: live,
+              show: LiveShow.said,
+              translator: tr,
+              still: _paused || _stopping,
+            ),
+          ),
+          _translateDivider(),
+          Expanded(child: below),
+        ],
+      );
+    },
+  );
+
+  /// Fills the empty half of a split screen: what is missing and what to tap,
+  /// or that translations will come here. Null once there is something else
+  /// to see: a translation, or lines saying themselves what they wait for.
+  Widget? _translateGuide(LiveTranscriber live, String split) {
+    if (split == 'off' || _anyTranslated(live)) return null;
+    if (translateGap(_lang) != null) {
+      return _translateCard(narrow: split == 'columns');
+    }
+    if (live.lines.isNotEmpty) return null;
+    return Text(
+      t('translate_here'),
+      key: const ValueKey('translate_here'),
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.bodyMedium,
+    );
+  }
+
+  bool _anyTranslated(LiveTranscriber live) =>
+      live.interimTranslation.isNotEmpty ||
+      live.lines.any((l) => l.translation != null);
+
+  Widget _translateCard({bool narrow = false}) => TranslatePackCard(
+    key: ValueKey(_lang),
+    lang: _lang,
+    full: true,
+    narrow: narrow,
+    onOff: () => Settings.instance.setBool('liveTranslate', false),
+  );
+
+  /// Settings changed: the split is one of them.
+  void _onSettings() {
+    _syncTranslator();
+    if (mounted) setState(() {});
+  }
+
   void _onLive() {
     final live = _live;
     if (live == null || !mounted) return;
     // Warn in the notification when live transcription drops: the screen
     // is often off during a meeting. Recording itself goes on.
-    final ok = live.connected || !live.failing;
-    if (ok != _liveWasConnected && !_alerting) {
-      _liveWasConnected = ok;
-      _rec.notify(
-        title: t('recording'),
-        text: ok ? t('live_notif_text') : t('live_offline'),
-      );
+    final mode = live.onDevice
+        ? (live.refused != null ? 'ended' : 'device')
+        : live.connected || !live.failing
+        ? 'online'
+        : 'offline';
+    if (mode != _liveMode && !_alerting) {
+      final before = _liveMode;
+      _liveMode = mode;
+      final p = liveLabel(live.provider);
+      final text = switch (mode) {
+        'ended' => _endedText(live),
+        'device' => t('live_on_device').replaceAll('{p}', p),
+        'offline' => t('live_offline'),
+        _ => t('live_notif_text'),
+      };
+      _rec.notify(title: t('recording'), text: text);
+      // Who transcribes changed: said wherever the user is in the app, also
+      // when the recording screen is hidden. No sound: people are talking.
+      if (live.onDevice) {
+        _say(text, seconds: 8);
+      } else if (mode == 'online' && before == 'device') {
+        _say(t('live_back_online').replaceAll('{p}', p), seconds: 8);
+      }
     }
     setState(() {});
+  }
+
+  /// Why the service does not hear this meeting (any longer).
+  String _endedText(LiveTranscriber live) =>
+      (live.refused ?? '').contains('other_device')
+      ? t('live_other_device')
+      : t('live_plan_ended');
+
+  void _onOver(int minutes) {
+    if (_overSaid || !mounted) return;
+    _overSaid = true;
+    final text = t('live_minutes_over').replaceAll('{n}', '$minutes');
+    if (!_alerting) _rec.notify(title: t('recording'), text: text);
+    _say(text, seconds: 8);
   }
 
   /// Shows the sound level [db]. The "microphone lost" warning watches
@@ -994,8 +1397,13 @@ class _RecordScreenState extends State<RecordScreen> {
     } else {
       if (_source.usesMic) await _rec.pause();
       _watch.stop();
+      // The service charges for as long as it is connected.
+      if (isPlayEdition) {
+        _rest = Timer(const Duration(seconds: 30), () => _live?.rest());
+      }
     }
     setState(() => _paused = !_paused);
+    if (!_paused) _rest?.cancel();
     RecordingHost.instance.paused.value = _paused;
   }
 
@@ -1088,6 +1496,7 @@ class _RecordScreenState extends State<RecordScreen> {
     }
     // The screen goes away now: it must not be redrawn by late updates.
     _live?.removeListener(_onLive);
+    _translator?.removeListener(_onTranslated);
     Pipeline.instance.beginSaving(m.id);
     _finishing = _finish(m);
     if (mounted) RecordingHost.instance.end(m.id);
@@ -1112,9 +1521,19 @@ class _RecordScreenState extends State<RecordScreen> {
       if (live != null) {
         // The last words arrive a moment after the sound.
         await live.finish().catchError((_) {});
+        await _translator?.settle();
         m.segments = List.of(live.lines);
+        m.translatedOnPc = TranslateEngine.instance.onThisPc;
+        m.translatedByAi = TranslateEngine.instance.byAi;
+        m.translatedLive =
+            live.translates ||
+            (live.deviceSpans.isNotEmpty && TranslateEngine.instance.streams);
+        m.translatedOffline = _translator?.usedDevice ?? false;
+        m.deviceSpans = live.deviceSpans;
         m.liveGaps = List.of(live.gaps);
         m.livePending = true;
+        _translator?.close();
+        _translator = null;
         live.cancel();
       }
       m.status = MeetingStatus.recorded;
@@ -1154,7 +1573,7 @@ class _RecordScreenState extends State<RecordScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: Text(t('cancel')),
+            child: Text(t('discard_keep')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
@@ -1174,6 +1593,8 @@ class _RecordScreenState extends State<RecordScreen> {
     _watch.stop();
     final live = _live;
     _notes?.close();
+    _translator?.close();
+    _translator = null;
     _live?.removeListener(_onLive);
     _live?.cancel();
     _clock?.cancel();
@@ -1202,6 +1623,7 @@ class _RecordScreenState extends State<RecordScreen> {
       if (live != null) {
         m
           ..segments = List.of(live.lines)
+          ..deviceSpans = live.deviceSpans
           ..livePending = true
           // The last words had not come back yet.
           ..liveGaps = [
@@ -1272,7 +1694,7 @@ class _RecordScreenState extends State<RecordScreen> {
     _levels.fillRange(0, _levels.length, 0);
     if (!mounted) return;
     setState(() {});
-    await _start();
+    await (_starting = _start());
   }
 
   /// What to tell the user when the recording hears nothing, or null.
@@ -1295,7 +1717,7 @@ class _RecordScreenState extends State<RecordScreen> {
         // A meeting in the room has no device sound: warn only when
         // nothing at all is heard.
         if (!_quiet.quiet || !_quiet.systemQuiet) return null;
-        return t('quiet_both');
+        return t(isAndroid ? 'quiet_both_android' : 'quiet_both');
       case SoundSource.system:
         if (!_quiet.systemQuiet) return null;
         return t(isAndroid ? 'quiet_system_android' : 'quiet_system_win');
@@ -1304,14 +1726,16 @@ class _RecordScreenState extends State<RecordScreen> {
 
   @override
   void dispose() {
-    _lister.dispose();
     _detailsHide?.cancel();
+    _lister.dispose();
     _ticker?.cancel();
     _micPoll?.cancel();
     _storageTimer?.cancel();
     _ampSub?.cancel();
     _notes?.close();
     _live?.removeListener(_onLive);
+    Settings.instance.removeListener(_onSettings);
+    TranslatePacks.instance.removeListener(_onTranslated);
     final finishing = _finishing;
     if (finishing != null) {
       // Stopped: the recording is still being closed and saved.
@@ -1322,8 +1746,15 @@ class _RecordScreenState extends State<RecordScreen> {
       _sysSub?.cancel();
       SystemAudio.instance.stop();
       _levelsOut?.close();
+      _translator?.close();
       _live?.cancel();
-      _rec.dispose();
+      // Still opening the microphone: it is closed first (see [_undoStart]).
+      final starting = _meeting == null ? _starting : null;
+      if (starting == null) {
+        _rec.dispose();
+      } else {
+        starting.whenComplete(_rec.dispose);
+      }
     }
     super.dispose();
   }
@@ -1534,9 +1965,10 @@ class _RecordScreenState extends State<RecordScreen> {
     style: Theme.of(context).textTheme.labelMedium,
   );
 
-  Widget _buttons(bool wide) => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-    children: [
+  /// On a phone the name of the stop button stands below it, in the same
+  /// third of the width ([_stopLabel]).
+  Widget _buttons(bool wide) {
+    final buttons = [
       IconButton.outlined(
         iconSize: 32,
         tooltip: t('discard'),
@@ -1565,14 +1997,30 @@ class _RecordScreenState extends State<RecordScreen> {
           onPressed: _meeting == null || _stopping ? null : _stop,
           icon: const Icon(Icons.stop),
         ),
-    ],
-  );
+    ];
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: wide
+          ? buttons
+          : [for (final b in buttons) Expanded(child: Center(child: b))],
+    );
+  }
 
-  Widget _stopLabel() => Text(
-    t('stop_and_process'),
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    style: Theme.of(context).textTheme.labelMedium,
+  Widget _stopLabel() => Row(
+    children: [
+      const Spacer(flex: 2),
+      Expanded(
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              t('stop_and_process'),
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+          ),
+        ),
+      ),
+    ],
   );
 
   /// Without live text: the clock and messages centred (they scroll when the
@@ -1631,10 +2079,39 @@ class _RecordScreenState extends State<RecordScreen> {
   Widget _liveBody(LiveTranscriber live, bool wide) {
     final scheme = Theme.of(context).colorScheme;
     final down = !live.connected && live.failing;
+    final tr = _translator;
+    // Without translations there is nothing to put in the other half.
+    final split = tr == null ? 'off' : Settings.instance.liveSplit;
+    final guide = tr == null ? null : _translateGuide(live, split);
     final notices = [
       ?_notice(),
       ?_deviceNotice(),
-      if (down || live.reconnecting)
+      if (_startedOut && !live.onDevice)
+        Row(
+          key: const ValueKey('live_start_device'),
+          children: [
+            Icon(Icons.smartphone, size: 18, color: scheme.primary),
+            const SizedBox(width: 8),
+            Expanded(child: Text(t('live_start_device'))),
+          ],
+        ),
+      if (live.onDevice)
+        Row(
+          key: const ValueKey('live_on_device'),
+          children: [
+            Icon(Icons.smartphone, size: 18, color: scheme.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                live.refused != null
+                    ? _endedText(live)
+                    : t('live_on_device')
+                          .replaceAll('{p}', liveLabel(live.provider)),
+              ),
+            ),
+          ],
+        )
+      else if (down || live.reconnecting)
         Row(
           children: [
             Icon(
@@ -1653,6 +2130,38 @@ class _RecordScreenState extends State<RecordScreen> {
         ),
     ];
     final label = MediaQuery.textScalerOf(context).scale(18);
+    final controlsHeight = wide ? 88.0 : 156 + label;
+    final view = LiveTranscriptView(
+      // Another layout starts at the newest line.
+      key: ValueKey(split),
+      live: live,
+      show: switch (split) {
+        'columns' => LiveShow.columns,
+        'rows' => LiveShow.translated,
+        _ => LiveShow.both,
+      },
+      translator: tr,
+      onFixTerm: _fixTerm,
+      keepControls: _paused || _stopping,
+      still: _paused || _stopping,
+      controlsHeight: controlsHeight,
+      guide: guide,
+      onControls: (on) {
+        if (mounted && _controlsShown != on) {
+          setState(() => _controlsShown = on);
+        }
+      },
+      controls: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: Column(
+          children: [
+            if (!wide) ...[_langButton(), const SizedBox(height: 12)],
+            SizedBox(height: 64, child: _buttons(wide)),
+            if (!wide) ...[const SizedBox(height: 8), _stopLabel()],
+          ],
+        ),
+      ),
+    );
     return LayoutBuilder(
       builder: (context, area) => Column(
         children: [
@@ -1664,31 +2173,23 @@ class _RecordScreenState extends State<RecordScreen> {
                 child: Column(spacing: 8, children: notices),
               ),
             ),
+          if (_translator != null) ...[
+            _translateStrip(),
+            // In a split screen it stands where the translations would be.
+            if (guide == null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: _translateCard(),
+              ),
+          ],
+          const SpeakersLiveNote(),
           Expanded(
             child: Stack(
               children: [
                 Positioned.fill(
-                  child: LiveTranscriptView(
-                    live: live,
-                    keepControls: _paused || _stopping,
-                    controlsHeight: wide ? 88 : 156 + label,
-                    controls: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      child: Column(
-                        children: [
-                          if (!wide) ...[
-                            _langButton(),
-                            const SizedBox(height: 12),
-                          ],
-                          SizedBox(height: 64, child: _buttons(wide)),
-                          if (!wide) ...[
-                            const SizedBox(height: 8),
-                            _stopLabel(),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
+                  child: split == 'rows'
+                      ? _stacked(live, tr, view, controlsHeight)
+                      : view,
                 ),
                 if (_details)
                   Positioned(
@@ -1860,6 +2361,25 @@ class _RecordScreenState extends State<RecordScreen> {
                   ],
                 ),
           actions: [
+            const UsageRing(),
+            if (live != null && TranslateEngine.instance.available) ...[
+              IconButton(
+                key: const ValueKey('rec_translate'),
+                tooltip: translateAction,
+                isSelected: _translator != null,
+                style: _translator == null
+                    ? null
+                    : IconButton.styleFrom(
+                        backgroundColor: Theme.of(context)
+                            .colorScheme
+                            .secondaryContainer,
+                      ),
+                icon: const Icon(Icons.translate),
+                onPressed: () =>
+                    setLiveTranslate(context, _translator == null, lang: _lang),
+              ),
+              if (_translator != null) TranslateNoticeButton(lang: _lang),
+            ],
             if (live != null)
               TapRegion(
                 groupId: _detailsRegion,
@@ -1878,13 +2398,15 @@ class _RecordScreenState extends State<RecordScreen> {
             child: _error != null
                 ? _ErrorView(
                     message: _error!,
+                    details: _errorDetails,
                     micDenied: _micDenied,
                     onRetry: () {
                       setState(() {
                         _error = null;
+                        _errorDetails = null;
                         _micDenied = false;
                       });
-                      _start();
+                      _starting = _start();
                     },
                   )
                 : live != null
@@ -1930,7 +2452,14 @@ class _LiveOffCard extends StatelessWidget {
             children: [
               Icon(Icons.subtitles_off_outlined, color: scheme.tertiary),
               const SizedBox(width: 12),
-              Expanded(child: Text(text)),
+              Expanded(
+                child: Text(
+                  TranslateEngine.instance.available &&
+                          Settings.instance.liveTranslate
+                      ? '$text\n${t('translate_need_live')}'
+                      : text,
+                ),
+              ),
             ],
           ),
           Align(
@@ -1960,10 +2489,12 @@ class _LiveOffCard extends StatelessWidget {
 class _ErrorView extends StatelessWidget {
   const _ErrorView({
     required this.message,
+    required this.details,
     required this.micDenied,
     required this.onRetry,
   });
   final String message;
+  final String? details;
   final bool micDenied;
   final VoidCallback onRetry;
 
@@ -1977,6 +2508,7 @@ class _ErrorView extends StatelessWidget {
           if (micDenied) const Icon(Icons.mic_off, size: 48),
           const SizedBox(height: 12),
           Text(message, textAlign: TextAlign.center),
+          if (details case final d?) ErrorDetailsButton(d),
           const SizedBox(height: 16),
           Wrap(
             spacing: 12,

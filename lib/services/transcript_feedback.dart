@@ -1,15 +1,18 @@
-/// Ratings and problem reports on one meeting's transcript. There is no
-/// server: ratings stay in a small file on the device, and a report is a
-/// text file the user saves and shares where they like.
+/// Ratings and problem reports on one meeting's transcript. Ratings stay in
+/// a small file on the device (and add to anonymous totals when the user
+/// shares them, see improve.dart); a report is a text file the user saves
+/// and shares where they like.
 library;
 
 import 'dart:convert';
 import 'dart:io';
 
+import '../brand.dart';
 import '../models.dart';
 import '../platform.dart';
 import 'app_log.dart';
 import 'bug_report.dart';
+import 'improve.dart';
 import 'speech_gate.dart';
 
 /// What can be wrong with a transcript.
@@ -22,6 +25,7 @@ Future<void> saveTranscriptRating(
   required bool good,
   String? problem,
 }) async {
+  await Improve.instance.rated(m, good: good, problem: problem);
   try {
     final dir = await appDocumentsDir();
     final f = File(
@@ -83,7 +87,7 @@ Future<String> buildTranscriptReport(
   bool withText = false,
 }) async {
   final b = StringBuffer()
-    ..writeln('MeetNote transcript report')
+    ..writeln('${Brand.name} transcript report')
     ..writeln('meeting: ${m.id} ${m.createdAt.toIso8601String()}')
     ..writeln('problem: $problem')
     ..writeln('note: ${note.trim().isEmpty ? '-' : redactSecrets(note.trim())}')

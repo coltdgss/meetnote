@@ -85,6 +85,16 @@ void main() {
     );
   });
 
+  test('the language picked on the home screen shows in Settings', () async {
+    await _load();
+    final s = Settings.instance;
+    await s.setQuickLang('ja+en');
+    expect([s.meetingLang, s.quickLang, s.mixLang], everyElement('ja+en'));
+    await s.setMeetingLang('vi');
+    expect([s.meetingLang, s.quickLang], everyElement('vi'));
+    expect(s.mixLang, 'ja+en');
+  });
+
   test('without a choice in Settings habits still decide', () async {
     await _load({'outputLang': 'ja'});
     expect(suggestFor([_past(1)]).toSetup(source: 'both').outputLang, 'vi');
@@ -101,6 +111,8 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('my_context')));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextField, t('glossary_hint')),
@@ -123,6 +135,8 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('my_context')));
     await tester.pumpAndSettle();
     await Settings.instance.set('glossary', 'from sync');
     await tester.pump();

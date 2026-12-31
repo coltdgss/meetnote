@@ -3,6 +3,9 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 
+import '../brand.dart';
+import 'export_mark.dart';
+
 /// A Word document (.docx) made from the app's Markdown report, so the
 /// minutes open in Word, Google Docs or WPS with real headings and lists.
 /// Handles what the report uses: #/## headings, "- " list items, **bold**,
@@ -12,12 +15,15 @@ import 'package:archive/archive.dart';
 ///
 /// [compact] is for documents made of tables: narrower margins (1.5 cm),
 /// a smaller title and no blank line after each table, so more fits on a
-/// page.
+/// page. [mark] puts the MeetNote mark behind each page (when left out: as
+/// the user's plan and settings say).
 Uint8List markdownToDocx(
   String markdown, {
   String title = '',
   bool compact = false,
+  bool? mark,
 }) {
+  final marked = mark ?? exportMarkOn;
   final margin = compact ? 850 : 1134;
   final width = 11906 - 2 * margin;
   final body = StringBuffer();
@@ -63,20 +69,41 @@ Uint8List markdownToDocx(
   final doc =
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       '<w:document xmlns:w="$_w" xmlns:r="$_r"><w:body>$body'
-      '<w:sectPr><w:footerReference w:type="default" r:id="rId2"/>'
+      '<w:sectPr>${marked ? '<w:headerReference w:type="default" r:id="rId3"/>' : ''}'
+      '<w:footerReference w:type="default" r:id="rId2"/>'
       '<w:pgSz w:w="11906" w:h="16838"/>'
       '<w:pgMar w:top="$margin" w:right="$margin" w:bottom="$margin" w:left="$margin" w:header="567" w:footer="567" w:gutter="0"/>'
       '</w:sectPr></w:body></w:document>';
   final a = Archive()
-    ..addFile(ArchiveFile.string('[Content_Types].xml', _contentTypes))
+    ..addFile(
+      ArchiveFile.string(
+        '[Content_Types].xml',
+        marked
+            ? _contentTypes.replaceFirst('</Types>', '$_headerType</Types>')
+            : _contentTypes,
+      ),
+    )
     ..addFile(ArchiveFile.string('_rels/.rels', _rels))
-    ..addFile(ArchiveFile.string('word/_rels/document.xml.rels', _docRels))
+    ..addFile(
+      ArchiveFile.string(
+        'word/_rels/document.xml.rels',
+        marked
+            ? _docRels.replaceFirst(
+                '</Relationships>',
+                '$_headerRel</Relationships>',
+              )
+            : _docRels,
+      ),
+    )
     ..addFile(
       ArchiveFile.string('word/styles.xml', compact ? _compactStyles : _styles),
     )
     ..addFile(ArchiveFile.string('docProps/core.xml', _core(title)))
-    ..addFile(ArchiveFile.string('word/footer1.xml', _footer(title, width)))
+    ..addFile(
+      ArchiveFile.string('word/footer1.xml', _footer(title, width, marked)),
+    )
     ..addFile(ArchiveFile.string('word/document.xml', doc));
+  if (marked) a.addFile(ArchiveFile.string('word/header1.xml', _markHeader));
   return Uint8List.fromList(ZipEncoder().encode(a));
 }
 
@@ -85,8 +112,9 @@ const _r =
     'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
 /// Footer on every page: the title on the left, "page / pages" on the
-/// right, so printed pages stay in order and say what they belong to.
-String _footer(String title, int width) {
+/// right, so printed pages stay in order and say what they belong to. With
+/// the mark, "MeetNote · wtemple.app" stands below, linked to the site.
+String _footer(String title, int width, bool mark) {
   String field(String code) =>
       '<w:r><w:fldChar w:fldCharType="begin"/></w:r>'
       '<w:r><w:instrText xml:space="preserve"> $code </w:instrText></w:r>'
@@ -100,8 +128,15 @@ String _footer(String title, int width) {
       '<w:r><w:t xml:space="preserve">${_esc(short)}</w:t></w:r>'
       '<w:r><w:tab/></w:r>${field('PAGE')}'
       '<w:r><w:t xml:space="preserve"> / </w:t></w:r>${field('NUMPAGES')}'
-      '</w:p></w:ftr>';
+      '</w:p>${mark ? _siteLine : ''}</w:ftr>';
 }
+
+const _siteLine =
+    '<w:p><w:pPr><w:pStyle w:val="Footer"/></w:pPr>'
+    '<w:r><w:t xml:space="preserve">${Brand.name} · </w:t></w:r>'
+    '<w:fldSimple w:instr=" HYPERLINK &quot;${Brand.siteUrl}&quot; ">'
+    '<w:r><w:rPr><w:color w:val="7E2A8E"/><w:u w:val="single"/></w:rPr>'
+    '<w:t>${Brand.site}</w:t></w:r></w:fldSimple></w:p>';
 
 String _esc(String s) => s
     .replaceAll('&', '&amp;')
@@ -248,6 +283,32 @@ const _contentTypes =
     '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
     '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'
     '</Types>';
+
+const _headerType =
+    '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>';
+const _headerRel =
+    '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>';
+
+/// The mark as Word's own watermark (Design > Watermark): pale letters
+/// across the page, drawn in the header so every page has them.
+const _markHeader =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    '<w:hdr xmlns:w="$_w" xmlns:v="urn:schemas-microsoft-com:vml" '
+    'xmlns:o="urn:schemas-microsoft-com:office:office" '
+    'xmlns:w10="urn:schemas-microsoft-com:office:word"><w:p><w:r><w:pict>'
+    '<v:shapetype id="_x0000_t136" coordsize="21600,21600" o:spt="136" adj="10800" '
+    'path="m@7,l@8,m@5,21600l@6,21600e"><v:formulas><v:f eqn="sum #0 0 10800"/>'
+    '<v:f eqn="prod #0 2 1"/><v:f eqn="sum 21600 0 @1"/><v:f eqn="sum 0 0 @2"/>'
+    '<v:f eqn="sum 21600 0 @3"/><v:f eqn="if @0 @3 0"/><v:f eqn="if @0 21600 @1"/>'
+    '<v:f eqn="if @0 0 @2"/><v:f eqn="if @0 @4 21600"/></v:formulas>'
+    '<v:path textpathok="t" o:connecttype="rect"/><v:textpath on="t" fitshape="t"/></v:shapetype>'
+    '<v:shape id="PowerPlusWaterMarkObject1" o:spid="_x0000_s2049" type="#_x0000_t136" '
+    'style="position:absolute;margin-left:0;margin-top:0;width:440pt;height:84pt;rotation:315;z-index:-251658752;'
+    'mso-position-horizontal:center;mso-position-horizontal-relative:page;'
+    'mso-position-vertical:center;mso-position-vertical-relative:page" '
+    'o:allowincell="f" fillcolor="#e4dee8" stroked="f">'
+    '<v:fill opacity=".6"/><v:textpath style="font-family:&quot;Arial&quot;;font-size:1pt" string="${Brand.name}"/>'
+    '<w10:wrap anchorx="page" anchory="page"/></v:shape></w:pict></w:r></w:p></w:hdr>';
 
 const _rels =
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'

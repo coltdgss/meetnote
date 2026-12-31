@@ -6,6 +6,7 @@ import '../l10n.dart';
 import '../projects.dart';
 import '../services/record_presets.dart';
 import '../settings.dart';
+import 'lang_board.dart';
 import 'meeting_type_picker.dart';
 import 'preset_cards.dart';
 import 'projects_ui.dart';
@@ -102,12 +103,7 @@ class _MeetingSetupScreenState extends State<MeetingSetupScreen> {
   }
 
   Future<void> _setOut(RecordPreset? p) async {
-    final v = await pickChoice(
-      context,
-      t('output_lang'),
-      outputLangOptions(),
-      _out(p),
-    );
+    final v = await pickReportLang(context, _out(p));
     if (v == null) return;
     await (p == null
         ? _s.set('outputLang', v)
@@ -141,7 +137,6 @@ class _MeetingSetupScreenState extends State<MeetingSetupScreen> {
     builder: (context, _) {
       final theme = Theme.of(context);
       final p = _preset;
-      final outs = outputLangOptions();
       final tree = ProjectStore.instance.tree;
       return Scaffold(
         appBar: AppBar(title: Text(t('meeting_setup'))),
@@ -182,7 +177,7 @@ class _MeetingSetupScreenState extends State<MeetingSetupScreen> {
                 SetupOption(
                   icon: Icons.translate,
                   label: t('output_lang'),
-                  value: outs[_out(p)] ?? _out(p),
+                  value: reportLangName(_out(p)),
                   onTap: () => _setOut(p),
                 ),
                 SetupOption(

@@ -131,6 +131,30 @@ class AgendaItem {
   );
 }
 
+/// The text of a document uploaded, or pasted, for the meeting (資料).
+class PrepDoc {
+  PrepDoc({required this.name, required this.text, this.pasted = false});
+
+  /// File name, e.g. "Bao gia.pdf".
+  final String name;
+  final String text;
+
+  /// Pasted from an email, a chat or notes rather than read from a file.
+  final bool pasted;
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'text': text,
+    if (pasted) 'pasted': true,
+  };
+
+  factory PrepDoc.fromJson(Map j) => PrepDoc(
+    name: _s(j['name']),
+    text: _s(j['text']),
+    pasted: j['pasted'] == true,
+  );
+}
+
 class MeetingPrep {
   MeetingPrep({
     this.id = '',
@@ -142,12 +166,14 @@ class MeetingPrep {
     List<PrepParty>? parties,
     List<AgendaItem>? agenda,
     this.materials = '',
+    List<PrepDoc>? docs,
     List<String>? terms,
     List<String>? carryOver,
     this.consent = false,
     this.updatedAt,
     this.startAt,
     this.minutes = 0,
+    this.remind = defaultRemind,
     this.meetingLang = '',
     this.outputLang = '',
     this.meetingType = '',
@@ -157,6 +183,7 @@ class MeetingPrep {
     this.usedAt,
   }) : parties = parties ?? [],
        agenda = agenda ?? [],
+       docs = docs ?? [],
        terms = terms ?? [],
        carryOver = carryOver ?? [];
 
@@ -181,6 +208,9 @@ class MeetingPrep {
   /// Background or pasted materials (資料).
   String materials;
 
+  /// Documents uploaded for the meeting.
+  List<PrepDoc> docs;
+
   /// Names and terms to listen for, e.g. "山田 (やまだ)".
   List<String> terms;
 
@@ -202,10 +232,16 @@ class MeetingPrep {
   /// Planned length in minutes; 0 when not set.
   int minutes;
 
+  /// Minutes before [startAt] that the user is told about the meeting;
+  /// 0 at the start, [noRemind] not at all.
+  int remind;
+  static const defaultRemind = 10;
+  static const noRemind = -1;
+
   /// Spoken language (a code or a mix such as vi+en).
   String meetingLang;
 
-  /// Report language (see outputLangOptions).
+  /// Report language (see reportLangs).
   String outputLang;
 
   /// Summary template (Meeting.meetingType).
@@ -251,6 +287,7 @@ class MeetingPrep {
   MeetingPrep contentOnly() => copy()
     ..startAt = null
     ..minutes = 0
+    ..remind = defaultRemind
     ..meetingLang = ''
     ..outputLang = ''
     ..meetingType = ''
@@ -283,6 +320,7 @@ class MeetingPrep {
       peopleCount == 0 &&
       agendaItems.isEmpty &&
       materials.trim().isEmpty &&
+      docs.isEmpty &&
       terms.isEmpty &&
       carryOver.isEmpty;
 
@@ -313,12 +351,14 @@ class MeetingPrep {
     if (parties.isNotEmpty) 'parties': [for (final p in parties) p.toJson()],
     if (agenda.isNotEmpty) 'agenda': [for (final a in agenda) a.toJson()],
     if (materials.isNotEmpty) 'materials': materials,
+    if (docs.isNotEmpty) 'docs': [for (final d in docs) d.toJson()],
     if (terms.isNotEmpty) 'terms': terms,
     if (carryOver.isNotEmpty) 'carryOver': carryOver,
     if (consent) 'consent': true,
     if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
     if (startAt != null) 'startAt': startAt!.toIso8601String(),
     if (minutes > 0) 'minutes': minutes,
+    if (remind != defaultRemind) 'remind': remind,
     if (meetingLang.isNotEmpty) 'meetingLang': meetingLang,
     if (outputLang.isNotEmpty) 'outputLang': outputLang,
     if (meetingType.isNotEmpty) 'meetingType': meetingType,
@@ -344,6 +384,10 @@ class MeetingPrep {
         if (a is Map) AgendaItem.fromJson(a),
     ],
     materials: _s(j['materials']),
+    docs: [
+      for (final d in _l(j['docs']))
+        if (d is Map && _s(d['text']).isNotEmpty) PrepDoc.fromJson(d),
+    ],
     terms: [
       for (final x in _l(j['terms']))
         if (_s(x).isNotEmpty) _s(x),
@@ -356,6 +400,7 @@ class MeetingPrep {
     updatedAt: DateTime.tryParse(_s(j['updatedAt'])),
     startAt: DateTime.tryParse(_s(j['startAt'])),
     minutes: j['minutes'] is num ? (j['minutes'] as num).toInt() : 0,
+    remind: j['remind'] is num ? (j['remind'] as num).toInt() : defaultRemind,
     meetingLang: _s(j['meetingLang']),
     outputLang: _s(j['outputLang']),
     meetingType: _s(j['meetingType']),
@@ -437,12 +482,18 @@ class MeetingPrep {
       }
     }
     if (terms.isNotEmpty) b.writeln('- Names and terms: ${terms.join(', ')}');
+    // What was typed and each document share the room fairly, so one long
+    // file does not push out the others.
     final mat = materials.trim();
-    if (mat.isNotEmpty) {
-      b.writeln(
-        '- Materials:\n'
-        '${mat.length > maxMaterials ? '${mat.substring(0, maxMaterials)}…' : mat}',
-      );
+    final room = shareRoom([
+      mat.length,
+      for (final d in docs) d.text.length,
+    ], maxMaterials);
+    String cut(String s, int n) =>
+        s.length > n ? '${s.substring(0, n)}… (cut)' : s;
+    if (mat.isNotEmpty) b.writeln('- Materials:\n${cut(mat, room.first)}');
+    for (final (i, d) in docs.indexed) {
+      b.writeln('- Document "${d.name}":\n${cut(d.text, room[i + 1])}');
     }
     b.writeln(
       'Use this to name speakers and their sides, and to follow the agenda. '
@@ -452,6 +503,21 @@ class MeetingPrep {
     );
     return b.toString();
   }
+}
+
+/// Shares [total] characters between texts of these [lengths]: short ones
+/// are kept whole, and the room they leave goes to the longer ones.
+List<int> shareRoom(List<int> lengths, int total) {
+  final out = List.filled(lengths.length, 0);
+  final order = [for (var i = 0; i < lengths.length; i++) i]
+    ..sort((a, b) => lengths[a].compareTo(lengths[b]));
+  var left = total;
+  for (final (done, i) in order.indexed) {
+    final fair = left ~/ (order.length - done);
+    out[i] = lengths[i] < fair ? lengths[i] : fair;
+    left -= out[i];
+  }
+  return out;
 }
 
 /// Splits a text box into list items (one per line, or separated by
@@ -520,11 +586,40 @@ List<PrepParty> parseRoster(
   return out;
 }
 
+/// [old] with the people list typed over as [text] (see [rosterText]):
+/// parties and people still in it keep their side, role and language.
+List<PrepParty> retypeRoster(List<PrepParty> old, String text) {
+  String key(String s) => s.trim().toLowerCase();
+  final parties = parseRoster(text);
+  for (final p in parties) {
+    final was = old.where((x) => key(x.name) == key(p.name)).firstOrNull;
+    if (was != null) p.side = was.side;
+    for (final x in p.people) {
+      final had =
+          was?.people.where((o) => key(o.name) == key(x.name)).firstOrNull ??
+          old
+              .expand((o) => o.people)
+              .where((o) => key(o.name) == key(x.name))
+              .firstOrNull;
+      if (had == null) continue;
+      x
+        ..role = had.role
+        ..lang = had.lang;
+    }
+  }
+  return parties;
+}
+
 /// [parties] as text that [parseRoster] reads back: "Party:" then one
 /// person per line, "Name, Title".
 String rosterText(List<PrepParty> parties) {
   final b = StringBuffer();
-  for (final p in parties) {
+  // Without a name to head them, people must come before any named party.
+  bool named(PrepParty p) => p.name.trim().isNotEmpty;
+  for (final p in [
+    ...parties.where((p) => !named(p)),
+    ...parties.where(named),
+  ]) {
     final people = p.people.where((x) => !x.isEmpty).toList();
     if (p.name.trim().isEmpty && people.isEmpty) continue;
     if (b.isNotEmpty) b.writeln();
