@@ -52,6 +52,7 @@ import 'recording_host.dart';
 import 'term_pairs_screen.dart';
 import 'speaker_offers.dart';
 import 'translate_ui.dart';
+import 'usage_ring.dart';
 import 'widgets.dart';
 
 /// Records a meeting. Pops with the new meeting id once stopped.
@@ -1252,7 +1253,7 @@ class _RecordScreenState extends State<RecordScreen> {
       _liveMode = mode;
       final p = liveLabel(live.provider);
       final text = switch (mode) {
-        'ended' => t('live_plan_ended'),
+        'ended' => _endedText(live),
         'device' => t('live_on_device').replaceAll('{p}', p),
         'offline' => t('live_offline'),
         _ => t('live_notif_text'),
@@ -1268,6 +1269,12 @@ class _RecordScreenState extends State<RecordScreen> {
     }
     setState(() {});
   }
+
+  /// Why the service does not hear this meeting (any longer).
+  String _endedText(LiveTranscriber live) =>
+      (live.refused ?? '').contains('other_device')
+      ? t('live_other_device')
+      : t('live_plan_ended');
 
   void _onOver(int minutes) {
     if (_overSaid || !mounted) return;
@@ -2059,7 +2066,7 @@ class _RecordScreenState extends State<RecordScreen> {
             Expanded(
               child: Text(
                 live.refused != null
-                    ? t('live_plan_ended')
+                    ? _endedText(live)
                     : t('live_on_device')
                           .replaceAll('{p}', liveLabel(live.provider)),
               ),
@@ -2315,6 +2322,7 @@ class _RecordScreenState extends State<RecordScreen> {
                   ],
                 ),
           actions: [
+            const UsageRing(),
             if (live != null && TranslateEngine.instance.available) ...[
               IconButton(
                 key: const ValueKey('rec_translate'),

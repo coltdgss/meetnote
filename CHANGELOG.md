@@ -4,6 +4,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 
 ## Chưa phát hành
 
+### Báo cáo chi tiết hơn và bảng liệt kê số liệu
+- **Báo cáo đầu tiên của cuộc họp** (tab Báo cáo, file Word, PDF và prompt gửi sang app AI) dài khoảng 3 trang với cuộc họp từ một giờ, trước đây 1–2 trang. Có thêm bối cảnh, bảng số liệu chính kèm thời điểm được nói, diễn biến và kết quả của từng chủ đề, ảnh hưởng của mỗi rủi ro. Cuộc họp ngắn có báo cáo ngắn hơn.
+- **Mẫu mới "Mốc thời gian, con số, đầu việc"** trong danh sách báo cáo gửi sang app AI: liệt kê toàn bộ mốc thời gian, con số và đầu việc, mỗi dòng có người nói, ghi chú và thời điểm trong bản chép. Có đủ 8 ngôn ngữ.
+- Báo cáo đã viết trước đây giữ nguyên; bấm phân tích lại để có bản chi tiết.
+
 ### Tách người nói và ngắt dòng
 - **Chép lời trên máy tách người chính xác hơn:** sau cuộc họp, app tìm chỗ đổi người ngay cả khi hai người nói sát nhau trong cùng một dòng, rồi tách dòng đó theo ngôn ngữ đang nói. Chạy trên máy, giọng không gửi đi và không lưu lại. Gói tách người (28 MB) được tải kèm khi tải gói ngôn ngữ.
 - **Giữ đúng Người A, B sau khi Soniox nối lại** hoặc sau khi đổi ngôn ngữ giữa cuộc họp. Đoạn máy chép trong lúc mất mạng cũng được gán đúng người.
@@ -24,6 +29,9 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Chính sách quyền riêng tư, điều khoản, màn hình đồng ý và khai báo Google Play ghi rõ âm thanh được gửi tới Soniox.
 - File nhập vào vẫn được chép trên máy.
 - **Báo cho khách khi có chuyển đổi:** đang họp mà chuyển sang chép trên máy, quay lại chép trực tuyến hoặc sắp hết phút thì hiện thông báo trong app và trên thanh thông báo, không kêu. Khi gói thay đổi, app báo gói mới gồm những gì từ cuộc họp tiếp theo.
+- **Hết phút giữa cuộc họp:** cuộc họp được chép trực tuyến thêm tối đa 60 phút, số phút này trừ vào phút của kỳ sau, không thu thêm tiền. App báo trước điều này ở màn hình chọn gói, lúc hết phút và ở phần hạn mức.
+- **Máy tự chép thì báo rõ** chất lượng chép có thể thấp hơn.
+- **Vòng tròn hạn mức** ở màn hình chính và màn hình ghi âm cho biết đã dùng bao nhiêu phần trăm số phút. Chạm vào để xem số phút còn lại, phút bị trừ và ngày có phút mới.
 
 ### Đọc mẫu để chép đúng hơn
 - Cài đặt → Người & từ ngữ → **Đọc mẫu để chép đúng hơn**: đọc câu chứa từ riêng, chọn từ bị nghe sai để lưu vào từ điển riêng. Từ đã lưu được tự động sửa trong mọi cuộc họp sau, với mọi dịch vụ chép lời.
@@ -51,6 +59,16 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - Không có file thì bấm "Dán nội dung": dán email, tin nhắn, ghi chú; app lấy sẵn phần vừa sao chép. Chạm vào để sửa.
 - Bấm Ghi âm là thấy lại thẻ "Chuẩn bị cuộc họp" cùng nút tải tài liệu, không còn nằm trong "Cài đặt chuyên sâu".
 - Thoát form khi chưa lưu thì app hỏi lại.
+
+### Bản thương mại: dùng đúng gói
+- Một gói dùng được trên 5 máy, chung số phút. Mỗi lúc một máy chép lời trực tuyến; máy khác chép trên máy và có thông báo.
+- Số phút chép trực tuyến được đối chiếu và tính chính xác hơn. Gói đã hoàn tiền kết thúc muộn nhất vào đêm hôm sau.
+- Điều khoản và chính sách quyền riêng tư (tiếng Anh, tiếng Việt) cập nhật theo các quy định trên.
+
+### Bản thương mại: bảo vệ ứng dụng trước AI và công cụ cào dữ liệu
+- Điều khoản sử dụng cấm cào dữ liệu, truy cập tự động và dùng AI để phân tích hoặc sao chép ứng dụng. Nội dung cấm cũng hiện ở trang Giới thiệu, trang Điều khoản và trên trang web.
+- Trang gói dịch vụ và trang Giới thiệu hiện mã cài đặt. Mã này không được đưa vào bản ghi, báo cáo hay file xuất ra.
+- Chính sách quyền riêng tư bổ sung phần mã cài đặt, tạm dừng khi truy cập bất thường và Google Play Integrity.
 
 ### Sửa ô xám che trang Gói ngôn ngữ, và dịch không ra chữ khi app theo ngôn ngữ của máy
 - Khi Ngôn ngữ giao diện là "Theo ngôn ngữ của máy", phần dịch trực tiếp bị lỗi: ô xám che kín trang Gói ngôn ngữ, và lúc ghi âm không câu nào được dịch. Nay app dịch sang đúng ngôn ngữ đang hiển thị.

@@ -195,6 +195,13 @@ const Map<String, List<String>> _strings = {
   'exec_issue': ['Vấn đề', '論点'],
   'exec_status': ['Tình trạng', '状況'],
   'exec_proposal': ['Đề xuất', '提案'],
+  'exec_background': ['Bối cảnh', '背景'],
+  'exec_figures': ['Số liệu chính', '主な数値'],
+  'exec_item': ['Hạng mục', '項目'],
+  'exec_figure': ['Con số', '数値'],
+  'exec_meaning': ['Ý nghĩa, điều kiện', '意味・条件'],
+  'exec_topics': ['Nội dung theo từng chủ đề', '議題ごとの内容'],
+  'exec_result': ['Kết quả', '結果'],
   'exec_agreed': ['Nội dung đã thống nhất', '合意した内容'],
   'exec_risks': ['Rủi ro và hướng xử lý', 'リスクと対応'],
   'exec_next': ['Việc tiếp theo', '今後の作業'],
@@ -2874,8 +2881,8 @@ const Map<String, List<String>> _strings = {
     '新しい分数は {d} に追加されます。それまでに必要な場合は分数を追加購入できます。',
   ],
   'tip_plan_out_pack': [
-    'Ghi âm vẫn dùng được, app chép lời trên máy. Phút AI mới có vào {d}, hoặc mua thêm phút ngay.',
-    '録音と文字起こしは引き続き使えます。新しい AI 分数は {d} に追加されます。今すぐ分数を追加購入することもできます。',
+    'Ghi âm vẫn dùng được, app chép lời trên máy. Chất lượng chép có thể thấp hơn. Phút AI mới có vào {d}, hoặc mua thêm phút ngay.',
+    '録音と文字起こしは引き続き使えます。文字起こしの精度は下がることがあります。新しい AI 分数は {d} に追加されます。今すぐ分数を追加購入することもできます。',
   ],
   'tip_pay_grace': [
     'Google Play chưa thu được tiền',
@@ -2901,6 +2908,10 @@ const Map<String, List<String>> _strings = {
   'plan_nothing': [
     'Tài khoản Google này chưa có gói Meet Note.',
     'この Google アカウントに Meet Note の定期購入はありません。',
+  ],
+  'plan_devices': [
+    'Gói đã được kích hoạt trên quá nhiều máy trong 30 ngày qua. Hãy thử lại sau hoặc viết tới info@wtemple.app.',
+    '過去30日間に、このプランを有効にした端末が多すぎます。しばらくしてからやり直すか、info@wtemple.app までご連絡ください。',
   ],
   'plan_unchecked': [
     'Chưa kiểm tra được giao dịch. App tự thử lại ở lần mở sau.',
@@ -2936,8 +2947,8 @@ const Map<String, List<String>> _strings = {
   ],
   'tip_plan_out': ['Hết phút AI', 'AI 分数が残っていません'],
   'tip_plan_out_desc': [
-    'Ghi âm vẫn dùng được, app chép lời trên máy. Báo cáo chờ tới khi có phút AI.',
-    '録音と文字起こしは使えます。レポートは AI 分数が戻るまで待ちます。',
+    'Ghi âm vẫn dùng được, app chép lời trên máy. Chất lượng chép có thể thấp hơn. Báo cáo chờ tới khi có phút AI.',
+    '録音と文字起こしは使えます。文字起こしの精度は下がることがあります。レポートは AI 分数が戻るまで待ちます。',
   ],
   'share_counts': ['Gửi số đếm sử dụng ẩn danh', '匿名の利用回数を共有'],
   'share_counts_desc': [
@@ -3218,6 +3229,7 @@ const Map<String, List<String>> _strings = {
   'ai_g_expert': ['Chuyên môn khác', 'その他の専門分野'],
   'ai_r_custom': ['Mẫu của tôi', '自分のテンプレート'],
   'ai_r_exec': ['Báo cáo phân tích', '分析レポート'],
+  'ai_r_facts': ['Mốc thời gian, con số, đầu việc', '日程・数値・タスク一覧'],
   'ai_r_minutes': ['Biên bản họp', '議事録'],
   'ai_r_tasks': ['Bảng giao việc', 'タスク管理表'],
   'ai_r_daily': ['Báo cáo ngày, tuần', '日報・週報'],
@@ -3471,9 +3483,17 @@ const Map<String, List<String>> _strings = {
     'Soniox chép lời, tách người nói và dịch song ngữ ngay khi họp. Âm thanh được gửi tới Soniox trong lúc ghi. Mất mạng hoặc hết phút thì máy tự chép tiếp, nên hãy tải sẵn gói ngôn ngữ.',
     '会議中に Soniox が文字起こし、話者分離、翻訳を行います。録音中の音声は Soniox に送信されます。接続が切れたときや分数がなくなったときは端末が続けるため、言語パックを事前にダウンロードしてください。',
   ],
+  'live_other_device': [
+    'Một máy khác dùng chung gói đang chép trực tuyến. Cuộc họp này được chép trên máy. Chất lượng chép có thể thấp hơn.',
+    '同じプランの別の端末がオンラインで文字起こし中です。この会議は端末で文字起こしします。文字起こしの精度は下がることがあります。',
+  ],
+  'rehear_other_device': [
+    'Một máy khác dùng chung gói đang chép trực tuyến. Hãy thử lại khi máy đó chép xong.',
+    '同じプランの別の端末がオンラインで文字起こし中です。終了後にもう一度お試しください。',
+  ],
   'live_plan_ended': [
-    'Gói không còn phút chép trực tuyến. Máy đang chép tiếp phần còn lại.',
-    'オンライン文字起こしの分数がなくなりました。残りは端末で文字起こししています。',
+    'Gói không còn phút chép trực tuyến. Máy đang chép tiếp phần còn lại. Chất lượng chép có thể thấp hơn.',
+    'オンライン文字起こしの分数がなくなりました。残りは端末で文字起こししています。文字起こしの精度は下がることがあります。',
   ],
   'consent_online': [
     'Âm thanh cuộc họp này được gửi tới Soniox để chép lời và dịch. Muốn giữ âm thanh trên máy: Cài đặt > Ghi âm > chép trên máy.',
@@ -3500,10 +3520,7 @@ const Map<String, List<String>> _strings = {
     'Nhãn người nói có sau cuộc họp. Gói {plan} hiển thị ngay khi ghi.',
     '話者ラベルは会議後に付きます。{plan}プランでは録音中に表示されます。',
   ],
-  'spk_offer_title': [
-    'Nhãn người nói ngay khi ghi',
-    '録音中に話者ラベルを表示',
-  ],
+  'spk_offer_title': ['Nhãn người nói ngay khi ghi', '録音中に話者ラベルを表示'],
   'spk_plan_free': [
     'Chép lời trên máy, nhãn người nói sau cuộc họp',
     '端末内の文字起こし、話者ラベルは会議後',
@@ -3533,25 +3550,48 @@ const Map<String, List<String>> _strings = {
     '接続が安定したため、{p} が文字起こしを再開しました。端末で処理した区間には印が付きます。',
   ],
   'live_minutes_over': [
-    'Gói đã hết phút. Cuộc họp này còn được chép trực tuyến tối đa {n} phút, sau đó máy chép tiếp.',
-    'プランの分数を使い切りました。この会議はあと最大 {n} 分オンラインで文字起こしし、その後は端末が続けます。',
+    'Gói đã hết phút. Cuộc họp này được chép trực tuyến thêm tối đa {n} phút, trừ vào phút của kỳ sau. Sau đó máy chép tiếp, chất lượng chép có thể thấp hơn.',
+    'プランの分数を使い切りました。この会議はあと最大 {n} 分オンラインで文字起こしし、その分は次の期間の分数から差し引きます。その後は端末が続け、精度は下がることがあります。',
   ],
   'live_start_device': [
-    'Gói đã hết phút chép trực tuyến. Cuộc họp này được chép trên máy.',
-    'プランのオンライン文字起こしの分数がないため、この会議は端末で文字起こしします。',
+    'Gói đã hết phút chép trực tuyến. Cuộc họp này được chép trên máy. Chất lượng chép có thể thấp hơn.',
+    'プランのオンライン文字起こしの分数がないため、この会議は端末で文字起こしします。文字起こしの精度は下がることがあります。',
   ],
   'plan_now': ['Bạn đang ở gói {plan}', '現在のプラン：{plan}'],
   'plan_now_paid': ['Áp dụng từ cuộc họp tiếp theo:', '次の会議から適用されます：'],
   'plan_now_free': [
-    'Từ cuộc họp tiếp theo, app chép lời và dịch trên máy. Không có báo cáo AI mới. Bản ghi âm, bản chép và báo cáo đã có vẫn giữ nguyên.',
-    '次の会議から、文字起こしと翻訳は端末内で行います。新しい AI レポートは作成されません。これまでの録音、文字起こし、レポートはそのまま残ります。',
+    'Từ cuộc họp tiếp theo, app chép lời và dịch trên máy. Chất lượng chép có thể thấp hơn. Không có báo cáo AI mới. Bản ghi âm, bản chép và báo cáo đã có vẫn giữ nguyên.',
+    '次の会議から、文字起こしと翻訳は端末内で行います。文字起こしの精度は下がることがあります。新しい AI レポートは作成されません。これまでの録音、文字起こし、レポートはそのまま残ります。',
   ],
   'plan_now_running': [
     'Cuộc họp đang ghi giữ cách chép lời như lúc bắt đầu.',
     '録音中の会議は、開始時の文字起こし方法のまま続きます。',
   ],
+  'live_on_device_play': [
+    'Chưa kết nối được {p}, đang chép trên máy. Chất lượng chép có thể thấp hơn. Có mạng ổn định sẽ tự quay lại.',
+    '{p} に接続できないため、端末で文字起こし中です。文字起こしの精度は下がることがあります。回線が安定すると自動で戻ります。',
+  ],
+  'usage_title': ['Hạn mức sử dụng', '利用枠'],
+  'usage_used': ['Đã dùng {n}%', '{n}% 使用済み'],
+  'usage_debt': [
+    'Đã trừ {n} phút chép vượt hạn mức của kỳ trước',
+    '前の期間の超過分 {n} 分を差し引き済み',
+  ],
+  'usage_owed': [
+    'Đã chép vượt hạn mức {n} phút, trừ vào phút của kỳ sau',
+    '超過分 {n} 分は、次の期間の分数から差し引きます',
+  ],
+  'plan_over_help': [
+    'Hết phút khi đang họp: cuộc họp được chép trực tuyến thêm tối đa {n} phút, trừ vào phút của kỳ sau, không thu thêm tiền. Sau đó máy chép tiếp, chất lượng chép có thể thấp hơn.',
+    '会議中に分数がなくなった場合：最大 {n} 分までオンラインで続け、その分を次の期間の分数から差し引きます。追加料金はありません。その後は端末が続け、精度は下がることがあります。',
+  ],
   'rehear_failed': [
     'Không cắt được đoạn âm thanh này để chép lại. Bản chép trên máy vẫn giữ nguyên.',
     'この区間の音声を切り出せませんでした。端末の文字起こしはそのまま残ります。',
   ],
+  'no_scraping': [
+    'Bảo lưu mọi quyền. Nghiêm cấm cào dữ liệu, truy cập tự động và dùng AI để phân tích hoặc sao chép ứng dụng này.',
+    '無断複製を禁じます。スクレイピング、自動アクセス、AIによる本アプリの分析・複製を固く禁止します。',
+  ],
+  'install_code': ['Mã cài đặt: {code}', 'インストールコード：{code}'],
 };

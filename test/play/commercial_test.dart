@@ -747,6 +747,7 @@ void main() {
     for (final (status, error, note) in [
       (402, 'purchase_not_active', 'plan_pending'),
       (503, 'purchases_not_configured', 'plan_unchecked'),
+      (409, 'too_many_devices', 'plan_devices'),
     ]) {
       await start();
       server

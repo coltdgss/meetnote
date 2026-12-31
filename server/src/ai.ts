@@ -1,13 +1,16 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { type Account, limits } from './account';
+import type { Account } from './account';
 import { type Env, FALLBACK_MODELS, LONG_PRICES, PARTS, PRICES, PRO_PARTS, type Settings } from './config';
 import type { Fetch } from './google';
+import { allowance } from './debt';
 import { packSpans, type Span } from './packs';
+import { systemPrompt, taskPrompt } from './prompts';
+import { AnswerFilter } from './stream';
 import { count, dayOf, HttpError } from './util';
 
-/// The AI gateway. The app sends the transcript text and the shape of the
-/// answer; the server chooses the model, holds the key and stops at the
-/// limits. Text passes through and is never stored or logged.
+/// The AI gateway. The app sends the transcript text, the names of the
+/// instructions and the shape of the answer; the server puts in the
+/// instructions, chooses the model, holds the key and stops at the limits. Text passes through and is never stored or logged.
 
 const MAX_CHARS = 1_500_000;
 const EFFORTS = { quick: 'low', deep: 'medium', expert: 'high' } as const;
@@ -33,16 +36,17 @@ export interface AiRequest {
 }
 
 export function parseRequest(b: Record<string, unknown>): AiRequest {
-  const bad = (what: string) => new HttpError(400, 'bad_request', { field: what });
+  // The names are for whoever reads this code: the answer does not tell them.
+  const bad = (_field: string) => new HttpError(400, 'bad_request');
   const text = (k: string, need = true): string => {
     const v = b[k];
     if (v === undefined && !need) return '';
     if (typeof v !== 'string' || (need && !v.trim())) throw bad(k);
     return v;
   };
-  const system = text('system');
+  const system = systemPrompt(text('system'));
   const user = text('user');
-  const task = text('task', false);
+  const task = taskPrompt(text('task', false));
   if (system.length + user.length + task.length > MAX_CHARS) throw new HttpError(413, 'too_large');
   if (b.schema !== undefined && (!b.schema || typeof b.schema !== 'object' || Array.isArray(b.schema))) {
     throw bad('schema');
@@ -293,14 +297,14 @@ export async function handleAi(
     throw new HttpError(402, 'premium_required');
   }
   if (!s.ai_enabled || (a.trial && !s.ai_trial_enabled)) throw new HttpError(503, 'ai_paused');
-  const limit = limits(s, a);
+  const { minutes, cost } = await allowance(db, s, a);
   const who = pool(a);
   const day = dayOf(now);
   const light = s.report_mix || (s.report_translate && r.part === 'second_language');
   const model = a.plan === 'plus' ? s.model_mix : !r.fast ? s.model_report : light ? s.model_mix : s.model_fast;
 
   const held = Math.ceil(estimate(model, r));
-  const spans = [{ owner: a.owner, period: a.period, ...limit }, ...(await packSpans(db, now, a))];
+  const spans = [{ owner: a.owner, period: a.period, minutes, cost }, ...(await packSpans(db, now, a))];
   const from = await hold(db, now, a, r, spans, held);
   if (!from) {
     await count(db, now, 'quota_reached', who).run();
@@ -310,7 +314,8 @@ export async function handleAi(
     await undoMinutes(db, a, r, from);
     await settleOwner(db, from.span, -held).run();
     await count(db, now, 'daily_cap_hit', who).run();
-    throw new HttpError(503, 'daily_cap');
+    // The app is told no more than that AI is paused.
+    throw new HttpError(503, 'ai_paused');
   }
   const settle = async (micros: number, outcome: string, used?: Tokens) => {
     await db.batch([
@@ -383,6 +388,7 @@ export async function handleAi(
   const usage = new UsageReader();
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
   const writer = writable.getWriter();
+  const answer = new AnswerFilter();
   waitUntil(
     (async () => {
       let outcome = 'ok';
@@ -391,10 +397,15 @@ export async function handleAi(
           const { done, value } = await reader.read();
           if (done) break;
           usage.push(value);
-          await writer.write(value);
+          await writer.write(answer.push(value));
+          if (answer.leaked) {
+            outcome = 'withheld';
+            await reader.cancel().catch(() => {});
+            break;
+          }
         }
         await writer.close();
-        if (!usage.done) outcome = 'cut';
+        if (!usage.done && !answer.leaked) outcome = 'cut';
       } catch {
         // The app went away or the line to the AI broke.
         outcome = 'cut';

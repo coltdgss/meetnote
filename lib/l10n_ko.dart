@@ -53,6 +53,13 @@ const Map<String, String> koStrings = {
   'exec_issue': '안건',
   'exec_status': '상황',
   'exec_proposal': '제안',
+  'exec_background': '배경',
+  'exec_figures': '주요 수치',
+  'exec_item': '항목',
+  'exec_figure': '수치',
+  'exec_meaning': '의미·조건',
+  'exec_topics': '주제별 논의 내용',
+  'exec_result': '결과',
   'exec_agreed': '합의한 내용',
   'exec_risks': '위험과 대응',
   'exec_next': '다음 할 일',
@@ -1441,8 +1448,7 @@ const Map<String, String> koStrings = {
   'more_pending': '결제를 기다리는 중입니다. Google Play에서 확인되면 분이 추가됩니다.',
   'tip_plan_low': 'AI {n}분 남음',
   'tip_plan_low_desc': '{d}에 새로운 분이 제공됩니다. 그 전에 더 필요하면 추가로 구매할 수 있습니다.',
-  'tip_plan_out_pack':
-      '녹음은 계속되며 기기에서 받아씁니다. 새 AI 분은 {d}에 제공되며, 지금 추가로 구매할 수도 있습니다.',
+  'tip_plan_out_pack': '녹음은 계속되며 기기에서 받아씁니다. 정확도가 낮아질 수 있습니다. 새 AI 분은 {d}에 제공되며, 지금 추가로 구매할 수도 있습니다.',
   'tip_pay_grace': 'Google Play에서 결제하지 못했습니다',
   'tip_pay_grace_desc':
       '{d}까지는 {plan} 요금제를 쓸 수 있습니다. 계속 쓰려면 Google Play에서 카드나 결제 수단을 확인하세요.',
@@ -1452,6 +1458,7 @@ const Map<String, String> koStrings = {
   'plan_ok': '{plan} 요금제가 켜졌습니다. 감사합니다!',
   'plan_pending': '결제를 기다리는 중입니다. Google Play가 확인하면 {plan} 요금제가 자동으로 켜집니다.',
   'plan_nothing': '이 Google 계정에 Meet Note 구독이 없습니다.',
+  'plan_devices': '최근 30일 동안 너무 많은 기기에서 요금제를 사용했습니다. 나중에 다시 시도하거나 info@wtemple.app 으로 문의하세요.',
   'plan_unchecked': '아직 구매를 확인하지 못했습니다. 다음에 앱을 열 때 다시 시도합니다.',
   'plan_failed': '구매가 완료되지 않았습니다. 결제 여부는 Google Play에서 확인할 수 있습니다.',
   'plan_no_prices': '지금은 Google Play 가격을 불러올 수 없습니다.',
@@ -1464,7 +1471,8 @@ const Map<String, String> koStrings = {
   'limit_plan': '남은 AI 시간이 없습니다. 녹음과 받아쓰기는 안전하며, 시간이 생기면 보고서를 만들 수 있습니다.',
   'limit_service': 'Meet Note AI가 잠시 중지되었습니다. 녹음과 받아쓰기는 안전합니다. 나중에 다시 시도해 주세요.',
   'tip_plan_out': '남은 AI 시간 없음',
-  'tip_plan_out_desc': '녹음은 계속되며 기기에서 받아씁니다. 보고서는 AI 시간이 생길 때까지 기다립니다.',
+  'tip_plan_out_desc':
+      '녹음은 계속되며 기기에서 받아씁니다. 정확도가 낮아질 수 있습니다. 보고서는 AI 시간이 생길 때까지 기다립니다.',
   'share_counts': '익명 사용 횟수 공유',
   'share_counts_desc':
       '어떤 기능이 쓰이는지 파악하는 데 도움이 됩니다. 합계만 보내며 회의 내용은 포함하지 않습니다. 기본값은 꺼짐입니다.',
@@ -1634,6 +1642,7 @@ const Map<String, String> koStrings = {
   'ai_g_expert': '기타 전문 분야',
   'ai_r_custom': '내 템플릿',
   'ai_r_exec': '분석 보고서',
+  'ai_r_facts': '일정·수치·할 일 목록',
   'ai_r_minutes': '회의록',
   'ai_r_tasks': '업무 분담표',
   'ai_r_daily': '일일·주간 보고',
@@ -1753,7 +1762,10 @@ const Map<String, String> koStrings = {
   'rehear_online': '{p}로 다시 받아쓰기',
   'live_online': '온라인(요금제에 포함)',
   'live_online_desc': '회의 중에 Soniox가 받아쓰기, 화자 구분, 번역을 합니다. 녹음하는 동안 소리가 Soniox로 전송됩니다. 네트워크나 남은 시간이 없으면 기기가 이어서 받아쓰므로 언어 팩을 미리 내려받으세요.',
-  'live_plan_ended': '요금제의 온라인 시간이 없습니다. 나머지는 기기에서 받아씁니다.',
+  'live_other_device':
+      '같은 요금제를 쓰는 다른 기기가 온라인으로 받아쓰는 중입니다. 이 회의는 기기에서 받아씁니다. 정확도가 낮아질 수 있습니다.',
+  'rehear_other_device': '같은 요금제를 쓰는 다른 기기가 온라인으로 받아쓰는 중입니다. 끝난 뒤 다시 시도하세요.',
+  'live_plan_ended': '요금제의 온라인 시간이 없습니다. 나머지는 기기에서 받아씁니다. 정확도가 낮아질 수 있습니다.',
   'consent_online':
       '이 회의의 소리는 받아쓰기와 번역을 위해 Soniox로 전송됩니다. 기기에만 두려면 설정 > 녹음에서 "기기에서"를 선택하세요.',
   'translate_ask_title_live': '녹음 중에 번역을 표시할까요?',
@@ -1764,14 +1776,20 @@ const Map<String, String> koStrings = {
   'plan_f_online': '회의 중 온라인 받아쓰기, 화자 표시와 두 언어 번역',
   'heard_offline_play': '기기에서 받아쓴 부분: {n}개({time})',
   'live_back_online': '네트워크가 안정되어 {p}가 이어서 받아씁니다. 기기에서 받아쓴 부분은 대화록에 표시됩니다.',
-  'live_minutes_over':
-      '요금제의 시간을 모두 썼습니다. 이 회의는 온라인으로 최대 {n}분 더 받아쓰고, 그 뒤에는 기기가 이어서 받아씁니다.',
-  'live_start_device': '요금제에 남은 온라인 시간이 없습니다. 이 회의는 기기에서 받아씁니다.',
+  'live_minutes_over': '요금제의 시간을 모두 썼습니다. 이 회의는 온라인으로 최대 {n}분 더 받아쓰며, 그만큼 다음 기간의 시간에서 뺍니다. 그 뒤에는 기기가 이어서 받아쓰고 정확도가 낮아질 수 있습니다.',
+  'live_start_device':
+      '요금제에 남은 온라인 시간이 없습니다. 이 회의는 기기에서 받아씁니다. 정확도가 낮아질 수 있습니다.',
   'plan_now': '현재 요금제: {plan}',
   'plan_now_paid': '다음 회의부터 적용됩니다:',
-  'plan_now_free':
-      '다음 회의부터 기기에서 받아쓰고 번역합니다. 새 AI 보고서는 만들지 않습니다. 기존 녹음, 대화록, 보고서는 그대로 남습니다.',
+  'plan_now_free': '다음 회의부터 기기에서 받아쓰고 번역합니다. 정확도가 낮아질 수 있습니다. 새 AI 보고서는 만들지 않습니다. 기존 녹음, 대화록, 보고서는 그대로 남습니다.',
   'plan_now_running': '녹음 중인 회의는 시작할 때의 받아쓰기 방식을 유지합니다.',
+  'live_on_device_play':
+      '{p}에 연결할 수 없어 기기에서 받아쓰는 중입니다. 정확도가 낮아질 수 있습니다. 네트워크가 안정되면 자동으로 돌아갑니다.',
+  'usage_title': '사용 한도',
+  'usage_used': '{n}% 사용',
+  'usage_debt': '지난 기간에 초과한 {n}분을 뺐습니다',
+  'usage_owed': '한도를 {n}분 초과했으며 다음 기간의 시간에서 뺍니다',
+  'plan_over_help': '회의 중에 시간이 끝나면 온라인으로 최대 {n}분 더 받아쓰고, 추가 요금 없이 다음 기간의 시간에서 뺍니다. 그 뒤에는 기기가 이어서 받아쓰며 정확도가 낮아질 수 있습니다.',
   'rehear_failed': '이 부분의 음성을 잘라낼 수 없습니다. 기기에서 받아쓴 내용은 그대로입니다.',
   'spk_live_note': '화자 표시는 회의 후에 나옵니다. {plan}에서는 녹음 중에 표시됩니다.',
   'spk_offer_title': '녹음 중 화자 표시',
@@ -1779,4 +1797,6 @@ const Map<String, String> koStrings = {
   'spk_plan_plus': '온라인 받아쓰기와 번역, 녹음 중 화자 표시, 회의 요약',
   'spk_plan_pro': '{plan}의 모든 기능과 심층 분석 보고서',
   'spk_offer_fix': '{plan}에서는 온라인 받아쓰기 서비스가 녹음 중에 화자를 표시합니다. 결과는 음질에 따라 달라집니다.',
+  'no_scraping': '모든 권리 보유. 스크래핑, 자동화된 접근, AI를 이용한 이 앱의 분석 또는 복제를 금지합니다.',
+  'install_code': '설치 코드: {code}',
 };

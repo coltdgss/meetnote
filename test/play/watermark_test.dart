@@ -91,7 +91,7 @@ void main() {
   });
 
   test('no prompt rates a candidate or writes a patient record', () {
-    expect(aiReports, hasLength(30));
+    expect(aiReports, hasLength(31));
     expect(aiReportOf('interview'), isNull);
     expect(aiReportOf('health'), isNull);
     final p = aiPrompt(aiReports.first, 'en', uiLang: 'en', mark: true);

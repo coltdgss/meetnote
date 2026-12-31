@@ -105,6 +105,10 @@ class ManagedSonioxLive extends SonioxLive {
             ok: heardPart,
           )
           .then((m) {
+            // The usage ring follows the meeting.
+            unawaited(
+              Account.instance.refreshIfOld(const Duration(minutes: 1)),
+            );
             if (m == null || m.left > 0 || _shut) return;
             final more = (Account.instance.state?.listenOver ?? 0) - m.over;
             if (more > 0) onOver?.call(more.ceil());

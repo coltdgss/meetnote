@@ -185,6 +185,9 @@ enum BuyResult {
   /// Paid or found, but our server could not check it yet; it is tried
   /// again by itself.
   unchecked,
+
+  /// The plan went to too many devices lately.
+  devices,
   failed,
 }
 
@@ -393,7 +396,9 @@ class Billing {
     } on ApiException catch (e) {
       debugPrint('purchase not verified: $e');
       _results.add(
-        e.status != 402
+        e.message.contains('too_many_devices')
+            ? BuyResult.devices
+            : e.status != 402
             ? BuyResult.unchecked
             : e.message.contains('purchase_not_active')
             ? (pack ? BuyResult.packPending : BuyResult.pending)

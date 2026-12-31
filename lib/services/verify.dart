@@ -133,11 +133,13 @@ const _monthName =
 /// neither do the points to listen to again, which name doubtful figures.
 List<String> execUnseen(Map exec, Set<String> said) => {
   for (final text in [
-    for (final k in const ['title', 'conclusion']) exec[k],
+    for (final k in const ['title', 'conclusion', 'background']) exec[k],
     ...exec['agreed'] is List ? exec['agreed'] as List : const [],
     for (final (list, keys) in const [
       ('decisions_needed', ['issue', 'status', 'proposal']),
-      ('risks', ['risk', 'action']),
+      ('figures', ['item', 'figure', 'note']),
+      ('topics', ['topic', 'detail', 'result']),
+      ('risks', ['risk', 'impact', 'action']),
       ('next_steps', ['task']),
     ])
       for (final e in exec[list] is List ? exec[list] as List : const [])

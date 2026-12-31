@@ -31,6 +31,12 @@ The consent reminders, sample announcements and legal guide in the app are help,
 - Use the app to break the terms of the AI providers or other services it connects to.
 - Send content you have no right to send, or that is illegal.
 - Interfere with the app, other people's devices or the services the app uses.
+- Crawl, scrape or copy the app, its screens, its website or its server interface with a bot, script, AI model, AI agent or any other automated means.
+- Use the app, its screens, website or documents to train, test or feed an AI system, or for text and data mining. We expressly reserve these rights, including under Article 4(3) of Directive (EU) 2019/790.
+- Analyse the app, by AI or otherwise, in order to copy it or to build or improve a competing product.
+- Decompile, reverse engineer or modify the app, or try to obtain the instructions it gives to the AI, its keys or its limits, except where the law allows this and that right cannot be excluded.
+
+These rules do not limit your use of your own recordings, transcripts and reports, which you may give to any AI service you choose. They also do not cover ordinary search engines, reviews by Google Play, or assistive technology that helps a person use the app. We may pause or end access that breaks these rules.
 
 ## 5. AI results may be wrong
 
@@ -49,7 +55,7 @@ Speech recognition, speaker labels, translations, summaries, logic evaluations, 
 
 ## 7. AI minutes and fair use
 
-One minute of meeting uses one AI minute, and a meeting is counted once, for online transcription and reports together. If the minutes run out during a meeting that is transcribed online, online transcription goes on for a limited time and your device then transcribes the rest. The device also takes over when the network fails. You can have each part it transcribed redone online once. The minutes included in your plan do not carry over to the next month. Extra minutes that you bought are used after them, work only while you have a paid plan (not during the free trial), belong to your subscription, and end 180 days after the purchase. Minutes have no cash value and cannot be transferred. A subscription may be used on up to five of your own devices. To keep the service available we also limit unusually heavy use, such as repeating the same request very many times or automated access. If a limit is reached, recording and transcription keep working and nothing extra is charged.
+One minute of meeting uses one AI minute, and a meeting is counted once, for online transcription and reports together. If the minutes run out during a meeting that is transcribed online, online transcription of that meeting goes on for up to 60 more minutes, and your device then transcribes the rest. These extra minutes are taken off the minutes of your next period, and the app shows how many. You pay no money for them, and nothing is owed if you do not renew; if you subscribe again later, they are taken off the first period then. For a meeting during the free trial, they are taken off your first paid month. The device also takes over when the network fails. Transcription on the device can be less accurate than online; the app tells you when it takes over. You can have each part it transcribed redone online once. The minutes included in your plan do not carry over to the next month. Extra minutes that you bought are used after them, work only while you have a paid plan (not during the free trial), belong to your subscription, and end 180 days after the purchase. Minutes have no cash value and cannot be transferred. A subscription may be used on up to five of your own devices, which share its minutes, and only one of them at a time can use online transcription; another one then transcribes on the device. We limit how often a subscription can be moved to other devices within 30 days. To keep the service available we also limit unusually heavy use, such as repeating the same request very many times or automated access. If a limit is reached, recording and transcription keep working and nothing extra is charged.
 
 You must not extract our service's keys, resell it, or use it from anything other than the app.
 
@@ -81,7 +87,7 @@ To the extent permitted by law, you will compensate us for claims, losses and co
 
 ## 14. The app and open-source parts
 
-The app, its name, logo and design belong to the publisher (© G-SS CO.,LTD). Open-source components and models included or downloaded by the app are provided under their own licences.
+The app, its name, logo and design belong to the publisher (© G-SS CO.,LTD). All rights reserved. The app pages that show your plan and the app's details carry a code of your installation, so that a copy published against these terms can be traced (see the Privacy Policy). The code is never put in your recordings, transcripts, reports or exported files. Open-source components and models included or downloaded by the app are provided under their own licences.
 
 ## 15. Changes and ending
 

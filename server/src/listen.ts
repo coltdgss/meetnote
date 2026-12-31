@@ -1,5 +1,6 @@
-import { type Account, limits } from './account';
+import type { Account } from './account';
 import { type Env, LISTEN_PRICES, type Plan, type Settings } from './config';
+import { allowance, owe } from './debt';
 import type { Fetch } from './google';
 import { packSpans, type Span } from './packs';
 import { allow, count, dayOf, HttpError, monthOf, randomHex } from './util';
@@ -14,8 +15,11 @@ const DAY = 86_400_000;
 /** The app tells how far it is every few minutes; one silent for this long
  *  is no longer counted as open. */
 const SILENT = 12 * 60_000;
-/** Meetings a subscription may have transcribed at the same time. */
-const MAX_OPEN = 4;
+/** Connections one install may have at the same time: the meeting, and a part
+ *  of an earlier one heard again. */
+const MAX_OPEN = 2;
+/** How far back the speech service's log is read. */
+const LOG_BACK = 50 * 3_600_000;
 /** Failed tries to hear a part again before it is refused. */
 const MAX_TRIES = 5;
 
@@ -49,7 +53,7 @@ function asBegan(a: Account, plan: Plan, trial: boolean, now: number): Account {
 }
 
 const spansOf = async (db: D1Database, s: Settings, now: number, a: Account): Promise<Span[]> => [
-  { owner: a.owner, period: a.period, ...limits(s, a) },
+  { owner: a.owner, period: a.period, ...(await allowance(db, s, a)) },
   ...(await packSpans(db, now, a)),
 ];
 
@@ -75,7 +79,8 @@ async function leftOf(db: D1Database, spans: Span[]): Promise<{ left: number; ov
 
 /** Counts [seconds] of [meeting], only what is new since the last time. A
  *  meeting that began within the allowance may pass it by a set number of
- *  minutes; what the device hears after that is not counted. */
+ *  minutes, taken off the next period (debt.ts); what the device hears after
+ *  that is not counted. */
 async function countMeeting(
   db: D1Database,
   s: Settings,
@@ -122,7 +127,9 @@ async function countMeeting(
   const month = spans[0]!;
   const most = month.minutes + s.listen_over_minutes;
   const n = Math.min(rest, most - (await usedOf(db, month)));
-  if (n > 0) await add(month, n, most);
+  if (n <= 0) return;
+  await add(month, n, most);
+  await owe(db, a, n).run();
 }
 
 const number = (v: unknown, name: string, max: number): number => {
@@ -130,6 +137,39 @@ const number = (v: unknown, name: string, max: number): number => {
   if (!Number.isFinite(n) || n < 0 || n > max) throw new HttpError(400, 'bad_request', { field: name });
   return n;
 };
+
+/** Seconds of connections that may have been used beyond what the app told:
+ *  the app is on the customer's phone, so its word is not proof. */
+async function unproven(db: D1Database, owner: string, now: number): Promise<number> {
+  const r = await db
+    .prepare(
+      `SELECT COALESCE(SUM(MAX(0,MIN(granted,(?2-opened_at)/1000)-heard)),0) AS n
+       FROM listens WHERE owner=?1 AND settled=0 AND opened_at>?3`,
+    )
+    .bind(owner, now, now - LOG_BACK)
+    .first<{ n: number }>();
+  return r?.n ?? 0;
+}
+
+/** Cost of what is open now and not told yet, in millionths of a dollar. */
+async function openCost(db: D1Database, now: number, trialOnly: boolean): Promise<number> {
+  const { results } = await db
+    .prepare(
+      `SELECT translated, SUM(granted-heard) AS n FROM listens
+       WHERE closed=0 AND opened_at>?1 AND opened_at+granted*1000>?2 AND trial>=?3 GROUP BY translated`,
+    )
+    .bind(now - DAY, now, trialOnly ? 1 : 0)
+    .all<{ translated: number; n: number }>();
+  return results.reduce((sum, r) => sum + r.n * priceOf(r.translated === 1), 0);
+}
+
+async function trialCost(db: D1Database, now: number): Promise<number> {
+  const { results } = await db
+    .prepare('SELECT translated, SUM(heard) AS n FROM listens WHERE day=? AND trial=1 GROUP BY translated')
+    .bind(dayOf(now))
+    .all<{ translated: number; n: number }>();
+  return results.reduce((sum, r) => sum + r.n * priceOf(r.translated === 1), await openCost(db, now, true));
+}
 
 async function dayCost(db: D1Database, day: string): Promise<number> {
   const r = await db
@@ -170,9 +210,40 @@ export async function openListen(
   }
   if (!env.SONIOX_API_KEY) throw new HttpError(503, 'listen_not_configured');
   if (!s.listen_enabled) throw new HttpError(503, 'listen_paused');
-  if ((await dayCost(db, dayOf(now))) >= s.daily_listen_cost_usd * 1e6) {
+  if (
+    (await dayCost(db, dayOf(now))) + (await openCost(db, now, false)) >= s.daily_listen_cost_usd * 1e6 ||
+    (a.trial && (await trialCost(db, now)) >= s.daily_trial_listen_cost_usd * 1e6)
+  ) {
     await count(db, now, 'daily_cap_hit', 'listen').run();
     throw new HttpError(503, 'daily_cap');
+  }
+
+  // One install at a time. One that stopped without a word (switched off, no
+  // network) gives way after a while.
+  const other = await db
+    .prepare(
+      `SELECT 1 FROM listens WHERE owner=? AND closed=0 AND device<>? AND last_at>? AND opened_at+granted*1000>? LIMIT 1`,
+    )
+    .bind(owner, a.device, now - SILENT, now)
+    .first();
+  if (other) {
+    await count(db, now, 'listen_other_device').run();
+    throw new HttpError(409, 'other_device');
+  }
+  const doubt = Math.min(s.listen_unproven_minutes, a.trial ? s.trial_minutes : Infinity) * 60;
+  if ((await unproven(db, owner, now)) >= doubt) {
+    // Short meetings and a bad network add up too: the log tells.
+    if (await allow(db, now, `log:${Math.floor(now / 3.6e6)}:${owner}`, 4)) {
+      try {
+        await settleListens(env, http, s, now);
+      } catch (e) {
+        console.error('listens', e instanceof Error ? e.message : 'error');
+      }
+    }
+    if ((await unproven(db, owner, now)) >= doubt) {
+      await count(db, now, 'listen_unproven').run();
+      throw new HttpError(429, 'slow_down');
+    }
   }
 
   const who = running && !again ? asBegan(a, first.plan, first.trial === 1, now) : a;
@@ -207,8 +278,9 @@ export async function openListen(
       throw new HttpError(402, 'quota_reached', { plan: who.plan });
     }
     granted = Math.min(room, s.listen_session_minutes) * 60;
-    // This connection takes the place of an earlier one of the same meeting.
-    await db.prepare('UPDATE listens SET closed=1 WHERE owner=? AND meeting=? AND again=0').bind(owner, meeting).run();
+    // This connection takes the place of the one before: a phone records one
+    // meeting at a time.
+    await db.prepare('UPDATE listens SET closed=1 WHERE owner=? AND again=0').bind(owner).run();
   }
   const open = await db
     .prepare('SELECT COUNT(*) AS n FROM listens WHERE owner=? AND closed=0 AND last_at>?')
@@ -221,8 +293,8 @@ export async function openListen(
   await db.batch([
     db
       .prepare(
-        `INSERT INTO listens(id,owner,meeting,plan,trial,opened_at,last_at,day,granted,translated,again,part_from,part_to)
-         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        `INSERT INTO listens(id,owner,meeting,plan,trial,opened_at,last_at,day,granted,translated,again,part_from,part_to,device)
+         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       )
       .bind(
         id,
@@ -238,6 +310,7 @@ export async function openListen(
         part ? 1 : 0,
         part?.from ?? null,
         part?.to ?? null,
+        a.device,
       ),
     count(db, now, 'listen_opened', part ? 'again' : who.plan),
   ]);
@@ -311,7 +384,8 @@ interface Log {
   cost_usd?: string;
 }
 
-/** Once a night: takes the real lengths from the service's own log. A meeting
+/** Once a night, and when a customer has much that is not proven: takes the
+ *  real lengths from the service's own log. A meeting
  *  the app reported much too short is counted by them. */
 export async function settleListens(env: Env, http: Fetch, s: Settings, now: number): Promise<void> {
   if (!env.SONIOX_API_KEY) return;
@@ -321,7 +395,7 @@ export async function settleListens(env: Env, http: Fetch, s: Settings, now: num
   let cost = 0;
   let cursor = '';
   for (let page = 0; page < 20; page++) {
-    const q = new URLSearchParams({ start_time: iso(now - 50 * 3_600_000), end_time: iso(now), limit: '1000' });
+    const q = new URLSearchParams({ start_time: iso(now - LOG_BACK), end_time: iso(now), limit: '1000' });
     if (cursor) q.set('cursor', cursor);
     const r = await http(`https://${host(env, 'api')}/v1/usage-logs?${q}`, {
       headers: { authorization: `Bearer ${env.SONIOX_API_KEY}` },
@@ -331,11 +405,29 @@ export async function settleListens(env: Env, http: Fetch, s: Settings, now: num
     const j = (await r.json()) as { usage_logs?: Log[]; next_page_cursor?: string | null };
     for (const l of j.usage_logs ?? []) {
       if (!/^[0-9a-f]{32}$/.test(l.client_reference_id ?? '')) continue;
+      const was = await db
+        .prepare('SELECT heard, translated, day FROM listens WHERE id=? AND settled=0')
+        .bind(l.client_reference_id)
+        .first<{ heard: number; translated: number; day: string }>();
+      if (!was) continue;
+      const heard = Math.round((l.input_audio_duration_ms ?? 0) / 1000);
+      // A part that was sent whole counts as heard again, whatever the app said.
       const u = await db
-        .prepare('UPDATE listens SET heard=?, closed=1, settled=1 WHERE id=? AND settled=0 RETURNING owner, meeting, again')
-        .bind(Math.round((l.input_audio_duration_ms ?? 0) / 1000), l.client_reference_id)
+        .prepare(
+          `UPDATE listens SET heard=?1, closed=1, settled=1,
+             used=MAX(used, again=1 AND ?1>=(part_to-part_from)*0.95)
+           WHERE id=?2 AND settled=0 RETURNING owner, meeting, again`,
+        )
+        .bind(heard, l.client_reference_id)
         .first<{ owner: string; meeting: string; again: number }>();
       if (!u) continue;
+      const more = Math.round((heard - was.heard) * priceOf(was.translated === 1));
+      if (more > 0) {
+        await db.batch([
+          db.prepare("INSERT OR IGNORE INTO spend(day,pool) VALUES(?,'listen')").bind(was.day),
+          db.prepare("UPDATE spend SET cost_micros=cost_micros+? WHERE day=? AND pool='listen'").bind(more, was.day),
+        ]);
+      }
       cost += Math.round(Number(l.cost_usd ?? 0) * 1e6) || 0;
       if (!u.again) touched.add(`${u.owner}|${u.meeting}`);
     }
@@ -354,8 +446,9 @@ export async function settleListens(env: Env, http: Fetch, s: Settings, now: num
       .bind(owner, meeting)
       .first<{ heard: number; trial: number; plan: Plan; minutes: number }>();
     // Sound sent twice after a lost connection, and pauses, are not the
-    // customer's to pay: only a clear difference counts.
-    if (!r || r.heard / 60 <= r.minutes * 1.25 + 5) continue;
+    // customer's to pay: only a clear difference counts. Little is let pass
+    // in a short meeting, or many of them would add up.
+    if (!r || r.heard / 60 <= r.minutes + Math.min(r.minutes * 0.25 + 5, r.minutes * 0.5 + 1)) continue;
     await count(db, now, 'listen_unreported').run();
     const a = {
       device: '',

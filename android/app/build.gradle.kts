@@ -96,4 +96,6 @@ dependencies {
     implementation("com.google.mlkit:language-id:17.0.6")
     // Asks Google Play for a newer version (PlayUpdate.kt, commercial edition).
     implementation("com.google.android.play:app-update:2.1.0")
+    // Google Play's word that the app is the real one (AppCheck.kt, commercial edition).
+    implementation("com.google.android.play:integrity:1.7.0")
 }

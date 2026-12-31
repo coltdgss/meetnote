@@ -31,6 +31,12 @@ Lời nhắc xin phép, câu thông báo mẫu và hướng dẫn pháp lý tron
 - Dùng ứng dụng để vi phạm điều khoản của nhà cung cấp AI hoặc dịch vụ khác mà ứng dụng kết nối.
 - Gửi nội dung mà bạn không có quyền gửi hoặc nội dung trái pháp luật.
 - Can thiệp vào ứng dụng, thiết bị của người khác hoặc các dịch vụ mà ứng dụng sử dụng.
+- Cào dữ liệu, thu thập hoặc sao chép ứng dụng, màn hình, trang web hay giao diện máy chủ của ứng dụng bằng bot, tập lệnh, mô hình AI, tác tử AI hoặc phương tiện tự động khác.
+- Dùng ứng dụng, màn hình, trang web hoặc tài liệu của ứng dụng để huấn luyện, thử nghiệm hoặc cung cấp dữ liệu cho hệ thống AI, hoặc để khai thác văn bản và dữ liệu. Chúng tôi bảo lưu rõ ràng các quyền này, kể cả theo Điều 4(3) Chỉ thị (EU) 2019/790.
+- Phân tích ứng dụng, bằng AI hoặc cách khác, để sao chép ứng dụng hoặc để xây dựng, cải tiến sản phẩm cạnh tranh.
+- Dịch ngược, phân tích ngược hoặc sửa đổi ứng dụng, hoặc tìm cách lấy chỉ dẫn mà ứng dụng đưa cho AI, khóa hoặc giới hạn của ứng dụng, trừ khi pháp luật cho phép và quyền đó không thể loại trừ.
+
+Các quy định này không hạn chế việc bạn dùng bản ghi âm, bản chép lời và báo cáo của chính mình; bạn có thể đưa chúng cho bất kỳ dịch vụ AI nào bạn chọn. Các quy định này cũng không áp dụng cho công cụ tìm kiếm thông thường, việc kiểm duyệt của Google Play, hay công nghệ hỗ trợ giúp một người sử dụng ứng dụng. Chúng tôi có thể tạm dừng hoặc chấm dứt quyền truy cập vi phạm các quy định này.
 
 ## 5. Kết quả AI có thể sai
 
@@ -49,7 +55,7 @@ Chép lời, gán người nói, bản dịch, tóm tắt, đánh giá logic, đ
 
 ## 7. Phút AI và sử dụng hợp lý
 
-Một phút họp dùng một phút AI, và mỗi cuộc họp chỉ tính một lần cho cả chép lời trực tuyến và báo cáo. Nếu hết phút giữa một cuộc họp đang chép lời trực tuyến, việc chép trực tuyến tiếp tục trong một thời gian có hạn, sau đó thiết bị của bạn chép phần còn lại. Thiết bị cũng chép thay khi mất mạng. Mỗi đoạn do thiết bị chép có thể được chép lại trực tuyến một lần. Số phút có sẵn trong gói không chuyển sang tháng sau. Phút mua thêm được dùng sau số phút của gói, chỉ dùng được khi có gói trả phí (không gồm thời gian dùng thử), thuộc về thuê bao của bạn và hết hạn sau 180 ngày kể từ khi mua. Phút AI không có giá trị quy đổi thành tiền và không chuyển nhượng được. Một thuê bao dùng được trên tối đa năm thiết bị của chính bạn. Để duy trì dịch vụ, chúng tôi cũng giới hạn việc sử dụng nhiều bất thường, ví dụ lặp lại cùng một yêu cầu rất nhiều lần hoặc truy cập tự động. Khi chạm giới hạn, ghi âm và chép lời vẫn hoạt động và không phát sinh thêm chi phí.
+Một phút họp dùng một phút AI, và mỗi cuộc họp chỉ tính một lần cho cả chép lời trực tuyến và báo cáo. Nếu hết phút giữa một cuộc họp đang chép lời trực tuyến, cuộc họp đó được chép trực tuyến thêm tối đa 60 phút, sau đó thiết bị của bạn chép phần còn lại. Số phút thêm này được trừ vào số phút của kỳ tiếp theo, và ứng dụng hiển thị số phút bị trừ. Bạn không phải trả tiền cho số phút này và không nợ gì nếu không gia hạn; nếu sau này đăng ký lại, số phút đó được trừ vào kỳ đầu tiên. Với cuộc họp trong thời gian dùng thử, số phút thêm được trừ vào tháng trả phí đầu tiên. Thiết bị cũng chép thay khi mất mạng. Chép lời trên máy có thể kém chính xác hơn chép trực tuyến; ứng dụng báo cho bạn khi thiết bị chép thay. Mỗi đoạn do thiết bị chép có thể được chép lại trực tuyến một lần. Số phút có sẵn trong gói không chuyển sang tháng sau. Phút mua thêm được dùng sau số phút của gói, chỉ dùng được khi có gói trả phí (không gồm thời gian dùng thử), thuộc về thuê bao của bạn và hết hạn sau 180 ngày kể từ khi mua. Phút AI không có giá trị quy đổi thành tiền và không chuyển nhượng được. Một thuê bao dùng được trên tối đa năm thiết bị của chính bạn, dùng chung số phút, và mỗi lúc chỉ một thiết bị được chép lời trực tuyến; thiết bị khác khi đó chép ngay trên máy. Chúng tôi giới hạn số lần chuyển thuê bao sang thiết bị khác trong 30 ngày. Để duy trì dịch vụ, chúng tôi cũng giới hạn việc sử dụng nhiều bất thường, ví dụ lặp lại cùng một yêu cầu rất nhiều lần hoặc truy cập tự động. Khi chạm giới hạn, ghi âm và chép lời vẫn hoạt động và không phát sinh thêm chi phí.
 
 Bạn không được trích xuất khóa của dịch vụ, bán lại dịch vụ hoặc sử dụng dịch vụ từ bất kỳ nơi nào ngoài ứng dụng.
 
@@ -81,7 +87,7 @@ Trong phạm vi pháp luật cho phép, bạn bồi hoàn cho chúng tôi các k
 
 ## 14. Ứng dụng và thành phần mã nguồn mở
 
-Ứng dụng, tên gọi, logo và thiết kế thuộc về nhà phát hành (© G-SS CO.,LTD). Các thành phần và mô hình mã nguồn mở có trong ứng dụng hoặc do ứng dụng tải về được cung cấp theo giấy phép riêng của chúng.
+Ứng dụng, tên gọi, logo và thiết kế thuộc về nhà phát hành (© G-SS CO.,LTD). Bảo lưu mọi quyền. Các trang của ứng dụng hiển thị gói và thông tin ứng dụng có mã cài đặt của bạn, để có thể truy ra bản sao bị công bố trái điều khoản này (xem Chính sách quyền riêng tư). Mã này không bao giờ được đưa vào bản ghi âm, bản chép lời, báo cáo hay tệp xuất ra. Các thành phần và mô hình mã nguồn mở có trong ứng dụng hoặc do ứng dụng tải về được cung cấp theo giấy phép riêng của chúng.
 
 ## 15. Thay đổi và chấm dứt
 

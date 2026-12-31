@@ -58,12 +58,25 @@ String planSummary() {
   final extra = s.extraUsable && s.extra > 0
       ? ' ${t('plan_extra_short').replaceAll('{n}', '${s.extra}')}'
       : '';
-  return '${planName(s)} · ${_left(s)}$extra';
+  return '${planName(s)} · ${planLeft(s)}$extra';
 }
+
+/// Minutes of a meeting that went past the allowance: taken off this period,
+/// and to be taken off the next one.
+List<String> debtLines(PlanState s) => [
+  if (s.debt > 0) t('usage_debt').replaceAll('{n}', '${s.debt}'),
+  if (s.owed > 0) t('usage_owed').replaceAll('{n}', '${s.owed}'),
+];
+
+/// What happens when the minutes end during a meeting, said before buying.
+String? overHelp(PlanState? s) =>
+    s == null || !s.listenOffered || s.listenOver <= 0
+    ? null
+    : t('plan_over_help').replaceAll('{n}', '${s.listenOver}');
 
 /// The month's minutes; the extra ones are told apart, as they end on
 /// another day.
-String _left(PlanState s) =>
+String planLeft(PlanState s) =>
     t('plan_left')
         .replaceAll('{n}', '${s.monthLeft}')
         .replaceAll('{m}', '${s.limit}');
@@ -178,6 +191,7 @@ class _PlansScreenState extends State<PlansScreen> {
         BuyResult.cancelled => null,
         BuyResult.nothing => t('plan_nothing'),
         BuyResult.unchecked => t('plan_unchecked'),
+        BuyResult.devices => t('plan_devices'),
         BuyResult.failed => t('plan_failed'),
       };
     });
@@ -240,6 +254,7 @@ class _PlansScreenState extends State<PlansScreen> {
                   ),
                 const SizedBox(height: 8),
                 ..._links(context, s),
+                const InstallCode(),
               ],
             );
           },
@@ -341,6 +356,10 @@ class _PlansScreenState extends State<PlansScreen> {
             t('plan_trial_min').replaceAll('{n}', '${s.trialMinutes}'),
             key: const ValueKey('plan_trial_min'),
           ),
+        ],
+        if (overHelp(s) case final help? when !upgrade) ...[
+          const SizedBox(height: 4),
+          Text(help, key: const ValueKey('plan_over_help')),
         ],
         const SizedBox(height: 4),
         Text(
@@ -512,9 +531,13 @@ class _NowCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(4),
               ),
               const SizedBox(height: 8),
-              Text(_left(s), style: theme.textTheme.titleMedium),
+              Text(planLeft(s), style: theme.textTheme.titleMedium),
               if (s.resetsAt case final d?)
                 Text(t('plan_resets').replaceAll('{d}', planDate(d))),
+              for (final line in debtLines(s)) ...[
+                const SizedBox(height: 8),
+                Text(line),
+              ],
             ],
             if (s != null && s.extra > 0 && s.extraUntil != null) ...[
               const SizedBox(height: 8),
@@ -550,7 +573,7 @@ class _NowCard extends StatelessWidget {
             if (s?.subscribed == true) ...[
               const SizedBox(height: 8),
               Text(
-                t('plan_minute_help'),
+                [t('plan_minute_help'), ?overHelp(s)].join('\n'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

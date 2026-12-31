@@ -1,5 +1,6 @@
 import '../models.dart';
 import 'llm.dart';
+import 'prompt_book.dart';
 import 'retrieve.dart';
 import '../languages.dart';
 
@@ -57,12 +58,7 @@ String askSystemPrompt(String outputLang) {
   final lang = pair != null
       ? 'Answer in ${pair.$1}, then the same answer in ${pair.$2}.'
       : 'Answer in ${writtenName(outputLang)}.';
-  return '''
-You answer questions about a series of meetings from their reports. Each report starts with [M<number>], its title and date. After the reports may come transcript excerpts picked for the question, each headed [M<number> lines a-b]: they are what was actually said, so use them for details the reports leave out, and prefer them when they disagree with a report. $lang
-Use only what the reports and excerpts say. When they do not answer the question, say so plainly; never guess.
-- answer: a direct answer in a few sentences or a short list. When decisions changed over time, give the latest one and say what it replaced, with dates.
-- sources: for each fact in the answer, the meeting number it comes from and the point, copied closely from that report.
-- open_items: action items from these reports that relate to the question and that no later report shows as done. Empty when none relate.''';
+  return prompt('ask', [lang]);
 }
 
 /// The reports of [meetings] (newest first) as numbered text for the model.

@@ -103,7 +103,10 @@ const MAX: Partial<Record<keyof Settings, number>> = {
   listen_again_times: 5,
   // Soniox ends a connection after 300 minutes.
   listen_session_minutes: 290,
+  listen_unproven_minutes: 1440,
   daily_listen_cost_usd: 500,
+  daily_trial_listen_cost_usd: 100,
+  device_links: 100,
   trial_cost_usd: 10,
   pro_cost_usd: 50,
   plus_cost_usd: 50,

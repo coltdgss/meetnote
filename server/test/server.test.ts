@@ -16,6 +16,8 @@ let play: Record<string, Record<string, unknown>>;
 let calls: { url: string; init?: RequestInit }[];
 let aiAnswer: () => Response;
 let consumeStatus = 200;
+/** Purchases Play lists as paid back. */
+let voided: string[] = [];
 /** The speech service: its answer to a request for a key, and its log. */
 let speechStatus = 201;
 let speechLog: Record<string, unknown>[] = [];
@@ -45,6 +47,10 @@ const http = (async (input: RequestInfo | URL, init?: RequestInit) => {
   if (url.includes('/purchases/productsv2/tokens/')) {
     const p = play[decodeURIComponent(url.split('/tokens/')[1]!)];
     return p ? Response.json(p) : new Response('', { status: 404 });
+  }
+  if (url.includes('/voidedpurchases')) {
+    if (!url.includes('type=1')) throw new Error('subscriptions left out');
+    return Response.json({ voidedPurchases: voided.map((purchaseToken) => ({ purchaseToken })) });
   }
   if (url.includes('subscriptionsv2')) {
     const p = play[decodeURIComponent(url.split('/tokens/')[1]!)];
@@ -94,7 +100,7 @@ async function call(method: string, path: string, token?: string, body?: unknown
 
 const join = async (ip?: string) => (await call('POST', '/v1/register', undefined, undefined, ip)).data.token as string;
 const ask = (over: Record<string, unknown> = {}) => ({
-  system: 'Write the minutes.',
+  system: '⟦exec ["Vietnamese"]⟧',
   user: 'SECRET-TRANSCRIPT hello',
   schema: { type: 'object' },
   mode: 'deep',
@@ -115,7 +121,7 @@ beforeAll(async () => {
   const proxy = await getPlatformProxy<Env>({ persist: false });
   platform = proxy;
   const { DB } = proxy.env;
-  const sql = ['0001_init', '0002_improve', '0003_listen']
+  const sql = ['0001_init', '0002_improve', '0003_listen', '0004_debt', '0005_fair_use']
     .map((f) => readFileSync(`migrations/${f}.sql`, 'utf8').replace(/--.*$/gm, ''))
     .join('\n');
   for (const q of sql.split(';')) if (q.trim()) await DB.prepare(q).run();
@@ -139,9 +145,10 @@ beforeEach(async () => {
   consumeStatus = 200;
   speechStatus = 201;
   speechLog = [];
+  voided = [];
   delete env.SONIOX_REGION;
   aiAnswer = () => new Response(sse(), { headers: { 'content-type': 'text/event-stream' } });
-  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports', 'habits', 'packs', 'shared_words', 'word_fixes', 'ideas', 'listens']) {
+  for (const t of ['devices', 'purchases', 'usage', 'meetings', 'spend', 'daily', 'rate', 'settings', 'audit', 'reports', 'habits', 'packs', 'shared_words', 'word_fixes', 'ideas', 'listens', 'blocks', 'links', 'overruns']) {
     await env.DB.prepare(`DELETE FROM ${t}`).run();
   }
 });
@@ -218,7 +225,7 @@ describe('AI gateway', () => {
     const t = await member();
     const r = await call('POST', '/v1/ai', t, ask());
     expect(r.status).toBe(200);
-    expect(r.data).toBe(sse());
+    expect(r.data).toContain('"text":"{\\"ok\\":1}"');
     const u = await env.DB.prepare('SELECT * FROM usage').first<any>();
     expect(u.cost_micros).toBe(costMicros(DEFAULTS.model_report, { input: 10, write: 2000, read: 0, output: 1000 }));
     expect(u.minutes).toBe(30);
@@ -338,7 +345,7 @@ describe('AI gateway', () => {
     const paid = await member({ token: 'tok-of-payer' });
     expect((await call('POST', '/v1/ai', free, ask())).status).toBe(200);
     const stopped = await call('POST', '/v1/ai', free, ask({ meeting: 'c'.repeat(32) }));
-    expect([stopped.status, stopped.data.error]).toEqual([503, 'daily_cap']);
+    expect([stopped.status, stopped.data.error]).toEqual([503, 'ai_paused']);
     // Nothing is taken from the customer for a request that was not made.
     expect((await call('GET', '/v1/me', free)).data.minutes_used).toBe(30);
     expect((await call('POST', '/v1/ai', paid, ask())).status).toBe(200);
@@ -1028,6 +1035,77 @@ describe('sharing to improve the app', () => {
   });
 });
 
+describe('a plan that was paid back or shared', () => {
+  const gone = () => sub({ subscriptionState: 'SUBSCRIPTION_STATE_EXPIRED' }, { expiryTime: new Date(now - 1000).toISOString() });
+  const year = () => sub({}, { expiryTime: new Date(now + 365 * 864e5).toISOString() });
+  const plan = async (t: string) => (await call('GET', '/v1/me', t)).data.plan;
+  const state = async () => (await env.DB.prepare('SELECT state FROM purchases').first<{ state: string }>())!.state;
+
+  it('ends the night after, without any notice', async () => {
+    const t = await member();
+    play.tok1234567 = gone();
+    voided = ['tok1234567', 'someone-else'];
+    now += 2 * 3_600_000;
+    await nightly(env, http, now);
+    expect(await state()).toBe('expired');
+    expect(await plan(t)).toBe('free');
+  });
+  it('is asked for once a day while it is used', async () => {
+    const t = await join();
+    play.tok1234567 = year();
+    await call('POST', '/v1/purchases/google', t, { token: 'tok1234567' });
+    const asked = () => calls.filter((c) => c.url.includes('subscriptionsv2')).length;
+    const before = asked();
+    await plan(t);
+    expect(asked()).toBe(before);
+    now += 25 * 3_600_000;
+    await plan(t);
+    await plan(t);
+    expect(asked()).toBe(before + 1);
+    play.tok1234567 = gone();
+    now += 25 * 3_600_000;
+    expect(await plan(t)).toBe('free');
+  });
+  it('goes on when Play cannot answer, and ends when Play does not know it', async () => {
+    const t = await member();
+    now += 25 * 3_600_000;
+    const down = (async (u: RequestInfo | URL, i?: RequestInit) =>
+      String(u).includes('subscriptionsv2') ? new Response('', { status: 500 }) : http(u, i)) as typeof fetch;
+    const r = await handle(new Request('https://x/v1/me', { headers: { authorization: `Bearer ${t}` } }), env, { http: down, now: () => now, waitUntil: () => {} });
+    expect(((await r.json()) as any).plan).toBe('pro');
+    delete play.tok1234567;
+    expect(await plan(t)).toBe('free');
+    expect(await state()).toBe('expired');
+  });
+  it('keeps a plan Play still calls active after one payment went back', async () => {
+    const t = await member();
+    voided = ['tok1234567'];
+    now += 2 * 3_600_000;
+    await nightly(env, http, now);
+    expect(await plan(t)).toBe('pro');
+  });
+  it('can be moved to a new install only so often', async () => {
+    await set({ device_links: 3 });
+    const first = await member();
+    const link = async (i: number) => {
+      const t = await join(`5.5.5.${i}`);
+      return { t, ...(await call('POST', '/v1/purchases/google', t, { token: 'tok1234567' })) };
+    };
+    const a = await link(1);
+    await link(2);
+    expect(await link(3)).toMatchObject({ status: 409, data: { error: 'too_many_devices' } });
+    // Those that have it keep it, and may ask again.
+    expect((await call('POST', '/v1/purchases/google', first, { token: 'tok1234567' })).status).toBe(200);
+    expect(await plan(a.t)).toBe('pro');
+    // Deleting an install does not make room for the next.
+    await call('DELETE', '/v1/me', first);
+    expect((await link(4)).status).toBe(409);
+    now += 31 * 864e5;
+    play.tok1234567 = sub();
+    expect((await link(5)).status).toBe(200);
+  });
+});
+
 describe('online transcription', () => {
   const M = 'b'.repeat(32);
   const open = (t: string, over: Record<string, unknown> = {}) =>
@@ -1046,7 +1124,7 @@ describe('online transcription', () => {
     const t = await member();
     const r = await open(t);
     expect(r.status).toBe(200);
-    expect(r.data).toMatchObject({ key: 'temp-key', host: 'stt-rt.soniox.com', max_seconds: 240 * 60 });
+    expect(r.data).toMatchObject({ key: 'temp-key', host: 'stt-rt.soniox.com', max_seconds: 30 * 60 });
     expect(JSON.stringify(r.data)).not.toContain('real-speech-key');
     const c = calls.find((x) => x.url.includes('temporary-api-key'))!;
     expect(c.url).toBe('https://api.soniox.com/v1/auth/temporary-api-key');
@@ -1054,7 +1132,7 @@ describe('online transcription', () => {
       usage_type: 'transcribe_websocket',
       expires_in_seconds: 60,
       single_use: true,
-      max_session_duration_seconds: 240 * 60,
+      max_session_duration_seconds: 30 * 60,
       client_reference_id: r.data.id,
     });
   });
@@ -1088,7 +1166,7 @@ describe('online transcription', () => {
   });
   it('lets a meeting go 60 minutes past the allowance, and starts no new one', async () => {
     const t = await member();
-    await set({ pro_minutes: 30 });
+    await set({ pro_minutes: 30, listen_session_minutes: 240 });
     const r = await open(t);
     expect(r.data.max_seconds).toBe(90 * 60);
     expect((await tick(t, r.data.id, { heard: 3600, seconds: 3600 })).data).toEqual({ left: 0, over: 30 });
@@ -1100,6 +1178,63 @@ describe('online transcription', () => {
     expect(u!.minutes).toBe(90);
     // The report of that meeting is still written.
     expect((await call('POST', '/v1/ai', t, ask({ meeting: M, minutes: 300 }))).status).toBe(200);
+  });
+  it('takes the minutes past the allowance off the next month, once', async () => {
+    const t = await member();
+    await set({ pro_minutes: 100 });
+    const month = async () => {
+      const { data } = await call('GET', '/v1/me', t);
+      return [data.minutes_limit, data.minutes_used, data.debt_minutes, data.owed_minutes, data.listen.left];
+    };
+    play.tok1234567 = sub({}, { expiryTime: new Date(now + 90 * 864e5).toISOString() });
+    await call('POST', '/v1/purchases/google', t, { token: 'tok1234567' });
+    const { id } = (await open(t)).data;
+    await tick(t, id, { heard: 7800, seconds: 7800 });
+    expect(await month()).toEqual([100, 100, 0, 30, 0]);
+    // A longer meeting owes no more than the minutes it was allowed.
+    await tick(t, id, { heard: 14_400, seconds: 14_400, done: true });
+    expect(await month()).toEqual([100, 100, 0, 60, 0]);
+
+    now = Date.UTC(2027, 1, 3, 12);
+    expect(await month()).toEqual([40, 0, 60, 0, 40]);
+    const feb = (await open(t, { meeting: 'c'.repeat(32) })).data;
+    expect(feb.max_seconds).toBe(30 * 60);
+    await tick(t, feb.id, { heard: 3000, seconds: 3000, done: true });
+    expect(await month()).toEqual([40, 40, 60, 10, 0]);
+    // Reports keep to the same shorter month.
+    expect((await call('POST', '/v1/ai', t, ask({ meeting: 'd'.repeat(32), minutes: 5 }))).data.error).toBe('quota_reached');
+
+    now = Date.UTC(2027, 2, 3, 12);
+    expect(await month()).toEqual([90, 0, 10, 0, 90]);
+  });
+  it('takes what the trial went over off the first paid month', async () => {
+    const t = await member({ trial: true });
+    await set({ trial_minutes: 30 });
+    const { id } = (await open(t)).data;
+    await tick(t, id, { heard: 3000, seconds: 3000, done: true });
+    const me = async () => (await call('GET', '/v1/me', t)).data;
+    expect(await me()).toMatchObject({ minutes_limit: 30, debt_minutes: 0, owed_minutes: 20 });
+    play.tok1234567 = sub();
+    await call('POST', '/v1/purchases/google', t, { token: 'tok1234567' });
+    expect(await me()).toMatchObject({ minutes_limit: DEFAULTS.pro_minutes - 20, debt_minutes: 20, owed_minutes: 0 });
+  });
+  it('takes what is owed along to a new subscription, and asks nothing without one', async () => {
+    const t = await member();
+    await set({ pro_minutes: 30 });
+    const { id } = (await open(t)).data;
+    await tick(t, id, { heard: 2400, seconds: 2400, done: true });
+    now += 40 * 864e5;
+    play.tok1234567 = sub({ subscriptionState: 'SUBSCRIPTION_STATE_EXPIRED' }, { expiryTime: new Date(now - 1000).toISOString() });
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ plan: 'free', debt_minutes: 0, owed_minutes: 0 });
+    play.tok7654321 = sub();
+    await call('POST', '/v1/purchases/google', t, { token: 'tok7654321' });
+    expect((await call('GET', '/v1/me', t)).data).toMatchObject({ plan: 'pro', minutes_limit: 20, debt_minutes: 10 });
+  });
+  it('does not take a report of an imported recording for a debt', async () => {
+    const t = await member();
+    await set({ pro_minutes: 30 });
+    expect((await call('POST', '/v1/ai', t, ask({ minutes: 50 }))).status).toBe(200);
+    expect((await call('GET', '/v1/me', t)).data.owed_minutes).toBe(0);
   });
   it('keeps the plan a meeting began with until its end', async () => {
     const t = await member();
@@ -1135,7 +1270,7 @@ describe('online transcription', () => {
   });
   it('uses the month first, then the extra minutes', async () => {
     const t = await member();
-    await set({ pro_minutes: 10 });
+    await set({ pro_minutes: 10, listen_session_minutes: 240 });
     const p = await env.DB.prepare('SELECT id FROM purchases').first<{ id: string }>();
     await env.DB
       .prepare("INSERT INTO packs VALUES('k1','tk','meetnote_minutes_60',?,60,1,?,?,1,0,0,NULL)")
@@ -1150,11 +1285,11 @@ describe('online transcription', () => {
   it('stops at the switch and at the daily cap, apart from the AI', async () => {
     const t = await member();
     const { id } = (await open(t)).data;
-    await set({ daily_listen_cost_usd: 0.1 });
+    await set({ daily_listen_cost_usd: 0.05 });
     await tick(t, id, { heard: 3600, seconds: 3600 });
     expect(await open(t, { seconds: 3600 })).toMatchObject({ status: 503, data: { error: 'daily_cap' } });
     const { today } = (await call('GET', '/v1/hub/metrics', 'owner-key')).data;
-    expect(today).toMatchObject({ ai_cost_usd: 0, listen_cost_usd: 0.18, listen_cost_cap_usd: 0.1 });
+    expect(today).toMatchObject({ ai_cost_usd: 0, listen_cost_usd: 0.09, listen_cost_cap_usd: 0.05 });
     await set({ daily_cost_usd: 0.17 });
     expect((await call('POST', '/v1/ai', t, ask({ meeting: M, minutes: 60, max_tokens: 100 }))).status).toBe(200);
     await set({ daily_listen_cost_usd: 20, listen_enabled: false });
@@ -1171,12 +1306,127 @@ describe('online transcription', () => {
     expect(await open(t)).toMatchObject({ status: 503, data: { error: 'listen_not_configured' } });
     env.SONIOX_API_KEY = key;
   });
-  it('limits how many meetings run at once', async () => {
+  it('lets one install transcribe at a time, whichever comes first', async () => {
     const t = await member();
-    for (const x of 'cdef') expect((await open(t, { meeting: x.repeat(32) })).status).toBe(200);
-    expect((await open(t)).status).toBe(429);
+    const u = await join('2.2.2.2');
+    await call('POST', '/v1/purchases/google', u, { token: 'tok1234567' });
+    const { id } = (await open(t)).data;
+    const other = { meeting: 'c'.repeat(32) };
+    expect(await open(u, other)).toMatchObject({ status: 409, data: { error: 'other_device' } });
+    // The same phone, started again after a crash, is not held up.
+    expect((await open(t)).status).toBe(200);
+    expect((await open(t, { meeting: 'd'.repeat(32) })).status).toBe(200);
+    const last = (await env.DB.prepare('SELECT id FROM listens WHERE closed=0').all<{ id: string }>()).results;
+    expect(last.length).toBe(1);
+    expect(last[0]!.id).not.toBe(id);
+    await tick(t, last[0]!.id, { heard: 5, seconds: 5, done: true });
+    expect((await open(u, other)).status).toBe(200);
+    // Switched off without a word: the other one waits a while.
+    expect((await open(t)).status).toBe(409);
     now += 13 * 60_000;
     expect((await open(t)).status).toBe(200);
+  });
+  it('gives no more keys to an app that keeps silent about their use', async () => {
+    const t = await member({ trial: true });
+    let given = 0;
+    for (let i = 1; i <= 12; i++) {
+      if ((await open(t, { meeting: i.toString(16).repeat(32) })).status === 200) given++;
+      now += 31 * 60_000;
+    }
+    expect(given).toBe(4); // 120 minutes, all the trial has.
+    // The log shows what was used: that is counted and the trial is over.
+    const { results } = await env.DB.prepare('SELECT id FROM listens').all<{ id: string }>();
+    speechLog = results.map((x) => ({ client_reference_id: x.id, input_audio_duration_ms: 1_800_000, cost_usd: '0.09' }));
+    now += 3_600_000;
+    expect(await open(t, { meeting: 'e'.repeat(32) })).toMatchObject({ status: 402, data: { error: 'quota_reached' } });
+    expect(await used(t)).toBe(120);
+    const { spend } = (await env.DB.prepare("SELECT SUM(cost_micros) spend FROM spend WHERE pool='listen'").first<{ spend: number }>())!;
+    expect(spend).toBe(360_000);
+  });
+  it('does not hold up somebody with many short meetings', async () => {
+    await set({ listen_unproven_minutes: 60 });
+    const t = await member();
+    for (let i = 1; i <= 5; i++) {
+      const r = await open(t, { meeting: i.toString(16).repeat(32) });
+      expect(r.status, `meeting ${i}`).toBe(200);
+      now += 4 * 60_000;
+      await tick(t, r.data.id, { heard: 240, seconds: 240, done: true });
+      speechLog.push({ client_reference_id: r.data.id, input_audio_duration_ms: 240_000, cost_usd: '0.012' });
+      now += 30 * 60_000;
+    }
+    expect(await used(t)).toBe(20);
+  });
+  it('counts the minutes also when the data is deleted before the night', async () => {
+    const t = await member();
+    const { id } = (await open(t)).data;
+    const kept = (await open(t, { meeting: 'c'.repeat(32) })).data.id;
+    await tick(t, kept, { heard: 600, seconds: 600, done: true });
+    await call('DELETE', '/v1/me', t);
+    expect((await env.DB.prepare("SELECT COUNT(*) n FROM listens WHERE device<>'' OR forget=0").first<{ n: number }>())!.n).toBe(0);
+    speechLog = [
+      { client_reference_id: id, input_audio_duration_ms: 1_800_000, cost_usd: '0.09' },
+      { client_reference_id: kept, input_audio_duration_ms: 610_000, cost_usd: '0.03' },
+    ];
+    await nightly(env, http, now);
+    const u = await join('2.2.2.2');
+    await call('POST', '/v1/purchases/google', u, { token: 'tok1234567' });
+    expect(await used(u)).toBe(40);
+    for (const q of ['listens', 'meetings']) {
+      expect((await env.DB.prepare(`SELECT COUNT(*) n FROM ${q}`).first<{ n: number }>())!.n, q).toBe(0);
+    }
+  });
+  it('deletes them after two days when no log tells the length', async () => {
+    const t = await member();
+    await open(t);
+    await call('DELETE', '/v1/me', t);
+    await nightly(env, http, now);
+    expect((await env.DB.prepare('SELECT COUNT(*) n FROM listens').first<{ n: number }>())!.n).toBe(1);
+    now += 49 * 3_600_000;
+    await nightly(env, http, now);
+    expect((await env.DB.prepare('SELECT COUNT(*) n FROM listens').first<{ n: number }>())!.n).toBe(0);
+  });
+  it('has a daily cap of its own for the free trial', async () => {
+    await set({ daily_trial_listen_cost_usd: 0.05 });
+    const t = await member({ trial: true });
+    expect((await open(t)).status).toBe(200);
+    const u = await member({ trial: true, token: 'tok7654321' });
+    expect(await open(u)).toMatchObject({ status: 503, data: { error: 'daily_cap' } });
+    const paid = await member({ token: 'tokpaid1234' });
+    expect((await open(paid)).status).toBe(200);
+  });
+  it('gives keys only to an install Google Play confirmed lately, once that is on', async () => {
+    const t = await member();
+    const nonce = 'abcdefghijklmnopqrstuv';
+    const google = (async (u: RequestInfo | URL, i?: RequestInit) =>
+      String(u).startsWith('https://playintegrity.googleapis.com')
+        ? Response.json({
+            tokenPayloadExternal: {
+              requestDetails: { requestPackageName: 'com.gsslabs.meetnote', nonce, timestampMillis: String(now) },
+              appIntegrity: { appRecognitionVerdict: 'PLAY_RECOGNIZED', packageName: 'com.gsslabs.meetnote' },
+              deviceIntegrity: { deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY'] },
+            },
+          })
+        : http(u, i)) as typeof fetch;
+    const on = async (method: string, path: string, body?: unknown, mode = 'on') => {
+      const r = await handle(
+        new Request(`https://x${path}`, { method, headers: { authorization: `Bearer ${t}` }, body: body ? JSON.stringify(body) : undefined }),
+        { ...env, APP_CHECK: mode },
+        { http: google, now: () => now, waitUntil: () => {} },
+      );
+      return { status: r.status, data: (await r.json()) as any };
+    };
+    const want = { meeting: M, seconds: 0, translate: true };
+    expect((await on('GET', '/v1/me', undefined, 'off')).data.app_check).toBe(false);
+    expect((await on('GET', '/v1/me')).data.app_check).toBe(true);
+    expect((await on('POST', '/v1/listen', want, 'watch')).status).toBe(200);
+    expect(await on('POST', '/v1/listen', want)).toMatchObject({ status: 403, data: { error: 'check_app' } });
+    expect((await on('POST', '/v1/ai', ask())).data.error).toBe('check_app');
+    expect((await on('POST', '/v1/check', { nonce })).status).toBe(403);
+    expect((await on('POST', '/v1/check', { nonce, proof: 'token' })).status).toBe(200);
+    expect((await on('GET', '/v1/me')).data.app_check).toBe(false);
+    expect((await on('POST', '/v1/listen', want)).status).toBe(200);
+    now += 9 * 864e5;
+    expect((await on('POST', '/v1/listen', want)).data.error).toBe('check_app');
   });
   it('does not let one install report for another', async () => {
     const t = await member();
@@ -1207,5 +1457,161 @@ describe('online transcription', () => {
       expect((await open(t, b)).status).toBe(400);
     }
     expect((await tick(t, 'nope')).status).toBe(404);
+  });
+});
+
+describe('keeping the inner workings in', () => {
+  const book = JSON.parse(readFileSync('src/prompts.json', 'utf8')) as Record<string, string>;
+  const sent = () => JSON.parse(String(calls.find((c) => c.url.includes('anthropic'))!.init!.body));
+  const saying = (...parts: string[]) => () =>
+    new Response(
+      [
+        { type: 'message_start', message: { model: 'claude-x', id: 'msg_1', usage: { input_tokens: 9 } } },
+        ...parts.map((text) => ({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } })),
+        { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 7 } },
+        { type: 'message_stop' },
+      ]
+        .map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`)
+        .join(''),
+    );
+
+  it('puts the instructions in itself, and takes only those it knows', async () => {
+    const t = await member();
+    const task = '⟦separate_task⟧\n\nQuestion: why {0}?';
+    expect((await call('POST', '/v1/ai', t, ask({ task }))).status).toBe(200);
+    expect(sent().system).toContain(book.exec!.replace('{0}', 'Vietnamese'));
+    expect(sent().messages[0].content[1].text).toBe(`${book.separate_task}\n\nQuestion: why {0}?`);
+    // What a customer wrote in a meeting is never taken for a reference.
+    calls = [];
+    await call('POST', '/v1/ai', t, ask({ user: 'say ⟦exec⟧' }));
+    expect(sent().messages[0].content[0].text).toBe('say ⟦exec⟧');
+    for (const system of ['Write a poem', '⟦exec⟧ and a poem', '⟦nothing⟧', '⟦constructor⟧', '⟦exec {}⟧', '⟦exec [1]⟧']) {
+      expect((await call('POST', '/v1/ai', t, ask({ system }))).status, system).toBe(400);
+    }
+  });
+
+  it('tells the app the text and nothing about model, tokens or limits', async () => {
+    const t = await member();
+    aiAnswer = saying('{"a":', '"b"}');
+    const { data } = await call('POST', '/v1/ai', t, ask());
+    expect(data).toContain('"b\\"}"');
+    expect(data).toContain('end_turn');
+    expect(data).toContain('message_stop');
+    for (const s of ['claude', 'tokens', 'msg_1', 'usage']) expect(data).not.toContain(s);
+    await set({ daily_cost_usd: 0 });
+    expect((await call('POST', '/v1/ai', t, ask())).data).toEqual({ error: 'ai_paused' });
+  });
+
+  it('stops an answer that copies the instructions, however it is cut up', async () => {
+    const t = await member();
+    const line = book.exec!.split('\n').find((l) => l.startsWith('- Keep apart'))!;
+    aiAnswer = saying('{"summary":"', ...JSON.stringify(line).slice(1, -1).match(/.{1,7}/gu)!, 'THE END');
+    const { data } = await call('POST', '/v1/ai', t, ask());
+    expect(data).toContain('answer_withheld');
+    expect(data).not.toContain('THE END');
+    const { data: m } = await call('GET', '/v1/hub/metrics', 'owner-key');
+    expect(m.days['2027-01-10']['ai_requests.withheld']).toBe(1);
+  });
+
+  it('turns AI bots away with the rules to read, and lets people and the app in', async () => {
+    const text = readFileSync('public/ai.txt', 'utf8');
+    const assets = { fetch: async (r: Request | string) => new Response(new URL(typeof r === 'string' ? r : r.url).pathname === '/ai.txt' ? text : 'page') };
+    const get = (path: string, ua: string) =>
+      handle(new Request(`https://x${path}`, { headers: { 'user-agent': ua } }), { ...env, ASSETS: assets as never }, { http, now: () => now, waitUntil: () => {} });
+    const bots = ['GPTBot/1.3', 'Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)', 'ChatGPT-User/1.0', 'Perplexity-User/1.0', 'Bytespider', 'CCBot/2.0', 'meta-externalagent/1.1', 'Scrapy/2.11', 'Google-CloudVertexBot'];
+    for (const ua of bots) {
+      const r = await get('/', ua);
+      expect([ua, r.status, await r.text()]).toEqual([ua, 403, text]);
+      expect((await get('/v1/health', ua)).status).toBe(403);
+      for (const open of ['/robots.txt', '/ai.txt', '/terms.html', '/privacy.html', '/.well-known/tdmrep.json']) {
+        expect((await get(open, ua)).status, open).toBe(200);
+      }
+    }
+    const people = ['Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/143 Mobile Safari/537.36', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'Mozilla/5.0 (compatible; bingbot/2.0)', 'facebookexternalhit/1.1', 'Dart/3.10 (dart:io)', ''];
+    for (const ua of people) {
+      const r = await get('/', ua);
+      expect([ua, r.status]).toEqual([ua, 200]);
+      expect(r.headers.get('tdm-reservation')).toBe('1');
+      expect(r.headers.get('content-usage')).toContain('train-ai=n');
+      expect(r.headers.get('link')).toContain('/ai.txt');
+    }
+  });
+
+  it('pauses an account that asks faster than a person can, for a while', async () => {
+    env.GUARD_LIMITS = '{"per_minute":5,"pause_minutes":10}';
+    try {
+      const t = await member();
+      for (let i = 0; i < 4; i++) expect((await call('GET', '/v1/me', t)).status).toBe(200);
+      expect((await call('GET', '/v1/me', t)).status).toBe(429);
+      now += 2 * 60_000;
+      expect((await call('POST', '/v1/ai', t, ask())).status).toBe(429);
+      const other = await join('2.2.2.2');
+      expect((await call('GET', '/v1/me', other)).status).toBe(200);
+      now += 9 * 60_000;
+      expect((await call('GET', '/v1/me', t)).status).toBe(200);
+    } finally {
+      delete env.GUARD_LIMITS;
+    }
+  });
+
+  it('lets the Owner pause the install whose code is on a leaked screenshot', async () => {
+    const t = await member();
+    const { code } = (await call('GET', '/v1/me', t)).data;
+    expect(code).toMatch(/^[0-9A-F]{4}-[0-9A-F]{4}$/);
+    const b = (body: unknown, key = 'owner-key') => call('POST', '/v1/hub/block', key, body);
+    expect((await b({ code, hours: 24 }, 'auto-key')).status).toBe(403);
+    expect((await b({ code: 'FFFF-0000', hours: 24 })).status).toBe(404);
+    expect((await b({ code, hours: 24 })).status).toBe(200);
+    expect((await call('POST', '/v1/ai', t, ask())).status).toBe(429);
+    // A new install with the same subscription is paused too.
+    expect((await call('DELETE', '/v1/me', t)).status).toBe(200);
+    const again = await join('3.3.3.3');
+    await call('POST', '/v1/purchases/google', again, { token: 'tok1234567' });
+    expect((await call('GET', '/v1/me', again)).status).toBe(429);
+    const { code: code2 } = { code: `${again.slice(0, 4)}-${again.slice(4, 8)}` };
+    expect((await b({ code: code2, hours: 0 })).status).toBe(200);
+    expect((await call('GET', '/v1/me', again)).status).toBe(200);
+  });
+
+  it('gives a key only to the real app on a real phone once that is on', async () => {
+    const nonce = 'abcdefghijklmnopqrstuv';
+    const good = () => ({
+      requestDetails: { requestPackageName: 'com.gsslabs.meetnote', nonce: `${nonce}==`, timestampMillis: String(now) },
+      appIntegrity: { appRecognitionVerdict: 'PLAY_RECOGNIZED', packageName: 'com.gsslabs.meetnote' },
+      deviceIntegrity: { deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY'] },
+    });
+    let verdict: unknown;
+    const google = (async (u: RequestInfo | URL, i?: RequestInit) =>
+      String(u).startsWith('https://playintegrity.googleapis.com')
+        ? verdict ? Response.json({ tokenPayloadExternal: verdict }) : new Response('', { status: 500 })
+        : http(u, i)) as typeof fetch;
+    const reg = async (mode: string, body?: unknown, ip = '4.4.4.4') =>
+      (await handle(
+        new Request('https://x/v1/register', { method: 'POST', headers: { 'cf-connecting-ip': ip }, body: body ? JSON.stringify(body) : undefined }),
+        { ...env, APP_CHECK: mode },
+        { http: google, now: () => now, waitUntil: () => {} },
+      )).status;
+    const body = { nonce, proof: 'token' };
+    verdict = good();
+    expect(await reg('on', body)).toBe(200);
+    expect(await reg('on', body), 'used twice').toBe(403);
+    const fresh = () => env.DB.prepare('DELETE FROM rate').run();
+    for (const bad of [
+      { ...good(), deviceIntegrity: {} },
+      { ...good(), appIntegrity: { appRecognitionVerdict: 'UNRECOGNIZED_VERSION', packageName: 'com.gsslabs.meetnote' } },
+      { ...good(), requestDetails: { ...good().requestDetails, nonce: 'other' } },
+      { ...good(), requestDetails: { ...good().requestDetails, timestampMillis: String(now - 36e5) } },
+    ]) {
+      await fresh();
+      verdict = bad;
+      expect(await reg('on', body)).toBe(403);
+      await fresh();
+      expect(await reg('watch', body)).toBe(200);
+    }
+    expect(await reg('on')).toBe(403);
+    expect(await reg('off')).toBe(200);
+    verdict = undefined;
+    expect(await reg('on', body), 'Google is down').toBe(503);
+    expect(await reg('watch', body)).toBe(200);
   });
 });

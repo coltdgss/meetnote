@@ -23,6 +23,7 @@ Draft of 26 December 2026 for `com.gsslabs.meetnote`, matching this code. It rep
 | App activity > App interactions (per connection to online transcription: random number, scrambled meeting number, times and lengths) | Yes | No | Yes: only with online transcription | App functionality, fraud prevention | No: 90 days |
 | App activity > App interactions (anonymous totals) | Yes | No | Yes, off by default | Analytics | No |
 | Device or other IDs (installation identifier of Google ML Kit) | Yes | Lawyer to confirm | Yes: only with live translation | Analytics (diagnostics and usage, by Google) | No |
+| Device or other IDs (Google Play Integrity check when the app first registers) | Lawyer to confirm | No | No | Fraud prevention, security | Yes |
 | App info and performance > Diagnostics (ML Kit: device model, Android version, speed, input and output size, error codes) | Yes | Lawyer to confirm | Yes: only with live translation | Analytics | No |
 | App activity > App interactions (ML Kit: use of the feature, source, target and recognised languages) | Yes | Lawyer to confirm | Yes: only with live translation | Analytics | No |
 | Files and docs, voice recordings (Google Drive backup the user turns on) | Yes | No | Yes | App functionality | No |
