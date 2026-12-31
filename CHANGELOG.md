@@ -9,6 +9,11 @@ Bản build tự động có số build (số lần chạy CI) trong release *la
 - **Gói Nâng cao 3 năm:** trả một lần, không tự gia hạn, có đủ phút AI mỗi tháng. Hết 3 năm mua lại được. Trong thời hạn này không chuyển sang Premium được, app nêu rõ trước khi mua.
 - Điều khoản, chính sách quyền riêng tư và hướng dẫn Google Play được sửa cho khớp.
 
+### Báo cáo chi tiết hơn và bảng liệt kê số liệu
+- **Báo cáo đầu tiên của cuộc họp** (tab Báo cáo, file Word, PDF và prompt gửi sang app AI) dài khoảng 3 trang với cuộc họp từ một giờ, trước đây 1–2 trang. Có thêm bối cảnh, bảng số liệu chính kèm thời điểm được nói, diễn biến và kết quả của từng chủ đề, ảnh hưởng của mỗi rủi ro. Cuộc họp ngắn có báo cáo ngắn hơn.
+- **Mẫu mới "Mốc thời gian, con số, đầu việc"** trong danh sách báo cáo gửi sang app AI: liệt kê toàn bộ mốc thời gian, con số và đầu việc, mỗi dòng có người nói, ghi chú và thời điểm trong bản chép. Có đủ 8 ngôn ngữ.
+- Báo cáo đã viết trước đây giữ nguyên; bấm phân tích lại để có bản chi tiết.
+
 ### Tách người nói và ngắt dòng
 - **Chép lời trên máy tách người chính xác hơn:** sau cuộc họp, app tìm chỗ đổi người ngay cả khi hai người nói sát nhau trong cùng một dòng, rồi tách dòng đó theo ngôn ngữ đang nói. Chạy trên máy, giọng không gửi đi và không lưu lại. Gói tách người (28 MB) được tải kèm khi tải gói ngôn ngữ.
 - **Giữ đúng Người A, B sau khi Soniox nối lại** hoặc sau khi đổi ngôn ngữ giữa cuộc họp. Đoạn máy chép trong lúc mất mạng cũng được gán đúng người.

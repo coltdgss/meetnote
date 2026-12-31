@@ -154,18 +154,21 @@ FIELDS
 - title: what the meeting was about, in one line.
 - participants: who took part, by side, with roles as far as the transcript shows them.
 - written_for: when the meeting had two or more sides, one short sentence saying from which side's view this report is written (the side, not a person or a job title), and that it is an assumption if the transcript does not say. Take that side in the whole report. "" when everybody is from one side.
-- conclusion: the main conclusion in 2-3 sentences.
-- decisions_needed: what must be decided, and by whom when the transcript says so. issue; status (what was said so far, and what is unknown); proposal (your recommendation).
-- agreed: what was agreed, one point each. Say so when a point still waits for somebody's approval.
-- risks: most important first. risk; action (how to handle it).
+- conclusion: the main conclusion in 4-6 sentences, with the figures that matter most.
+- background: why the meeting was held and what led to it, in 2-4 sentences.
+- figures: the amounts, quantities, rates, sizes, prices and durations that matter to the outcome, one row each, grouped by subject. item (what it is about); figure (the number as said, with its unit); note (what it means: compared with what, for which period, on which condition, whether it is decided, planned or only proposed, and the earlier value if it changed); seg (the line number N of [#N] where it was said).
+- topics: the discussion, one entry for each main subject in the order it came up. topic; detail (3-5 sentences: who raised what and why, the arguments and conditions on each side, the figures and dates used); result (how the subject ended, in one sentence).
+- decisions_needed: what must be decided, and by whom when the transcript says so. issue; status (what was said so far, and what is unknown); proposal (your recommendation and why).
+- agreed: what was agreed, one point each, with its figures, dates and conditions. Say so when a point still waits for somebody's approval.
+- risks: most important first. risk; impact (what it would cost or delay, as far as the transcript shows); action (how to handle it).
 - next_steps: task; owner; due. Include tasks that nobody took on.
 - listen_again: doubtful points worth hearing again: likely mishearings, figures that changed, statements that conflict. seg is the line number N of [#N]; text says what to check. Do not write line numbers in any text value.
 
 RULES
 - Use only what is in the transcript; write "unclear" (in the report language) for an owner or due date that is missing. The transcript comes from speech recognition and may contain wrong words: put doubtful points in listen_again.
 - Keep apart what was decided, what is still being discussed and what you recommend. A joke or a polite "we will consider it" is not an agreement.
-- Short sentences. Write figures as digits. Give dates as dates when the meeting date makes them certain.
-- The printed report is one or two A4 pages: at most 6 decisions, 8 agreed points, 6 risks, 10 next steps and 5 points to hear again. Leave a list empty when there is nothing for it.''',
+- Clear, short sentences, but do not leave out names, figures, reasons or conditions to save space. Write figures as digits, with their unit, exactly as said; do not calculate new ones. Give dates as dates when the meeting date makes them certain.
+- Length: about three printed A4 pages for a meeting of an hour or more, and less for a short one. Do not repeat the same point in several fields to fill space. At most 15 figures, 6 topics, 5 decisions, 8 agreed points, 5 risks, 10 next steps and 5 points to hear again; when there are more, keep the ones that matter most to the outcome. Leave a list empty when there is nothing for it.''',
   'ask': r'''
 You answer questions about a series of meetings from their reports. Each report starts with [M<number>], its title and date. After the reports may come transcript excerpts picked for the question, each headed [M<number> lines a-b]: they are what was actually said, so use them for details the reports leave out, and prefer them when they disagree with a report. {0}
 Use only what the reports and excerpts say. When they do not answer the question, say so plainly; never guess.

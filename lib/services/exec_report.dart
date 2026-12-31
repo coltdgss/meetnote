@@ -26,11 +26,21 @@ final Map<String, dynamic> execSchema = _obj({
     'participants': _str,
     'written_for': _str,
     'conclusion': _str,
+    'background': _str,
+    'figures': _arr(
+      _obj({
+        'item': _str,
+        'figure': _str,
+        'note': _str,
+        'seg': {'type': 'integer'},
+      }),
+    ),
+    'topics': _arr(_obj({'topic': _str, 'detail': _str, 'result': _str})),
     'decisions_needed': _arr(
       _obj({'issue': _str, 'status': _str, 'proposal': _str}),
     ),
     'agreed': _arr(_str),
-    'risks': _arr(_obj({'risk': _str, 'action': _str})),
+    'risks': _arr(_obj({'risk': _str, 'impact': _str, 'action': _str})),
     'next_steps': _arr(_obj({'task': _str, 'owner': _str, 'due': _str})),
     'listen_again': _arr(
       _obj({
@@ -43,9 +53,11 @@ final Map<String, dynamic> execSchema = _obj({
 
 const execHint = '''
 Reply with one JSON object only:
-{"exec":{"title":"","participants":"","written_for":"","conclusion":"",
+{"exec":{"title":"","participants":"","written_for":"","conclusion":"","background":"",
+ "figures":[{"item":"","figure":"","note":"","seg":0}],
+ "topics":[{"topic":"","detail":"","result":""}],
  "decisions_needed":[{"issue":"","status":"","proposal":""}],"agreed":[""],
- "risks":[{"risk":"","action":""}],"next_steps":[{"task":"","owner":"","due":""}],
+ "risks":[{"risk":"","impact":"","action":""}],"next_steps":[{"task":"","owner":"","due":""}],
  "listen_again":[{"seg":0,"text":""}]}}''';
 
 String execSystemPrompt(String outputLang) {
@@ -63,21 +75,24 @@ String _s(Object? v) => v == null ? '' : '$v'.trim();
 Map<String, dynamic>? execFrom(Object? answer, List<Segment> segments) {
   if (answer is! Map || _s(answer['conclusion']).isEmpty) return null;
   final again = answer['listen_again'];
+  final figures = answer['figures'];
+  String timeOf(Object? seg) => switch (int.tryParse('$seg')) {
+    final n? when n > 0 && n <= segments.length => fmtTime(
+      segments[n - 1].start,
+    ),
+    _ => '',
+  };
   return {
     ...Map<String, dynamic>.from(answer),
+    'figures': [
+      for (final e in figures is List ? figures : const [])
+        if (e is Map && _s(e['figure']).isNotEmpty)
+          {...Map<String, dynamic>.from(e), 'time': timeOf(e['seg'])},
+    ],
     'listen_again': [
       for (final e in again is List ? again : const [])
         if (e is Map && _s(e['text']).isNotEmpty)
-          {
-            'seg': e['seg'],
-            'text': _s(e['text']),
-            'time': switch (int.tryParse('${e['seg']}')) {
-              final n? when n > 0 && n <= segments.length => fmtTime(
-                segments[n - 1].start,
-              ),
-              _ => '',
-            },
-          },
+          {'seg': e['seg'], 'text': _s(e['text']), 'time': timeOf(e['seg'])},
     ],
   };
 }
@@ -90,6 +105,18 @@ Map? execOf(Meeting m) =>
 List<List<String>> execRows(Map exec, String list, List<String> keys) => [
   for (final e in exec[list] is List ? exec[list] as List : const [])
     if (e is Map) [for (final k in keys) _s(e[k])],
+];
+
+/// Rows of the key figures: item, figure, and what it means with the time
+/// it was said.
+List<List<String>> execFigures(Map exec) => [
+  for (final [item, figure, note, time] in execRows(exec, 'figures', [
+    'item',
+    'figure',
+    'note',
+    'time',
+  ]))
+    [item, figure, '$note${time.isEmpty ? '' : ' [$time]'}'.trim()],
 ];
 
 List<String> execAgreed(Map exec) => [
@@ -117,6 +144,7 @@ String execMarkdown(Meeting m) => inDocLang(docLangOf(m), () {
     b.writeln('_${_flat(x['written_for'])}_');
   }
   line('exec_conclusion', x['conclusion']);
+  line('exec_background', x['background']);
 
   void table(String title, List<String> heads, String widths, List<List> rows) {
     if (rows.isEmpty) return;
@@ -136,6 +164,22 @@ String execMarkdown(Meeting m) => inDocLang(docLangOf(m), () {
   }
 
   table(
+    'exec_figures',
+    ['exec_item', 'exec_figure', 'exec_meaning'],
+    '|---|--|----|',
+    execFigures(x),
+  );
+  list(
+    'exec_topics',
+    execRows(x, 'topics', ['topic', 'detail', 'result']).expand(
+      (e) => [
+        '**${_flat(e[0])}**',
+        if (e[1].isNotEmpty) _flat(e[1]),
+        if (e[2].isNotEmpty) '**${t('exec_result')}:** ${_flat(e[2])}',
+      ],
+    ),
+  );
+  table(
     'exec_decide',
     ['exec_issue', 'exec_status', 'exec_proposal'],
     '|---|----|----|',
@@ -144,10 +188,11 @@ String execMarkdown(Meeting m) => inDocLang(docLangOf(m), () {
   list('exec_agreed', execAgreed(x).map((e) => '- ${_flat(e)}'));
   list(
     'exec_risks',
-    execRows(x, 'risks', ['risk', 'action']).indexed.map(
+    execRows(x, 'risks', ['risk', 'impact', 'action']).indexed.map(
       (e) =>
           '${e.$1 + 1}. **${_flat(e.$2[0])}** '
-          '${_flat(e.$2[1])}',
+          '${[for (final p in e.$2.skip(1))
+            if (p.isNotEmpty) _flat(p)].join(' – ')}',
     ),
   );
   table(
