@@ -1,12 +1,12 @@
 # Điều khoản sử dụng Meet Note
 
-Phiên bản 1 · Cập nhật ngày 29/12/2026
+Phiên bản 1 · Cập nhật ngày 31/12/2026
 
 Điều khoản này là thỏa thuận giữa bạn và GLOBAL SOLUTION SERVICE COMPANY LIMITED (G-SS CO.,LTD), nhà phát hành Meet Note ("chúng tôi"). Khi bấm "Đồng ý" lúc mở ứng dụng lần đầu, hoặc khi sử dụng ứng dụng, bạn chấp nhận điều khoản này và Chính sách quyền riêng tư. Nếu không đồng ý, vui lòng không sử dụng ứng dụng. Nếu dùng ứng dụng cho một tổ chức, bạn xác nhận mình có quyền chấp nhận điều khoản này thay cho tổ chức đó.
 
 ## 1. Ứng dụng
 
-Meet Note ghi âm cuộc họp, chuyển lời nói thành văn bản và dùng dịch vụ AI trực tuyến để viết tóm tắt, đánh giá logic, dòng thời gian, biên bản và bản dịch. Ghi âm, chép lời trên máy và dịch trực tiếp trên máy là miễn phí. Chép lời và dịch trực tuyến trong cuộc họp cùng các tính năng AI cần gói trả phí (Nâng cao hoặc Premium) và sử dụng "phút AI": bản dùng thử miễn phí có tổng số phút ít hơn, gói trả phí có một số phút mỗi tháng. Ứng dụng hiển thị số phút hiện hành trước khi bạn đăng ký.
+Meet Note ghi âm cuộc họp, chuyển lời nói thành văn bản và dùng dịch vụ AI trực tuyến để viết tóm tắt, đánh giá logic, dòng thời gian, biên bản và bản dịch. Ghi âm, chép lời trên máy và dịch trực tiếp trên máy là miễn phí. Chép lời trực tuyến trong cuộc họp và các tính năng AI cần gói trả phí (Nâng cao hoặc Premium), dịch trực tuyến trong cuộc họp cần gói Premium. Các tính năng này sử dụng "phút AI": bản dùng thử miễn phí có tổng số phút ít hơn, gói trả phí có một số phút mỗi tháng. Ứng dụng hiển thị số phút hiện hành trước khi bạn đăng ký.
 
 ## 2. Đối tượng sử dụng
 
@@ -51,6 +51,7 @@ Chép lời, gán người nói, bản dịch, tóm tắt, đánh giá logic, đ
 - Google Play xử lý thanh toán và hoàn tiền theo chính sách của Google Play. Nếu sống tại EEA hoặc Vương quốc Anh, bạn có thể có quyền rút khỏi giao dịch trong 14 ngày kể từ khi mua. Bạn cũng có thể viết cho chúng tôi tại info@wtemple.app. Không nội dung nào ở đây giới hạn quyền được hoàn tiền mà pháp luật dành cho bạn.
 - Tệp Word và PDF tạo trong gói Miễn phí hoặc trong thời gian dùng thử có hình mờ "Meet Note" và liên kết tới trang web của chúng tôi. Với gói trả phí, bạn có thể tắt hình mờ này.
 - **Phút AI mua thêm** là giao dịch một lần, dành riêng cho người đang có thuê bao. Số phút, giá và ngày cuối cùng được sử dụng hiển thị trước khi bạn xác nhận. Giao dịch này không tự gia hạn. Nếu bạn hủy gói, phút mua thêm không được hoàn tiền chỉ vì lý do đó, nhưng vẫn được giữ tới ngày cuối cùng được sử dụng. Nếu Google Play hoàn tiền giao dịch, số phút tương ứng bị trừ.
+- **Gói Nâng cao 3 năm** là giao dịch một lần, có ở nơi ứng dụng chào bán. Bạn trả toàn bộ số tiền một lần; giá và ngày cuối cùng được sử dụng hiển thị trước khi bạn xác nhận. Gói này không có dùng thử, không tự gia hạn, và có số phút AI của gói Nâng cao mỗi tháng cho tới ngày đó. Trong thời hạn này không chuyển được sang Premium. Nếu Google Play hoàn tiền giao dịch, gói kết thúc. Giá và số phút AI mỗi tháng bạn đã mua không thay đổi trong 3 năm.
 - Chúng tôi có thể thay đổi giá hoặc số phút AI cho các kỳ sau. Google Play hoặc ứng dụng thông báo trước cho bạn và xin sự đồng ý khi pháp luật yêu cầu. Nếu không đồng ý, bạn hãy hủy trước khi thay đổi có hiệu lực.
 
 ## 7. Phút AI và sử dụng hợp lý
@@ -106,7 +107,7 @@ Mục này áp dụng khi bạn mua hoặc sử dụng ứng dụng tại Việt
 - **Giá:** trang chọn gói và Google Play hiển thị toàn bộ số tiền bạn phải trả trước khi bạn xác nhận. Chúng tôi công bố thay đổi về giá ít nhất 20 ngày trước khi áp dụng.
 - **Thanh toán:** qua Google Play, bằng các phương thức Google Play hỗ trợ tại Việt Nam. Tiền hoàn được trả về phương thức bạn đã thanh toán.
 - **Phương thức cung cấp dịch vụ:** bạn sử dụng được gói ngay khi Google Play xác nhận giao dịch. Bạn cần điện thoại Android mà ứng dụng hỗ trợ, và kết nối mạng đối với tính năng trực tuyến. Trang chọn gói hiển thị số phút AI và thời hạn sử dụng; các giới hạn có tại mục 7.
-- **Gia hạn và chấm dứt:** trang về gói của bạn hiển thị ngày gia hạn tiếp theo. Bạn có thể chấm dứt hợp đồng bất kỳ lúc nào bằng cách hủy trong Google Play hoặc viết cho chúng tôi. Bạn giữ quyền theo pháp luật là chỉ thanh toán cho phần dịch vụ đã sử dụng.
+- **Gia hạn và chấm dứt:** trang về gói của bạn hiển thị ngày gia hạn tiếp theo, hoặc ngày cuối cùng của gói không tự gia hạn. Bạn có thể chấm dứt hợp đồng bất kỳ lúc nào bằng cách hủy trong Google Play hoặc viết cho chúng tôi. Bạn giữ quyền theo pháp luật là chỉ thanh toán cho phần dịch vụ đã sử dụng.
 - **Thông tin sai hoặc thiếu:** nếu chúng tôi không cung cấp thông tin mà pháp luật yêu cầu, hoặc cung cấp không chính xác, bạn có quyền chấm dứt hợp đồng trong 30 ngày kể từ khi mua. Chúng tôi hoàn tiền trong 30 ngày kể từ khi nhận thông báo của bạn.
 - **Khiếu nại:** gửi tới info@wtemple.app kèm mã đơn hàng bắt đầu bằng GPA, nếu có. Chúng tôi phản hồi lần đầu trong 3 ngày làm việc và trả kết quả trong 15 ngày làm việc. Nếu cần thêm thời gian, chúng tôi thông báo lý do và thời hạn mới.
 - **Trách nhiệm:** các mục 11, 12 và 13 không loại trừ hoặc hạn chế bất kỳ trách nhiệm nào của chúng tôi theo Luật Bảo vệ quyền lợi người tiêu dùng số 19/2023/QH15, và không buộc bạn chịu trách nhiệm về việc không do lỗi của bạn.

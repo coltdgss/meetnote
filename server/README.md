@@ -29,7 +29,7 @@ Each step creates an account, spends money or publishes, so none is done by AI.
    | `RTDN_SECRET` | another random text, used in step 6 |
 
 4. **Deploy** with `npm run deploy` (it stops while the seller's details are missing from the terms), then add the custom domain `meetnote.wtemple.app` to the Worker. The app is built with `--dart-define=MEETNOTE_API=https://…`; that address is the default. This also publishes the legal pages in `public/`, so have a lawyer read them first.
-5. **Google Play.** Create the app `com.gsslabs.meetnote`; subscriptions `meetnote_plus` (shown as Plus) and `meetnote_pro` (shown as Premium), each with base plans `monthly` and `yearly` and a 7-day free-trial offer on each; the Owner sets the prices (see "Launch price" for the offers of the first year); one-time products `meetnote_minutes_60` (USD 1.49), `meetnote_minutes_120` (USD 2.79) and `meetnote_minutes_300` (USD 5.99), multi-quantity off. Create a service account in Google Cloud, enable the Google Play Android Developer API, and give it "View financial data" and "Manage orders and subscriptions" for this app only.
+5. **Google Play.** Create the app `com.gsslabs.meetnote`; subscriptions `meetnote_plus` (shown as Plus) and `meetnote_pro` (shown as Premium), each with base plans `monthly` and `yearly` and a 7-day free-trial offer on each; the Owner sets the prices (see "Launch price" for the offers of the first year); one-time products `meetnote_minutes_60` (USD 1.49), `meetnote_minutes_120` (USD 2.79) and `meetnote_minutes_300` (USD 5.99), multi-quantity off; and the one-time product `meetnote_plus_3y`, see "Plus for three years". Create a service account in Google Cloud, enable the Google Play Android Developer API, and give it "View financial data" and "Manage orders and subscriptions" for this app only.
 6. **Play notifications.** Choose notifications for subscriptions, voided purchases and all one-time products: a refund of extra minutes is known only from there. Create a Pub/Sub topic with a push subscription to `https://…/v1/rtdn?key=<RTDN_SECRET>` and enter the topic under Monetization setup. Without it, renewals and cancellations are noticed when the app next asks. Either way Play is asked about a plan in use once a day, and every night for what was refunded (`refund_still_active` in the metrics: one payment went back and Play left the plan running).
 7. **Try it** with a Play license tester on internal testing: buy, cancel, restore, let the card fail.
 
@@ -52,12 +52,19 @@ Without the key `POST /v1/listen` answers `listen_not_configured`, `/v1/me` says
 | | Free | Plus (`meetnote_plus`, plan `plus`) | Premium (`meetnote_pro`, plan `pro`) |
 |---|---|---|---|
 | On the device: recording, transcript, live translation | yes | yes | yes |
-| Online transcription and two-language translation while recording | no | yes | yes, the same |
+| Online transcription and speaker labels while recording | no | yes | yes, the same |
+| Online two-language translation while recording | no | no, on the device | yes |
 | Report | no | summary, decisions, to-dos, customer details | also the analysis report, logic check and timeline |
 | Written by | - | `model_mix` always | `model_report`, with `model_mix` when `report_mix` is on |
 | Notes while recording | no | no | yes |
 
 The server refuses the parts in `PRO_PARTS` to Plus with `premium_required`. While `meetnote_plus` does not exist in Play, the app shows Free and Premium only. A Plus customer with a running, paid plan can go up to Premium in the app: Play charges the full price at once and adds the time left on Plus to the new plan.
+
+### Plus for three years
+
+Google Play has no subscription longer than a year, so this is the one-time product `meetnote_plus_3y` ("Plus for 3 years"), bought once and never renewed. Create it in Play Console with one purchase option of the type *Buy*, multi-quantity off, the price the Owner set, and **Vietnam as its only country**: there is no price for others yet. The app shows it next to "Monthly" and "Yearly" as soon as Play sells it, to customers without a running plan. `term_sales_enabled` stops new sales; plans already bought go on.
+
+The server (`TERMS` in `src/config.ts`) keeps it as a purchase that ends three calendar years after the payment, with the minutes of Plus each month. It acknowledges the purchase but does not consume it, so that "Restore purchase" finds it on another phone; once the time is over it consumes it, and the customer can buy again. A refund ends it. Play cannot turn it into a subscription, so its owner cannot go up to Premium before it ends; the app says so before the purchase.
 
 ### Launch price
 

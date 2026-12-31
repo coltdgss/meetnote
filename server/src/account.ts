@@ -1,6 +1,6 @@
-import { type Env, MAX_DEVICES, PACK_DAYS, PACKS, type Plan, type Settings } from './config';
+import { type Env, MAX_DEVICES, PACK_DAYS, PACKS, type Plan, type Settings, TERMS } from './config';
 import { allowance, owed } from './debt';
-import { acknowledge, type Fetch, fetchSubscription, type PlaySub } from './google';
+import { acknowledge, type Fetch, fetchSubscription, fetchTerm, type PlaySub } from './google';
 import { checkDue } from './appcheck';
 import { listenState } from './listen';
 import { installCode } from './guard';
@@ -102,7 +102,9 @@ export async function authenticate(
       } catch (e) {
         if (!(e instanceof HttpError)) throw e;
         // Play no longer knows it. Any other trouble is not the customer's.
-        if (e.code === 'purchase_not_found') {
+        // A plan paid for years ahead only ends by Play's word that it was
+        // paid back: that comes with the list of refunds too.
+        if (e.code === 'purchase_not_found' && !Object.hasOwn(TERMS, p.product)) {
           await expire(env.DB, p.token).run();
           p = { ...p, state: 'expired' };
         }
@@ -143,14 +145,18 @@ function firstPaid(sub: PlaySub, known: Known | null, now: number): number | nul
   return failing ? now : Math.min(known.expires_at, now);
 }
 
-/** Asks Play about [token] and keeps the answer. */
+/** Asks Play about [token] and keeps the answer. [product]: what the app says
+ *  was bought, only to know which of Play's lists to ask. */
 export async function savePurchase(
   env: Env,
   http: Fetch,
   now: number,
   token: string,
+  product?: string,
 ): Promise<Purchase> {
-  const sub = await fetchSubscription(env, http, now, token);
+  const kept = await env.DB.prepare('SELECT product FROM purchases WHERE token=?').bind(token).first<{ product: string }>();
+  const term = Object.hasOwn(TERMS, kept?.product ?? product ?? '');
+  const sub = await (term ? fetchTerm : fetchSubscription)(env, http, now, token);
   const find = (where: string, value: string) =>
     env.DB
       .prepare(`SELECT id, trial, state, expires_at, trial_at, paid_at, cancel_at FROM purchases WHERE ${where}=?`)
@@ -224,9 +230,13 @@ export async function claimPurchase(
   now: number,
   device: string,
   token: string,
+  product?: string,
 ): Promise<Purchase> {
-  const p = await savePurchase(env, http, now, token);
-  if (!entitled(p, now)) throw new HttpError(402, 'purchase_not_active', { state: p.state });
+  const p = await savePurchase(env, http, now, token, product);
+  if (!entitled(p, now)) {
+    const ended = Object.hasOwn(TERMS, p.product);
+    throw new HttpError(402, ended ? 'purchase_ended' : 'purchase_not_active', { state: p.state });
+  }
   const was = await env.DB
     .prepare('SELECT purchase_id FROM devices WHERE id=?')
     .bind(device)
@@ -322,6 +332,8 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
     /** Minutes of each pack on sale, by its product id in Play. */
     packs: PACKS,
     pack_days: PACK_DAYS,
+    /** Years of each plan bought once, by its product id in Play. */
+    terms: Object.fromEntries(Object.entries(TERMS).map(([id, t]) => [id, t.years])),
     launch: await launch(env, s, now),
     listen: await listenState(env, s, now, a),
     /** The app should show again that it is the real one. */
@@ -341,6 +353,7 @@ export async function me(env: Env, s: Settings, now: number, a: Account) {
       report_mix: s.report_mix,
       report_translate: s.report_translate,
       sales: s.sales_enabled,
+      terms: s.sales_enabled && s.term_sales_enabled,
       packs: paid && !a.trial && s.pack_sales_enabled,
     },
   };

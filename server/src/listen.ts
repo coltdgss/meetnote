@@ -1,5 +1,5 @@
 import type { Account } from './account';
-import { type Env, LISTEN_PRICES, type Plan, type Settings } from './config';
+import { type Env, LISTEN_PRICES, type Plan, type Settings, translatesOnline } from './config';
 import { allowance, owe } from './debt';
 import type { Fetch } from './google';
 import { packSpans, type Span } from './packs';
@@ -180,7 +180,7 @@ async function dayCost(db: D1Database, day: string): Promise<number> {
 }
 
 /** A key for one connection. Body: meeting; seconds (its length so far);
- *  translate; again: {from, to} to hear one part after the meeting. */
+ *  translate (only done where the plan has it, the answer says so); again: {from, to} to hear one part after the meeting. */
 export async function openListen(
   env: Env,
   http: Fetch,
@@ -195,7 +195,6 @@ export async function openListen(
     throw new HttpError(400, 'bad_request', { field: 'meeting' });
   }
   const seconds = number(b.seconds, 'seconds', DAY / 1000);
-  const translated = b.translate === true;
   const owner = ownerOf(a);
   const first = await db
     .prepare('SELECT plan, trial, opened_at FROM listens WHERE owner=? AND meeting=? AND again=0 ORDER BY opened_at LIMIT 1')
@@ -247,6 +246,7 @@ export async function openListen(
   }
 
   const who = running && !again ? asBegan(a, first.plan, first.trial === 1, now) : a;
+  const translated = b.translate === true && translatesOnline(who.plan);
   let granted: number;
   let part: { from: number; to: number } | null = null;
   if (again) {
@@ -314,7 +314,7 @@ export async function openListen(
       ),
     count(db, now, 'listen_opened', part ? 'again' : who.plan),
   ]);
-  return { id, key, host: host(env, 'stt-rt'), max_seconds: granted };
+  return { id, key, host: host(env, 'stt-rt'), max_seconds: granted, translate: translated };
 }
 
 async function temporaryKey(env: Env, http: Fetch, id: string, seconds: number): Promise<string> {

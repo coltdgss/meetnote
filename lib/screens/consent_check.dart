@@ -292,7 +292,11 @@ class _ConsentDialogState extends State<ConsentDialog> {
                 Icon(Icons.cloud_outlined, size: 20, color: scheme.primary),
                 Expanded(
                   child: Text(
-                    t('consent_online'),
+                    t(
+                      Settings.instance.translatesWhileHearing
+                          ? 'consent_online'
+                          : 'consent_online_plus',
+                    ),
                     style: theme.textTheme.bodySmall,
                   ),
                 ),

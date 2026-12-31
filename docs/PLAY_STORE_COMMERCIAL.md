@@ -70,6 +70,7 @@ Google asks to declare data that carries no name but still belongs to one instal
 - **Exact alarms:** the app asks for `SCHEDULE_EXACT_ALARM`, which the user grants, for reminders of meetings they scheduled. It does not use `USE_EXACT_ALARM`, the one Google reviews with a declaration. Checked on 26 December 2026: https://support.google.com/googleplay/android-developer/answer/16558241
 - **Countries:** Vietnam included (the Owner's decision of 29 December 2026). Turn Vietnam on only when "Before sales open in Vietnam" below is done. For customers there, section 17 of the terms applies and the Vietnamese texts bind us.
 - **One-time products** `meetnote_minutes_60` ("60 AI minutes", USD 1.49), `meetnote_minutes_120` ("120 AI minutes", USD 2.79) and `meetnote_minutes_300` ("300 AI minutes", USD 5.99), multi-quantity off (the server adds one pack per purchase, whatever the quantity). The app offers them only to paying subscribers, and hides those that do not exist and all of them while `pack_sales_enabled` is off, as it is at first. The listing must say that the app has in-app purchases.
+- **One-time product** `meetnote_plus_3y` ("Plus for 3 years", Vietnam only): see "Plus for three years" in `server/README.md`. The listing must not call it a subscription.
 - **Subscriptions** `meetnote_plus` (name it Plus) and `meetnote_pro` (name it Premium): base plan ids must be exactly `monthly` and `yearly`. The app shows a free trial, an introductory price for the first year (12 months on `monthly`, one year on `yearly`) and the price after it; offers of another shape are ignored, and introductory prices are used only while the server has a launch price on ("Launch price" in `server/README.md`). AI works only with a subscription, so the listing must say that AI reports need a paid plan (7-day free trial, up to 120 AI minutes, then the price), and set the trial offer's eligibility to new customers, once per subscription.
 
 ## Before sales open in Vietnam
@@ -83,7 +84,8 @@ Google asks to declare data that carries no name but still belongs to one instal
 - Say "on-device transcription" for the free plan and "online transcription" for the paid plans. Do not say "nothing leaves your device", "audio never leaves your device" or "works fully offline": paid plans send sound to Soniox, and reports need our server.
 - Google requires the description to say that translation is powered by Google Translate, with a link (https://docs.cloud.google.com/translate/attribution). Use: "Live translation in this application is powered by Google Translate (https://cloud.google.com/translate)."
 - Say "live translation on your phone", free for everyone. Do not say that no data at all goes to Google.
-- Say that the plans renew until cancelled.
+- Say that the monthly and yearly plans renew until cancelled, and that the 3-year plan does not renew.
+- Say "online translation" only for Premium. Plus and Free translate on the phone.
 - Do not write the launch price or its end into the listing: it cannot end by itself there.
 - "600 AI minutes a month" is true only while a meeting hour costs at most $0.30 of AI on Premium (limit $3 per customer) and $0.10 on Plus (limit $1). Do not open sales before this is measured: see "Before sales open" in `server/README.md`.
 

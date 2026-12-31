@@ -146,6 +146,7 @@ class _PlansScreenState extends State<PlansScreen> {
       offers = await Billing.instance.offers(
         launch: s?.launch ?? false,
         trial: s?.subscribed != true,
+        terms: s?.terms ?? const {},
       );
     } catch (e) {
       debugPrint('prices: $e');
@@ -270,6 +271,8 @@ class _PlansScreenState extends State<PlansScreen> {
       s.sales &&
       s.subscription?.trial != true &&
       s.subscription?.state == 'active' &&
+      // Bought once for years: Play cannot turn it into a subscription.
+      s.subscription?.product != plusTermProductId &&
       (_offers ?? const []).any((o) => o.tier == PlanTier.premium);
 
   /// The paid plans under each other (Free stands above, as the plan now), by the month or by the year; under them
@@ -285,6 +288,11 @@ class _PlansScreenState extends State<PlansScreen> {
         if (!upgrade || o.tier == PlanTier.premium) o,
     ];
     final periods = {for (final o in all) o.period};
+    const names = {
+      PlanPeriod.monthly: 'plan_monthly',
+      PlanPeriod.yearly: 'plan_yearly',
+      PlanPeriod.threeYears: 'plan_3y',
+    };
     final offers = [
       for (final o in all)
         if (o.period == _period) o,
@@ -318,14 +326,12 @@ class _PlansScreenState extends State<PlansScreen> {
             showSelectedIcon: false,
             style: SegmentedButton.styleFrom(minimumSize: const Size(0, 48)),
             segments: [
-              ButtonSegment(
-                value: PlanPeriod.monthly,
-                label: Text(t('plan_monthly')),
-              ),
-              ButtonSegment(
-                value: PlanPeriod.yearly,
-                label: Text(t('plan_yearly')),
-              ),
+              for (final p in PlanPeriod.values)
+                if (periods.contains(p) || p != PlanPeriod.threeYears)
+                  ButtonSegment(
+                    value: p,
+                    label: Text(t(names[p]!), textAlign: TextAlign.center),
+                  ),
             ],
             selected: {_period},
             onSelectionChanged: (v) => setState(() => _period = v.first),
@@ -363,7 +369,9 @@ class _PlansScreenState extends State<PlansScreen> {
         ],
         const SizedBox(height: 4),
         Text(
-          t('plan_renew_note').replaceAll('{plan}', tierName(picked.tier)),
+          t(picked.once ? 'plan_once_note' : 'plan_renew_note')
+              .replaceAll('{plan}', tierName(picked.tier)),
+          key: const ValueKey('plan_renew_note'),
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -378,7 +386,7 @@ class _PlansScreenState extends State<PlansScreen> {
                 ? t('plan_upgrade').replaceAll('{plan}', tierName(picked.tier))
                 : picked.trialDays > 0
                 ? t('plan_start_trial').replaceAll('{n}', '${picked.trialDays}')
-                : t('plan_subscribe'),
+                : t(picked.once ? 'plan_buy_once' : 'plan_subscribe'),
             textAlign: TextAlign.center,
           ),
         ),
@@ -398,6 +406,15 @@ class _PlansScreenState extends State<PlansScreen> {
 
   /// What is charged and when, before the button.
   String _terms(PlanOffer o) {
+    if (o.once) {
+      final now = DateTime.now();
+      return t('plan_pay_3y')
+          .replaceAll('{p}', o.price)
+          .replaceAll(
+            '{d}',
+            planDate(DateTime(now.year + 3, now.month, now.day)),
+          );
+    }
     final per = o.period == PlanPeriod.yearly ? 'year' : 'month';
     final first = DateTime.now().add(Duration(days: o.trialDays));
     return t(
@@ -438,7 +455,8 @@ class _PlansScreenState extends State<PlansScreen> {
         );
     return [
       const Divider(),
-      if (s?.subscription != null)
+      if (s?.subscription != null &&
+          s!.subscription!.product != plusTermProductId)
         row(
           'plan_manage',
           Icons.open_in_new,
@@ -591,6 +609,7 @@ class _NowCard extends StatelessWidget {
       'on_hold' => 'plan_sub_hold',
       'pending' => 'plan_pending',
       _ when !s.subscribed => null,
+      _ when sub.product == plusTermProductId => 'plan_sub_once',
       _ when !sub.autoRenew => 'plan_sub_ends',
       _ => sub.trial ? 'plan_sub_trial' : 'plan_sub_renews',
     };
@@ -705,6 +724,7 @@ class _LaunchNote extends StatelessWidget {
 /// it, so Premium lists only what it adds.
 List<String> planFeatures(PlanTier tier, PlanState? s, {bool hasPlus = false}) {
   final premium = tier == PlanTier.premium;
+  final online = s?.listenOffered ?? false;
   final minutes = premium ? s?.proMinutes : s?.plusMinutes;
   final ai = [
     t('plan_row_ai'),
@@ -715,8 +735,10 @@ List<String> planFeatures(PlanTier tier, PlanState? s, {bool hasPlus = false}) {
     if (premium && hasPlus) ...[
       t('plan_f_all').replaceAll('{plan}', t('plan_name_plus')),
       if (minutes != s?.plusMinutes) ai,
+      if (online) t('plan_f_translate'),
     ] else ...[
-      if (s?.listenOffered ?? false) t('plan_f_online'),
+      if (online) t('plan_f_online'),
+      if (online) t(premium ? 'plan_f_translate' : 'plan_f_translate_device'),
       t('plan_f_short'),
       ai,
       t('plan_f_devices').replaceAll('{n}', '5'),
@@ -751,7 +773,7 @@ class _TierCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final o = offer;
-    final yearly = o.period == PlanPeriod.yearly;
+    final yearly = o.period != PlanPeriod.monthly;
     final perMonth = NumberFormat.simpleCurrency(
       locale: localeOf(Settings.instance.effectiveUiLang).toLanguageTag(),
       name: o.currency,
@@ -817,8 +839,13 @@ class _TierCard extends StatelessWidget {
                 // What is charged is the largest; the monthly share of a
                 // year's price stays small.
                 Text(
-                  t(yearly ? 'plan_a_year' : 'plan_a_month')
-                      .replaceAll('{p}', o.price),
+                  t(
+                    o.once
+                        ? 'plan_for_3y'
+                        : yearly
+                        ? 'plan_a_year'
+                        : 'plan_a_month',
+                  ).replaceAll('{p}', o.price),
                   key: ValueKey('plan_price_${o.tier.name}'),
                   style: theme.textTheme.titleLarge,
                 ),

@@ -69,6 +69,9 @@ class _Server {
 
   /// Wants to see that it is the real app before it gives a key.
   bool wantsProof = false;
+
+  /// Whether the plan has online translation.
+  bool translate = true;
   Map<String, dynamic> tick = {'left': 500, 'over': 0};
   String host = 'stt-rt.soniox.com';
   final asked = <(String, Map<String, dynamic>)>[];
@@ -102,6 +105,7 @@ class _Server {
                 'key': 'temporary',
                 'host': host,
                 'max_seconds': 3600,
+                'translate': translate,
               })
             : json(tick);
     }
@@ -205,6 +209,7 @@ class _Store implements PlanStore {
   Future<List<PlanOffer>> offers({
     bool launch = false,
     bool trial = true,
+    Map<String, int> terms = const {},
   }) async => [
     for (final tier in [PlanTier.plus, PlanTier.premium])
       PlanOffer(
@@ -279,25 +284,28 @@ void main() {
   tearDown(() => _speech.stop());
 
   group('who hears online', () {
-    test('Plus and Premium the same, Free on the device', () async {
-      final s = Settings.instance;
-      for (final (plan, live) in [
-        ('free', 'local'),
-        ('plus', 'soniox'),
-        ('pro', 'soniox'),
-      ]) {
-        await start(me(plan));
-        applyTranslateEngine();
-        expect(s.liveChoice, live, reason: plan);
-        expect(s.effectiveLive, live, reason: plan);
-        expect(s.cloudLive, live == 'local' ? isNull : 'soniox');
-        expect(s.translatesWhileHearing, live != 'local', reason: plan);
-        expect(TranslateEngine.instance.streams, live != 'local');
-        // What is imported stays on the device.
-        expect(s.effectiveStt, 'local');
-        expect(s.hasKey(ApiKey.soniox), isFalse);
-      }
-    });
+    test(
+      'Plus and Premium, Free on the device; only Premium translates',
+      () async {
+        final s = Settings.instance;
+        for (final (plan, live) in [
+          ('free', 'local'),
+          ('plus', 'soniox'),
+          ('pro', 'soniox'),
+        ]) {
+          await start(me(plan));
+          applyTranslateEngine();
+          expect(s.liveChoice, live, reason: plan);
+          expect(s.effectiveLive, live, reason: plan);
+          expect(s.cloudLive, live == 'local' ? isNull : 'soniox');
+          expect(s.translatesWhileHearing, plan == 'pro', reason: plan);
+          expect(TranslateEngine.instance.streams, plan == 'pro');
+          // What is imported stays on the device.
+          expect(s.effectiveStt, 'local');
+          expect(s.hasKey(ApiKey.soniox), isFalse);
+        }
+      },
+    );
 
     test('no minutes, switched off or not running: on the device', () async {
       final s = Settings.instance;
@@ -317,9 +325,12 @@ void main() {
       applyTranslateEngine();
       Account.instance.addListener(applyTranslateEngine);
       addTearDown(() => Account.instance.removeListener(applyTranslateEngine));
-      _server.plan = me('plus');
+      _server.plan = me('pro');
       await Account.instance.refresh();
       expect(TranslateEngine.instance.streams, isTrue);
+      _server.plan = me('plus');
+      await Account.instance.refresh();
+      expect(TranslateEngine.instance.streams, isFalse);
       _server.plan = me('free');
       await Account.instance.refresh();
       expect(TranslateEngine.instance.streams, isFalse);
@@ -352,6 +363,16 @@ void main() {
     c.close();
     await pumpEventQueue();
     expect(_server.of('/v1/listen/tick').single['done'], isTrue);
+  });
+
+  test('with Plus Soniox hears and is not asked to translate', () async {
+    await start(me('plus'));
+    _server.translate = false;
+    final c = _Line()..translate = ('vi', 'ja');
+    await c.open();
+    await c.end();
+    expect(c.translates, isFalse);
+    expect(_speech.hellos.single['translation'], isNull);
   });
 
   test('a server that names another address gets no sound', () async {

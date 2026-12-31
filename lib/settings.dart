@@ -306,9 +306,10 @@ class Settings extends ChangeNotifier {
 
   /// Whether Soniox translates while it transcribes: chosen, and Soniox is
   /// the live service, with a key.
-  /// In the commercial edition it always does where the plan has it.
+  /// In the commercial edition it always does where the plan has it, which is
+  /// Premium; with Plus the device translates what Soniox heard.
   bool get translatesWhileHearing => isPlayEdition
-      ? listensOnline
+      ? listensOnline && Account.instance.isPremium
       : translateBy == 'live' &&
             !isFree &&
             liveStt == 'soniox' &&

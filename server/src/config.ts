@@ -45,6 +45,12 @@ export const PACKS: Record<string, number> = {
  *  there (a lawyer still has to confirm). */
 export const PACK_DAYS = 180;
 
+/** One-time products in Play that open a plan for some years: one payment,
+ *  nothing renews. Play has no subscription longer than a year. */
+export const TERMS: Record<string, { plan: Plan; years: number }> = {
+  meetnote_plus_3y: { plan: 'plus', years: 3 },
+};
+
 export const MAX_DEVICES = 5;
 
 /** USD per million tokens: input, cache write, cache read, output. */
@@ -84,12 +90,18 @@ export const PARTS = new Set([
 /** Parts of a report only 'pro' includes. */
 export const PRO_PARTS = new Set(['exec', 'logic', 'timeline', 'synthesis']);
 
+/** Whether the speech service also translates in [plan]. The others
+ *  translate on the device. */
+export const translatesOnline = (plan: Plan): boolean => plan === 'pro';
+
 export interface Settings {
   /** AI for every subscriber, or only for those still in the free trial. */
   ai_enabled: boolean;
   ai_trial_enabled: boolean;
   /** Whether the app offers the subscription. */
   sales_enabled: boolean;
+  /** Whether a plan can be bought for some years at once (TERMS). */
+  term_sales_enabled: boolean;
   /** Whether subscribers can buy extra minutes. */
   pack_sales_enabled: boolean;
   /** Draft notes while recording; costs extra AI per hour. */
@@ -155,6 +167,7 @@ export const DEFAULTS: Settings = {
   ai_enabled: true,
   ai_trial_enabled: true,
   sales_enabled: true,
+  term_sales_enabled: true,
   // Off until a real meeting hour is measured to cost no more than
   // pack_cost_per_hour_usd: above it, bought minutes would stop early.
   pack_sales_enabled: false,
